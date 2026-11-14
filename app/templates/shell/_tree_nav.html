@@ -1,0 +1,117 @@
+{# The tree navigator: the site structure down the left of the shell.
+
+   The filter narrows the tree to the entries whose name matches, the way
+   a workspace narrows a project tree. It sits directly above the project
+   list it narrows. #}
+{% macro shell_icon(name) -%}
+    {%- if name == 'home' -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+    </svg>
+    {%- elif name == 'posts' -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+        <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+        <path d="M10 9H8"></path>
+        <path d="M16 13H8"></path>
+        <path d="M16 17H8"></path>
+    </svg>
+    {%- elif name == 'repo' -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+    </svg>
+    {%- elif name == 'user' -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+    </svg>
+    {%- elif name == 'mail' -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+    </svg>
+    {%- elif name == 'folder' -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
+    </svg>
+    {%- elif name == 'compass' -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+    </svg>
+    {%- else -%}
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+        <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+    </svg>
+    {%- endif -%}
+{%- endmacro %}
+<aside class="shell-tree" aria-label="Site navigator">
+    <div class="shell-tree-head">
+        <span class="shell-tree-dot" aria-hidden="true"></span>
+        Explorer
+    </div>
+    <nav class="shell-tree-nav" id="shell-tree-nav">
+        <div class="shell-tree-section" data-shell-tree-group="Navigate" data-shell-tree-keep>
+            <div class="shell-tree-group">
+                <span class="shell-tree-group-icon" aria-hidden="true">{{ shell_icon('compass') }}</span>
+                Navigate
+            </div>
+            {% for node in shell_model.nodes %}
+            <a class="shell-tree-item{% if node.is_active %} is-active{% endif %}"
+               href="{{ node.url }}"
+               data-shell-tree-item
+               data-shell-search="{{ node.label }}"
+               {% if node.is_active %}aria-current="page"{% endif %}>
+                <span class="shell-tree-icon" aria-hidden="true">{{ shell_icon(node.icon) }}</span>
+                <span class="shell-tree-label">{{ node.label }}</span>
+                {% if node.meta %}<span class="shell-tree-meta">{{ node.meta }}</span>{% endif %}
+            </a>
+            {% endfor %}
+            {% if not current_user.is_authenticated %}
+            <a class="shell-tree-item"
+               href="{{ url_for('public.login') }}"
+               data-shell-tree-item
+               data-shell-search="Log in">
+                <span class="shell-tree-icon" aria-hidden="true">{{ shell_icon('user') }}</span>
+                <span class="shell-tree-label">Log in</span>
+            </a>
+            {% endif %}
+        </div>
+
+        {% for node in shell_model.nodes if node.children %}
+        <div class="shell-tree-section" data-shell-tree-group="{{ node.label }}">
+            <div class="shell-tree-group">
+                <span class="shell-tree-group-icon" aria-hidden="true">{{ shell_icon('folder') }}</span>
+                {{ node.label }}
+            </div>
+            <div class="shell-tree-filter">
+                <svg class="shell-tree-filter-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="7" cy="7" r="4.5"></circle>
+                    <path d="m10.5 10.5 3.5 3.5"></path>
+                </svg>
+                <input type="search" id="shell-tree-filter" class="shell-tree-filter-input"
+                       placeholder="Filter projects" aria-label="Filter the projects and the inventory"
+                       autocomplete="off" spellcheck="false">
+            </div>
+            <div class="shell-tree-children">
+                {% for child in node.children %}
+                <a class="shell-tree-item is-child{% if child.is_active %} is-active{% endif %}"
+                   href="{{ child.url }}"
+                   data-shell-tree-item
+                   data-shell-search="{{ child.label }} {{ child.meta }} {{ child.search }}"
+                   {% if child.is_active %}aria-current="page"{% endif %}>
+                    <span class="shell-tree-icon" aria-hidden="true">{{ shell_icon(child.icon) }}</span>
+                    <span class="shell-tree-label">{{ child.label }}</span>
+                    {% if child.meta %}<span class="shell-tree-meta">{{ child.meta }}</span>{% endif %}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <p class="shell-tree-empty" id="shell-tree-empty" hidden>Nothing matches that filter.</p>
+    </nav>
+</aside>

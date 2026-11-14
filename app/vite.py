@@ -11,7 +11,7 @@ from app.config import CDN_URL
 
 _manifest_cache: Optional[dict] = None
 _manifest_path = Path(__file__).parent / "static" / "dist" / ".vite" / "manifest.json"
-_css_hash_cache: dict[str, str] = {}
+_css_hash_cache: dict[str, tuple[float, str]] = {}
 
 
 def _get_base_url() -> str:
@@ -32,17 +32,36 @@ def get_manifest() -> dict:
 
 
 def get_file_hash(filepath: str) -> Optional[str]:
-    """Calculate MD5 hash of file content for cache busting."""
-    if filepath in _css_hash_cache:
-        return _css_hash_cache[filepath]
+    """Calculate a content hash for a file, for cache busting.
 
+    The hash is what makes the asset's URL change when the asset changes, so
+    the browser can be told to keep the copy it has for a year and still be
+    given the new one the moment the file moves.
+
+    The cache is keyed on the file's modification time rather than on its
+    name: a file that has not moved keeps its hash without being read again,
+    and a file that has moved is read again. A cache keyed on the name alone
+    would keep serving the old hash for the life of the process, and the
+    browser would keep serving the old asset with it.
+    """
     full_path = Path(__file__).parent / "static" / filepath
-    if full_path.exists():
+    try:
+        modified = full_path.stat().st_mtime
+    except OSError:
+        return None
+
+    cached = _css_hash_cache.get(filepath)
+    if cached is not None and cached[0] == modified:
+        return cached[1]
+
+    try:
         content = full_path.read_bytes()
-        file_hash = hashlib.md5(content).hexdigest()[:8]
-        _css_hash_cache[filepath] = file_hash
-        return file_hash
-    return None
+    except OSError:
+        return None
+
+    file_hash = hashlib.md5(content).hexdigest()[:8]
+    _css_hash_cache[filepath] = (modified, file_hash)
+    return file_hash
 
 
 def vite_asset(url: str) -> str:

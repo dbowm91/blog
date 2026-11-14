@@ -50,7 +50,7 @@ def verify_wheel(wheel_path: str | Path) -> bool:
                 "from app.themes.resources import discover_bundled_package",
                 "from app.themes.resources import discover_bundled_package\n"
                 "themes = discover_bundled_package()\n"
-                "assert len(themes) == 50, f'Expected 50 bundled themes, got {len(themes)}'\n"
+                "assert len(themes) == 52, f'Expected 52 bundled themes, got {len(themes)}'\n"
                 "print(f'  Bundled themes: {len(themes)}')",
             ),
             (
@@ -58,7 +58,7 @@ def verify_wheel(wheel_path: str | Path) -> bool:
                 "from app.themes.registry import ThemeRegistry\n"
                 "reg = ThemeRegistry()\n"
                 "themes = reg.list_themes()\n"
-                "assert len(themes) == 50, f'Expected 50 themes from registry, got {len(themes)}'\n"
+                "assert len(themes) == 52, f'Expected 52 themes from registry, got {len(themes)}'\n"
                 "print(f'  Registry lists: {len(themes)} themes')",
             ),
             (
@@ -84,7 +84,7 @@ def verify_wheel(wheel_path: str | Path) -> bool:
                 "manifest = files('app.themes').joinpath('bundled/catalog_manifest.json').read_text()\n"
                 "import json\n"
                 "data = json.loads(manifest)\n"
-                "assert data['theme_count'] == 50\n"
+                "assert data['theme_count'] == 52\n"
                 'print(f\'  Manifest: version={data["version"]}, themes={data["theme_count"]}\')',
             ),
             (

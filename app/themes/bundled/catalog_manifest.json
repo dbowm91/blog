@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Bundled Halloy-compatible theme catalog for DevLog",
-  "theme_count": 50,
+  "theme_count": 52,
   "themes": [
     {
       "filename": "Booberry.toml",
@@ -72,6 +72,20 @@
       "bundled": true,
       "source": "halloy",
       "attribution": "Halloy community theme"
+    },
+    {
+      "filename": "Engineering Shell Light.toml",
+      "canonical_name": "Engineering Shell Light",
+      "bundled": true,
+      "source": "halloy",
+      "attribution": "Original theme authored for DevLog"
+    },
+    {
+      "filename": "Engineering Shell.toml",
+      "canonical_name": "Engineering Shell",
+      "bundled": true,
+      "source": "halloy",
+      "attribution": "Original theme authored for DevLog"
     },
     {
       "filename": "Ferra Light.toml",

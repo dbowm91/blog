@@ -1,0 +1,42 @@
+[general]
+background = "#16171A"
+border = "#34363C"
+horizontal_rule = "#2A2C31"
+unread_indicator = "#4A9BFF"
+
+[text]
+primary = "#E4E6EA"
+secondary = "#808690"
+tertiary = "#4A9BFF"
+success = "#57AB5A"
+error = "#E5534B"
+
+[buffer]
+action = "#F2B84B"
+background = "#202125"
+background_text_input = "#16171A"
+background_title_bar = "#26282D"
+border = "#34363C"
+border_selected = "#4A9BFF"
+code = "#A9C7FF"
+highlight = "#2E3036"
+nickname = "#57AB5A"
+selection = "#2C3242"
+timestamp = "#6F7580"
+topic = "#A4AAB3"
+url = "#4A9BFF"
+
+  [buffer.server_messages]
+  default = "#F2B84B"
+
+[buttons.primary]
+background = "#4A9BFF"
+background_hover = "#3B86E0"
+background_selected = "#2F6FD0"
+background_selected_hover = "#2A63BD"
+
+[buttons.secondary]
+background = "#26282D"
+background_hover = "#2E3036"
+background_selected = "#34363C"
+background_selected_hover = "#3A3D44"

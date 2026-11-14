@@ -252,6 +252,18 @@ grid the documentation pages use. A landing template that introduces its own
 sidebar class name leaves the body outside the grid's main column, and the
 body lands in the narrow rail instead.
 
+### The Project Document's Class Names
+
+`projects.css` owns the document layout, and its class names are already
+taken. `.project-feature` is a **feature tile** — one of the tiles under the
+body — and `.project-feature-grid` is their grid. A form that wears
+`.project-feature` is drawn as a tile: a bordered card with a background and a
+radius around a single button.
+
+The administrator's *Feature* button — the one that puts a project in the
+shortlist — is therefore `.project-feature-form` and `.project-feature-btn`,
+and must not be given the tile's name.
+
 ### Placeholder Image
 
 `app/static/img/default-post.svg` is the mark shown where a post has no cover
@@ -477,6 +489,64 @@ A column of cards that is visible for a moment and then becomes a grid is a
 visible reflow. `critical.css` deliberately duplicates a small subset of the
 layout; it is a documented exception, not a second owner — the full sheet
 still owns the rule.
+
+It also paints the **shell's frame**: the navbar, the toolbar, the three
+columns of `.shell-frame`, the tree navigator, the properties panel and the
+fixed status bar, plus the 900px collapse. `shell.css` is deferred, so
+without this copy a shell page renders its chrome unstyled for a moment and
+then jumps. The values are a deliberate copy of `shell.css` and the two must
+be kept in step — a rule added to the shell without adding it here brings the
+flash back.
+
+### The Maturity Palette
+
+A project's maturity is one of four values — `stable`, `beta`, `alpha`,
+`experimental` — and each has a colour in the `--status-*` palette in
+`base.css`, declared for a dark surface and a light one. It is a **static**
+palette, like the categorical `--cat-*` palette beside it: a theme repaints
+the surfaces, not the identity of the work.
+
+The palette is declared in a stylesheet rather than emitted by the theme
+runtime, because the vocabulary belongs to the portfolio and not to a theme.
+`tests/test_css_contracts.py` requires that every token a stylesheet
+references is either emitted by the runtime or defined in a stylesheet.
+
+`--status` is the one token set **inline**, on the element that carries the
+badge (`style="--status: var(--status-beta)"`). A token that only ever
+appears inline fails the completeness rule, because nothing in a stylesheet
+declares it — so `projects.css` declares a fallback for `--status` as well.
+The same is true of `--cat` and `--focus`. A new inline token needs a
+declared fallback in CSS in the same change.
+
+The badge itself is a tinted label: the status colour at 12% behind the
+uppercase mono label. `color-mix()` does the tint, so the badge follows the
+palette without a second set of tokens.
+
+### The Shell Frame
+
+The shell's chrome is a workspace, and a workspace highlights rather than
+underlines. `base.css` underlines a link on hover for prose; the shell's own
+places — the top bar's links, the tree navigator's entries, the toolbar's
+chips, the buttons, the properties panel's links and the status bar's links —
+are exempt:
+
+```css
+.public-shell .navbar a,
+.public-shell .breadcrumb a,
+.public-shell .shell-tree-item,
+.public-shell .shell-chip,
+.public-shell .shell-button,
+.public-shell .shell-properties a,
+.public-shell .shell-statusbar a {
+    text-decoration: none;
+}
+```
+
+The `.public-shell` prefix is not decoration. The global rule is written as
+`a:where(...):hover`, and `:where()` contributes zero specificity, so the
+hover rule computes to (0,1,1). A bare `text-decoration: none` on the same
+element would tie with it and lose on document order — which is exactly the
+bug the scoped rule exists to prevent.
 
 ### Vite Build
 

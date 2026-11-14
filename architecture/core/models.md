@@ -21,7 +21,7 @@ The application uses 23 SQLAlchemy ORM models:
 | `PageView` | Analytics | post_id, referrer, created_at |
 | `ShareEvent` | Social sharing | post_id, platform |
 | `AdminSession` | Session tracking | user_id, session_id, ip_address |
-| `SiteSettings` | Theme, navigation, and homepage settings | theme names, custom_css, show_projects_in_menu, homepage_kind, homepage_target_id |
+| `SiteSettings` | Theme, navigation, homepage and site-layout settings | theme names, custom_css, show_projects_in_menu, homepage_kind, homepage_target_id, site_layout |
 | `AdminAuditLog` | Audit trail | actor_id, action, target_id |
 | `Webhook` | Webhook endpoints | name, url, webhook_secret_encrypted, event_type |
 | `WebhookEvent` | Webhook deliveries | event_type, payload, delivered, delivery_status |
@@ -404,7 +404,7 @@ class Page(db.Model):
 Projects are separate from static `Page` records. Public routes resolve only
 published projects; draft preview is available through the authenticated admin
 preview route. `landing_style` selects one of the bundled project layouts —
-`product`, `showcase`, `documentation`, `minimal` or `terminal` — while
+`product`, `showcase`, `documentation`, `minimal`, `terminal` or `shell` — while
 `theme_dark_name` and `theme_light_name` apply only within the project's page.
 `app.services.projects.resolve_landing_style()` maps a stored value onto a
 preset, so a layout name that no longer exists falls back to `minimal` instead
@@ -429,6 +429,17 @@ class Project(db.Model):
     hero_image = db.Column(db.String(256), nullable=True)
     screenshots = db.Column(db.JSON, nullable=True)
     features = db.Column(db.JSON, nullable=True)
+    github_owner = db.Column(db.String(39), nullable=True)
+    github_repository = db.Column(db.String(100), nullable=True)
+    github_stars = db.Column(db.Integer, default=0, nullable=False)
+    language = db.Column(db.String(64), default="", nullable=False)
+    category = db.Column(db.String(64), default="", nullable=False)
+    topics = db.Column(db.JSON, nullable=True)
+    license = db.Column(db.String(64), default="", nullable=False)
+    archived = db.Column(db.Boolean, default=False, nullable=False)
+    status = db.Column(db.String(16), default="beta", nullable=False)
+    version = db.Column(db.String(32), default="", nullable=False)
+    featured = db.Column(db.Boolean, default=False, nullable=False)
 ```
 
 The `features` column holds an optional list of `{"title": ..., "text": ...}`
@@ -438,6 +449,52 @@ list at six entries and truncates over-long fields. `Project.feature_items`
 reads the stored value defensively, so a malformed entry is dropped rather than
 reaching a template. The product-page layouts render the list as a feature
 grid; the other layouts render it too, but below the body.
+
+### The repository facts
+
+A project on this site is a real repository, and a repository carries facts
+that are worth stating plainly. They live in their own columns rather than in
+the Markdown body, because they are facts about the repository and not prose
+about it:
+
+- `github_owner` and `github_repository` — where the repository lives.
+- `github_stars` — how many people have starred it.
+- `language` — what it is written in.
+- `license` — the SPDX identifier.
+- `topics` — the repository's own topic list.
+- `archived` — whether the repository has been retired upstream.
+
+`category` is separate again. It is the semantic grouping the portfolio page
+presents the work by — `agents`, `security`, `network`, `tooling`, `platform`,
+`web` or `core` — and it is what `app.services.portfolio` turns into the focus
+areas and the colour each project card is drawn with. The landing layout is a
+presentation choice; the category is not, so the two are stored separately.
+
+These columns are written from the GitHub API, not by the author. They are
+volatile by nature, so the seeding script reads them live rather than quoting
+a snapshot.
+
+### The author's own facts
+
+Two columns are the author's rather than the repository's, and they are
+separate for that reason:
+
+- `status` — how finished the work is, on a four-word vocabulary: `stable`,
+  `beta`, `alpha` and `experimental`. The vocabulary is declared in
+  `app.services.portfolio` and validated by `app.services.projects`, so the
+  column cannot hold a word the palette has no colour for. The default is
+  `beta`.
+- `version` — the release the project is on, at most 32 characters. It is
+  optional, and a project with no release states no version rather than an
+  empty one.
+- `featured` — whether the project is in the shortlist. It is a flag rather
+  than a list: the shortlist is read from the projects themselves, so an
+  administrator sets it on a project page and the list follows, and there is no
+  second copy of the list to keep in step.
+
+An archived project is not listed anywhere on the public site: it is absent
+from the portfolio table, from the navigator's tree and from the counts. Its
+own address still answers.
 
 ## SiteSettings
 
@@ -453,6 +510,7 @@ class SiteSettings(db.Model):
     projects_menu_label = db.Column(db.String(64), default="Projects", nullable=False)
     homepage_kind = db.Column(db.String(16), default="blog", nullable=False)
     homepage_target_id = db.Column(db.Integer, nullable=True)
+    site_layout = db.Column(db.String(16), default="classic", nullable=False)
     updated_at = db.Column(UTCDateTime, default=utc_now, onupdate=utc_now)
 
     @classmethod

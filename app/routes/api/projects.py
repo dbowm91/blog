@@ -160,7 +160,7 @@ def create_project() -> Any:
         published: Published status (default false)
         sort_order: Position in the directory
         repo_url: Optional https repository link
-        landing_style: One of product, showcase, documentation, minimal, terminal
+        landing_style: One of product, showcase, documentation, minimal, terminal, shell
         theme_dark_name: Optional registry theme name
         theme_light_name: Optional registry theme name
         show_in_nav: Promote the project into the site menu

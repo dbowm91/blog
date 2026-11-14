@@ -15,6 +15,7 @@ from app import limiter
 from app.extensions import db
 from app.markdown_renderer import render_markdown
 from app.models import Page
+from app.middleware.rate_limit import PUBLIC_READ_LIMIT
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ def register_page_routes(public: Any) -> None:
     _REGISTERED_BLUEPRINTS.add(public.name)
 
     @public.route("/pages")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def pages_index() -> ResponseReturnValue:
         """Index of every published static page."""
         pages = (

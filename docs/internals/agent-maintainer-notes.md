@@ -158,6 +158,14 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
 - `ADMIN_RATE_LIMITS` defined in `app/config_legacy.py`
 - `app/middleware/rate_limit.py` provides `AdminRateLimiter` class
 - Flask-Limiter already integrated with `key_func=get_client_ip`
+- The public read routes carry `PUBLIC_READ_LIMIT` (`1200 per minute`) from
+  that same module, and `/static/` is exempt from the limiter through a
+  request filter registered in `app/__init__.py`. Rate policing is the edge's
+  job — a reverse proxy or a WAF — so the application does not put a ceiling
+  on ordinary reading. The write routes keep their tight limits
+- Flask-Limiter reports a limit in its normalised form (`1200 per 1 minute`),
+  not the string that was written on the decorator. Assert on the normalised
+  form.
 
 ### Session IP Binding
 
@@ -176,6 +184,13 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
 
 - Vite configured for code splitting with `manualChunks`
 - `post_image_avif_url_stub` filter is DEPRECATED - always returns None (no conditional AVIF check)
+- A dev server started with `--no-reload` **caches its templates**: editing a
+  Jinja template and reloading the browser serves the old markup, and the page
+  looks as though the change never happened. Restart the server after editing
+  a template, not just after a build
+- A class name in `projects.css` may already be taken by another part of the
+  document. `.project-feature` is a feature tile, not the administrator's
+  *Feature* button; a form wearing that name is drawn as a tile
 
 ### Brotli
 
@@ -248,6 +263,8 @@ Newsletter retry count default is 5 (not 3 as some documentation may claim).
 ### Critical CSS
 
 The `critical.css` file at `app/static/css/critical.css` provides above-the-fold CSS for fast initial paint. It mirrors the actual public and admin shell classes and is loaded immediately by the base templates.
+
+It also carries a copy of the **shell's frame** — the navbar, the toolbar, the three columns, the tree navigator, the properties panel and the fixed status bar — because `shell.css` is deferred and the shell would otherwise paint its chrome unstyled and then jump. The copy is deliberate and the two sheets must be kept in step.
 
 ### Celery Queue Names
 
@@ -609,7 +626,7 @@ Local environment note: the system Python's `brotli` wheel is x86_64-only on arm
 
 **`page.evaluate("localStorage.…")` before the first navigation throws.** `about:blank` has an opaque origin, so localStorage access is denied. Navigate first, then set the value and reload — or use `page.add_init_script`, which runs before any page script and is what you want when the app reads the value during first paint.
 
-**Measure contrast across the whole theme catalog, not one theme.** A fix that helps the default theme can break another: `--accent` is below 4.5:1 against `--bg` in 21 of the 50 bundled themes, so "all links use `--accent`" would have introduced widespread AA failures. Measure the worst case across every bundled theme before choosing a token pairing.
+**Measure contrast across the whole theme catalog, not one theme.** A fix that helps the default theme can break another: `--accent` is below 4.5:1 against `--bg` in 21 of the 52 bundled themes, so "all links use `--accent`" would have introduced widespread AA failures. Measure the worst case across every bundled theme before choosing a token pairing.
 
 **A `box-shadow` using an undefined custom property does not degrade gracefully.** It resolves to `none` — the whole declaration is dropped at computed-value time. Eight elevation shadows were silently missing because `--shadow-color` was referenced by the stylesheets and emitted by no one. Grep for `var(--x)` references and compare against what the runtime actually emits; `tests/test_css_contracts.py` now does this.
 

@@ -1,0 +1,165 @@
+{% from "projects/_project_macros.html" import project_hero, project_features, project_screenshots %}
+
+{# The document layout is what the shell renders for a project. It reads like
+   the title block of a drawing sheet: a strip that names the project and the
+   facts beside it, the lede, the repository it lives in, then the body.
+
+   The landing styles are drawn for a page that is the whole viewport. Between
+   the two panels of the shell the column is already the window, so a project
+   is read as a document rather than as a poster — and every band spans the
+   width the column actually has, rather than leaving it empty beside a
+   narrower column of text. #}
+{% set project_code = "PRJ-%02d" | format(project.id) %}
+{% set project_year = project.created_at.year if project.created_at else "" %}
+{% set project_status = project.status | project_status %}
+{% set project_status_color = project.status | project_status_color %}
+{% set project_words = (project.body or "") | wordcount %}
+{% set project_read = ((project_words / 200) | round | int) if project_words else 1 %}
+{% set project_read = project_read if project_read > 0 else 1 %}
+
+<article class="project-doc">
+
+    {% if project.hero_image %}
+    <div class="project-doc-media">
+        {{ project_hero(project, framed=True) }}
+    </div>
+    {% endif %}
+
+    <header class="project-sheet">
+        <div class="project-sheet-title">
+            <span class="project-sheet-label">Project</span>
+            <h1 class="project-sheet-name">{{ project.title | escape }}</h1>
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            {# The shortlist is the author's own, so only an author may change
+               it. The button is here rather than in the panel beside the
+               document because the panel can be collapsed, and a control that
+               can be hidden is a control that gets forgotten. #}
+            <form class="project-feature-form" method="POST"
+                  action="{{ url_for('admin.set_project_featured', project_id=project.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="project-feature-btn{% if project.featured %} is-active{% endif %}"
+                        aria-pressed="{{ 'true' if project.featured else 'false' }}">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .8l2 4.4 4.8.5-3.6 3.2 1 4.7L8 11.2l-4.2 2.4 1-4.7L1.2 5.7 6 5.2z"/></svg>
+                    <span>{{ 'Featured' if project.featured else 'Feature' }}</span>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        <dl class="project-sheet-facts">
+            <div class="project-sheet-fact">
+                <dt>No.</dt>
+                <dd class="is-mono">{{ project_code }}</dd>
+            </div>
+            {% if project_year %}
+            <div class="project-sheet-fact">
+                <dt>Year</dt>
+                <dd class="is-mono">{{ project_year }}</dd>
+            </div>
+            {% endif %}
+            <div class="project-sheet-fact">
+                <dt>Status</dt>
+                <dd class="is-state" style="--status: {{ project_status_color }}">
+                    <span class="project-sheet-dot" aria-hidden="true"></span>{{ project_status }}
+                </dd>
+            </div>
+            {% if project.version %}
+            <div class="project-sheet-fact">
+                <dt>Version</dt>
+                <dd class="is-mono">{{ project.version }}</dd>
+            </div>
+            {% endif %}
+            {% if project.language %}
+            <div class="project-sheet-fact">
+                <dt>Language</dt>
+                <dd>{{ project.language }}</dd>
+            </div>
+            {% endif %}
+            {% if project.license %}
+            <div class="project-sheet-fact">
+                <dt>License</dt>
+                <dd>{{ project.license }}</dd>
+            </div>
+            {% endif %}
+            {% if project.github_stars %}
+            <div class="project-sheet-fact">
+                <dt>Stars</dt>
+                <dd class="is-mono">{{ project.github_stars }}</dd>
+            </div>
+            {% endif %}
+            <div class="project-sheet-fact">
+                <dt>Read</dt>
+                <dd class="is-mono">{{ project_read }} min</dd>
+            </div>
+        </dl>
+    </header>
+
+    {% if project.summary %}
+    <p class="project-lede">{{ project.summary | escape }}</p>
+    {% endif %}
+
+    {% if project.repo_url or project.docs_enabled or project.releases_enabled %}
+    <div class="project-repo-band">
+        {% if project.repo_url %}
+        <a class="project-repo" href="{{ project.repo_url }}" rel="noopener noreferrer nofollow" target="_blank">
+            <span class="project-repo-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 13.5c-3 .9-3-1.5-4.2-1.8m8.4 3.3v-2.3c0-.7.1-1.2-.3-1.6 1.9-.2 3.9-.9 3.9-4.2 0-.9-.3-1.7-.9-2.3.1-.3.4-1.1-.1-2.3 0 0-.7-.2-2.3.9a8 8 0 0 0-4.1 0C4.7 2.1 4 2.3 4 2.3c-.5 1.2-.2 2-.1 2.3-.6.6-.9 1.3-.9 2.3 0 3.3 2 4 3.9 4.2-.4.4-.4.8-.3 1.6V15"/>
+                </svg>
+            </span>
+            <span class="project-repo-text">
+                <strong>{% if project.github_owner and project.github_repository %}{{ project.github_owner | escape }}/{{ project.github_repository | escape }}{% else %}Repository{% endif %}</strong>
+                <small>
+                    {%- if project.language %}{{ project.language | escape }}{% endif -%}
+                    {%- if project.license %} · {{ project.license | escape }}{% endif -%}
+                    {%- if project.github_stars %} · {{ project.github_stars }} star{{ '' if project.github_stars == 1 else 's' }}{% endif -%}
+                    {%- if project.topics %} · {{ project.topics[:3] | join(', ') }}{% endif -%}
+                </small>
+            </span>
+            <span class="project-repo-go">View repository</span>
+        </a>
+        {% endif %}
+        {% if project.docs_enabled %}
+        <a class="project-repo-link" href="{{ url_for('public.project_docs_home', slug=project.slug) }}">Documentation</a>
+        {% endif %}
+        {% if project.releases_enabled %}
+        <a class="project-repo-link" href="{{ url_for('public.project_releases', slug=project.slug) }}">Releases</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if project.body %}
+    <div class="prose project-doc-body">
+        {{ project.body | markdown_safe | safe }}
+    </div>
+    {% endif %}
+
+    {{ project_features(project) }}
+
+    {{ project_screenshots(project) }}
+
+    {% if shell_model and (shell_model.project_previous or shell_model.project_next) %}
+    <nav class="project-pager" aria-label="More projects">
+        {% if shell_model.project_previous %}
+        <a class="project-pager-link is-previous" href="{{ shell_model.project_previous.url }}">
+            <span class="project-pager-arrow" aria-hidden="true">←</span>
+            <span class="project-pager-text">
+                <span class="project-pager-label">Previous</span>
+                <span class="project-pager-name">{{ shell_model.project_previous.label }}</span>
+            </span>
+        </a>
+        {% else %}
+        <span class="project-pager-gap"></span>
+        {% endif %}
+        {% if shell_model.project_next %}
+        <a class="project-pager-link is-next" href="{{ shell_model.project_next.url }}">
+            <span class="project-pager-text">
+                <span class="project-pager-label">Next</span>
+                <span class="project-pager-name">{{ shell_model.project_next.label }}</span>
+            </span>
+            <span class="project-pager-arrow" aria-hidden="true">→</span>
+        </a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+</article>

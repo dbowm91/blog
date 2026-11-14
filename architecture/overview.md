@@ -670,7 +670,7 @@ blog/
 │   │   ├── cache.py                  # In-process cache with fingerprints
 │   │   ├── registry.py               # Authoritative theme registry
 │   │   ├── service.py                # Per-process ThemeService
-│   │   └── bundled/                  # 50 packaged .toml themes
+│   │   └── bundled/                  # 52 packaged .toml themes
 │   │
 │   ├── appearance/                   # Typeface and backdrop layer
 │   │   ├── model.py                  # FontFamily, BackdropDescriptor

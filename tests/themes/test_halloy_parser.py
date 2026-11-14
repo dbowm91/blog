@@ -252,7 +252,7 @@ class TestCatalog:
         assert theme.buffer.server_messages.default is not None
 
     def test_catalog_size(self, catalog_files: list[Path]) -> None:
-        assert len(catalog_files) == 50
+        assert len(catalog_files) == 52
 
 
 class TestNoCoupling:

@@ -659,6 +659,31 @@ In production:
 - CSS/other: appends MD5 content hash as query string
 - If `CDN_URL` is configured, prepends it to the asset path
 
+### How the Browser Caches an Asset
+
+`/static/` is served with `Cache-Control: public, max-age=31536000,
+immutable` — a year, and never revalidated. That is only safe because the URL
+carries the content: a CSS file is asked for as `base.css?v=<hash>`, and the
+hash changes when the file does. The browser therefore never has to ask
+whether the copy it holds is still the copy on disk.
+
+That promise only holds if the hash actually changes. `get_file_hash()` in
+`app/vite.py` used to cache the hash **by filename** for the life of the
+process, so an edited stylesheet kept the `?v=` it was first served with and
+the browser — which is told never to revalidate — kept the old copy. The
+cache is now keyed on the file's mtime as well as its hash, so an edit
+produces a new URL. A new token on the URL means a new cache entry, and the
+old one expires on its own.
+
+The hash is a query string, not a path segment, so the file on disk keeps its
+name and the deployment does not have to keep old copies around.
+
+**HTML is deliberately not cached with an ETag.** Every response body carries
+a per-request CSP nonce (`g.csp_nonce`), so no two bodies are alike and an
+ETag could never match. Caching the page would mean weakening the nonce
+strategy — a per-session nonce, or replaying the nonce — which is a security
+decision and not a caching one. The assets are cached; the document is not.
+
 ### Chunk Split
 
 Actual chunks via `manualChunks` in `vite.config.js`:

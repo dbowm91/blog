@@ -966,3 +966,65 @@ class TestStructuralVoice:
         declarations = rules[0].declarations()
         assert declarations.get("text-decoration") == "underline"
         assert "var(--text-caption)" in declarations.get("color", "")
+
+
+class TestTheShellLayout:
+    """The shell layout paints from theme tokens only.
+
+    The shell is a project landing layout, so it is painted by whichever theme
+    the site — or the project — is themed with. A colour written into the
+    stylesheet would ignore that choice, so the block must name no colour of
+    its own.
+    """
+
+    SHELL_PREFIX = ".project-shell"
+
+    def _shell_rules(self) -> list[StyleRule]:
+        rules = []
+        for rule in _parse_rules(_read("projects.css")):
+            parts = [part.strip() for part in rule.selector.split(",")]
+            if any(part.startswith(self.SHELL_PREFIX) for part in parts):
+                rules.append(rule)
+        return rules
+
+    def test_the_layout_is_declared(self) -> None:
+        assert self._shell_rules(), "projects.css has no .project-shell rules"
+
+    def test_no_colour_is_written_into_the_layout(self) -> None:
+        offenders = []
+        for rule in self._shell_rules():
+            for prop, value in rule.declarations().items():
+                if prop not in ("color", "background", "background-color", "border-color"):
+                    continue
+                if "var(" in value:
+                    continue
+                if value in ("none", "transparent", "inherit", "unset", "currentColor"):
+                    continue
+                offenders.append(f"{rule.selector} -> {prop}: {value}")
+        assert offenders == [], f"the shell layout hard-codes a colour: {offenders}"
+
+    def test_every_colour_is_a_theme_token(self) -> None:
+        for rule in self._shell_rules():
+            for prop, value in rule.declarations().items():
+                if prop not in ("color", "background", "background-color", "border-color"):
+                    continue
+                if value in ("none", "transparent", "inherit", "unset", "currentColor"):
+                    continue
+                assert "var(--" in value, f"{rule.selector} -> {prop}: {value}"
+
+    def test_the_accent_is_never_used_as_a_text_colour(self) -> None:
+        """``--accent`` is a fill; the readable form is ``--accent-text``."""
+        offenders = [
+            rule.selector
+            for rule in self._shell_rules()
+            if rule.declarations().get("color", "") in ("var(--accent)", "var(--accent-hover)")
+        ]
+        assert offenders == [], offenders
+
+    def test_the_decorative_role_is_not_used_for_readable_text(self) -> None:
+        offenders = [
+            rule.selector
+            for rule in self._shell_rules()
+            if "var(--text-muted)" in rule.declarations().get("color", "")
+        ]
+        assert offenders == [], offenders

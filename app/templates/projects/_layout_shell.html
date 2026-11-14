@@ -1,0 +1,136 @@
+{% from "projects/_project_macros.html" import project_links, project_hero, project_features, project_screenshots %}
+
+{# The shell layout presents a project the way an engineering workspace does:
+   a status bar for identity, a toolbar for metadata, the body in the middle
+   and a properties rail on the right. Every colour is a theme token, so the
+   layout follows whichever theme the site — or this project — is painted
+   with. #}
+{% set project_code = "PRJ-%02d" | format(project.id) %}
+{% set project_year = project.created_at.year if project.created_at else "" %}
+
+<article class="project-landing project-landing-shell">
+    <div class="project-shell">
+
+        <header class="project-shell-bar">
+            <span class="project-shell-mark" aria-hidden="true">{{ project.title[:2] | upper }}</span>
+            <span class="project-shell-brand">
+                <span class="project-shell-name">{{ project.title | escape }}</span>
+                <span class="project-shell-path">~/projects/{{ project.slug | escape }}</span>
+            </span>
+            <div class="project-shell-actions">
+                {% if project.repo_url %}
+                <a class="project-shell-action" href="{{ project.repo_url }}" rel="noopener noreferrer nofollow" target="_blank">Repository</a>
+                {% endif %}
+                {% if project.docs_enabled %}
+                <a class="project-shell-action" href="{{ url_for('public.project_docs_home', slug=project.slug) }}">Docs</a>
+                {% endif %}
+                {% if project.releases_enabled %}
+                <a class="project-shell-action" href="{{ url_for('public.project_releases', slug=project.slug) }}">Releases</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="project-shell-toolbar">
+            <span class="project-shell-label">Project</span>
+            <span class="project-shell-chip project-shell-chip-code">{{ project_code }}</span>
+            {% if project_year %}
+            <span class="project-shell-chip">{{ project_year }}</span>
+            {% endif %}
+            {% if project.github_owner and project.github_repository %}
+            <span class="project-shell-chip">{{ project.github_owner | escape }}/{{ project.github_repository | escape }}</span>
+            {% endif %}
+            <span class="project-shell-chip project-shell-chip-state">
+                <span class="project-shell-dot" aria-hidden="true"></span>{{ "Published" if project.published else "Draft" }}
+            </span>
+        </div>
+
+        <div class="project-shell-body{% if is_shell_layout %} is-nested{% endif %}">
+            <div class="project-shell-main">
+                <div class="project-shell-hero">
+                    <span class="project-shell-code">{{ project_code }}{% if project_year %} · {{ project_year }}{% endif %}</span>
+                    <h1 class="project-shell-title">{{ project.title | escape }}</h1>
+                    {% if project.summary %}
+                    <p class="project-shell-summary">{{ project.summary | escape }}</p>
+                    {% endif %}
+                </div>
+
+                {% if project.hero_image %}
+                <div class="project-shell-media">
+                    {{ project_hero(project, framed=True) }}
+                </div>
+                {% endif %}
+
+                {% if project.body %}
+                <div class="prose project-shell-body-text">
+                    {{ project.body | markdown_safe | safe }}
+                </div>
+                {% endif %}
+
+                {{ project_features(project) }}
+
+                {{ project_screenshots(project) }}
+
+                {{ project_links(project) }}
+            </div>
+
+            {# The site shell carries its own properties panel, so the page does
+               not repeat the same rows beside it. #}
+            {% if not is_shell_layout %}
+            <aside class="project-shell-rail" aria-label="Project properties">
+                <h2 class="project-shell-rail-title">Properties</h2>
+                <dl class="project-shell-props">
+                    <div class="project-shell-prop">
+                        <dt>Code</dt>
+                        <dd>{{ project_code }}</dd>
+                    </div>
+                    <div class="project-shell-prop">
+                        <dt>State</dt>
+                        <dd>{{ "Published" if project.published else "Draft" }}</dd>
+                    </div>
+                    {% if project.github_owner and project.github_repository %}
+                    <div class="project-shell-prop">
+                        <dt>Repository</dt>
+                        <dd>{{ project.github_owner | escape }}/{{ project.github_repository | escape }}</dd>
+                    </div>
+                    {% endif %}
+                    <div class="project-shell-prop">
+                        <dt>Slug</dt>
+                        <dd>{{ project.slug | escape }}</dd>
+                    </div>
+                    {% if project.updated_at %}
+                    <div class="project-shell-prop">
+                        <dt>Updated</dt>
+                        <dd>{{ project.updated_at.strftime("%Y-%m-%d") }}</dd>
+                    </div>
+                    {% endif %}
+                </dl>
+
+                {% if project.repo_url or project.docs_enabled or project.releases_enabled %}
+                <div class="project-shell-rail-group">
+                    <h3 class="project-shell-rail-heading">Resources</h3>
+                    <ul class="project-shell-resources">
+                        {% if project.repo_url %}
+                        <li><a href="{{ project.repo_url }}" rel="noopener noreferrer nofollow" target="_blank">Repository</a></li>
+                        {% endif %}
+                        {% if project.docs_enabled %}
+                        <li><a href="{{ url_for('public.project_docs_home', slug=project.slug) }}">Documentation</a></li>
+                        {% endif %}
+                        {% if project.releases_enabled %}
+                        <li><a href="{{ url_for('public.project_releases', slug=project.slug) }}">Releases</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            </aside>
+            {% endif %}
+        </div>
+
+        <footer class="project-shell-status">
+            <span class="project-shell-status-item">{{ project_code }}</span>
+            <span class="project-shell-status-item">{{ project.slug | escape }}</span>
+            <span class="project-shell-status-item project-shell-status-end">
+                {% if project.repo_url %}repository linked{% else %}no repository{% endif %}
+            </span>
+        </footer>
+    </div>
+</article>

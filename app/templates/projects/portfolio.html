@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Projects | {{ site_title }}{% endblock %}
+{% block meta_description %}{{ portfolio.lede | default(site_description, true) | escape }}{% endblock %}
+{% block og_title %}Projects | {{ site_title }}{% endblock %}
+{% block og_description %}{{ portfolio.lede | default(site_description, true) | escape }}{% endblock %}
+
+{% block extra_styles %}
+<link rel="stylesheet" href="{{ vite_asset('css/projects.css') }}" media="print" onload="this.media='all'">
+{% endblock %}
+
+{% block extra_styles_noscript %}
+<link rel="stylesheet" href="{{ vite_asset('css/projects.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="portfolio">
+
+    <div class="portfolio-grid">
+        <div class="portfolio-lead">
+            <div class="portfolio-eyebrow">{{ portfolio.eyebrow }}</div>
+            <h1 class="portfolio-headline">{{ portfolio.headline }}</h1>
+            <p class="portfolio-lede">{{ portfolio.lede }}</p>
+
+            {% if not is_shell_layout and portfolio.focus %}
+            {# The shell draws the focus areas on its toolbar, so they are drawn
+               once and once only. The classic layout has no toolbar and keeps
+               them here. #}
+            <div class="portfolio-focus-head">
+                <h2>Focus areas</h2>
+                <span class="portfolio-focus-hint">by category</span>
+            </div>
+            <div class="portfolio-focus">
+                {% for area in portfolio.focus %}
+                <button type="button" class="portfolio-focus-row" style="--focus: {{ area.color }}"
+                        data-portfolio-filter="{{ area.label }}">
+                    <span class="portfolio-focus-dot" aria-hidden="true"></span>
+                    <span class="portfolio-focus-text">
+                        <span class="portfolio-focus-label">{{ area.label }}</span>
+                        <span class="portfolio-focus-count">{{ area.count }} project{{ '' if area.count == 1 else 's' }}{% if area.blurb %} · {{ area.blurb }}{% endif %}</span>
+                    </span>
+                    <span class="portfolio-focus-arrow" aria-hidden="true">→</span>
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not is_shell_layout and portfolio.featured %}
+    {# The shell draws the shortlist in the properties panel down the right of
+       the frame, so it is drawn once and once only. The classic layout has no
+       such panel and keeps it here, where the reference keeps it. #}
+    <section class="portfolio-featured-section">
+        <div class="portfolio-featured-head">
+            <h2>Selected work</h2>
+            <a class="portfolio-featured-all" href="{{ url_for('public.projects_index') }}">All projects →</a>
+        </div>
+        <div class="portfolio-featured">
+            {% for card in portfolio.featured %}
+            <a class="portfolio-featured-card" href="{{ card.url }}" style="--cat: {{ card.color }}">
+                <span class="portfolio-featured-top">
+                    <span class="portfolio-featured-code">{{ card.code }}</span>
+                    <span class="portfolio-featured-name">{{ card.title }}</span>
+                    {% if card.stars %}
+                    <span class="portfolio-featured-stars">
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .8l2 4.4 4.8.5-3.6 3.2 1 4.7L8 11.2l-4.2 2.4 1-4.7L1.2 5.7 6 5.2z"/></svg>
+                        {{ card.stars }}
+                    </span>
+                    {% endif %}
+                </span>
+                {% if card.summary %}
+                <span class="portfolio-featured-summary">{{ card.summary | truncate(160) }}</span>
+                {% endif %}
+                <span class="portfolio-featured-foot">
+                    {% if card.language %}<span class="portfolio-featured-tag">{{ card.language }}</span>{% endif %}
+                    {% if card.repo %}<span class="portfolio-featured-tag">{{ card.repo }}</span>{% endif %}
+                    <span class="portfolio-featured-status" style="--status: {{ card.status_color }}">{{ card.status_label }}</span>
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <div class="portfolio-projects-head">
+        <h2>Projects</h2>
+        <div class="portfolio-projects-tools">
+            <span class="portfolio-projects-count">{{ portfolio.projects | length }}</span>
+            <span class="portfolio-tools-label">Sort</span>
+            <div class="portfolio-tools-chips" role="group" aria-label="Sort the projects">
+                <button type="button" class="portfolio-chip is-active" data-portfolio-sort="recent">Recent</button>
+                <button type="button" class="portfolio-chip" data-portfolio-sort="stars">Stars</button>
+                <button type="button" class="portfolio-chip" data-portfolio-sort="name">Name</button>
+            </div>
+        </div>
+    </div>
+
+    {% if portfolio.projects %}
+    <table class="portfolio-bom">
+        <thead>
+            <tr>
+                <th class="portfolio-bom-head">Project</th>
+                <th class="portfolio-bom-head is-narrow">No.</th>
+                <th class="portfolio-bom-head is-narrow">Year</th>
+                <th class="portfolio-bom-head">Tags</th>
+                <th class="portfolio-bom-head is-narrow">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for card in portfolio.projects %}
+            <tr class="portfolio-bom-row" style="--cat: {{ card.color }}"
+                data-portfolio-row
+                data-portfolio-href="{{ card.url }}"
+                data-portfolio-name="{{ card.title | lower }}"
+                data-portfolio-stars="{{ card.stars }}"
+                data-portfolio-updated="{{ card.updated_at.strftime('%Y%m%d%H%M%S') if card.updated_at else '0' }}"
+                data-portfolio-search="{{ (card.title ~ ' ' ~ card.repo ~ ' ' ~ card.summary ~ ' ' ~ card.tags | join(' ')) | lower }}">
+                <td class="portfolio-bom-cell is-name">
+                    <a class="portfolio-bom-name" href="{{ card.url }}">{{ card.title }}</a>
+                    {% if card.summary %}
+                    <p class="portfolio-bom-summary">{{ card.summary }}</p>
+                    {% endif %}
+                    <span class="portfolio-bom-repo">
+                        {{ card.repo }}{% if card.version %} · {{ card.version }}{% endif %}
+                    </span>
+                </td>
+                <td class="portfolio-bom-cell is-narrow is-mono">{{ card.code }}</td>
+                <td class="portfolio-bom-cell is-narrow is-mono">{{ card.year }}</td>
+                <td class="portfolio-bom-cell">
+                    <span class="portfolio-bom-chips">
+                        {% for tag in card.tags %}
+                        <span class="portfolio-bom-chip{% if tag == card.category_label %} is-category{% endif %}">{{ tag }}</span>
+                        {% endfor %}
+                        {% if card.stars %}
+                        <span class="portfolio-bom-chip is-stars" title="{{ card.stars }} stars on GitHub">
+                            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .8l2 4.4 4.8.5-3.6 3.2 1 4.7L8 11.2l-4.2 2.4 1-4.7L1.2 5.7 6 5.2z"/></svg>
+                            {{ card.stars }}
+                        </span>
+                        {% endif %}
+                    </span>
+                </td>
+                <td class="portfolio-bom-cell is-narrow">
+                    <span class="portfolio-bom-state" style="--status: {{ card.status_color }}">{{ card.status_label }}</span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="portfolio-bom-empty" id="portfolio-bom-empty" hidden>No project matches that filter.</p>
+    {% else %}
+    <p class="portfolio-empty">No projects have been published yet.</p>
+    {% endif %}
+
+</div>
+{% endblock %}

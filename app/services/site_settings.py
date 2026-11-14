@@ -29,7 +29,18 @@ MAX_PROJECTS_MENU_LABEL = 64
 HOME_KIND_BLOG = "blog"
 HOME_KIND_PAGE = "page"
 HOME_KIND_PROJECT = "project"
-HOME_KINDS: tuple[str, ...] = (HOME_KIND_BLOG, HOME_KIND_PAGE, HOME_KIND_PROJECT)
+HOME_KIND_PORTFOLIO = "portfolio"
+HOME_KINDS: tuple[str, ...] = (
+    HOME_KIND_BLOG,
+    HOME_KIND_PAGE,
+    HOME_KIND_PROJECT,
+    HOME_KIND_PORTFOLIO,
+)
+
+SITE_LAYOUT_CLASSIC = "classic"
+SITE_LAYOUT_SHELL = "shell"
+SITE_LAYOUTS: tuple[str, ...] = (SITE_LAYOUT_CLASSIC, SITE_LAYOUT_SHELL)
+DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 
 DEFAULT_PROJECTS_MENU_LABEL = "Projects"
 
@@ -61,14 +72,17 @@ class SiteSettingsPayload:
     projects_menu_label: str
     homepage_kind: str
     homepage_target_id: Optional[int]
+    site_layout: str = DEFAULT_SITE_LAYOUT
 
 
 @dataclass(frozen=True)
 class HomepageTarget:
     """The resolved homepage selection.
 
-    ``kind`` is one of ``blog``, ``page`` or ``project``. Exactly one of
-    ``page`` and ``project`` is set when the kind is not ``blog``.
+    ``kind`` is one of ``blog``, ``page``, ``project`` or ``portfolio``.
+    Exactly one of ``page`` and ``project`` is set when the kind is not
+    ``blog``; the portfolio kind resolves to no target, because it renders
+    the project directory itself.
     """
 
     kind: str
@@ -78,6 +92,10 @@ class HomepageTarget:
     @property
     def is_blog(self) -> bool:
         return self.kind == HOME_KIND_BLOG
+
+    @property
+    def is_portfolio(self) -> bool:
+        return self.kind == HOME_KIND_PORTFOLIO
 
     @property
     def slug(self) -> Optional[str]:
@@ -194,6 +212,9 @@ def validate_homepage_selection(kind: str, target_id: Optional[int]) -> tuple[st
     if normalized_kind == HOME_KIND_BLOG:
         return HOME_KIND_BLOG, None
 
+    if normalized_kind == HOME_KIND_PORTFOLIO:
+        return HOME_KIND_PORTFOLIO, None
+
     if target_id is None:
         raise SiteSettingsValidationError(["Choose a published target for the homepage."])
 
@@ -235,6 +256,10 @@ def validate_site_settings(form: Mapping[str, str]) -> SiteSettingsPayload:
         homepage_kind, homepage_target_id
     )
 
+    site_layout = (form.get("site_layout") or DEFAULT_SITE_LAYOUT).strip() or DEFAULT_SITE_LAYOUT
+    if site_layout not in SITE_LAYOUTS:
+        raise SiteSettingsValidationError(["The site layout is not one of the available options."])
+
     return SiteSettingsPayload(
         comments_enabled=_checkbox(form, "comments_enabled"),
         footer_text=footer_text,
@@ -246,6 +271,7 @@ def validate_site_settings(form: Mapping[str, str]) -> SiteSettingsPayload:
         projects_menu_label=projects_menu_label,
         homepage_kind=homepage_kind,
         homepage_target_id=homepage_target_id,
+        site_layout=site_layout,
     )
 
 
@@ -321,7 +347,13 @@ def _resolve_homepage_target_uncached() -> HomepageTarget:
     kind = (settings.homepage_kind or HOME_KIND_BLOG).strip() or HOME_KIND_BLOG
     target_id = settings.homepage_target_id
 
-    if kind == HOME_KIND_BLOG or not target_id:
+    if kind == HOME_KIND_BLOG:
+        return HomepageTarget(kind=HOME_KIND_BLOG)
+
+    if kind == HOME_KIND_PORTFOLIO:
+        return HomepageTarget(kind=HOME_KIND_PORTFOLIO)
+
+    if not target_id:
         return HomepageTarget(kind=HOME_KIND_BLOG)
 
     if kind == HOME_KIND_PAGE:

@@ -1,0 +1,35 @@
+{# The toolbar: the strip under the topbar that names the current section
+   and carries the filters that belong to it.
+
+   The chips are the focus areas — the categories the work is grouped by. They
+   are filters rather than places: choosing one narrows the navigator and the
+   inventory, and choosing it again clears the choice. The projects themselves
+   are not here — the navigator down the left already lists every one of them.
+
+   The right end carries the count and the way out to the source, the way a
+   workspace toolbar carries the size of the working set. #}
+<div class="shell-toolbar" role="toolbar" aria-label="Section filters">
+    <span class="shell-toolbar-label">{{ shell_model.toolbar_label }}</span>
+    <div class="shell-toolbar-chips">
+        {% for chip in shell_model.toolbar_chips %}
+        {% if chip.kind == 'filter' %}
+        <button type="button" class="shell-chip is-filter" style="--focus: {{ chip.color }}"
+                data-portfolio-filter="{{ chip.label }}"
+                aria-pressed="false">{{ chip.label }}</button>
+        {% else %}
+        <a class="shell-chip{% if chip.is_active %} is-active{% endif %}"
+           href="{{ chip.url }}"
+           {% if chip.is_active %}aria-current="page"{% endif %}>{{ chip.label }}</a>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <div class="shell-toolbar-right">
+        {% if shell_model.toolbar_count %}
+        <span class="shell-toolbar-count">{{ shell_model.toolbar_count }}</span>
+        {% endif %}
+        {% if shell_model.toolbar_note %}
+        <span class="shell-toolbar-note">{{ shell_model.toolbar_note }}</span>
+        {% endif %}
+        <a class="shell-button is-primary is-compact" href="https://github.com/dbowm91" rel="noopener" target="_blank">GitHub</a>
+    </div>
+</div>

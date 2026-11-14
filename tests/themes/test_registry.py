@@ -455,11 +455,74 @@ class TestBundledPackageResources:
 
         bundled_dir = Path(__file__).resolve().parent.parent.parent / "app" / "themes" / "bundled"
         manifest = json.loads((bundled_dir / "catalog_manifest.json").read_text())
-        assert manifest["theme_count"] == 50
+        assert manifest["theme_count"] == 52
 
     def test_bundled_package_importlib_resources(self) -> None:
         from importlib.resources import files
 
         bundled = files("app.themes").joinpath("bundled")
         toml_files = [f for f in bundled.iterdir() if f.name.endswith(".toml")]
-        assert len(toml_files) == 50
+        assert len(toml_files) == 52
+
+
+class TestTheEngineeringShellThemes:
+    """The engineering-workspace palette, and the layout it was drawn for.
+
+    The pair is the one the `shell` project layout was designed against, but
+    it is an ordinary pair of themes: selectable for the whole site, and
+    usable by any layout.
+    """
+
+    DARK = "Engineering Shell"
+    LIGHT = "Engineering Shell Light"
+
+    def test_both_are_in_the_registry(self) -> None:
+        registry = ThemeRegistry()
+        names = {descriptor.canonical_name for descriptor in registry.list_themes()}
+        assert self.DARK in names
+        assert self.LIGHT in names
+
+    def test_the_dark_theme_loads_as_dark(self) -> None:
+        registry = ThemeRegistry()
+        loaded = registry.load(self.DARK)
+        assert loaded.is_dark is True
+        assert "--blog-bg-page" in loaded.css
+
+    def test_the_light_theme_loads_as_light(self) -> None:
+        registry = ThemeRegistry()
+        loaded = registry.load(self.LIGHT)
+        assert loaded.is_dark is False
+        assert "--blog-bg-page" in loaded.css
+
+    def test_the_pair_is_in_the_catalog_manifest(self) -> None:
+        import json
+        from pathlib import Path
+
+        manifest_path = (
+            Path(__file__).resolve().parent.parent.parent
+            / "app"
+            / "themes"
+            / "bundled"
+            / "catalog_manifest.json"
+        )
+        manifest = json.loads(manifest_path.read_text())
+        names = {entry["canonical_name"] for entry in manifest["themes"]}
+        assert self.DARK in names
+        assert self.LIGHT in names
+
+    def test_the_dark_theme_paints_the_shell_palette(self) -> None:
+        registry = ThemeRegistry()
+        theme = registry.load(self.DARK).blog_theme
+        assert theme.bg_page.red == 0x16
+        assert theme.bg_page.green == 0x17
+        assert theme.bg_page.blue == 0x1A
+        assert theme.accent.red == 0x4A
+        assert theme.accent.green == 0x9B
+        assert theme.accent.blue == 0xFF
+
+    def test_the_site_default_theme_is_still_available(self) -> None:
+        """Adding a pair must not take the default away."""
+        registry = ThemeRegistry()
+        names = {descriptor.canonical_name for descriptor in registry.list_themes()}
+        assert "Catppuccin Mocha" in names
+        assert "Catppuccin Latte" in names

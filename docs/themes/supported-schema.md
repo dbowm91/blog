@@ -2,7 +2,7 @@
 
 > Intent: the input contract for the theme parser in `app/themes/halloy.py` and the
 > translator in `app/themes/translate.py`.
-> Source catalog: the 50 checked-in Halloy TOML files under `themes/`.
+> Source catalog: the 52 checked-in Halloy TOML files under `themes/`.
 
 This document defines the Halloy TOML schema subset that the parser accepts and the
 translator consumes. It is not a general Halloy reference. Only fields confirmed
@@ -120,7 +120,7 @@ This section is nested inside `[buffer]` using TOML dotted-key syntax.
 
 | Field | Type | Required | Default | Notes |
 |---|---|---|---|---|
-| `default` | hex color | yes | — | Default server message text color. Present in all 50 themes. |
+| `default` | hex color | yes | — | Default server message text color. Present in all 52 themes. |
 | `join` | hex color | no | — | Join message color. Present in 5 themes. |
 | `part` | hex color | no | — | Part message color. Present in 3 themes. |
 | `quit` | hex color | no | — | Quit message color. Present in 3 themes. |

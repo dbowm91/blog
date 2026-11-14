@@ -1,0 +1,24 @@
+{# The command palette: a keyboard-driven way to reach anything the tree
+   navigator lists. The index is rendered with the page so the palette and
+   the tree never disagree about what exists. #}
+<div class="shell-palette" id="shell-palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
+    <div class="shell-palette-box">
+        <div class="shell-palette-input-wrap">
+            <svg class="shell-palette-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5"></circle>
+                <path d="m10.5 10.5 3.5 3.5"></path>
+            </svg>
+            <input type="text" id="shell-palette-input" class="shell-palette-input"
+                   placeholder="Search projects and pages"
+                   autocomplete="off" spellcheck="false" aria-label="Search the site">
+            <kbd class="shell-palette-esc">Esc</kbd>
+        </div>
+        <ul class="shell-palette-list" id="shell-palette-list" role="listbox" aria-label="Results"></ul>
+        <div class="shell-palette-foot">
+            <span><kbd>↑</kbd><kbd>↓</kbd> to move</span>
+            <span><kbd>Enter</kbd> to open</span>
+            <span><kbd>Esc</kbd> to close</span>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="shell-palette-index">{{ shell_model.palette | tojson }}</script>

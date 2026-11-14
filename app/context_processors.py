@@ -94,6 +94,7 @@ def get_site_settings() -> dict[str, Any]:
         "footer_text": "",
         "footer_show_posts": True,
         "footer_show_tags": True,
+        "site_layout": "classic",
     }
 
     try:
@@ -110,6 +111,7 @@ def get_site_settings() -> dict[str, Any]:
         "footer_text": settings.footer_text,
         "footer_show_posts": settings.footer_show_posts,
         "footer_show_tags": settings.footer_show_tags,
+        "site_layout": settings.site_layout or "classic",
     }
 
 
@@ -332,3 +334,39 @@ def register_context_processors(app: Any) -> None:
         if path.startswith("/admin") or path.startswith("/api"):
             return {"navigation": None}
         return {"navigation": resolve_navigation()}
+
+    @app.context_processor
+    def inject_shell() -> dict[str, Any]:
+        """The shell chrome model and the layout the site is painted with.
+
+        The model is only built when the shell layout is selected; the
+        classic chrome does not pay for it. A failure falls back to an empty
+        model, because a broken decoration must not take the page down.
+        """
+        path = request.path if request else ""
+        if path.startswith("/admin") or path.startswith("/api"):
+            return {"shell_model": None, "is_shell_layout": False}
+
+        # The settings read is guarded the way the public settings read is:
+        # a database that cannot answer leaves the site on its default
+        # layout rather than failing the request.
+        try:
+            settings = read_site_settings()
+        except OperationalError:
+            logger.exception("Database error loading site settings, using the default layout")
+            return {"shell_model": None, "is_shell_layout": False}
+
+        site_layout = (getattr(settings, "site_layout", None) or "classic").strip() or "classic"
+
+        if site_layout != "shell":
+            return {"shell_model": None, "is_shell_layout": False}
+
+        try:
+            from app.services.shell import resolve_shell_model
+
+            model = resolve_shell_model()
+        except Exception:
+            logger.warning("shell: could not build the shell model", exc_info=True)
+            return {"shell_model": None, "is_shell_layout": True}
+
+        return {"shell_model": model, "is_shell_layout": True}

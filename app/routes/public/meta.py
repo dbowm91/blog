@@ -13,6 +13,7 @@ from flask import (
     request,
     jsonify,
     Response,
+    stream_with_context,
 )
 from flask.typing import ResponseReturnValue
 from sqlalchemy import select, text
@@ -33,6 +34,7 @@ from app.scheduler import get_scheduler_health
 from app.utils import xml_escape, utc_now
 from app import limiter
 from app.db_utils import is_sqlite_database
+from app.middleware.rate_limit import PUBLIC_READ_LIMIT
 
 try:
     from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
@@ -171,7 +173,7 @@ def register_meta_routes(public):
     """Register meta routes on the Blueprint."""
 
     @public.route("/robots.txt")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def robots_txt() -> ResponseReturnValue:
         """Serve robots.txt with sitemap URL and AI crawler blocking."""
         content = f"""User-agent: *
@@ -253,13 +255,19 @@ Sitemap: {BASE_URL}/sitemap.xml
         return Response(content, mimetype="text/plain")
 
     @public.route("/sitemap.xml")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def sitemap_xml() -> ResponseReturnValue:
         """Stream sitemap XML for all published posts, pages, and tags."""
-        return Response(_generate_sitemap(), mimetype="application/xml")
+        # The generator reads the database, so it has to run inside the
+        # request context. Without stream_with_context the context is popped
+        # before the body is consumed and the stream dies partway through.
+        return Response(
+            stream_with_context(_generate_sitemap()),
+            mimetype="application/xml",
+        )
 
     @public.route("/favicon.ico")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def favicon() -> ResponseReturnValue:
         """Redirect to SVG favicon."""
         return Response(
@@ -267,7 +275,7 @@ Sitemap: {BASE_URL}/sitemap.xml
         )
 
     @public.route("/csp-violation", methods=["POST"])
-    @limiter.limit("30 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def csp_violation() -> ResponseReturnValue:
         """Receive Content-Security-Policy violation reports.
 
@@ -293,7 +301,7 @@ Sitemap: {BASE_URL}/sitemap.xml
         return ("", 204)
 
     @public.route("/health")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def health_check() -> ResponseReturnValue:
         """Health check endpoint for monitoring.
 
@@ -452,7 +460,7 @@ Sitemap: {BASE_URL}/sitemap.xml
         ), status_code
 
     @public.route("/metrics")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def metrics():
         """Prometheus-compatible metrics endpoint.
 

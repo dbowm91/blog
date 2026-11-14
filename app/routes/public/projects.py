@@ -10,6 +10,7 @@ from flask.typing import ResponseReturnValue
 
 from app import limiter
 from app.services import projects as project_service
+from app.middleware.rate_limit import PUBLIC_READ_LIMIT
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,24 @@ def render_project(
     )
 
 
+def render_portfolio_index() -> ResponseReturnValue:
+    """Render the portfolio landing page.
+
+    The renderer is shared by the project directory and the homepage
+    dispatcher, so the portfolio is built and painted in one place.
+    """
+    from app.config import APP_DESCRIPTION
+
+    from app.services.portfolio import build_portfolio_model
+
+    projects = project_service.list_published_projects()
+    portfolio = build_portfolio_model(
+        projects,
+        site_description=APP_DESCRIPTION,
+    )
+    return render_template("projects/portfolio.html", portfolio=portfolio)
+
+
 def register_project_routes(public: Any) -> None:
     """Register the public project routes on the Blueprint.
 
@@ -47,22 +66,18 @@ def register_project_routes(public: Any) -> None:
     _REGISTERED_BLUEPRINTS.add(public.name)
 
     @public.route("/projects")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def projects_index() -> ResponseReturnValue:
-        """Directory of every published project.
+        """The portfolio landing page.
 
-        The projection is owned by the project service; the route only
-        renders it. The directory always lists every published project,
-        including the ones that are promoted into the navigation.
+        The directory is the front door of the site: every published project,
+        framed as a set of cards with the counts and the categories that
+        describe them.
         """
-        entries = [
-            project_service.project_directory_entry(project)
-            for project in project_service.list_published_projects()
-        ]
-        return render_template("projects/index.html", projects=entries)
+        return render_portfolio_index()
 
     @public.route("/projects/<slug>")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def project(slug: str) -> ResponseReturnValue:
         """The landing page of a single published project.
 

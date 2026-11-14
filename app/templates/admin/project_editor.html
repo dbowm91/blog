@@ -57,6 +57,22 @@
         </div>
 
         <div class="form-group">
+            <label for="status">Status</label>
+            <span id="status-hint" class="label-hint">How settled the project is. This is not the same as whether it is published.</span>
+            <select id="status" name="status" aria-describedby="status-hint">
+                {% for key, label in project_statuses.items() %}
+                <option value="{{ key }}"{% if project and project.status == key %} selected{% elif not project and key == 'beta' %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="version">Version</label>
+            <span id="version-hint" class="label-hint">Optional. The release the project is on, if it has cut one.</span>
+            <input type="text" id="version" name="version" value="{{ project.version if project else '' }}" maxlength="32" placeholder="v1.0.0" aria-describedby="version-hint">
+        </div>
+
+        <div class="form-group">
             <label for="repo_url">Repository URL</label>
             <span id="repo-url-hint" class="label-hint">Optional. An https link to the source repository. Leave empty for a manually written project.</span>
             <input type="url" id="repo_url" name="repo_url" value="{{ project.repo_url if project and project.repo_url else '' }}" placeholder="https://github.com/owner/repository" aria-describedby="repo-url-hint">

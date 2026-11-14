@@ -163,6 +163,23 @@ Navigate to **Settings > Theme** to configure:
 - **Light Theme**: Applied when visitor's color scheme is `light` or `system` (in light mode)
 - **Default Color Scheme**: `system` (respects OS preference), `dark`, or `light`
 
+The catalogue holds 52 bundled themes. `Engineering Shell` and
+`Engineering Shell Light` are the engineering-workspace pair: they are the
+colours the `shell` project layout was drawn against, but they are ordinary
+themes and can be selected for the whole site like any other.
+
+### The `shell` Project Layout
+
+The project editor offers a **Landing layout** picker. `shell` frames a
+project the way an engineering workspace does — an identity bar, a metadata
+toolbar, the body column, a properties rail and a status bar.
+
+The layout names no colour of its own: every surface it paints is a theme
+token. It therefore renders in whichever theme the site is painted with, and
+a project can override just its own page by setting its **Dark theme** and
+**Light theme** fields to a different pair. `Minimal (default)` remains the
+default layout.
+
 ### Theme Metadata
 
 Each theme selector displays:
@@ -181,6 +198,35 @@ Click **Preview** next to any theme selector to see a live preview without savin
 - Classification mismatch warnings appear when both themes are the same type
 
 Preview is non-persistent. Click **Clear Preview** or navigate away to restore the current theme.
+
+## The Site Layout and the Shell
+
+Two settings sit next to the theme selectors, and both change how the public
+pages are painted rather than what colour they are painted with.
+
+**Site Layout** (`Settings > Site > Site Layout`)
+
+| Layout | Shape |
+|---|---|
+| `classic` | Navbar, content column, footer — the blog's own chrome |
+| `shell` | Navbar as topbar, toolbar, tree navigator, properties panel, status bar |
+
+The shell layout is the engineering-workspace chrome. The tree navigator
+lists the site structure and every published project; the properties panel
+reports what is known about the page being read; the status bar closes the
+viewport.
+
+The shell is painted entirely from theme tokens, so it renders in whichever
+theme the site is themed with. A project that scopes a theme to its own page
+paints its page in that theme, and the shell around it follows the site
+theme.
+
+**Homepage** (`Settings > Site > Homepage`)
+
+`portfolio` renders the project directory's landing page at the root
+address: every published project with the counts and the categories that
+describe them. The project directory keeps its own address in every
+configuration, so `/projects` always works.
 
 ## External Theme Workflow
 

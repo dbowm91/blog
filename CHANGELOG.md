@@ -20,6 +20,57 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**Project repository facts**
+- `projects.category`, `projects.language`, `projects.github_stars`,
+  `projects.topics`, `projects.license` and `projects.archived` — the facts
+  about a repository that are worth stating plainly, kept out of the Markdown
+  body because they are facts about the repository and not prose about it.
+  `category` is the semantic grouping the portfolio page presents the work by,
+  separate from the landing layout, which is a presentation choice
+- `app.services.portfolio` groups the portfolio by category, draws each
+  project card in its category's colour, and counts stars and languages
+
+**Project maturity and version**
+- `projects.status` — how finished the work is, on a four-word vocabulary:
+  `stable`, `beta`, `alpha` and `experimental`. It is a field the author sets,
+  not a value derived from the repository, because "how finished is this" is a
+  judgement and the repository cannot make it. The vocabulary and its labels
+  live in `app.services.portfolio` (`STATUSES`, `STATUS_KEYS`, `STATUS_LABELS`,
+  `STATUS_COLORS`) and the admin editor offers exactly these four
+- `projects.version` — the release the project is on, up to 32 characters. It is
+  optional: a project with no release states no version rather than an empty
+  one. The admin editor has a field for it, and `scripts/dev_seed_projects.py`
+  fills it from the latest GitHub release tag where the repository has one
+- `projects.featured` — whether the project is in the shortlist. It is a flag
+  rather than a list, so the shortlist is read from the projects themselves and
+  there is no second copy of it to keep in step
+- The status is drawn as a badge — a small uppercase mono label on a 12% tint
+  of its own colour — in the portfolio table and in the project's properties
+  panel, using the new `--status-*` palette in `base.css`
+
+**Project layouts**
+- `shell` project landing layout — an identity bar, a metadata toolbar, the
+  body column, a properties rail and a status bar, painted entirely from theme
+  tokens so it follows whichever theme the site — or the project — uses
+
+**Site chrome**
+- `shell` site layout — the navbar becomes the topbar, and a toolbar, a tree
+  navigator, a properties panel and a status bar frame the public pages the
+  way an engineering workspace does. Chosen per site in Settings, painted
+  entirely from theme tokens
+
+**Homepage**
+- `portfolio` homepage kind — the root address renders the portfolio landing
+  page: every published project with the counts and the categories that
+  describe them. The project directory keeps its own address in every
+  configuration
+
+**Themes**
+- `Engineering Shell` and `Engineering Shell Light` bundled themes, the
+  palette the `shell` layout was drawn against; the catalogue now holds 52
+  themes
+
+
 **Blog and content**
 - Posts, pages, tags, post series, comments, media library and short URLs
   (`/s/<base62>`) with permanent per-post codes
@@ -95,8 +146,171 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **focus areas moved to the toolbar**, on the line that names the section.
+  They are filters rather than pages, and a filter belongs beside the thing it
+  narrows — not down in a panel on the other side of the document. Each one
+  carries the colour of its category, the way the reference draws its filter
+  chips
+- The toolbar's **chips that linked to individual projects are gone**. The
+  navigator down the left already lists every project; a toolbar that held
+  eight of them held a second index of the site — the same projects, in the
+  same order, in the wrong place
+- The right panel now carries the **shortlist** — the *Selected work* the
+  reference draws on its home page, with at most four projects in it. The
+  reference puts it under the hero; here it takes the panel that the focus
+  areas vacated. The classic layout has no panel, so it keeps the shortlist in
+  the page, in the reference's own arrangement
+- An administrator signing in on a project page is offered a **Feature**
+  button, with a star. Pressing it puts the project in the shortlist and
+  pressing it again takes it out; the flag is stored on the project
+- The shell's column now wears the **reference's ground**: a cool wash from the
+  upper right and a warm one from the upper left, both so faint they read as
+  a light in the room. It replaces the blueprint grid, which was a pattern
+  laid over the page rather than a light in it. The classic layout keeps the
+  backdrop it has always worn
+- Every band of a project document now takes the **full width of the column**.
+  The lede and the body were capped at 46rem — 736px — while the title block,
+  the repository band, the feature tiles and the pager were 832px, so the page
+  had a ragged edge down its middle: some things went part-way, to whatever
+  width the lede was. Both caps are gone. The reference's own `.prose` sets no
+  measure either
+- The project's **title block is one strip** rather than a 2×3 grid: the name
+  sits in a cell beside a four-column facts grid, and the rules between the
+  facts are drawn by the cells themselves — right and top, with the first row
+  and the last column left open — so a short row leaves no stray empty cell.
+  It mirrors the `.titleblock` of the reference project page
+- The portfolio's state column now states the project's **maturity** —
+  `STABLE`, `BETA`, `ALPHA` or `EXPERIMENTAL` — as a coloured badge, instead of
+  the word "published". A published project is one fact about every project on
+  the page; how finished it is is the fact worth reading
+- The **version** is stated beside the repository in the portfolio table and in
+  the project's properties panel, and in the title block. A project with no
+  release states no version
+- **Archived projects are not listed.** They are gone from the portfolio table,
+  from the navigator's tree and from the site's counts. Their own address still
+  answers, and the properties panel says plainly that the repository is
+  archived
+- The portfolio table gained **sort buttons** — `Recent`, `Stars` and `Name` —
+  drawn like the reference's chips, next to the count. The order is read off
+  each row's own data attributes, so sorting and filtering compose
+- The shell's navigation **highlights instead of underlining**. The top bar's
+  links, the navigator's entries, the toolbar's chips, the buttons, the
+  properties panel's links and the status bar's links are exempt from the
+  global `a:hover { text-decoration: underline }` rule. The exemption is
+  scoped to `.public-shell`, because `a:where(...):hover` computes to
+  specificity (0,1,1) and a bare selector would lose
+- The shell adopted the **reference's own treatment** of the scrollbar, the
+  background, the colour scheme and the buttons: a thin scrollbar with a
+  transparent track and a content-box thumb, `::selection` in the accent, font
+  smoothing, and the reference's chip and tool-button shapes for the toolbar
+- The feed link in the bottom-right of the status bar is **the glyph alone** —
+  the word "RSS" is gone, and the link carries an accessible name instead
+- The transitions were tightened — the group runs at 200ms, the old and new
+  content at 90ms and 200ms — and the shell's frame moved into
+  `critical.css`, so a shell page paints its chrome before the deferred
+  stylesheet arrives instead of flashing unstyled
+- The portfolio's card grid became an **inventory**: a table of rows carrying
+  the project, its code, its year, its tags and its state, the way the
+  reference portfolio reads. A project name is no longer underlined on hover —
+  a row is not a page of prose, and the pointer is answered with the row's
+  background and the accent colour instead
+- The projects are now filed under **tags**: the category, then the language,
+  then any topics the repository carries. The tags are filters rather than
+  pages — choosing a focus area narrows the table to the rows that carry it
+- The shell layout's footer was broken up, because a four-column footer breaks
+  the view when it arrives at the end of a scroll. The shell now has **no
+  footer at all**: the chrome is fixed, the columns scroll inside it, and the
+  document itself never scrolls, so there is no bottom of the outer page to
+  reach. The thin bar along the bottom is the footer — Subscribe sits in it,
+  to the right of the owner and the `Ctrl K` hint; the feed is its
+  bottom-right corner; and the closing line is its middle. The "Latest from
+  the blog" and "Browse by tag" columns moved into the properties panel on the
+  right of `/posts`, and the page's own tag cloud and feed card are no longer
+  rendered inside the frame, where they duplicated the panel. The classic
+  layout keeps the footer it always had
+- Posts and projects take the full width of the column between the two shell
+  panels. The shell is a technical surface, and the column is the window; the
+  blog's reading measure still holds in the classic layout, where the column is
+  the page
+- A project page in the shell is now a **document**: `projects/_layout_document.html`
+  renders every project the same way — a title block that names it and carries its
+  code, year, state, language, licence and reading time beside it; the lede; a
+  repository band with the facts and the way into the documentation and the
+  releases; the body; the feature tiles; and a pager that walks the projects
+  either side without going back to the index. The landing styles are drawn for a
+  viewport of their own, and at 800px of prose their scale reads as a poster, so
+  the shell no longer uses them. The classic site renders the landing style the
+  project chose, exactly as before
+- The feature tiles on a project page are given room: two across on the width the
+  column has, each padded well inside its border, so a title never runs up
+  against the edge of its card
+- **Pages are places, not a group.** The shell's tree navigator carries each
+  published page by name — About, Contact — beside Home, Posts and Projects,
+  rather than behind a "Pages" heading that had to be opened before it could be
+  reached. The `/pages` index is no longer linked from the shell's chrome
+- The shell's **top bar** was brought in line with the reference it was drawn
+  from: the places the site holds sit on the left, the controls on the right, and
+  the space between them is the space between the two groups. The palette is now
+  the search — a magnifier, "Search" and `Ctrl K` — so the bar no longer carries
+  a second search field beside it, and the projects entry is a plain link rather
+  than a disclosure of thirty-five entries the navigator already holds. The
+  classic layout keeps its field and its disclosure
+- On a narrow viewport the shell's navigator comes out over the page as a
+  **drawer**, opened and closed by the button at the head of the bar, by the
+  scrim behind it, or by `Escape`. It opens below the bar so the button that
+  opened it stays reachable
+- Moving between two pages is a **movement**, not a blink: the site asks the
+  browser for a cross-document transition, the shell's content column travels
+  under its own name while the chrome around it stays where it is, and a browser
+  without the API fades the content in on its own. A reader who has asked the
+  system for less motion gets neither
+- The index page was carrying the same facts twice. The strip of counts under
+  the headline came out — the counts are on the status bar along the bottom —
+  and the **focus areas moved into the properties panel** on the right, in the
+  category's colour, where they are the filter for the table in the middle.
+  The middle column now holds the eyebrow, the headline, the lede and the
+  projects, and the heading above the table reads "Projects" rather than
+  "Inventory". They have since moved again, to the toolbar — see the entries
+  above
+- The navigator no longer carries a **Tags group**. It drew the same seven
+  categories the page already drew, and choosing one there did the same thing
+  as choosing one in the panel. The categories are drawn once, in the toolbar
+  now
+- Every entry in the navigator is drawn with a **glyph**, the way a workspace
+  draws a file tree — a house for Home, a document for Posts, a repository for
+  the projects, a person for About and an envelope for Contact. The model
+  names the glyph and the template holds the path
+- The navigator has **one filter**, and it sits directly above the projects it
+  narrows rather than at the top of the panel. It narrows the tree and the
+  table at the same time, and the group that holds it is never hidden while
+  it is in use, so the filter is always reachable to be undone
+- The posts index dropped the site title and role — the topbar already
+  carries them — and the portfolio page dropped the terminal beside the
+  counts, which was a second thing to read on a page that already carries a
+  headline, four statistics and seven focus areas
+- The portfolio's category colours come from a new categorical palette
+  (`--cat-*` in `base.css`) rather than the theme's own tokens. `--yellow`
+  and `--purple` are the warning and info *text* foregrounds, which the theme
+  derives as a readable colour on the warning background — black on a light
+  surface — so two of the seven categories were drawn as black squares. The
+  palette is declared for a dark and a light surface, and a category keeps its
+  colour across themes and colour schemes
+- The `shell` site chrome was brought in line with the design it was drawn
+  from: the topbar carries a brand mark and the author's role, the tree
+  navigator lists each project as `PRJ-NN · YEAR`, the properties panel reads
+  as a name, a description and a table of facts with the buttons that act on
+  it, and the status bar carries the live counts. The navigator can be
+  filtered, and either side panel can be collapsed — both preferences persist
 - Login rate limiting moved from the application to the reverse proxy; the
   per-account lockout remains in the application
+- **The application no longer polices reading.** A `429` on an application
+  server is the wrong shape: rate limiting is the edge's job, and a limit in
+  the app costs a storage round trip on every request for a threshold that
+  ordinary browsing can reach. The global default and every public read route
+  now use `PUBLIC_READ_LIMIT` — `1200 per minute` — and `/static/` is exempt
+  from the limiter outright through a request filter. The write routes keep
+  their tight limits: the newsletter, comments and the admin surfaces are still
+  capped where the cap means something
 - `app/config.py` was replaced by `app/config_legacy.py` plus the typed
   `app/config/` package; the legacy flat names are still re-exported
 - The legacy `THEME_PRESETS` list and the `theme_preset` column were removed
@@ -126,6 +340,10 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- An edited stylesheet kept the `?v=` hash it was first served with. The hash
+  was cached by filename for the life of the process, so the browser — which is
+  told to cache `/static/` forever — never saw the change. The cache is keyed
+  on the file's mtime as well as its hash, so an edited asset gets a new URL
 - A fresh install now runs migrations successfully end to end
 - The test suite no longer overwrites the developer's local configuration
 - Corrected backdrop shape, font selection, profile picture rendering, editor

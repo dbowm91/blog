@@ -127,6 +127,83 @@ Note: `site_title` and `site_description` are the correct variable names (NOT `s
 "Recent posts" section and the query behind it were removed, and the key is
 gone from every branch of the processor.
 
+The footer columns are the classic layout's. The shell layout has no footer
+at all: the document never scrolls, so the status bar along the bottom is the
+footer — it carries the newsletter, the feed in its bottom-right corner, and
+the closing line in its middle. The blog's own columns — "Latest from the
+blog" and "Browse by tag" — live in the properties panel
+(`shell/_properties.html`), on `/posts` only, and only when they have
+something in them.
+
+The page's own sidebar (`_sidebar.html`) is not rendered in the shell either.
+The panel on the right already carries the tags and the feed, so a second copy
+inside the frame duplicates the chrome that is already on screen.
+
+## The Shell's Top Bar and Navigator
+
+The shell's bar is two groups: the places the site holds on the left, the
+controls on the right. The palette button is the search — a magnifier,
+"Search" and `Ctrl K` — so `base.html` hides the navbar's own search field in
+the shell above 768px; the field stays inside the collapsed menu on a narrow
+viewport. The projects entry is a plain link in the shell rather than a
+disclosure of every project, because the navigator already holds the whole
+list. The classic layout keeps both.
+
+The shell's navigator carries each published page by name — About, Contact —
+beside Home, Posts and Projects. There is no "Pages" group: a page is a place
+the reader can go, so it is listed as one. The `/pages` index is not linked
+from the shell's chrome.
+
+Every entry in the navigator is drawn with a glyph, the way a workspace draws
+a file tree. The glyph's *name* lives on the model — `ShellNode.icon` — and
+the path lives in the `shell_icon` macro at the top of
+`shell/_tree_nav.html`. A template that reaches for a raw SVG instead of the
+macro is a second producer of the icon set.
+
+The navigator carries no list of the categories. It used to carry a Tags
+group, drawing the same seven categories the page already drew; the
+categories are drawn once, in the properties panel (`shell/_properties.html`),
+and they are the filter for the table in the middle of the page.
+
+The filter box sits directly above the project list, not at the top of the
+panel: it narrows the projects, and the projects are what it names. It is the
+only filter in the panel. The group that holds it is never hidden while the
+filter is in use, so the filter stays reachable to be undone.
+
+On a narrow viewport the navigator is a drawer: `shell/_tree_nav.html` is
+positioned over the page, and `#shell-nav-toggle` in `base.html` opens and
+closes it. The drawer opens below the bar, whose height `shell.js` measures
+into `--shell-topbar-h`.
+
+## The Shell's Project Pages
+
+In the shell, `projects/landing.html` renders
+`projects/_layout_document.html` for every project and ignores the project's
+`landing_style`. The landing styles are drawn for a page that is the whole
+viewport; between the two panels of the shell the column is already the
+window, so a project is read as a document — a title block, a lede, a
+repository band, the body, the feature tiles and a pager.
+
+The classic layout still renders the landing style the project chose. A
+change to a landing style therefore shows up in the classic layout only, and
+`landing_style` stays a presentation choice rather than a site-wide one.
+
+## The Portfolio Landing Page
+
+`projects/portfolio.html` is shared by the two layouts, so anything it renders
+appears in both. It carries the eyebrow, the headline, the lede and the table
+of projects, and it does not carry a strip of counts.
+
+The **focus areas** are the one thing that differs. The shell draws them on its
+toolbar — `shell/_toolbar.html`, from `shell_model.toolbar_chips` — and the
+portfolio template draws them only when it is **not** the shell layout, because
+the classic layout has no toolbar to put them on. The classic block uses the
+`.portfolio-focus*` styles in `app/static/css/public.css`; the shell's chips
+use `.shell-chip.is-filter` in `app/static/css/shell.css`.
+
+A template that renders the focus areas a second time is a second copy of a
+list the page already carries.
+
 ## Sidebar Contents
 
 `app/templates/_sidebar.html` holds three sections, in this order:

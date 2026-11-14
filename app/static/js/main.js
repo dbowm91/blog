@@ -23,6 +23,8 @@ const moduleGlob = import.meta.glob([
     './public/anchor-links.js',
     './public/media-copy.js',
     './public/search.js',
+    './public/command-palette.js',
+    './public/shell.js',
 ]);
 
 const ROUTE_MODULES = {
@@ -117,6 +119,8 @@ const PUBLIC_MODULES = [
     './public/code-copy.js',
     './public/anchor-links.js',
     './public/search.js',
+    './public/command-palette.js',
+    './public/shell.js',
 ];
 
 // Longest prefix wins, and a route only matches on a path-segment boundary,

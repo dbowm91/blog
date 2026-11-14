@@ -60,6 +60,21 @@ The root route dispatches to the configured blog, page, or project homepage. The
 blog index remains available at `/posts`; the root is canonical for the selected
 homepage target.
 
+### Read Limits
+
+The public read routes — browse, posts, pages, authors, projects and meta —
+all carry `PUBLIC_READ_LIMIT` (`1200 per minute`, declared in
+`app/middleware/rate_limit.py`). They do not carry a per-route ceiling of 30
+or 60: a `429` on an application server is the wrong shape, and rate policing
+belongs to the edge — the reverse proxy or the WAF in front of it. The
+limiter's default limit is the same value, so a route that forgets to declare
+its own inherits the ceiling rather than a tighter one. `/static/` is exempt
+from the limiter entirely.
+
+The write routes keep their own limits, because there the ceiling costs
+nobody and means something: the newsletter, the comments and the CSP report
+endpoint.
+
 ## Auth Routes (`auth.py`)
 
 ### Login

@@ -312,8 +312,9 @@ def settings_site() -> ResponseReturnValue:
         menu_pages: JSON array of page ids, in menu order
         show_projects_in_menu: Checkbox — show the projects menu
         projects_menu_label: Label of the projects menu entry
-        homepage_kind: blog, page or project
+        homepage_kind: blog, portfolio, page or project
         homepage_target_id: Id of the selected page or project
+        site_layout: classic or shell
     """
     try:
         payload = validate_site_settings(request.form)
@@ -334,6 +335,7 @@ def settings_site() -> ResponseReturnValue:
     settings_obj.projects_menu_label = payload.projects_menu_label
     settings_obj.homepage_kind = payload.homepage_kind
     settings_obj.homepage_target_id = payload.homepage_target_id
+    settings_obj.site_layout = payload.site_layout
 
     try:
         db.session.commit()

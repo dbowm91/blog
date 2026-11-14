@@ -1264,6 +1264,100 @@ a.related-card {
     margin-top: 2px;
 }
 
+/* --- Focus areas ---
+   The categories the work is grouped by, drawn as coloured rows. The shell
+   draws its own chips for these on the toolbar, so these rules belong to the
+   classic layout's page body alone. */
+
+.portfolio-focus-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.portfolio-focus-head h2 {
+    font-size: 0.95rem;
+    font-weight: 620;
+    margin: 0;
+}
+
+.portfolio-focus-hint {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-caption);
+    margin-left: auto;
+}
+
+.portfolio-focus {
+    display: grid;
+    gap: 5px;
+}
+
+.portfolio-focus-row {
+    --focus: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 11px;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-surface);
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.portfolio-focus-row:hover {
+    background: var(--bg-elevated);
+    border-color: var(--text-dim);
+    transform: translateX(2px);
+}
+
+.portfolio-focus-row.is-active {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--focus) 55%, transparent);
+}
+
+.portfolio-focus-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    flex: 0 0 7px;
+    background: var(--focus, var(--accent));
+}
+
+.portfolio-focus-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.portfolio-focus-label {
+    font-size: 0.85rem;
+    font-weight: 560;
+    color: var(--text);
+}
+
+.portfolio-focus-count {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-caption);
+}
+
+.portfolio-focus-arrow {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-caption);
+}
+
 /* --- Mobile breakpoint --- */
 /* The public pages own their own mobile rules. They used to live in base.css,
    which loads earlier than this sheet: a media query adds no specificity, so

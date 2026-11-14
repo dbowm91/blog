@@ -23,7 +23,7 @@ feature lives in `app/services/theme_settings.py`.
 | `app/themes/cache.py` | `ThemeCache` and `ThemeCacheEntry` — the in-process load cache and its freshness check |
 | `app/themes/registry.py` | `ThemeRegistry` (catalogue, resolution, loading, invalidation, fallback) and the `ThemeNotFoundError` / `ThemeParseFailure` / `ThemeLoadError` / `ThemeValidationError` hierarchy |
 | `app/themes/service.py` | `ThemeService` — per-process registry owner, settings resolution and the Jinja context builder |
-| `app/themes/bundled/` | 50 packaged Halloy themes, `catalog_manifest.json` (`theme_count: 50`), `ATTRIBUTION.md` |
+| `app/themes/bundled/` | 52 packaged Halloy themes, `catalog_manifest.json` (`theme_count: 52`), `ATTRIBUTION.md` |
 | `app/themes/ACCESSIBILITY_EXCEPTIONS.json` | Accessibility exception manifest (schema version 2) |
 | `app/services/theme_settings.py` | The database-facing half: `validate_theme_settings()` and `get_effective_theme_names()` |
 
@@ -309,8 +309,8 @@ and `advisory_warnings`, and exposes `passed` (no mandatory failures) and
 | `compatible-with-exceptions` | No unexpected mandatory failures |
 | `experimental` | At least one unexpected mandatory failure |
 
-The manifest's current summary for the bundled catalogue: 50 themes, 45 with
-exceptions, 5 recommended, 33 compatible-with-exceptions, 12 experimental.
+The manifest's current summary for the bundled catalogue: 52 themes, 45 with
+exceptions, 7 recommended, 33 compatible-with-exceptions, 12 experimental.
 
 ### The Automated Policy Gate
 
@@ -537,7 +537,7 @@ Both CLIs expose the same operations, backed by `app/services/operations/themes.
   root directory is not shipped. `docs/themes/blog-theme-contract.md` states
   that a CI check verifies the two trees are byte-identical; no such check
   exists — the `theme-package-verification` CI job asserts the *built package*
-  contains 50 themes, that the registry lists 50, and that the manifest and
+  contains 52 themes, that the registry lists 52, and that the manifest and
   attribution file are present, but it never compares the two directories.
 
 - **A malformed theme file is a warning, not a crash.** A bundled theme that

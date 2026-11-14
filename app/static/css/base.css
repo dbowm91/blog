@@ -201,6 +201,62 @@
     --bg-hover: #21262d;
     --amber: #f59e0b;
     --amber-dim: rgba(245, 158, 11, 0.15);
+    /* The categorical palette. A category keeps its colour across themes and
+       colour schemes: a theme repaints the surfaces, not the identity of the
+       work. These cannot come from the theme's own state tokens -- --yellow
+       and --purple are the warning and info *text* foregrounds, and resolve
+       to black on a light surface, which paints a black dot where a colour
+       was asked for. */
+    --cat-agents: #539bf5;
+    --cat-security: #e5534b;
+    --cat-network: #57ab5a;
+    --cat-tooling: #f2b84b;
+    --cat-platform: #a371f7;
+    --cat-web: #f78166;
+    --cat-core: #8b949e;
+
+    /* The status palette. A project's maturity keeps its colour across themes
+       and colour schemes for the same reason a category does: the theme
+       repaints the surfaces, not how settled the work is. These are drawn
+       from the categorical palette rather than from the state tokens, because
+       a status is an identity and not a warning. */
+    --status-stable: #57ab5a;
+    --status-beta: #f2b84b;
+    --status-alpha: #a371f7;
+    --status-experimental: #f78166;
+
+    /* The ambient light the shell's column wears. The reference workspace
+       carries two soft washes over its ground — a cool one from the upper
+       right and a warm one from the upper left — and they are so faint they
+       read as a light in the room rather than as a pattern. They are the
+       shell's ground, not the page's: the classic layout keeps the backdrop
+       it has always worn. */
+    --glow-cool: rgba(74, 155, 255, 0.07);
+    --glow-warm: rgba(242, 184, 75, 0.035);
+}
+
+/* The same palette, deepened for a light surface. A hue that reads on a dark
+   panel disappears on a near-white one. */
+[data-color-scheme="light"] {
+    --cat-agents: #0969da;
+    --cat-security: #cf222e;
+    --cat-network: #1a7f37;
+    --cat-tooling: #9a6700;
+    --cat-platform: #8250df;
+    --cat-web: #bc4c00;
+    --cat-core: #57606a;
+
+    /* The status palette, deepened for a light surface, for the same reason
+       the categorical palette is. */
+    --status-stable: #1a7f37;
+    --status-beta: #9a6700;
+    --status-alpha: #8250df;
+    --status-experimental: #bc4c00;
+
+    /* The same two washes on a light surface, a little stronger: a faint glow
+       over near-white reads as nothing at all. */
+    --glow-cool: rgba(74, 155, 255, 0.1);
+    --glow-warm: rgba(242, 184, 75, 0.05);
 }
 
 html {
@@ -216,6 +272,17 @@ body {
     color: var(--text);
     font-family: var(--font-sans);
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* A selected word is picked out in the accent, the way the reference picks it
+   out, so the selection reads as part of the chrome rather than as a
+   leftover of the browser. */
+
+::selection {
+    background: var(--accent-dim);
+    color: var(--text);
 }
 
 body::before {
@@ -420,6 +487,39 @@ body::after {
 
 main {
     flex: 1;
+}
+
+/* --- Scrollbars ----------------------------------------------------------
+
+   The scrollbar is part of the chrome. It is thin, it has no track of its
+   own, and its thumb is drawn on the same raised ground the panels are
+   drawn on — so a column that scrolls reads as a column that has more in
+   it rather than as a browser's grey bar in the middle of the page. */
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bg-elevated) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--bg-elevated);
+    border: 3px solid transparent;
+    border-radius: 10px;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--border);
+    background-clip: content-box;
 }
 
 /* --- Anchors --- */
@@ -841,6 +941,96 @@ textarea {
 
 .text-muted { color: var(--text-caption); }
 .text-xs { font-size: 0.75rem; }
+
+/* --- Page transitions ---------------------------------------------------
+
+   Moving between two pages should feel like turning a page, not like the
+   window blinking. The View Transition API carries the change where the
+   browser has it; where it does not, the content fades in on its own.
+
+   A reader who has asked the system for less motion gets neither. */
+
+@view-transition {
+    navigation: auto;
+}
+
+/* The content of the shell travels; the chrome around it stays where it is. */
+.public-shell .shell-main {
+    view-transition-name: shell-content;
+}
+
+/* The change is quick on purpose. A reader who has asked for the next page
+   is waiting for it, and a transition that outlasts the wait reads as the
+   site being slow rather than as the site being smooth. The old content
+   leaves quickly and the new content arrives over it, so there is no moment
+   where the page is neither. */
+
+::view-transition-group(shell-content) {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+::view-transition-old(shell-content) {
+    animation: 90ms ease both content-lift-out;
+}
+
+::view-transition-new(shell-content) {
+    animation: 190ms ease both content-lift-in;
+}
+
+/* The rest of the page fades rather than moves: it holds the chrome, and the
+   chrome does not travel. */
+::view-transition-old(root) {
+    animation: 100ms ease both content-fade-out;
+}
+
+::view-transition-new(root) {
+    animation: 180ms ease both content-fade-in;
+}
+
+@keyframes content-lift-out {
+    to {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes content-lift-in {
+    from {
+        opacity: 0;
+        transform: translateY(7px);
+    }
+}
+
+@keyframes content-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes content-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Where the browser has no View Transition API, the content still arrives
+   rather than appearing all at once. */
+@supports not (view-transition-name: root) {
+    @media (prefers-reduced-motion: no-preference) {
+        .public-shell .shell-main {
+            animation: 200ms ease both content-lift-in;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none;
+    }
+}
 
 /* --- Print stylesheet --- */
 @media print {

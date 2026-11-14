@@ -94,3 +94,17 @@ def register_filters(app: Flask) -> None:
     def media_url_filter(key: Any) -> str | None:
         """Return the URL of stored media through the storage backend."""
         return get_media_url(key)
+
+    @app.template_filter("project_status")
+    def project_status_filter(key: Any) -> str:
+        """Return the human label for a project's maturity."""
+        from app.services.portfolio import status_label
+
+        return status_label(str(key or ""))
+
+    @app.template_filter("project_status_color")
+    def project_status_color_filter(key: Any) -> str:
+        """Return the colour a project's maturity is drawn with."""
+        from app.services.portfolio import status_color
+
+        return status_color(str(key or ""))

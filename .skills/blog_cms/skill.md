@@ -123,12 +123,35 @@ Verified against the source; see the deep dives for detail.
 - `devlog deploy render --output DIR` creates `DIR` and writes nothing: the
   service emits `filename`, not `path`, and the CLI reads `path`.
 
+## Public Chrome and the Portfolio
+
+Two settings change how the public pages are framed rather than what colour
+they are painted with. The architecture is in
+`architecture/frontend/overview.md`.
+
+- `SiteSettings.site_layout` — `classic` (navbar, content column, footer) or
+  `shell` (navbar as topbar, toolbar, tree navigator, properties panel,
+  status bar). The shell chrome lives in `app/templates/shell/` and
+  `app/static/css/shell.css`; its model is built by `app/services/shell.py`.
+- `SiteSettings.homepage_kind` — `blog`, `portfolio`, `page` or `project`.
+  `portfolio` renders the project directory's landing page at the root.
+- The portfolio landing page is `app/templates/projects/portfolio.html`; its
+  model comes from `app/services/portfolio.py`. The project directory keeps
+  its own address in every configuration.
+- A project's **maturity** is `Project.status` — exactly `stable`, `beta`,
+  `alpha` or `experimental`, declared in `app/services/portfolio.py` and
+  validated in `app/services/projects.py`. `Project.version` is the optional
+  release the project is on. An archived project is not listed anywhere: not
+  in the portfolio table, not in the navigator, not in the counts — its own
+  address still answers.
+- Both are painted entirely from theme tokens, so they follow the theme.
+
 ## Theme System
 
 Halloy-compatible TOML themes. The full contract is in `docs/themes/`; the
 architecture is in `architecture/core/themes.md`.
 
-- 50 bundled themes in `app/themes/bundled/`, packaged via `importlib.resources`.
+- 52 bundled themes in `app/themes/bundled/`, packaged via `importlib.resources`.
 - The **root `themes/` directory is the authoring catalogue** — the source the
   bundled package is generated from. It is *not* a runtime override directory.
   Runtime overrides come from `themes.external_dir` in `config.toml` or

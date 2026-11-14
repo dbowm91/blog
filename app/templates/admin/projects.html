@@ -22,7 +22,7 @@
             <div class="post-list-item">
                 <div class="post-list-info">
                     <a href="{{ url_for('admin.edit_project', project_id=project.id) }}" class="post-list-title">{{ project.title }}</a>
-                    <p class="post-list-meta">{{ project.landing_style }}{% if project.show_in_nav %} &middot; in the site menu{% endif %}</p>
+                    <p class="post-list-meta">{{ landing_style_labels.get(project.landing_style, project.landing_style) }}{% if project.show_in_nav %} &middot; in the site menu{% endif %}</p>
                 </div>
                 <div class="post-list-slug">
                     {% if project.published %}

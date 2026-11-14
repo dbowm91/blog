@@ -93,11 +93,13 @@ This table lists only the locations that are easy to get wrong.
 | Typed config package | `app/config/` — model, loader, paths, validation, provenance, secrets, profiles, serialization, migration |
 | Legacy config globals | `app/config_legacy.py` (NOT `app/config.py`), re-exported via `app/config/__init__.py` |
 | Theme system | `app/themes/` — colors, halloy, model, translate, diagnostics, resources, cache, registry, service |
-| Bundled themes | `app/themes/bundled/` — 50 packaged `.toml` files |
+| Bundled themes | `app/themes/bundled/` — 52 packaged `.toml` files |
 | Theme source catalogue | `themes/` at the repo root — the authoring source, **not** a runtime override dir |
 | Runtime theme overrides | `themes.external_dir` in `config.toml`, or `THEME_EXTERNAL_DIR` |
 | Appearance layer | `app/appearance/` — font and backdrop registries, appearance service, SVG sanitiser, uploads |
 | Theme settings service | `app/services/theme_settings.py` |
+| Shell chrome service | `app/services/shell.py` — the tree navigator, toolbar, properties panel and status bar model |
+| Portfolio landing service | `app/services/portfolio.py` — the project-directory landing model, the categories, and the tags the inventory is filtered by |
 | Appearance settings service | `app/services/appearance_settings.py` |
 | Filesystem layout | `app/filesystem/` — layout, prepare, discovery, migration, verification, lifecycle |
 | Onboarding package | `app/onboarding/` — model, state, steps, planner, secrets, metadata, rendering |
@@ -144,9 +146,18 @@ These are the seams where a second producer is the defect. Each has one owner.
 | Value | Owner |
 |---|---|
 | Colour | The theme runtime — static CSS consumes tokens only |
+| The portfolio's categorical palette | `app/static/css/base.css` (`--cat-*`) — the one deliberate exception to the row above: a category colour is an identity, not a state. `--yellow` and `--purple` are the warning and info *text* foregrounds and read black on a light surface |
 | Typeface and backdrop | `app/appearance/service.py` |
 | Markdown prose typography | `app/static/css/base.css` (the admin shell does not load `public.css`) |
-| The reading measure | `app/static/css/base.css` — `max-width: 34em` on `.prose`, never a pixel width |
+| The reading measure | `app/static/css/base.css` — `max-width: 34em` on `.prose`, never a pixel width. The shell layout overrides it in `app/static/css/shell.css`; the base rule keeps the measure and the centred margin |
+| The shell's type scale | `app/static/css/projects.css` — a project page between the panels is a document: the title is 1.55rem in the title block, the lede 1.02rem and the prose 0.95rem on 1.72 |
+| The project page in the shell | `app/templates/projects/_layout_document.html` — the shell renders one layout for every project and ignores `landing_style`. The classic site renders the landing style the project chose |
+| The pages in the navigator | `app/services/shell.py` — each published page is a place, listed by name beside Home, Posts and Projects. There is no "Pages" group, and the `/pages` index is not linked from the shell's chrome |
+| The navigator's glyphs | `app/services/shell.py` (`ShellNode.icon`) and the `shell_icon` macro in `app/templates/shell/_tree_nav.html` — the model names the glyph, the template holds the path |
+| The navigator's filter | `app/templates/shell/_tree_nav.html` and `app/static/js/public/shell.js` — one input, above the projects; it narrows the tree and the table together, and the group that holds it is never hidden while it is in use |
+| The project inventory | `app/templates/projects/portfolio.html` and `app/static/css/projects.css` — a table of rows, never a grid of cards |
+| The focus areas | `app/services/portfolio.py` (`focus_areas`) and `app/static/css/shell.css` (`.shell-chip.is-filter`) — the categories, drawn once on the shell's toolbar, in the category's colour. The classic layout draws them in the page body as `.portfolio-focus*` in `public.css` |
+| The inventory's tags | `app/services/portfolio.py` — the category, the language, then the repository's own topics. Tags are filters, not pages |
 | The post placeholder mark | `app/static/css/public.css` — the `.img-placeholder` mask rule; the SVG is never loaded as an image |
 | The post list grid | `app/static/css/public.css` — the `.posts-list` grid and its 1024px breakpoint |
 | The card's tag row | `app/templates/macros.html` — `post_tag_row` owns the cap; `app/static/css/public.css` owns `.tag-more` |
@@ -155,6 +166,8 @@ These are the seams where a second producer is the defect. Each has one owner.
 | The "no profile picture" portrait | `app/templates/_default_avatar.html` — one macro, never an initial letter |
 | Heading IDs | `app/static/js/shared/heading-slug.js` |
 | Heading anchors | `app/static/js/public/anchor-links.js` — a direct child of the heading, never wrapped |
+| The shell chrome controls | `app/static/js/public/shell.js` — the navigator filter, the inventory filter, the inventory sort, the panel collapse and the navigator drawer; the preference key is `devlog.shell.*` in `localStorage` |
+| The page transition | `app/static/css/base.css` — the cross-document transition, and the content fade where the browser has no View Transition API. The shell's content column travels under `view-transition-name: shell-content`; the chrome around it stays put |
 | Markdown rendering | `app/markdown_renderer.py` / the `markdown_safe` filter — one sanitizer for preview/public/feed; uploaded video origins and YouTube-nocookie embed URLs are explicitly validated |
 | Post image URL | The `post_image_url` filter — a URL, never re-wrapped with `url_for('static', …)` |
 | Uploaded media | The `/static/uploads/` route in `app/routes/public/media.py` — served from `UPLOAD_FOLDER`, not from the installation directory |
@@ -313,7 +326,7 @@ See [architecture/infrastructure/storage.md](architecture/infrastructure/storage
 
 ### Theme system
 
-The project migrated from a 4-preset hardcoded theme system to a Halloy-compatible system with 50 bundled themes. The migration is complete.
+The project migrated from a 4-preset hardcoded theme system to a Halloy-compatible system with 52 bundled themes. The migration is complete.
 
 - `BlogTheme` is a frozen dataclass with **52 fields: 43 `RGB` + 9 `RGBA`**. `CSS_VARS` has **52 entries**, `ALIASES` has **40 entries**.
 - `THEME_PRESETS` and the `SiteSettings.theme_preset` column were removed. The emergency fallback is `EMERGENCY_DEFAULT`.
@@ -351,6 +364,16 @@ See [architecture/frontend/appearance.md](architecture/frontend/appearance.md).
 - **The heading anchor is a child of the heading**, so the heading is its containing block and the `#` sits in the left gutter, revealed on hover or focus. It is never wrapped in a span — that broke the positioning rule and painted a `#` at the end of every title.
 - **The "no profile picture" portrait is one macro**, `app/templates/_default_avatar.html`, used by the account page, the author page, the post footer and the admin profile page.
 - **The post page owns the full tag list.** A post card shows at most four tags and counts the rest in a `+N` label; `_post_content.html` renders every tag in the post's footer, so a card never hides the only copy of a tag.
+- **The footer belongs to the classic layout.** In the shell layout the chrome is fixed, the columns scroll inside it and the document never scrolls — so there is no footer to arrive at. The status bar is the footer: it carries the newsletter, the feed in its bottom-right corner, and the closing line in its middle. The blog's own columns live in the properties panel on `/posts`.
+- **The shell has one sidebar.** The panel on the right carries the tags and the feed, so the page's own tag cloud and feed card are not rendered inside the frame. Rendering them twice is a duplicate of the chrome already on screen.
+- **A fact is drawn once.** The counts live on the status bar, the categories on the toolbar, the places and the projects in the navigator, the shortlist in the properties panel, and the projects themselves in the table in the middle. The index page used to carry the counts under the headline and again in the panel, and the categories in the middle of the page and again in the navigator's Tags group — a page that says the same thing in two panels reads as two pages.
+- **A section with nothing in it is not rendered.** The properties panel's "Latest from the blog" and "Browse by tag" headings are conditional on their lists, not on the settings alone — a heading over an empty list reads as a broken panel.
+- **The maturity vocabulary is four words.** `stable`, `beta`, `alpha`, `experimental` — declared once in `app/services/portfolio.py` and validated by `app/services/projects.py`. A template reads the status through the `project_status` and `project_status_color` filters, never by naming a colour of its own.
+- **An archived project is not listed.** It is absent from the portfolio table, the navigator's tree and the counts. Its own address still answers. `list_published_projects()` is the one filter that enforces this.
+- **The focus areas are the toolbar's chips.** They are filters, and a filter belongs beside the section it narrows. The toolbar carries no chip for an individual project — the navigator already lists them all.
+- **The shortlist is a flag, not a list.** `Project.featured` says a project is in it; the list is read from the projects and capped at four. An administrator sets it from the **Feature** button on the project page, which only an administrator is shown.
+- **The navigation highlights; it does not underline.** The global `a:hover { text-decoration: underline }` rule is for prose. The shell's links — bar, tree, chips, buttons, properties panel, status bar — are exempt, and the exemption is scoped to `.public-shell` because `a:where(...):hover` computes to specificity (0,1,1).
+- **A band takes the whole column.** The project document's lede and body are no longer capped at 46rem while the title block runs to 832px. A band that stops short of the column edge reads as a mistake.
 - `main.js` must not import a stylesheet — Flask links them so dev and production share one cascade order.
 - Every `var(--x)` a stylesheet references must be emitted by the theme runtime or defined in a stylesheet. `tests/test_css_contracts.py` enforces this.
 

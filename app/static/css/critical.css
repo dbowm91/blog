@@ -106,6 +106,84 @@ body {
     border-radius: var(--radius);
 }
 
+/* The shell frame is the first paint on a shell page, and the shell's own
+   sheet is deferred so it does not hold the page up. Without the frame here
+   the reader sees a page of unstyled text for a moment and then the chrome
+   arrives and pushes everything about. The frame is what matters at that
+   moment: the columns are in the right place and the panels have their own
+   ground, even though their contents have not arrived.
+
+   These are the same measurements the shell sheet draws. Keep them in step:
+   this sheet is a copy of a handful of rules, not a second design. */
+.public-shell {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+}
+
+.public-shell .navbar {
+    padding: 0;
+    flex: 0 0 auto;
+}
+
+.public-shell .nav-container {
+    max-width: none;
+    padding: 0 12px;
+    height: 46px;
+    gap: 8px;
+    justify-content: flex-start;
+}
+
+.public-shell .shell-toolbar {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 14px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.public-shell .shell-frame {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr) 300px;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.public-shell .shell-tree,
+.public-shell .shell-properties {
+    align-self: stretch;
+    min-height: 0;
+    background: var(--bg-surface);
+}
+
+.public-shell .shell-statusbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 14px;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+}
+
+@media (max-width: 900px) {
+    .public-shell .shell-frame {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @media (max-width: 768px) {
     .container { padding: 0 16px; }
     .hero { padding: 40px 0 24px; }

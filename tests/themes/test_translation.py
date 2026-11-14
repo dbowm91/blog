@@ -251,7 +251,7 @@ class TestCatalogTranslation:
 
     def test_catalog_size(self) -> None:
         catalog_files = [p for p in sorted(CATALOG.glob("*.toml")) if not p.name.startswith("._")]
-        assert len(catalog_files) == 50
+        assert len(catalog_files) == 52
 
     def test_catalog_deterministic(self) -> None:
         catalog = [p for p in sorted(CATALOG.glob("*.toml")) if not p.name.startswith("._")]

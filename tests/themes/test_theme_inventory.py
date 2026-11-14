@@ -23,7 +23,7 @@ def all_entries() -> list[ThemeInventoryEntry]:
 
 
 def test_discovery_count(all_entries: list[ThemeInventoryEntry]) -> None:
-    assert len(all_entries) == 50
+    assert len(all_entries) == 52
 
 
 def test_no_macos_metadata(all_entries: list[ThemeInventoryEntry]) -> None:
@@ -115,7 +115,7 @@ def test_write_inventory_json(tmp_path: Path, all_entries: list[ThemeInventoryEn
     write_inventory_json(all_entries, out)
     assert out.exists()
     data = json.loads(out.read_text(encoding="utf-8"))
-    assert len(data) == 50
+    assert len(data) == 52
     assert data[0]["filename"]
 
 
@@ -125,5 +125,5 @@ def test_write_inventory_markdown(tmp_path: Path, all_entries: list[ThemeInvento
     write_inventory_markdown(all_entries, out, collisions)
     assert out.exists()
     content = out.read_text(encoding="utf-8")
-    assert "50" in content
+    assert "52" in content
     assert "Halloy Theme Catalog Inventory" in content

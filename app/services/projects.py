@@ -26,7 +26,14 @@ from app.models import Project
 
 logger = logging.getLogger(__name__)
 
-LANDING_STYLES: tuple[str, ...] = ("product", "showcase", "documentation", "minimal", "terminal")
+LANDING_STYLES: tuple[str, ...] = (
+    "product",
+    "showcase",
+    "documentation",
+    "minimal",
+    "terminal",
+    "shell",
+)
 DEFAULT_LANDING_STYLE = "minimal"
 
 # The labels the project editor shows in the landing-layout picker. The stored
@@ -35,8 +42,9 @@ LANDING_STYLE_LABELS: dict[str, str] = {
     "product": "Product page",
     "showcase": "Product showcase",
     "documentation": "Documentation",
-    "minimal": "Minimal",
+    "minimal": "Minimal (default)",
     "terminal": "Terminal",
+    "shell": "Engineering shell",
 }
 
 MAX_TITLE_LENGTH = 200
@@ -50,6 +58,7 @@ MAX_SCREENSHOTS = 6
 MAX_FEATURES = 6
 MAX_FEATURE_TITLE_LENGTH = 120
 MAX_FEATURE_TEXT_LENGTH = 400
+MAX_VERSION_LENGTH = 32
 
 # A repository link is a plain https URL. Anything else is rejected rather
 # than rendered, so a project page cannot smuggle in a javascript:, data: or
@@ -105,6 +114,8 @@ class ProjectPayload:
     hero_image_alt: Optional[str]
     screenshots: tuple[str, ...]
     features: tuple[ProjectFeature, ...] = ()
+    status: str = "beta"
+    version: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -306,6 +317,17 @@ def validate_project_form(form: Any) -> ProjectPayload:
     published = _as_bool(form.get("published"))
     show_in_nav = _as_bool(form.get("show_in_nav"))
 
+    status = (form.get("status") or "").strip().lower()
+    from app.services.portfolio import DEFAULT_STATUS, STATUS_KEYS
+
+    if status not in STATUS_KEYS:
+        status = DEFAULT_STATUS
+
+    version = (form.get("version") or "").strip()
+    if len(version) > MAX_VERSION_LENGTH:
+        messages.append(f"The version must be {MAX_VERSION_LENGTH} characters or fewer.")
+        version = version[:MAX_VERSION_LENGTH]
+
     if messages:
         raise ProjectValidationError(messages)
 
@@ -326,6 +348,8 @@ def validate_project_form(form: Any) -> ProjectPayload:
         hero_image_alt=hero_image_alt,
         screenshots=tuple(screenshots),
         features=tuple(features),
+        status=status,
+        version=version,
     )
 
 
@@ -479,10 +503,19 @@ def _published_query():
 def list_published_projects() -> list[Project]:
     """Return every published project in directory order.
 
+    A project whose repository has been retired upstream is not listed. It is
+    still a project and its own page still answers, but it is not active
+    work, so it does not belong in the directory, the navigator or the counts
+    the shell reports.
+
     The order is the stored ``sort_order`` first and the title second, so two
     projects with the same order still have a stable, readable sequence.
     """
-    statement = _published_query().order_by(Project.sort_order.asc(), Project.title.asc())
+    statement = (
+        _published_query()
+        .where(Project.archived.is_(False))
+        .order_by(Project.sort_order.asc(), Project.title.asc())
+    )
     return list(db.session.execute(statement).scalars().all())
 
 

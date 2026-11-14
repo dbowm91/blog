@@ -117,7 +117,7 @@ curl -s -X POST http://localhost:5000/api/subscribers \
   -d '{"email":"reader@example.com"}'
 ```
 
-**Pick a theme.** `/admin/settings` offers 50 bundled Halloy themes with a live
+**Pick a theme.** `/admin/settings` offers 52 bundled Halloy themes with a live
 preview, plus dark/light/system colour-scheme control, typeface selection (10
 self-hosted families) and page backdrops. Drop your own `.toml` into the
 external themes directory to override a bundled theme.

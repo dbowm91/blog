@@ -32,6 +32,7 @@ from app.extensions import db, login_manager, migrate
 
 from app.csrf import validate_csrf_token, should_skip_csrf
 from app.filesystem import resolve_migrations_directory
+from app.middleware.rate_limit import PUBLIC_READ_LIMIT
 from app.services.site_settings import invalidate_site_settings_cache
 from app.utils import utc_now
 
@@ -46,7 +47,7 @@ def get_client_ip() -> str:
 
 limiter = Limiter(
     key_func=get_client_ip,
-    default_limits=["100 per minute"],
+    default_limits=[PUBLIC_READ_LIMIT],
 )
 compress = Compress()
 cache = Cache()
@@ -239,6 +240,19 @@ def create_app() -> Flask:
     app.config["RATELIMIT_HEADERS_ENABLED"] = False
 
     limiter.init_app(app)
+
+    @limiter.request_filter
+    def _skip_static_assets() -> bool:
+        """Static files are not counted against the limit.
+
+        A page is a document plus a handful of stylesheets and scripts, and
+        the limiter counts every one of them. A visitor opening a dozen pages
+        on a cold cache would spend the whole budget on assets, and the page
+        they care about is the one that answers 429. The browser caches the
+        assets itself, so counting them buys nothing.
+        """
+        return req.path.startswith("/static/")
+
     if os.environ.get("FLASK_ENV") == "production":
         cache_redis_url = cfg.redis.cache_url or cfg.redis.url
         cache_config = {

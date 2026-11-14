@@ -13,6 +13,7 @@ from app import limiter
 from app.extensions import db
 from app.models import Post, User
 from app.services.authors import author_view_for_user, resolve_author
+from app.middleware.rate_limit import PUBLIC_READ_LIMIT
 
 _REGISTERED_BLUEPRINTS: "weakref.WeakSet[Any]" = weakref.WeakSet()
 
@@ -31,7 +32,7 @@ def register_author_routes(public: Any) -> None:
     public.record(_install_resolve_author)
 
     @public.route("/author/<username>")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def author(username: str) -> ResponseReturnValue:
         """Public profile page of an author."""
         user = db.session.execute(

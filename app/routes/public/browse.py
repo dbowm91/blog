@@ -32,8 +32,14 @@ from app.search import (
 )
 from app import limiter, cache as flask_cache
 from app.routes.public.pages import render_page
-from app.routes.public.projects import render_project
-from app.services.site_settings import HOME_KIND_PAGE, HOME_KIND_PROJECT, resolve_homepage_target
+from app.routes.public.projects import render_portfolio_index, render_project
+from app.middleware.rate_limit import PUBLIC_READ_LIMIT
+from app.services.site_settings import (
+    HOME_KIND_PAGE,
+    HOME_KIND_PORTFOLIO,
+    HOME_KIND_PROJECT,
+    resolve_homepage_target,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -128,14 +134,15 @@ def register_browse_routes(public):
     """Register browse-related routes on the Blueprint."""
 
     @public.route("/")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def index() -> ResponseReturnValue:
         """The homepage.
 
-        The homepage renders the blog index, one published page or one
-        published project, depending on the site settings. It never
-        redirects: the root is the address the operator selected, and the
-        selected target is the canonical address of its content.
+        The homepage renders the blog index, the portfolio landing page, one
+        published page or one published project, depending on the site
+        settings. It never redirects: the root is the address the operator
+        selected, and the selected target is the canonical address of its
+        content.
         """
         target = resolve_homepage_target()
 
@@ -145,10 +152,13 @@ def register_browse_routes(public):
         if target.kind == HOME_KIND_PROJECT and target.project is not None:
             return render_project(target.project, is_homepage=True)
 
+        if target.kind == HOME_KIND_PORTFOLIO:
+            return render_portfolio_index()
+
         return render_post_index(pagination_endpoint="public.index")
 
     @public.route("/posts")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def posts() -> ResponseReturnValue:
         """The post index.
 
@@ -160,7 +170,7 @@ def register_browse_routes(public):
     ARCHIVE_PER_PAGE = 200
 
     @public.route("/archive")
-    @limiter.limit("30 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def archive() -> ResponseReturnValue:
         """Chronological archive of all published posts grouped by year/month."""
         year_filter = request.args.get("year", type=int)
@@ -257,7 +267,7 @@ def register_browse_routes(public):
         )
 
     @public.route("/page/<slug>")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def page(slug) -> ResponseReturnValue:
         """Static content page."""
         from app.models import Page
@@ -270,7 +280,7 @@ def register_browse_routes(public):
         return render_page(page_obj)
 
     @public.route("/tag/<slug>")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def tag(slug) -> ResponseReturnValue:
         """Posts filtered by tag with pagination."""
         tag_obj = db.session.execute(select(Tag).filter_by(slug=slug)).scalar_one_or_none()
@@ -413,7 +423,7 @@ def register_browse_routes(public):
         return jsonify({"suggestions": suggestions})
 
     @public.route("/series/<slug>")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def series_view(slug) -> ResponseReturnValue:
         """View a series and all its posts in order."""
         series = db.session.execute(select(Series).filter_by(slug=slug)).scalar_one_or_none()

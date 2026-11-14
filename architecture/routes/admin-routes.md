@@ -297,6 +297,19 @@ If `SESSION_IP_BINDING` is not set or set to any value other than `"enforce"` or
 - **Routes**: `GET /admin/projects`, `GET/POST /admin/projects/new`, `GET/POST /admin/projects/edit/<id>`, `POST /admin/projects/delete/<id>`
 - **Draft preview**: `GET /admin/projects/preview/<id>` is authenticated
 - **Purpose**: Manage project metadata, Markdown content, media, layout, and scoped theme choices
+- **Maturity and version**: The editor carries a **Status** select — the four
+  words `stable`, `beta`, `alpha` and `experimental`, offered by
+  `_status_choices()` in this module — and a **Version** field. The status is
+  validated against `STATUS_KEYS` and the version is capped at 32 characters
+  by `app/services/projects.py`, so an invalid value cannot reach the column.
+  Both are persisted on create and on update.
+- **Featuring a project**: `POST /admin/projects/<int:project_id>/feature`
+  toggles `Project.featured` — the shortlist the site puts its hand up for.
+  The button that calls it is on the public project page and is only rendered
+  for an administrator, so a reader never sees a control they cannot use. The
+  action is audited as `project.feature` / `project.unfeature`, and the
+  response redirects to the project's own page when it is published and to the
+  project list when it is not.
 
 ## Project Documentation and Releases (`project_docs.py`)
 

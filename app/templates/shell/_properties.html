@@ -1,0 +1,112 @@
+{# The properties panel: what is known about the page being read.
+
+   It reads the way a file's properties read — a name, a line of
+   description, then the facts, then the buttons that act on it. On the
+   pages that describe the site rather than one project, the panel carries
+   the featured shortlist: the handful of projects the site puts its hand up
+   for. The focus areas used to live here, but they are filters, and a filter
+   belongs on the toolbar beside the section it narrows. #}
+<aside class="shell-properties" aria-label="Page properties">
+    <div class="shell-properties-head">
+        <span class="shell-properties-dot" aria-hidden="true"></span>
+        {{ shell_model.properties_title }}
+    </div>
+    <div class="shell-properties-body">
+        {% if shell_model.properties_heading %}
+        <div class="shell-properties-title">
+            <h2 class="shell-properties-heading">{{ shell_model.properties_heading }}</h2>
+            {% if shell_model.properties_sub %}
+            <p class="shell-properties-sub">{{ shell_model.properties_sub }}</p>
+            {% endif %}
+            {% if shell_model.properties_note %}
+            <p class="shell-properties-note">{{ shell_model.properties_note }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if shell_model.properties %}
+        <dl class="shell-properties-list">
+            {% for row in shell_model.properties %}
+            <div class="shell-property">
+                <dt>{{ row.label }}</dt>
+                <dd>{{ row.value }}</dd>
+            </div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+
+        {% if shell_model.featured and shell_model.show_featured %}
+        <section class="shell-properties-section">
+            <h3 class="shell-properties-section-title">Selected work</h3>
+            <div class="shell-featured">
+                {% for entry in shell_model.featured %}
+                <a class="shell-featured-card" href="{{ entry.url }}" style="--cat: {{ entry.color }}">
+                    <span class="shell-featured-top">
+                        <span class="shell-featured-code">{{ entry.code }}</span>
+                        <span class="shell-featured-name">{{ entry.title }}</span>
+                        {% if entry.stars %}
+                        <span class="shell-featured-stars">
+                            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .8l2 4.4 4.8.5-3.6 3.2 1 4.7L8 11.2l-4.2 2.4 1-4.7L1.2 5.7 6 5.2z"/></svg>
+                            {{ entry.stars }}
+                        </span>
+                        {% endif %}
+                    </span>
+                    {% if entry.summary %}
+                    <span class="shell-featured-summary">{{ entry.summary }}</span>
+                    {% endif %}
+                    <span class="shell-featured-foot">
+                        {% if entry.status_label %}
+                        <span class="shell-featured-status">{{ entry.status_label }}</span>
+                        {% endif %}
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if shell_model.properties_tags %}
+        <div class="shell-properties-tags">
+            {% for tag in shell_model.properties_tags %}
+            <span class="shell-property-tag">{{ tag }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if shell_model.actions %}
+        <div class="shell-properties-actions">
+            {% for action in shell_model.actions %}
+            <a class="shell-button{% if action.is_primary %} is-primary{% endif %}"
+               href="{{ action.url }}">{{ action.label }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if not shell_model.properties and not shell_model.properties_heading %}
+        <p class="shell-properties-empty">Nothing recorded for this page yet.</p>
+        {% endif %}
+
+        {% if shell_model.show_blog_sections %}
+        {% if show_footer_posts and footer_show_posts and recent_posts_footer %}
+        <div class="shell-properties-section">
+            <h3 class="shell-properties-section-title">Latest from the blog</h3>
+            <ul class="shell-properties-links">
+                {% for post in recent_posts_footer %}
+                <li><a href="{{ url_for('public.post', slug=post.slug) }}">{{ post.title }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        {% if footer_show_tags and footer_tags %}
+        <div class="shell-properties-section">
+            <h3 class="shell-properties-section-title">Browse by tag</h3>
+            <div class="shell-properties-tags">
+                {% for tag in footer_tags[:10] %}
+                <a href="{{ url_for('public.tag', slug=tag.slug) }}" class="shell-property-tag">{{ tag.name }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</aside>

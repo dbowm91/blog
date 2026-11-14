@@ -24,6 +24,7 @@ from app.extensions import db
 from app.models import Post, ShareEvent, PostSeries, Comment
 from app.config import MAX_VIEWED_POSTS, BASE_URL
 from app import limiter
+from app.middleware.rate_limit import PUBLIC_READ_LIMIT
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +114,7 @@ def register_post_routes(public: Any) -> None:
     """Register post-related routes on the Blueprint."""
 
     @public.route("/post/<slug>")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def post(slug: str) -> ResponseReturnValue:
         """Single post page with related posts and share tracking."""
         post_obj = (
@@ -184,7 +185,7 @@ def register_post_routes(public: Any) -> None:
         )
 
     @public.route("/preview/<int:post_id>")
-    @limiter.limit("30 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def public_preview(post_id: int) -> ResponseReturnValue:
         """Render a shared preview of a post via signed token."""
         import hmac
@@ -238,7 +239,7 @@ def register_post_routes(public: Any) -> None:
         )
 
     @public.route("/s/<code>")
-    @limiter.limit("60 per minute")
+    @limiter.limit(PUBLIC_READ_LIMIT)
     def short_url_redirect(code: str) -> ResponseReturnValue:
         """Redirect short URL (base62-encoded post ID) to canonical post URL."""
         from app.base62 import decode

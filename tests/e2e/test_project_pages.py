@@ -90,7 +90,7 @@ def test_project_page_responsive_and_projects_disclosure_keyboard(app, app_serve
 def test_every_landing_layout_fits_every_width(app, app_server, page):
     slugs = {}
     with app.app_context():
-        for style in ("product", "showcase", "documentation", "minimal", "terminal"):
+        for style in ("product", "showcase", "documentation", "minimal", "terminal", "shell"):
             slug = f"layout-{style}-{uuid4().hex[:8]}"
             slugs[style] = slug
             db.session.add(

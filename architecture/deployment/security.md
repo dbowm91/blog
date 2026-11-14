@@ -78,8 +78,25 @@ Rate limit violations return HTTP 429.
 The login routes are **not** rate limited by the application. The deployment
 is expected to sit behind this proxy or a WAF, so the per-IP limit lives here
 rather than costing the application a storage round trip on every attempt.
-Flask-Limiter still provides application-level rate limiting for the API,
-comments and the public browse routes.
+
+### What the Application Limits
+
+The application limits only where a limit means something. The read routes —
+the public browse, posts, pages, authors, projects and meta endpoints — carry
+`PUBLIC_READ_LIMIT` (`1200 per minute`, declared once in
+`app/middleware/rate_limit.py`) rather than a per-route 30 or 60. A `429` on
+an application server is the wrong shape: rate policing belongs to the edge,
+and a threshold that ordinary browsing can reach only costs the application a
+storage round trip per request. `/static/` is exempt from the limiter
+outright, through a request filter, because an asset fetch is not a read of
+the site.
+
+The write routes keep their tight limits — the newsletter, the comments and
+the admin surfaces — because those are the places where a flood is worth
+stopping and a low ceiling costs nobody.
+
+The limiter's default limit is `PUBLIC_READ_LIMIT` as well, so a route that
+forgets to declare its own inherits the ceiling rather than the old default.
 
 The generated native deployment config (`app/deployment/proxy.py`) emits the
 same zones and the same two login locations. It must be included from the

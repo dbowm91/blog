@@ -39,6 +39,13 @@ def _audit(action: str, project: Project, details: str) -> None:
     )
 
 
+def _status_choices() -> dict[str, str]:
+    """Return the states a project can be in, in the site's vocabulary."""
+    from app.services.portfolio import STATUS_LABELS
+
+    return STATUS_LABELS
+
+
 def _theme_choices() -> list:
     """Return the theme descriptors the project editor can offer."""
     try:
@@ -118,7 +125,11 @@ def projects_list() -> ResponseReturnValue:
         .scalars()
         .all()
     )
-    return render_template("admin/projects.html", projects=projects)
+    return render_template(
+        "admin/projects.html",
+        projects=projects,
+        landing_style_labels=LANDING_STYLE_LABELS,
+    )
 
 
 @admin.route("/projects/new", methods=["GET", "POST"])
@@ -143,6 +154,7 @@ def new_project() -> ResponseReturnValue:
             errors=None,
             landing_styles=LANDING_STYLES,
             landing_style_labels=LANDING_STYLE_LABELS,
+            project_statuses=_status_choices(),
             themes=_theme_choices(),
         )
 
@@ -154,6 +166,7 @@ def new_project() -> ResponseReturnValue:
             errors=errors,
             landing_styles=LANDING_STYLES,
             landing_style_labels=LANDING_STYLE_LABELS,
+            project_statuses=_status_choices(),
             themes=_theme_choices(),
         ), 400
 
@@ -174,6 +187,8 @@ def new_project() -> ResponseReturnValue:
         hero_image_alt=payload.hero_image_alt,
         screenshots=list(payload.screenshots),
         features=[feature.to_dict() for feature in payload.features],
+        status=payload.status,
+        version=payload.version,
     )
     db.session.add(project)
 
@@ -225,6 +240,7 @@ def edit_project(project_id: int) -> ResponseReturnValue:
             errors=None,
             landing_styles=LANDING_STYLES,
             landing_style_labels=LANDING_STYLE_LABELS,
+            project_statuses=_status_choices(),
             themes=_theme_choices(),
         )
 
@@ -236,6 +252,7 @@ def edit_project(project_id: int) -> ResponseReturnValue:
             errors=errors,
             landing_styles=LANDING_STYLES,
             landing_style_labels=LANDING_STYLE_LABELS,
+            project_statuses=_status_choices(),
             themes=_theme_choices(),
         ), 400
 
@@ -256,6 +273,8 @@ def edit_project(project_id: int) -> ResponseReturnValue:
     project.hero_image_alt = payload.hero_image_alt
     project.screenshots = list(payload.screenshots)
     project.features = [feature.to_dict() for feature in payload.features]
+    project.status = payload.status
+    project.version = payload.version
 
     if payload.slug and payload.slug != project.slug:
         project.slug = project_service.generate_unique_project_slug(
@@ -348,6 +367,48 @@ def delete_project(project_id: int) -> ResponseReturnValue:
     db.session.commit()
 
     flash(f"Project '{title}' deleted.", "success")
+    return redirect(url_for("admin.projects_list"))
+
+
+@admin.route("/projects/<int:project_id>/feature", methods=["POST"])
+@admin_required
+def set_project_featured(project_id: int) -> ResponseReturnValue:
+    """
+    Put a project in the featured shortlist, or take it out.
+
+    Methods: POST
+    POST: Toggles the featured flag of the project.
+    Requires: Admin authentication.
+    Path params: project_id (int) - ID of the project to update.
+    """
+    project = db.session.get(Project, project_id)
+    if not project:
+        abort(404)
+
+    project.featured = not project.featured
+
+    try:
+        db.session.commit()
+    except (IntegrityError, OperationalError):
+        db.session.rollback()
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.projects_list"))
+
+    _audit(
+        "project.feature" if project.featured else "project.unfeature",
+        project,
+        f"Project '{project.title}' "
+        f"{'added to' if project.featured else 'removed from'} the shortlist",
+    )
+    db.session.commit()
+
+    if project.featured:
+        flash(f"'{project.title}' is now featured.", "success")
+    else:
+        flash(f"'{project.title}' is no longer featured.", "success")
+
+    if project.published:
+        return redirect(url_for("public.project", slug=project.slug))
     return redirect(url_for("admin.projects_list"))
 
 

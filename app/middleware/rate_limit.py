@@ -12,6 +12,21 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
 
+# The ceiling on reading the site.
+#
+# Policing a request rate is the job of the reverse proxy or the WAF that
+# sits in front of the application, not of the application itself. The edge
+# can shed a flood without the per-request bookkeeping this middleware costs
+# every request, and it can tell a browser apart from a scraper far better
+# than an IP address can.
+#
+# What is left here is a ceiling that ordinary browsing never reaches, so a
+# misconfigured edge degrades to slow rather than to a page of 429s. The
+# writes — a comment, a subscription, a sign-in — keep their own, tighter
+# limits, because those are cheap to abuse and expensive to serve.
+PUBLIC_READ_LIMIT = "1200 per minute"
+
+
 def get_admin_id() -> Optional[str]:
     """Get current admin ID for rate limiting."""
     if has_request_context():

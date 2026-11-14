@@ -35,7 +35,7 @@
     </style>
     {% endif %}
 
-    <div class="project-page project-page-{{ landing_style }}">
+    <div class="project-page project-page-{{ 'document' if is_shell_layout else landing_style }}">
         {% if is_preview %}
         <p class="project-preview-banner" role="status">This project is not published yet. You are seeing an administrator preview.</p>
         {% endif %}
@@ -50,7 +50,13 @@
             <span class="breadcrumb-current">{{ project.title | escape }}</span>
         </nav>
 
-        {% if landing_style == 'product' %}
+        {% if is_shell_layout %}
+            {# The shell renders every project as a document: the title block,
+               the lede, the repository and the body. The landing styles are
+               drawn for a page that is the whole viewport, and between the two
+               panels of the shell the column is already the window. #}
+            {% include "projects/_layout_document.html" %}
+        {% elif landing_style == 'product' %}
             {% include "projects/_layout_product.html" %}
         {% elif landing_style == 'showcase' %}
             {% include "projects/_layout_showcase.html" %}
@@ -58,6 +64,8 @@
             {% include "projects/_layout_documentation.html" %}
         {% elif landing_style == 'terminal' %}
             {% include "projects/_layout_terminal.html" %}
+        {% elif landing_style == 'shell' %}
+            {% include "projects/_layout_shell.html" %}
         {% else %}
             {% include "projects/_layout_minimal.html" %}
         {% endif %}

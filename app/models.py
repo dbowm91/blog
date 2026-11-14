@@ -237,6 +237,15 @@ class Project(db.Model):  # type: ignore[name-defined]
     docs_source_kind = db.Column(db.String(16), default="local", nullable=False)
     github_owner = db.Column(db.String(39), nullable=True)
     github_repository = db.Column(db.String(100), nullable=True)
+    github_stars = db.Column(db.Integer, default=0, nullable=False)
+    language = db.Column(db.String(64), default="", nullable=False)
+    category = db.Column(db.String(64), default="", nullable=False)
+    topics = db.Column(db.JSON, nullable=True)
+    license = db.Column(db.String(64), default="", nullable=False)
+    archived = db.Column(db.Boolean, default=False, nullable=False)
+    status = db.Column(db.String(16), default="beta", nullable=False)
+    version = db.Column(db.String(32), default="", nullable=False)
+    featured = db.Column(db.Boolean, default=False, nullable=False)
     github_docs_ref = db.Column(db.String(256), nullable=True)
     github_docs_root = db.Column(db.String(512), default="docs", nullable=False)
     active_docs_snapshot_id = db.Column(db.Integer, nullable=True)
@@ -655,6 +664,7 @@ class SiteSettings(db.Model):  # type: ignore[name-defined]
     font_sans = db.Column(db.String(128), default="inter", nullable=False)
     font_mono = db.Column(db.String(128), default="jetbrains-mono", nullable=False)
     backdrop = db.Column(db.String(128), default="grid", nullable=False)
+    site_layout = db.Column(db.String(16), default="classic", nullable=False)
     updated_at = db.Column(UTCDateTime, default=utc_now, onupdate=utc_now)
 
     @classmethod

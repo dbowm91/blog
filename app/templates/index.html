@@ -4,10 +4,14 @@
 {% block title %}{{ site_title }}{% endblock %}
 
 {% block content %}
+    {# The shell has no hero: the topbar already carries the name and the
+       role, and the column between the panels is for the writing. #}
+    {% if not is_shell_layout %}
     <section class="hero">
         <h1 class="hero-title">{{ site_title }}</h1>
         <p class="hero-description">{{ site_description }}</p>
     </section>
+    {% endif %}
 
     <div class="content-layout">
         <section class="posts-list">
@@ -55,6 +59,11 @@
             {{ paginate_macro(pagination, pagination_endpoint | default('public.index', true)) }}
         </section>
 
+        {# The tags and the feed already live in the shell's right-hand
+           panel, so the column inside the frame is the posts and nothing
+           else. #}
+        {% if not is_shell_layout %}
         {% include "_sidebar.html" %}
+        {% endif %}
     </div>
 {% endblock %}

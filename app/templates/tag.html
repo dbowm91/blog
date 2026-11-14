@@ -67,6 +67,10 @@
     </section>
 
     {% set active_tag_id = tag.id %}
+    {# The tags and the feed already live in the shell's right-hand panel,
+       so the column inside the frame is the list and nothing else. #}
+    {% if not is_shell_layout %}
     {% include "_sidebar.html" %}
+    {% endif %}
 </div>
 {% endblock %}

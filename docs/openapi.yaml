@@ -2230,7 +2230,7 @@ components:
         landing_style:
           type: string
           description: Preset landing layout
-          enum: [product, documentation, minimal, terminal]
+          enum: [product, showcase, documentation, minimal, terminal, shell]
         theme_dark_name:
           type: string
           nullable: true
@@ -2305,7 +2305,7 @@ components:
         landing_style:
           type: string
           description: Preset landing layout
-          enum: [product, documentation, minimal, terminal]
+          enum: [product, showcase, documentation, minimal, terminal, shell]
         theme_dark_name:
           type: string
           description: Optional registry theme name for the dark scheme
@@ -2359,7 +2359,7 @@ components:
         landing_style:
           type: string
           description: Preset landing layout
-          enum: [product, documentation, minimal, terminal]
+          enum: [product, showcase, documentation, minimal, terminal, shell]
         theme_dark_name:
           type: string
           description: Optional registry theme name for the dark scheme

@@ -326,10 +326,20 @@
                 <label for="homepage_kind">Homepage</label>
                 <select id="homepage_kind" name="homepage_kind" class="search-input">
                     <option value="blog"{% if homepage_kind == 'blog' %} selected{% endif %}>The blog index</option>
+                    <option value="portfolio"{% if homepage_kind == 'portfolio' %} selected{% endif %}>The portfolio landing page</option>
                     <option value="page"{% if homepage_kind == 'page' %} selected{% endif %}>A published page</option>
                     <option value="project"{% if homepage_kind == 'project' %} selected{% endif %}>A published project</option>
                 </select>
                 <p class="form-help">What the root address renders. The blog stays reachable at /posts in every configuration.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="site_layout">Site Layout</label>
+                <select id="site_layout" name="site_layout" class="search-input">
+                    <option value="classic"{% if settings.site_layout != 'shell' %} selected{% endif %}>Classic — navbar, content column, footer</option>
+                    <option value="shell"{% if settings.site_layout == 'shell' %} selected{% endif %}>Engineering shell — toolbar, tree navigator, properties panel, status bar</option>
+                </select>
+                <p class="form-help">The chrome the public pages are framed with. The shell layout is painted entirely from theme tokens, so it follows whichever theme the site is themed with.</p>
             </div>
 
             <div class="form-group">
