@@ -108,9 +108,11 @@ For `backdrop-filter: blur()`, use `will-change: backdrop-filter` in CSS:
 - Dark mode is default; light theme toggled via `data-color-scheme` attribute (migrated from `data-theme` in Phase 08)
 - Self-hosted fonts (Inter, IBM Plex Sans, Space Grotesk, Atkinson Hyperlegible, JetBrains Mono, IBM Plex Mono, Fira Code, Cascadia Code, Spline Sans Mono, Meslo Nerd Font) via `@font-face`
 - No external font CDNs
-- The page background is three layers: the theme `bg` on the canvas, a gradient mixed from `bg` and `bg-surface` (`body::before`), and the backdrop shape (`body::after`, masked by `--backdrop-image`)
+- The page background is three layers: the theme `bg` on the canvas, a gradient mixed from `bg` and `bg-surface` (`body::before`, using the `--ground` token), and the backdrop shape (`body::after`, masked by `--backdrop-image`)
 - Panels are translucent via `color-mix(in srgb, var(--bg-surface) 94%, transparent)` with a plain `var(--bg-surface)` fallback first
 - The Markdown prose rules live in `base.css`, not `public.css`: the admin shell does not load `public.css`, and the admin live preview renders `.prose` content
+- The **toast** rules live in `base.css`, not `admin.css`: `app/static/js/shared/toast.js` builds a toast on every page, and the public pages do not load `admin.css`
+- The **glass** tokens (`--glass-fill`, `--glass-surface`, `--glass-blur`, `--glass-edge`, `--glass-lip`, `--glass-tile`) live in `base.css` and are mirrored in `critical.css`, which paints the shell's chrome first. A pane of glass names no colour of its own — it takes the tokens, so it follows the theme and the colour scheme
 
 ## Syntax Highlighting
 

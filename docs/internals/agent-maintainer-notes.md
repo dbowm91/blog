@@ -225,6 +225,37 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
   deletes that message again afterwards. A check script must not leave its
   test letters in the inbox it is checking.
 
+### The Glass and the Ground
+
+- The shell's chrome is a pane of glass: `background: var(--glass-surface)`
+  with `backdrop-filter: var(--glass-blur)`. The tokens are static and live
+  in `base.css`; `critical.css` mirrors them, because the shell's chrome is
+  the first paint and a pane that changes colour when the deferred sheet
+  arrives is a pane that jumps.
+- **A `backdrop-filter` element does not blur what is beside it.** The
+  backdrop is what is painted *underneath* the element. The blur is doing
+  real work only where something overlaps the pane — the status bar over the
+  scrolling columns, the navigator drawer over the page. Over the smooth
+  ground it is nearly invisible, and it is the translucency that carries the
+  effect.
+- **`critical.css` out-ranks the sheet it copies.** The first-paint sheet
+  declares `.public-shell .shell-tree` and friends at a specificity the
+  later sheet's bare `.shell-tree` cannot beat. A change to a pane's
+  background that is only made in `shell.css` is a change that does not
+  happen. When Chrome is asked which rule won, it names `critical.css`.
+- The ground is `--ground` plus the shell's two washes, and the ground is
+  the **whole width of the window**. The document column wears
+  `background: transparent` so the ground runs under the text.
+- The shell switches the **theme's backdrop layer off**
+  (`.public-shell::after { display: none }`). The blueprint grid is the
+  classic layout's backdrop; the shell's ground replaces it. It was hidden
+  here before by an opaque column, and a bare column lets it through.
+- The **toast is shared**: `app/static/js/shared/toast.js` draws one on every
+  page, so its styles live in `base.css`. When they lived in `admin.css` a
+  flash on a public page arrived as an unstyled block with a full-viewport
+  icon, because an SVG with a viewBox and no width fills whatever box it is
+  given.
+
 ### Seeding the Portfolio
 
 - `scripts/dev_seed_projects.py` reads the dataset from

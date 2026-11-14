@@ -28,9 +28,41 @@
     padding-bottom: 0;
 }
 
+/* The ground. The base sheet paints a gradient over the whole window; the
+   shell lays its two washes over that and so the light in the room reaches
+   every edge of the screen rather than stopping at the edge of the middle
+   column. The washes are the reference's own — a cool one from the upper
+   right and a warm one from the upper left — but they are stronger than the
+   reference's, because here they have to be seen through a pane of glass
+   rather than under an opaque panel. */
+.public-shell::before {
+    background-image:
+        radial-gradient(1250px 780px at 88% -10%, var(--glow-cool), transparent 66%),
+        radial-gradient(900px 700px at 2% 0%, var(--glow-warm), transparent 62%),
+        var(--ground);
+}
+
+/* The shell wears the reference's ground rather than the theme's backdrop
+   pattern. The blueprint grid the classic layout wears is a pattern laid over
+   the page; the washes are a light in a room, and a pane of glass is only
+   glass if there is a depth behind it to be a pane of. The grid was hidden
+   here before by an opaque column; now that the column is bare, the layer
+   itself has to step aside. */
+.public-shell::after {
+    display: none;
+}
+
 .public-shell .navbar {
     padding: 0;
     flex: 0 0 auto;
+    /* The bar is a pane of glass over the ground rather than a slab of colour
+       on top of it. The ground reaches the top of the window, so the bar has
+       something to be transparent to. */
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom-color: var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
 }
 
 /* The document does not scroll in the shell, so there is nothing for a back
@@ -180,8 +212,11 @@
     gap: 12px;
     height: 44px;
     padding: 0 14px;
-    background: var(--bg-surface);
-    border-bottom: 1px solid var(--border);
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
     overflow: hidden;
     flex: 0 0 auto;
 }
@@ -290,14 +325,10 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* The column wears the reference's own ground: a cool wash from the upper
-       right and a warm one from the upper left, both so faint they read as a
-       light in the room. It replaces the blueprint grid, which was a pattern
-       laid over the page rather than a light in it. */
-    background:
-        radial-gradient(1100px 520px at 78% -12%, var(--glow-cool), transparent 62%),
-        radial-gradient(760px 420px at 4% 4%, var(--glow-warm), transparent 60%),
-        var(--bg);
+    /* The column wears nothing of its own. The ground runs the whole width of
+       the window underneath it, so the document is read over the light rather
+       than over a second copy of the page. */
+    background: transparent;
 }
 
 /* --- The tree navigator ------------------------------------------------ */
@@ -310,8 +341,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 12px 8px 24px;
-    border-right: 1px solid var(--border);
-    background: var(--bg-surface);
+    border-right: 1px solid var(--glass-edge);
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .shell-tree-head,
@@ -476,8 +509,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 12px 14px 24px;
-    border-left: 1px solid var(--border);
-    background: var(--bg-surface);
+    border-left: 1px solid var(--glass-edge);
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .shell-properties-list {
@@ -581,7 +616,7 @@
     padding: 9px 10px 9px 12px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
+    background: var(--glass-tile);
     text-decoration: none;
     transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
 }
@@ -698,13 +733,21 @@
     gap: 14px;
     height: 28px;
     padding: 0 14px;
-    background: var(--bg-surface);
-    border-top: 1px solid var(--border);
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-top: 1px solid var(--glass-edge);
     font-family: var(--font-mono);
     font-size: 0.66rem;
     color: var(--text-dim);
     overflow: hidden;
     white-space: nowrap;
+}
+
+/* The bar is the shell's footer and it is always on screen, so a toast has to
+   clear it rather than land on top of the newsletter field. */
+.public-shell #toast-container {
+    bottom: 44px;
 }
 
 .shell-status-item b {

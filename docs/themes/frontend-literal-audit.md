@@ -74,9 +74,12 @@ The themeable literals were replaced with CSS custom properties backed by the
   uses `var(--yellow)`, `var(--noscript-bg)` and `var(--noscript-text)`.
 - **`critical.css`** — the navbar background uses `var(--navbar-bg)`.
 - **`layout.css`** — the mobile overlay uses `var(--overlay-bg)`.
-- **`admin.css`** — flash and toast borders use `var(--success-bg)`,
+- **`admin.css`** — flash borders use `var(--success-bg)`,
   `var(--error-bg)` and `var(--warning-bg)`; shadows use `var(--shadow-color)`;
   overlays use `var(--overlay-bg)`; the scheduled badge uses `var(--purple-dim)`.
+  The toast's borders were converted here too, and the toast itself has since
+  moved to `base.css`: `app/static/js/shared/toast.js` draws one on every
+  page, and the public pages do not load `admin.css`.
 - **`public.css`** — shadows use `var(--shadow-color)`; the active tag uses
   `var(--accent-dim)`; the lightbox caption uses `var(--text-on-accent)`.
 

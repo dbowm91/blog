@@ -12,6 +12,14 @@
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     --radius: 8px;
+
+    /* The glass. The same tokens the base sheet declares: this sheet paints
+       the first frame, and a pane that is a different colour once the base
+       sheet arrives is a pane that jumps. */
+    --glass-fill: 58%;
+    --glass-surface: color-mix(in srgb, var(--bg-surface) var(--glass-fill), transparent);
+    --glass-blur: blur(18px) saturate(140%);
+    --glass-edge: color-mix(in srgb, var(--text) 9%, transparent);
 }
 
 *, *::before, *::after {
@@ -126,6 +134,10 @@ body {
 .public-shell .navbar {
     padding: 0;
     flex: 0 0 auto;
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom-color: var(--glass-edge);
 }
 
 .public-shell .nav-container {
@@ -141,8 +153,10 @@ body {
     align-items: center;
     height: 44px;
     padding: 0 14px;
-    background: var(--bg-surface);
-    border-bottom: 1px solid var(--border);
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-edge);
     overflow: hidden;
     flex: 0 0 auto;
 }
@@ -160,7 +174,17 @@ body {
 .public-shell .shell-properties {
     align-self: stretch;
     min-height: 0;
-    background: var(--bg-surface);
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.public-shell .shell-tree {
+    border-right: 1px solid var(--glass-edge);
+}
+
+.public-shell .shell-properties {
+    border-left: 1px solid var(--glass-edge);
 }
 
 .public-shell .shell-statusbar {
@@ -173,8 +197,10 @@ body {
     align-items: center;
     height: 28px;
     padding: 0 14px;
-    background: var(--bg-surface);
-    border-top: 1px solid var(--border);
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-top: 1px solid var(--glass-edge);
     overflow: hidden;
 }
 

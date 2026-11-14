@@ -228,11 +228,40 @@
     /* The ambient light the shell's column wears. The reference workspace
        carries two soft washes over its ground — a cool one from the upper
        right and a warm one from the upper left — and they are so faint they
-       read as a light in the room rather than as a pattern. They are the
-       shell's ground, not the page's: the classic layout keeps the backdrop
-       it has always worn. */
-    --glow-cool: rgba(74, 155, 255, 0.07);
-    --glow-warm: rgba(242, 184, 75, 0.035);
+       read as a light in the room rather than as a pattern. The shell's
+       ground reaches the whole width of the window and the chrome stands on
+       it as panes of glass, so the washes have to carry enough light to be
+       seen *through* a pane: at the reference's strength they were invisible
+       under an opaque panel and barely there under a translucent one. */
+    --glow-cool: rgba(74, 155, 255, 0.16);
+    --glow-warm: rgba(242, 184, 75, 0.1);
+
+    /* The ground the whole site stands on. It is a token rather than a literal
+       because the shell builds its own ground on top of this one, and a second
+       copy of the same gradient in a second stylesheet is two owners of one
+       thing. The shell adds its two washes and then this, so the ground is
+       continuous from the top of the window to the bottom of it. */
+    --ground: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg-surface) 55%, var(--bg)) 0%,
+        var(--bg) 55%
+    );
+
+    /* The glass. The chrome is a pane set over the ground rather than a slab
+       beside it: the pane keeps most of its own colour, the light behind it is
+       blurred and saturated, and a hairline along its edge catches the light.
+       The panes are what make the ground read as a room the site stands in
+       rather than as a picture hung behind the site. */
+    --glass-fill: 58%;
+    --glass-surface: color-mix(in srgb, var(--bg-surface) var(--glass-fill), transparent);
+    --glass-blur: blur(18px) saturate(140%);
+    --glass-edge: color-mix(in srgb, var(--text) 9%, transparent);
+    /* The lip is the light along the top of a horizontal pane. It is what
+       tells the eye that the bar is a sheet of glass and not a rule. */
+    --glass-lip: color-mix(in srgb, var(--text) 7%, transparent);
+    /* A tile sits on a pane rather than over the ground, so it keeps more of
+       its own colour than the pane does. */
+    --glass-tile: color-mix(in srgb, var(--bg-elevated) 76%, transparent);
 }
 
 /* The same palette, deepened for a light surface. A hue that reads on a dark
@@ -255,8 +284,8 @@
 
     /* The same two washes on a light surface, a little stronger: a faint glow
        over near-white reads as nothing at all. */
-    --glow-cool: rgba(74, 155, 255, 0.1);
-    --glow-warm: rgba(242, 184, 75, 0.05);
+    --glow-cool: rgba(74, 155, 255, 0.2);
+    --glow-warm: rgba(242, 184, 75, 0.12);
 }
 
 html {
@@ -292,11 +321,7 @@ body::before {
     z-index: -1;
     pointer-events: none;
     background-color: var(--bg);
-    background-image: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--bg-surface) 55%, var(--bg)) 0%,
-        var(--bg) 55%
-    );
+    background-image: var(--ground);
 }
 
 body::after {
@@ -707,6 +732,125 @@ textarea {
 .theme-toggle:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+}
+
+/* --- The toast -----------------------------------------------------------
+   The toast is a shared component: `app/static/js/shared/toast.js` builds one
+   on every page, and it is how a server-side flash message reaches the reader
+   — the flash is read out of the document and re-drawn as a toast. It used to
+   live in admin.css, which the public pages do not load, so a flash on a
+   public page arrived as an unstyled block: a full-width row at the bottom of
+   the document with an icon that had no size and filled the viewport. The
+   component is used by both layouts, so its styles belong to the sheet both
+   layouts load. */
+
+#toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    border: 1px solid;
+    min-width: 280px;
+    max-width: 400px;
+    pointer-events: auto;
+    background: var(--bg-surface);
+    box-shadow: 0 4px 12px var(--shadow-color);
+}
+
+.toast-enter {
+    animation: toastIn 0.3s ease-out forwards;
+}
+
+.toast-exit {
+    animation: toastOut 0.2s ease-in forwards;
+}
+
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes toastOut {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+    }
+}
+
+/* The icon carries no width of its own, so it is given one here. Without a
+   size an SVG with a viewBox fills whatever box it is given. */
+.toast-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.toast-message {
+    flex: 1;
+    word-break: break-word;
+}
+
+.toast-close {
+    background: none;
+    border: none;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.6;
+    padding: 0;
+    color: inherit;
+    flex-shrink: 0;
+}
+
+.toast-close:hover {
+    opacity: 1;
+}
+
+.toast-success {
+    background: var(--green-dim);
+    color: var(--green);
+    border-color: var(--success-bg);
+}
+
+.toast-error {
+    background: var(--red-dim);
+    color: var(--red);
+    border-color: var(--error-bg);
+}
+
+.toast-warning {
+    background: var(--amber-dim);
+    color: var(--yellow);
+    border-color: var(--warning-bg);
+}
+
+.toast-info {
+    background: var(--bg-elevated);
+    color: var(--text);
+    border-color: var(--border);
 }
 
 /* --- Empty State --- */

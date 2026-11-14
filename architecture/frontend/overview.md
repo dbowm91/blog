@@ -505,23 +505,65 @@ three columns, the panels and the fixed status bar — is declared in
 `critical.css` as well as in `shell.css`, so a shell page paints its chrome
 before the deferred stylesheet arrives. The two copies must be kept in step.
 
-**The column wears a light, not a pattern.** The shell's column carries the
-reference's own ground — a cool wash from the upper right and a warm one from
-the upper left, both so faint they read as a light in the room rather than as
-a pattern:
+**The column wears a light, not a pattern.** The shell wears the reference's
+own ground — a cool wash from the upper right and a warm one from the upper
+left, both so faint they read as a light in the room rather than as a
+pattern:
 
 ```css
 background:
-    radial-gradient(1100px 520px at 78% -12%, var(--glow-cool), transparent 62%),
-    radial-gradient(760px 420px at 4% 4%, var(--glow-warm), transparent 60%),
-    var(--bg);
+    radial-gradient(1250px 780px at 88% -10%, var(--glow-cool), transparent 66%),
+    radial-gradient(900px 700px at 2% 0%, var(--glow-warm), transparent 62%),
+    var(--ground);
 ```
 
 `--glow-cool` and `--glow-warm` are static tokens in `base.css`, declared for
 a dark surface and a light one — a faint glow over near-white reads as nothing
-at all. This replaces the blueprint grid the site used to wear: the grid was a
+at all. `--ground` is the page's own gradient, declared once in `base.css` and
+used as the last layer of the shell's ground, so the two stylesheets do not
+each carry a copy of the same gradient.
+
+This replaces the blueprint grid the site used to wear: the grid was a
 pattern laid over the page, and the shell's column is a document, not a
-blueprint. The classic layout keeps the backdrop it has always worn.
+blueprint. The shell therefore switches the theme's backdrop layer off
+(`.public-shell::after { display: none }`) — the grid was hidden there before
+by an opaque column, and a bare column lets it through. The classic layout
+keeps the backdrop it has always worn.
+
+## The Glass
+
+The shell's chrome is a pane of glass set over the ground rather than a slab
+of colour beside it. The ground runs the whole width of the window, and the
+panes — the top bar, the toolbar, the navigator, the properties panel and the
+status bar — keep most of their own colour and let the light behind them
+through, so the page reads as a document floating in a lit room rather than a
+window pane beside a picture.
+
+Four static tokens in `base.css` carry the treatment, and every pane takes
+the same three of them:
+
+| Token | What it is |
+|---|---|
+| `--glass-fill` | how much of the surface colour a pane keeps (58%) |
+| `--glass-surface` | the pane's own colour, mixed with transparency |
+| `--glass-blur` | the blur and saturation applied to what is behind the pane |
+| `--glass-edge` | the hairline along a pane's edge |
+| `--glass-lip` | the light along the top of a horizontal pane |
+| `--glass-tile` | a card that sits *on* a pane and so keeps more colour |
+
+A pane is `background: var(--glass-surface)` with
+`backdrop-filter: var(--glass-blur)`. The blur is doing real work at the
+status bar and at the navigator drawer, which stand over scrolling content;
+over the smooth ground it is nearly invisible, and it is the translucency
+that carries the effect.
+
+The document column wears nothing of its own — `background: transparent` — so
+the ground runs under the text and the content glides over it. The cards in
+the properties panel are tiles on a pane and keep more of their own colour.
+
+`critical.css` declares the same tokens and paints the same panes, because
+the shell's chrome is the first paint and a pane that is a different colour
+once the deferred sheet arrives is a pane that jumps.
 
 ## See Also
 - [Static Assets](static-assets.md) - JS/CSS assets

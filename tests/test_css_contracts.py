@@ -136,6 +136,16 @@ def _stylesheet_tokens() -> set[str]:
     return tokens
 
 
+def _declared_token_value(name: str) -> str:
+    """Return the value a stylesheet declares for a custom property."""
+    pattern = re.compile(rf"{re.escape(name)}\s*:\s*([^;{{}}]+)")
+    for path in _stylesheet_files():
+        match = pattern.search(path.read_text())
+        if match:
+            return match.group(1).strip()
+    return ""
+
+
 def _theme_registry() -> ThemeRegistry:
     return ThemeRegistry()
 
@@ -645,9 +655,20 @@ class TestAppearanceLayer:
         assert "--backdrop-image" in tokens
 
     def test_the_page_background_carries_a_gradient(self) -> None:
+        """The ground is a token, so the shell can build on it.
+
+        The shell lays its two washes over the page's own gradient and so the
+        light reaches every edge of the window. A literal in the base sheet
+        would have to be copied into the shell's sheet, and two copies of one
+        gradient is two owners of one thing.
+        """
         rules = {rule.selector: rule for rule in _parse_rules(_read("base.css"))}
         gradient = rules["body::before"].declarations()
-        assert "linear-gradient" in gradient.get("background-image", "")
+        assert "var(--ground)" in gradient.get("background-image", "")
+
+        ground = _declared_token_value("--ground")
+        assert ground, "--ground is declared nowhere"
+        assert "linear-gradient" in ground, ground
 
     def test_the_backdrop_layer_is_masked_by_the_backdrop_image(self) -> None:
         rules = {rule.selector: rule for rule in _parse_rules(_read("base.css"))}
@@ -1075,3 +1096,164 @@ class TestTheArrival:
         names = " ".join(rule.declarations().get("animation-name", "") for rule in rules)
         assert "portfolio-row-in" in names
         assert "fadeInUp" not in names, "the rows slide; they should fade"
+
+
+class TestTheToast:
+    """The toast is drawn on every page, so its styles are drawn on every page.
+
+    ``app/static/js/shared/toast.js`` reads a server-side flash out of the
+    document and re-draws it as a toast. The toast's styles lived in
+    ``admin.css``, which the public pages do not load, so a flash on a public
+    page arrived as an unstyled block: a full-width row at the bottom of the
+    document carrying an icon with no size, which filled the viewport with a
+    white shape over the page.
+    """
+
+    # The sheets `app/templates/base.html` links on a public page.
+    PUBLIC_SHEETS = (
+        "critical.css",
+        "base.css",
+        "layout.css",
+        "public.css",
+        "forms.css",
+        "utilities.css",
+        "prism.css",
+        "shell.css",
+    )
+
+    def _owners(self) -> set[str]:
+        return {
+            path.name
+            for path in _stylesheet_files()
+            if any(rule.selector.strip() == ".toast" for rule in _parse_rules(path.read_text()))
+        }
+
+    def test_the_toast_is_styled_in_a_sheet_the_public_loads(self) -> None:
+        owners = self._owners()
+        assert owners, "no stylesheet declares .toast"
+        assert owners <= set(self.PUBLIC_SHEETS), (
+            f"the toast is styled in a sheet the public pages do not load: {owners}"
+        )
+
+    def test_the_toast_has_one_owner(self) -> None:
+        owners = self._owners()
+        assert len(owners) == 1, f"the toast has more than one owner: {owners}"
+
+    def test_the_icon_is_given_a_size(self) -> None:
+        """An SVG with a viewBox and no width fills whatever box it is given."""
+        rules = [
+            rule
+            for rule in _parse_rules(_read("base.css"))
+            if rule.selector.strip() == ".toast-icon"
+        ]
+        assert rules, "base.css has no .toast-icon rule"
+        declarations = rules[0].declarations()
+        assert declarations.get("width"), ".toast-icon has no width"
+        assert declarations.get("height"), ".toast-icon has no height"
+
+
+class TestTheGlass:
+    """The shell's chrome is a pane of glass set over the ground.
+
+    A pane that names its own colour is a pane that ignores the theme, and a
+    pane that hard-codes one is a pane the light scheme cannot reach. The
+    ground runs the whole width of the window, and the document column wears
+    nothing of its own, so the content glides over the light.
+    """
+
+    PANES = (
+        ".shell-toolbar",
+        ".shell-tree",
+        ".shell-properties",
+        ".shell-statusbar",
+    )
+
+    def _rules_for(self, selector: str) -> list[StyleRule]:
+        return [rule for rule in _all_rules() if rule.selector.strip() == selector]
+
+    def test_every_pane_is_translucent(self) -> None:
+        for selector in self.PANES:
+            rules = self._rules_for(selector)
+            assert rules, f"no rule for {selector}"
+            backgrounds = [
+                value
+                for value in (rule.declarations().get("background") for rule in rules)
+                if value is not None
+            ]
+            assert backgrounds, f"{selector} declares no background"
+            assert all(value == "var(--glass-surface)" for value in backgrounds), (
+                f"{selector} is not glass: {backgrounds}"
+            )
+
+    def test_every_pane_blurs_what_is_behind_it(self) -> None:
+        for selector in self.PANES:
+            rules = self._rules_for(selector)
+            filters = [rule.declarations().get("backdrop-filter") for rule in rules]
+            assert "var(--glass-blur)" in filters, f"{selector} does not blur: {filters}"
+
+    def test_the_top_bar_is_glass(self) -> None:
+        rules = self._rules_for(".public-shell .navbar")
+        assert rules, "no rule for .public-shell .navbar"
+        backgrounds = [
+            value
+            for value in (rule.declarations().get("background") for rule in rules)
+            if value is not None
+        ]
+        assert backgrounds, ".public-shell .navbar declares no background"
+        assert all(value == "var(--glass-surface)" for value in backgrounds), backgrounds
+
+    def test_only_the_shell_uses_the_glass(self) -> None:
+        """The classic layout keeps the surfaces it has always worn."""
+        for path in _stylesheet_files():
+            for rule in _parse_rules(path.read_text()):
+                if "var(--glass-surface)" not in rule.body:
+                    continue
+                assert "shell" in rule.selector, f"{path.name}: {rule.selector}"
+
+    def test_the_column_wears_nothing_of_its_own(self) -> None:
+        rules = [
+            rule
+            for rule in _parse_rules(_read("shell.css"))
+            if rule.selector.strip() == ".public-shell .shell-frame > .container"
+        ]
+        assert rules, "shell.css has no rule for the document column"
+        assert rules[0].declarations().get("background") == "transparent", (
+            "the column paints over the ground, so the ground never reaches it"
+        )
+
+    def test_the_ground_spans_the_whole_window(self) -> None:
+        rules = [
+            rule
+            for rule in _parse_rules(_read("shell.css"))
+            if rule.selector.strip() == ".public-shell::before"
+        ]
+        assert rules, "shell.css has no ground for the shell"
+        image = rules[0].declarations().get("background-image", "")
+        assert "var(--ground)" in image, image
+        assert image.count("radial-gradient") == 2, image
+
+    def test_the_shell_wears_its_own_ground(self) -> None:
+        """The theme's backdrop pattern is the classic layout's; the shell's
+        ground replaces it, so the layer steps aside."""
+        rules = [
+            rule
+            for rule in _parse_rules(_read("shell.css"))
+            if rule.selector.strip() == ".public-shell::after"
+        ]
+        assert rules, "shell.css has no rule for the theme's backdrop layer"
+        assert rules[0].declarations().get("display") == "none"
+
+    def test_the_first_paint_sheet_mirrors_the_glass(self) -> None:
+        """The shell's chrome is the first paint, so a pane that changes
+        colour when the deferred sheet arrives is a pane that jumps."""
+        critical = _read("critical.css")
+        assert "--glass-surface:" in critical
+        assert "--glass-blur:" in critical
+
+        for rule in _parse_rules(critical):
+            if "shell" not in rule.selector:
+                continue
+            background = rule.declarations().get("background")
+            if background is None:
+                continue
+            assert background == "var(--glass-surface)", rule.selector

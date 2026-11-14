@@ -1397,6 +1397,14 @@
     transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
 }
 
+/* In the shell the shortlist sits over the ground, so its cards are tiles on
+   a pane rather than slabs on a page: they keep most of their own colour and
+   let the light behind them through. The classic layout has no pane behind
+   them and keeps the solid surface. */
+.public-shell .portfolio-featured-card {
+    background: var(--glass-tile);
+}
+
 .portfolio-featured-card::before {
     content: '';
     position: absolute;

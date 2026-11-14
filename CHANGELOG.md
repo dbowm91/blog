@@ -153,6 +153,22 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **shell is glass**. The chrome — the top bar, the toolbar, the navigator,
+  the properties panel and the status bar — is a pane set over the ground
+  rather than a slab of colour beside it: it keeps most of its own colour and
+  lets the light behind it through, with the blur and saturation of the
+  surface behind it. The ground now runs the whole width of the window, so
+  the panels glide over the gradient instead of standing next to a copy of it
+- The **ground is one gradient held in one token**. `base.css` declares
+  `--ground` and the shell builds its two washes on top of it, rather than
+  each stylesheet carrying a copy of the same gradient. The washes are
+  stronger than the reference's own — at the reference's strength they were
+  invisible under an opaque panel and barely there under a translucent one,
+  and a pane of glass is only glass if there is a depth behind it
+- The shell **switches the theme's backdrop pattern off** in its own layout.
+  The blueprint grid was hidden there before by an opaque column; now that the
+  column is bare, the layer itself has to step aside. The classic layout keeps
+  the backdrop it has always worn
 - The **contact page works**. It is the reference's contact page: a lead, a
   form — name, address, topic, message, and a box to say you are a human — and
   the author's own details beside it. A submission is **kept before it is
@@ -370,6 +386,14 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **feature button broke the page it was pressed on**. The toast's styles
+  lived in `admin.css`, which the public pages do not load, and
+  `app/static/js/shared/toast.js` draws a toast on every page. A flash message
+  on a public page — the "is now featured" notice, for one — arrived as an
+  unstyled block: a full-width row at the bottom of the document carrying an
+  icon with no size, which filled the viewport with a white shape over the
+  page. The toast is a shared component, so its styles now live in `base.css`,
+  which every page loads
 - The contact check script left its test message in the inbox it was checking.
   `scripts/dev_check_contact.py` now removes the message it sends, so running
   the check no longer puts a fake letter in front of a real one
