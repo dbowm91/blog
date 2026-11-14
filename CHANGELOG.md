@@ -153,6 +153,21 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **site is one pairing of typefaces**: IBM Plex Sans with IBM Plex Mono.
+  The shell's chrome speaks in the mono and the document speaks in the sans,
+  and a matched superfamily makes that a system rather than an accident — a
+  sans from one family beside a mono from another reads as two sites side by
+  side. The pairing is stored in the site settings and can be changed from
+  the admin panel
+- The **readable text in the shell takes the caption role**. The chrome is a
+  pane of glass, and the dim role does not clear the AA floor against it: the
+  status bar's own text measured 3.6:1 — the one line that is always on
+  screen. Labels, keys and metadata take the caption role; the icons beside
+  them keep the dim role, because an icon is decoration
+- The **status bar is a row of the shell's frame**, not a lid laid over it.
+  The document column now ends where the bar begins, so nothing slides
+  underneath it: a line of text half under a bar of glass reads as a mistake
+  rather than as depth. The reference gives its status bar a row of its own
 - The **shell is glass**. The chrome — the top bar, the toolbar, the navigator,
   the properties panel and the status bar — is a pane set over the ground
   rather than a slab of colour beside it: it keeps most of its own colour and

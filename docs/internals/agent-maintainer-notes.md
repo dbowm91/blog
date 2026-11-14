@@ -256,6 +256,33 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
   icon, because an SVG with a viewBox and no width fills whatever box it is
   given.
 
+### Measuring the Glass
+
+- The chrome is a pane of glass, so its contrast is **composited**, not the
+  contrast of a colour against a swatch. The right way to measure it is to
+  hide the glyphs (`element.style.color = 'transparent'`), screenshot the
+  region, take the median pixel as the background, and compare it with the
+  element's own colour. Compositing the ancestor chain by hand is close
+  enough to catch a failure, but it cannot see the gradient behind the pane.
+- The dim role does not clear the AA floor on glass. The status bar's own
+  text measured **3.6:1** on the glass and **3.6:1** in the light scheme —
+  it is the one line that is always on screen. Readable text takes the
+  caption role; an icon beside a label keeps the dim role.
+- The pane's fill is 58% of the surface over the ground. The ground is the
+  only thing behind it, so the pane's contrast depends on where in the
+  gradient it sits — which is why the *role* of the text matters more than
+  the fill.
+
+### The Narrow Bar
+
+- Seven categories never fit on a narrow toolbar, so the strip scrolls, and
+  the strip fades at its right edge at ≤640px. The fade is safe to apply
+  unconditionally at that width because the strip always overflows there —
+  a fade on a strip that fits would dim the last chip for no reason.
+- The shell's column has no horizontal overflow at 390, 430, 768 or 1024.
+  The only elements that cross the edge are the skip link (off-screen on
+  purpose) and the toolbar chips (inside a scroller).
+
 ### Seeding the Portfolio
 
 - `scripts/dev_seed_projects.py` reads the dataset from

@@ -56,6 +56,26 @@ Nothing is fetched from a third party. The `@font-face` rules live in
 Variable families are stored once rather than once per weight. `app/static/fonts/LICENSES.md`
 records the SIL Open Font License 1.1 terms and the upstream sources.
 
+### The Pairing
+
+The site runs **IBM Plex Sans** with **IBM Plex Mono**. The shell's chrome
+speaks in the mono and the document speaks in the sans, so the two sit side
+by side on every screen, and a matched pair makes that a system rather than
+an accident. IBM Plex Sans and IBM Plex Mono are one superfamily: the same
+proportions, the same x-height, the same weights. A sans from one family
+paired with a mono from another reads as two sites side by side — which is
+exactly what the shell's panels looked like against the content column.
+
+The mono is also the site's *role* font: the labels, keys and metadata in the
+shell's chrome take `--font-mono`, and the readable text takes
+`--font-caption`. That is the shell's structural voice, and it is the same
+idea as the reference's own — labels are set in the mono face so they read as
+labels rather than as content.
+
+Both choices are stored in `site_settings` (`font_sans`, `font_mono`) and can
+be changed from the admin panel. The choice is site-wide: the classic layout
+wears the same pair as the shell.
+
 ### The Nerd Font
 
 `meslo-nerd-font` is a real Nerd Font: the Latin range plus the Private Use

@@ -311,6 +311,20 @@ the shell either. The panel on the right already carries the tags, and a
 second copy of them inside the frame is a duplicate of the chrome that is
 already on screen.
 
+**The bar is a row of the frame, not a lid over it.** The shell's status bar
+is a flex item of the shell's column, so the document column ends where the
+bar begins and nothing scrolls underneath it. The reference gives its status
+bar a row of its own for the same reason: a floating bar lets the document
+slide under it, and a line of text half under a bar of glass reads as a
+mistake rather than as depth. The bar is still always on screen — the shell
+is exactly one viewport tall and the columns scroll inside it.
+
+**The readable text in the shell takes the caption role.** The chrome is a
+pane of glass, and the dim role does not clear the AA floor against it: the
+status bar's own text measured 3.6:1 on the glass, and it is the one line
+that is always on screen. Labels, keys and metadata take `--text-caption`;
+the icons beside them keep the dim role, because an icon is decoration.
+
 ## The Shell Full Width
 
 Between the two panels there is room for the whole document, and the shell

@@ -364,7 +364,7 @@
     font-size: 0.62rem;
     text-transform: uppercase;
     letter-spacing: 0.13em;
-    color: var(--text-dim);
+    color: var(--text-caption);
     padding: 12px 8px 5px;
     display: flex;
     align-items: center;
@@ -446,7 +446,7 @@
 .shell-tree-meta {
     font-family: var(--font-mono);
     font-size: 0.62rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     flex: 0 0 auto;
 }
 
@@ -535,7 +535,7 @@
 .shell-property dt {
     font-family: var(--font-mono);
     font-size: 0.68rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     flex: 0 0 auto;
 }
 
@@ -549,7 +549,7 @@
 
 .shell-properties-empty {
     font-size: 0.74rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     margin: 0;
 }
 
@@ -566,7 +566,7 @@
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--text-dim);
+    color: var(--text-caption);
     margin: 0 0 8px;
 }
 
@@ -662,7 +662,7 @@
     font-family: var(--font-mono);
     font-size: 0.6rem;
     letter-spacing: 0.06em;
-    color: var(--text-dim);
+    color: var(--text-caption);
     border: 1px solid var(--border);
     border-radius: 3px;
     padding: 1px 4px;
@@ -723,11 +723,13 @@
 /* --- The status bar ---------------------------------------------------- */
 
 .shell-statusbar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 90;
+    /* The bar is a row of the shell's frame, not a lid laid over it. The
+       reference gives its status bar a row of its own, and it is right: a bar
+       that floats lets the document slide underneath it, and a line of text
+       half under a bar of glass reads as a mistake rather than as depth. As a
+       row it is still always on screen — the shell is exactly one viewport
+       tall and the columns scroll inside it. */
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -739,7 +741,7 @@
     border-top: 1px solid var(--glass-edge);
     font-family: var(--font-mono);
     font-size: 0.66rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     overflow: hidden;
     white-space: nowrap;
 }
@@ -780,7 +782,7 @@
 }
 
 .shell-subscribe-input::placeholder {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .shell-subscribe-input:focus-visible {
@@ -846,7 +848,7 @@
 .shell-brand-doc {
     font-family: var(--font-mono);
     font-size: 0.63rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     letter-spacing: 0.02em;
     white-space: nowrap;
 }
@@ -893,14 +895,14 @@
 .shell-toolbar-count {
     font-family: var(--font-mono);
     font-size: 0.66rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     white-space: nowrap;
 }
 
 .shell-toolbar-note {
     font-family: var(--font-mono);
     font-size: 0.66rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     white-space: nowrap;
 }
 
@@ -998,14 +1000,14 @@ input[type="search"].shell-tree-filter-input:focus {
 }
 
 input[type="search"].shell-tree-filter-input::placeholder {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .shell-tree-empty {
     padding: 14px 8px;
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .shell-tree-item[hidden] {
@@ -1083,7 +1085,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     font-family: var(--font-mono);
     font-size: 0.62rem;
     letter-spacing: 0.04em;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .shell-properties-title {
@@ -1150,7 +1152,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    color: var(--text-dim);
+    color: var(--text-caption);
     text-decoration: none;
 }
 
@@ -1295,7 +1297,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     flex: 0 0 auto;
     font-family: var(--font-mono);
     font-size: 0.62rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     border: 1px solid var(--border);
     border-radius: 3px;
     padding: 2px 6px;
@@ -1436,6 +1438,15 @@ input[type="search"].shell-tree-filter-input::placeholder {
     .shell-palette-trigger kbd {
         display: none;
     }
+
+    /* Seven categories never fit on a narrow bar, so the strip scrolls — and
+       a chip cut off mid-word reads as broken rather than as more to come.
+       The fade says there is more. It is safe to fade unconditionally here
+       because on a bar this narrow the strip always overflows. */
+    .shell-toolbar-chips {
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    }
 }
 
 /* --- The command palette ------------------------------------------------ */
@@ -1469,7 +1480,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
 .shell-palette-trigger kbd {
     font-family: var(--font-mono);
     font-size: 0.62rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     border: 1px solid var(--border);
     border-radius: 3px;
     padding: 1px 4px;
@@ -1518,7 +1529,7 @@ input[type="text"].shell-palette-input:focus {
 }
 
 input[type="text"].shell-palette-input::placeholder {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .shell-palette-list {
@@ -1550,7 +1561,7 @@ input[type="text"].shell-palette-input::placeholder {
     font-size: 0.6rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
     border: 1px solid var(--border);
     border-radius: 3px;
     padding: 1px 5px;
@@ -1568,7 +1579,7 @@ input[type="text"].shell-palette-input::placeholder {
 .shell-palette-meta {
     font-family: var(--font-mono);
     font-size: 0.66rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     flex: 0 0 auto;
 }
 
@@ -1577,7 +1588,7 @@ input[type="text"].shell-palette-input::placeholder {
     text-align: center;
     font-family: var(--font-mono);
     font-size: 0.76rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .shell-palette-foot {
@@ -1588,7 +1599,7 @@ input[type="text"].shell-palette-input::placeholder {
     background: var(--bg-elevated);
     font-family: var(--font-mono);
     font-size: 0.62rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .shell-palette-foot kbd {

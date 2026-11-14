@@ -1257,3 +1257,94 @@ class TestTheGlass:
             if background is None:
                 continue
             assert background == "var(--glass-surface)", rule.selector
+
+
+class TestTheStatusBar:
+    """The status bar is a row of the shell's frame, not a lid over it.
+
+    The reference gives its status bar a row of its own. A bar that floats
+    lets the document slide underneath it, and a line of text half under a bar
+    of glass reads as a mistake rather than as depth.
+    """
+
+    def _rules(self, sheet: str) -> list[StyleRule]:
+        """The rules that style the bar itself, not its links or its items."""
+        rules = []
+        for rule in _parse_rules(_read(sheet)):
+            for part in rule.selector.split(","):
+                selector = " ".join(part.split())
+                if selector in (".shell-statusbar", ".public-shell .shell-statusbar"):
+                    rules.append(rule)
+        return rules
+
+    def test_the_bar_is_not_pinned_to_the_window(self) -> None:
+        for sheet in ("shell.css", "critical.css"):
+            rules = self._rules(sheet)
+            assert rules, f"{sheet} has no rule for .public-shell .shell-statusbar"
+            for rule in rules:
+                assert rule.declarations().get("position") != "fixed", (
+                    f"{sheet}: the status bar floats over the document"
+                )
+
+    def test_the_bar_takes_a_row_of_its_own(self) -> None:
+        for sheet in ("shell.css", "critical.css"):
+            rules = self._rules(sheet)
+            assert rules, f"{sheet} has no rule for .public-shell .shell-statusbar"
+            flexes = [rule.declarations().get("flex") for rule in rules]
+            assert "0 0 auto" in flexes, f"{sheet}: the bar is not a row of its own"
+
+    def test_the_column_ends_where_the_bar_begins(self) -> None:
+        """The column is a row above the bar, so the bar never covers it."""
+        rules = [
+            rule
+            for rule in _parse_rules(_read("shell.css"))
+            if rule.selector.strip() == ".public-shell .shell-frame > .container"
+        ]
+        assert rules
+        assert rules[0].declarations().get("overflow-y") == "auto"
+
+
+class TestTheShellTextRole:
+    """Text a reader must read takes the caption role.
+
+    The shell's chrome is a pane of glass, and the dim role does not clear
+    the AA floor against it: the status bar's own text measured 3.6:1 on the
+    glass, which is the shell's footer — the one line that is always on
+    screen. An icon beside a label is decoration and keeps the dim role.
+    """
+
+    DECORATIVE = {
+        ".shell-tree-group-icon",
+        ".shell-tree-icon",
+        ".shell-tree-tag-icon",
+        ".shell-tree-filter-icon",
+        ".shell-palette-icon",
+        '.shell-icon-btn[aria-pressed="false"]',
+    }
+
+    def _dim_text_rules(self) -> list[str]:
+        offenders = []
+        for path in _stylesheet_files():
+            if path.name != "shell.css":
+                continue
+            for rule in _parse_rules(path.read_text()):
+                value = rule.declarations().get("color", "")
+                if "var(--text-dim)" not in value:
+                    continue
+                selector = " ".join(rule.selector.split())
+                if selector in self.DECORATIVE:
+                    continue
+                offenders.append(selector)
+        return offenders
+
+    def test_no_readable_text_in_the_shell_uses_the_dim_role(self) -> None:
+        offenders = self._dim_text_rules()
+        assert offenders == [], f"the shell paints readable text with the dim role: {offenders}"
+
+    def test_the_decorative_icons_keep_the_dim_role(self) -> None:
+        found = {
+            " ".join(rule.selector.split())
+            for rule in _parse_rules(_read("shell.css"))
+            if "var(--text-dim)" in rule.declarations().get("color", "")
+        }
+        assert found == self.DECORATIVE, found
