@@ -4,17 +4,35 @@ This is a manual-testing helper, not a test-suite entry point. It reads the
 contact page, sends a submission, and reports what came back: that the form
 is drawn, that a submission is kept, that a refusal says which field is
 wrong, and that a refused submission keeps what the reader typed.
+
+The accepted submission is a real message, so it is removed again afterwards:
+a check script must not leave its test letters in the inbox it is checking.
 """
 
 from __future__ import annotations
 
 import http.cookiejar
 import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app import create_app  # noqa: E402
+from app.extensions import db  # noqa: E402
+from app.models import ContactMessage  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 
 BASE = "http://127.0.0.1:5000"
+
+# The address and the body the accepted submission uses. Together they are
+# what identifies the test message, so that a message a real reader sent is
+# never mistaken for one.
+TEST_EMAIL = "reader@example.com"
+TEST_MESSAGE = "Could you look at a protocol implementation?"
 
 CSRF_RE = re.compile(r'name="csrf_token"\s+value="([^"]+)"')
 CSRF_RE_ALT = re.compile(r'value="([^"]+)"\s+name="csrf_token"')
@@ -66,6 +84,26 @@ def flashes(html: str) -> list[str]:
     return [message.strip() for message in FLASH_RE.findall(html)]
 
 
+def remove_test_messages() -> int:
+    """Delete the messages this script sent, so the inbox is as it was."""
+    app = create_app()
+    removed = 0
+    with app.app_context():
+        messages = (
+            db.session.execute(
+                select(ContactMessage).filter_by(email=TEST_EMAIL, message=TEST_MESSAGE)
+            )
+            .scalars()
+            .all()
+        )
+        for message in messages:
+            db.session.delete(message)
+            removed += 1
+        if removed:
+            db.session.commit()
+    return removed
+
+
 def main() -> int:
     status, page = get("/page/contact")
     check("the contact page answers", status == 200, f"status {status}")
@@ -94,7 +132,7 @@ def main() -> int:
         {
             "csrf_token": token,
             "name": "A Reader",
-            "email": "reader@example.com",
+            "email": TEST_EMAIL,
             "topic": "Consulting / review",
             "message": "A message worth keeping",
         },
@@ -116,9 +154,9 @@ def main() -> int:
         {
             "csrf_token": token,
             "name": "A Reader",
-            "email": "reader@example.com",
+            "email": TEST_EMAIL,
             "topic": "Consulting / review",
-            "message": "Could you look at a protocol implementation?",
+            "message": TEST_MESSAGE,
             "human": "1",
         },
     )
@@ -128,6 +166,10 @@ def main() -> int:
         any("Thanks" in message for message in flashes(body)),
         "; ".join(flashes(body)),
     )
+
+    # The accepted message was a real one, so it goes back out of the inbox.
+    removed = remove_test_messages()
+    check("the test message was removed again", removed >= 1, f"{removed} removed")
 
     if failures:
         print()

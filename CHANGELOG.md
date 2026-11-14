@@ -370,6 +370,9 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The contact check script left its test message in the inbox it was checking.
+  `scripts/dev_check_contact.py` now removes the message it sends, so running
+  the check no longer puts a fake letter in front of a real one
 - An edited stylesheet kept the `?v=` hash it was first served with. The hash
   was cached by filename for the life of the process, so the browser — which is
   told to cache `/static/` forever — never saw the change. The cache is keyed

@@ -221,6 +221,9 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
   service owns them.
 - The `human` checkbox is the only spam control. A checkbox is not proof, but
   it stops the naive.
+- `scripts/dev_check_contact.py` sends a real message to check the form, so it
+  deletes that message again afterwards. A check script must not leave its
+  test letters in the inbox it is checking.
 
 ### Seeding the Portfolio
 
