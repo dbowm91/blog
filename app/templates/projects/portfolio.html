@@ -17,7 +17,7 @@
 <div class="portfolio">
 
     <div class="portfolio-grid">
-        <div class="portfolio-lead">
+        <div class="portfolio-lead animate-in">
             <div class="portfolio-eyebrow">{{ portfolio.eyebrow }}</div>
             <h1 class="portfolio-headline">{{ portfolio.headline }}</h1>
             <p class="portfolio-lede">{{ portfolio.lede }}</p>
@@ -58,7 +58,7 @@
         </div>
         <div class="portfolio-featured">
             {% for card in portfolio.featured %}
-            <a class="portfolio-featured-card" href="{{ card.url }}" style="--cat: {{ card.color }}">
+            <a class="portfolio-featured-card animate-in" href="{{ card.url }}" style="--cat: {{ card.color }}">
                 <span class="portfolio-featured-top">
                     <span class="portfolio-featured-code">{{ card.code }}</span>
                     <span class="portfolio-featured-name">{{ card.title }}</span>
@@ -83,7 +83,7 @@
     </section>
     {% endif %}
 
-    <div class="portfolio-projects-head">
+    <div class="portfolio-projects-head animate-in">
         <h2>Projects</h2>
         <div class="portfolio-projects-tools">
             <span class="portfolio-projects-count">{{ portfolio.projects | length }}</span>
@@ -109,7 +109,7 @@
         </thead>
         <tbody>
             {% for card in portfolio.projects %}
-            <tr class="portfolio-bom-row" style="--cat: {{ card.color }}"
+            <tr class="portfolio-bom-row animate-in" style="--cat: {{ card.color }}"
                 data-portfolio-row
                 data-portfolio-href="{{ card.url }}"
                 data-portfolio-name="{{ card.title | lower }}"

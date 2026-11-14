@@ -66,7 +66,15 @@ def render_page(page: Any, is_homepage: bool = False) -> ResponseReturnValue:
     The renderer is shared by the page route and by the homepage dispatcher,
     so a page that is the homepage is rendered exactly like a page that is
     not. The flag only changes the breadcrumb.
+
+    The contact page is the one page that is not ordinary: it carries a form
+    that has to work, so it has a template of its own.
     """
+    if (getattr(page, "slug", "") or "").strip().lower() == "contact":
+        from app.routes.public.contact import render_contact_page
+
+        return render_contact_page(page)
+
     return render_template("page.html", page=page, is_homepage=is_homepage)
 
 

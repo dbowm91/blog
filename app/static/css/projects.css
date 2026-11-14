@@ -1732,6 +1732,52 @@
     color: var(--text-secondary);
 }
 
+/* --- The arrival -------------------------------------------------------
+
+   The projects page arrives the way the posts page does: each thing a
+   little after the last, so the page settles into place rather than
+   snapping into it.
+
+   The cards lift, because they are the reference's cards and the
+   reference's cards lift. The rows only fade — a row is a line in a
+   table, and a line that slides leaves its border behind.
+
+   The row step is shorter than the post card's, because a table puts more
+   rows on the screen than a grid of cards does. It stops once the rows a
+   reader can see on arrival have come in, and everything past that arrives
+   together: nothing below the fold is held back waiting for its turn. */
+
+@keyframes portfolio-row-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.portfolio-featured-card:nth-child(1) { animation-delay: 0s; }
+.portfolio-featured-card:nth-child(2) { animation-delay: 0.08s; }
+.portfolio-featured-card:nth-child(3) { animation-delay: 0.16s; }
+.portfolio-featured-card:nth-child(4) { animation-delay: 0.24s; }
+
+.portfolio-projects-head {
+    animation-delay: 0.12s;
+}
+
+.portfolio-bom-row {
+    animation-name: portfolio-row-in;
+    animation-duration: 0.45s;
+    animation-delay: 0.4s;
+}
+
+.portfolio-bom-row:nth-child(1) { animation-delay: 0.2s; }
+.portfolio-bom-row:nth-child(2) { animation-delay: 0.24s; }
+.portfolio-bom-row:nth-child(3) { animation-delay: 0.28s; }
+.portfolio-bom-row:nth-child(4) { animation-delay: 0.32s; }
+.portfolio-bom-row:nth-child(5) { animation-delay: 0.36s; }
+.portfolio-bom-row:nth-child(6) { animation-delay: 0.4s; }
+.portfolio-bom-row:nth-child(7) { animation-delay: 0.4s; }
+.portfolio-bom-row:nth-child(8) { animation-delay: 0.4s; }
+.portfolio-bom-row:nth-child(9) { animation-delay: 0.4s; }
+.portfolio-bom-row:nth-child(10) { animation-delay: 0.4s; }
+
 @media (max-width: 900px) {
     .portfolio-grid {
         grid-template-columns: minmax(0, 1fr);

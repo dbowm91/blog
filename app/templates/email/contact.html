@@ -1,0 +1,42 @@
+{% extends "email/base_email.html" %}
+
+{% block title %}Contact form | {{ site_title }}{% endblock %}
+
+{% block header_subtitle %}<p style="margin:8px 0 0;color:#57606a;font-size:14px;">New message</p>{% endblock %}
+
+{% block content %}
+<tr>
+    <td style="padding:32px 40px;">
+        <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#24292f;">
+            A message arrived through the contact form.
+        </p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;font-size:14px;color:#24292f;">
+            <tr>
+                <td style="padding:4px 16px 4px 0;color:#57606a;">From</td>
+                <td style="padding:4px 0;"><strong>{{ message.name }}</strong> &lt;{{ message.email }}&gt;</td>
+            </tr>
+            <tr>
+                <td style="padding:4px 16px 4px 0;color:#57606a;">Topic</td>
+                <td style="padding:4px 0;">{{ message.topic }}</td>
+            </tr>
+        </table>
+        <div style="padding:16px 18px;background:#f6f8fa;border-radius:6px;font-size:15px;line-height:1.6;color:#24292f;white-space:pre-wrap;">{{ message.message }}</div>
+        <p style="text-align:center;margin:24px 0 0;">
+            <a href="{{ inbox_url }}" style="display:inline-block;padding:12px 24px;background:#0969da;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;font-size:15px;">Open the inbox</a>
+        </p>
+        <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#57606a;">
+            Reply to {{ message.email }} to answer the reader directly.
+        </p>
+    </td>
+</tr>
+{% endblock %}
+
+{% block footer %}
+<tr>
+    <td style="padding:24px 40px;border-top:1px solid #d0d7de;">
+        <p style="color:#8c959f;font-size:13px;margin:0;text-align:center;">
+            {{ site_title }}
+        </p>
+    </td>
+</tr>
+{% endblock %}

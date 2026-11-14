@@ -12,6 +12,7 @@ Public routes serve the blog's public-facing pages.
 | `project_releases.py` | `/projects/<slug>/releases`, `/projects/<slug>/releases/<release_id>`, `/projects/<slug>/releases/manifest.json` | Cached GitHub release catalog, details, and DevLog-native metadata manifest |
 | `posts.py` | `/post/<slug>`, `/preview/<int:post_id>`, `/s/<code>`, `/api/track-share` | Individual post pages, short URLs, share tracking |
 | `subscribe.py` | `/subscribe`, `/confirm/<token>`, `/unsubscribe/<token>` | Newsletter subscription |
+| `contact.py` | `/contact` (POST) | The contact form's submission |
 | `meta.py` | `/sitemap.xml`, `/robots.txt`, `/health`, `/metrics`, `/favicon.ico` | Sitemap, robots, health check, metrics |
 | `comments.py` | `/post/<slug>/comment` (POST) | Comment submission |
 | `media.py` | `/static/uploads/<path:filename>` | Serves uploaded media from the configured upload folder |
@@ -50,6 +51,24 @@ Public routes serve the blog's public-facing pages.
 ### Static Page
 - **Route**: `GET /page/<slug>`
 - **Purpose**: Display static pages
+
+The page with the slug `contact` is not an ordinary page: it has a template
+of its own (`contact.html`) because it carries a form that has to work. Its
+lead is the page's Markdown body, so the author writes it in the admin panel.
+
+### Contact
+- **Route**: `POST /contact`
+- **Purpose**: Receive a message from the contact form (only POST exists)
+- **Template**: `contact.html`, re-rendered with the reader's own words when a
+  submission is refused, so a mistyped address does not cost them the message
+- **Rate limit**: `5 per minute` (`CONTACT_LIMIT` in `app/routes/public/contact.py`)
+- **CSRF**: Requires a valid `csrf_token` in the form data
+- **Validation**: `parse_contact_form()` in `app/services/contact.py` requires
+  a name, a well-formed address, a message, and the "I am a human" box. Each
+  refusal says which field is wrong.
+- **Delivery**: The message is **stored before it is notified**. A failure to
+  send the notification is logged and does not undo the store, so a mail
+  server that is down cannot swallow a message.
 
 ### Projects
 - **Routes**: `GET /projects`, `GET /projects/<slug>`

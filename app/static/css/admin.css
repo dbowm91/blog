@@ -1937,3 +1937,66 @@
 .mono {
     font-family: var(--font-mono);
 }
+
+/* --- The contact inbox ---
+   The messages the contact form has received. Each one is a card: who it is
+   from, what it is about, what it says, and what to do about it. An unread
+   message carries the accent on its edge, so the ones that need reading are
+   the ones that look like they do. */
+.contact-inbox-page {
+    max-width: 900px;
+}
+
+.contact-inbox-intro {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    max-width: 64ch;
+    margin: 0 0 16px;
+}
+
+.contact-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.contact-message {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    padding: 14px 16px;
+}
+
+.contact-message.is-unread {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.contact-message-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-caption);
+    margin-bottom: 8px;
+}
+
+.contact-message-meta strong {
+    color: var(--text);
+    font-size: 0.88rem;
+}
+
+.contact-message-body {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    margin-bottom: 12px;
+}
+
+.contact-message-actions {
+    display: flex;
+    gap: 8px;
+}

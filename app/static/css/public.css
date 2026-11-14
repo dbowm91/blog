@@ -1358,6 +1358,254 @@ a.related-card {
     color: var(--text-caption);
 }
 
+/* --- The contact page ---
+   The contact page is a form and a column of facts. The form is on the left
+   and takes the wider half; the facts sit beside it on a card, the way the
+   reference draws them.
+
+   It is drawn in the page's own tokens so it follows whichever theme the
+   site is wearing, and it lives here rather than in projects.css because it
+   is a public page and not a project page. */
+.contact {
+    max-width: 1080px;
+}
+
+.contact-lead {
+    margin-bottom: 30px;
+}
+
+.contact-lead .contact-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent-text);
+    margin-bottom: 10px;
+}
+
+.contact-lead h1 {
+    font-size: 1.9rem;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin: 0 0 10px;
+}
+
+.contact-lead p {
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    margin: 0 0 12px;
+    max-width: 62ch;
+}
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+}
+
+.contact-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.contact-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.contact-field label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-caption);
+}
+
+.contact-field input,
+.contact-field select,
+.contact-field textarea {
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    width: 100%;
+}
+
+.contact-field textarea {
+    resize: vertical;
+    line-height: 1.6;
+    min-height: 150px;
+}
+
+.contact-field input:focus-visible,
+.contact-field select:focus-visible,
+.contact-field textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+}
+
+.contact-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.contact-check input {
+    margin-top: 3px;
+    accent-color: var(--accent);
+}
+
+.contact-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.contact-note {
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--text-dim);
+    margin: 0;
+}
+
+.contact-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.contact-card {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+}
+
+.contact-card-key {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+}
+
+.contact-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.contact-avatar {
+    display: inline-flex;
+    color: var(--text-secondary);
+}
+
+.contact-identity-name {
+    font-size: 0.92rem;
+    font-weight: 620;
+    color: var(--text);
+}
+
+.contact-identity-role {
+    font-size: 0.76rem;
+    color: var(--text-caption);
+    margin-top: 2px;
+}
+
+.contact-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.contact-link {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--accent-text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.contact-link:hover {
+    text-decoration: underline;
+}
+
+.contact-status {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin: 0 0 12px;
+}
+
+.contact-facts {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.contact-fact {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.78rem;
+}
+
+.contact-fact dt {
+    color: var(--text-dim);
+    margin: 0;
+}
+
+.contact-fact dd {
+    color: var(--text-secondary);
+    margin: 0;
+    text-align: right;
+}
+
+@media (max-width: 860px) {
+    .contact-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .contact-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contact-fact {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .contact-fact dd {
+        text-align: left;
+    }
+}
+
 /* --- Mobile breakpoint --- */
 /* The public pages own their own mobile rules. They used to live in base.css,
    which loads earlier than this sheet: a media query adds no specificity, so

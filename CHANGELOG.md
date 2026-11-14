@@ -44,6 +44,13 @@ accumulated for the current version. When the first release is tagged, move the
 - `projects.featured` — whether the project is in the shortlist. It is a flag
   rather than a list, so the shortlist is read from the projects themselves and
   there is no second copy of it to keep in step
+- The **contact inbox** — a `contact_messages` table, the messages the contact
+  form has received. A message is stored before it is notified, so the
+  administrator can read it whether or not the mail server is working
+- `eggstack/eggpass` — a local, OpenAI-compatible proxy for Grok and ChatGPT,
+  signed in over OAuth with your own subscription. Its prose is written from
+  its README, and its facts — stars, language, licence, topics — are read
+  live from the GitHub API like every other project
 - The status is drawn as a badge — a small uppercase mono label on a 12% tint
   of its own colour — in the portfolio table and in the project's properties
   panel, using the new `--status-*` palette in `base.css`
@@ -146,6 +153,29 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **contact page works**. It is the reference's contact page: a lead, a
+  form — name, address, topic, message, and a box to say you are a human — and
+  the author's own details beside it. A submission is **kept before it is
+  notified**, so a mail server that is down cannot swallow a message somebody
+  took the trouble to write; the table is the inbox and the email is the
+  notification. The administrator reads the messages at `/admin/contact`. A
+  submission that is refused keeps what the reader typed, so a mistyped
+  address does not cost them the message
+- The **projects page arrives** the way the posts page does: the lead, then
+  the shortlist, then the rows, each a little after the last. The cards lift,
+  because they are the reference's cards and the reference's cards lift; the
+  rows only fade, because a row is a line in a table and a line that slides
+  leaves its border behind
+- The arrival's **fill mode is `backwards`, not `both`**. An arrival ends: the
+  element is left as the stylesheet describes it. `both` kept the animation's
+  last keyframe alive for good, and an animated value outranks a plain one —
+  so a post card that lifts on hover never lifted again. The hover lift works
+  again, on the post cards and on the ones the projects page now has
+- The **status bar no longer counts the work**. The projects, the stars and
+  the languages are gone from the bottom left; the bar says the site is online
+  and where you are. The counts live on the page — in the table, in the tree
+  and along the bottom of the navigator — and a status bar that repeated them
+  was a second, older copy of the page
 - The **focus areas moved to the toolbar**, on the line that names the section.
   They are filters rather than pages, and a filter belongs beside the thing it
   narrows — not down in a panel on the other side of the document. Each one

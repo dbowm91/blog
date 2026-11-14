@@ -311,6 +311,15 @@ If `SESSION_IP_BINDING` is not set or set to any value other than `"enforce"` or
   response redirects to the project's own page when it is published and to the
   project list when it is not.
 
+## Contact Inbox (`contact.py`)
+
+- **Routes**: `GET /admin/contact`, `POST /admin/contact/<int:message_id>/read`
+- **Protection**: Admin-only handlers; the POST receives global CSRF checks
+- **Purpose**: The messages the contact form has received, newest first. The
+  table is the inbox, so a message is here whether or not the notification
+  email went out. `?filter=unread` narrows the list to what has not been
+  read, and the second route marks a message read or unread again
+
 ## Project Documentation and Releases (`project_docs.py`)
 
 - **Routes**: Admin project docs page, local document create/edit/delete/preview, project asset upload/removal, docs source settings and manual GitHub snapshot sync, release catalog settings and metadata refresh
@@ -364,6 +373,7 @@ Flask-Limiter enforces per-IP rate limits across all routes. Limits are applied 
 | Archive | 30/min | per-IP | `app/routes/public/browse.py:124` |
 | Search | 20/min | per-IP | `app/routes/public/browse.py:263` |
 | Subscribe | 10/min | per-IP | `app/routes/public/subscribe.py:56` |
+| Contact | 5/min | per-IP | `app/routes/public/contact.py` |
 | Unsubscribe/confirm | 5/min | per-IP | `app/routes/public/subscribe.py:143,189` |
 | Comments | dual-key | per-IP + per-post | `app/routes/public/comments.py:78-79` |
 | API reads | 20/min | per-IP | `DEFAULT_LIMIT` in `app/routes/api/*.py` |

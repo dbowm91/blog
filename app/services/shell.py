@@ -236,30 +236,20 @@ def _project_search(project: Any) -> str:
         return ""
 
 
-def _site_facts(projects: list[Any]) -> tuple[int, int, int, str]:
-    """Return the site-wide facts the status bar carries.
+def _site_identifier(projects: list[Any]) -> str:
+    """Return who is behind the site, as the status bar names them.
 
-    The counts are the ones a workspace shows: how much is published, how
-    much attention it has drawn, how many languages it is written in, and
-    who is behind it.
+    The identifier is the owners of the published work — "dbowm91 / eggstack"
+    — which is a fact about the site rather than a count of it.
     """
-    stars = 0
-    languages: set[str] = set()
     owners: list[str] = []
 
     for project in projects:
-        stars += int(getattr(project, "github_stars", 0) or 0)
-
-        language = (getattr(project, "language", "") or "").strip()
-        if language:
-            languages.add(language)
-
         owner = (getattr(project, "github_owner", "") or "").strip()
         if owner and owner not in owners:
             owners.append(owner)
 
-    identifier = " / ".join(owners[:2])
-    return len(projects), stars, len(languages), identifier
+    return " / ".join(owners[:2])
 
 
 def _build_nodes() -> tuple[ShellNode, ...]:
@@ -483,7 +473,7 @@ def _build_properties(
     from flask import url_for
 
     endpoint = _endpoint()
-    _, _, _, identifier = _site_facts(projects)
+    identifier = _site_identifier(projects)
 
     if endpoint == "public.project":
         from app.services.projects import get_published_project
@@ -587,13 +577,13 @@ def _build_status(projects: list[Any]) -> tuple[tuple[ShellStatus, ...], str]:
     from flask import url_for
 
     endpoint = _endpoint()
-    count, stars, languages, identifier = _site_facts(projects)
+    identifier = _site_identifier(projects)
 
+    # The bar says the site is online. It does not count the work — the
+    # counts are a fact the page already states elsewhere, and a status bar
+    # that repeats them reads as a second, older copy of the page.
     items = [
         ShellStatus(label="online", value="", is_led=True),
-        ShellStatus(label="projects", value=str(count)),
-        ShellStatus(label="stars", value=str(stars)),
-        ShellStatus(label="langs", value=str(languages)),
     ]
 
     if endpoint == "public.project":

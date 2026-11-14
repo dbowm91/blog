@@ -180,3 +180,4 @@ from app.routes.admin.series import (  # noqa: E402, F401
 )
 from app.routes.admin.audit import audit_log  # noqa: E402, F401
 from app.routes.admin.comments import comments_list, approve_comment, delete_comment  # noqa: E402, F401
+from app.routes.admin.contact import contact_inbox, mark_contact_message  # noqa: E402, F401

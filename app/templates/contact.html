@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_default_avatar.html" import default_avatar %}
+
+{% block title %}Contact | {{ site_title }}{% endblock %}
+{% block meta_description %}{{ contact.role | default(site_description, true) | escape }}{% endblock %}
+
+{% block content %}
+{# The contact page: a lead, a form, and the author's own details.
+
+   The lead is the page's Markdown body, so the author writes it in the admin
+   panel like any other copy. The form and the details around it are the
+   page's furniture — the form works, and what it says about the author is
+   read from the site rather than written into the template. #}
+<div class="contact">
+
+    <div class="contact-lead animate-in">
+        <div class="contact-eyebrow">Contact</div>
+        {{ page.body | markdown_safe | safe }}
+    </div>
+
+    <div class="contact-grid">
+        <div class="contact-form-wrap">
+            <form class="contact-form" method="POST" action="{{ url_for('public.contact') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="contact-row">
+                    <div class="contact-field">
+                        <label for="contact-name">Name</label>
+                        <input id="contact-name" name="name" type="text" autocomplete="name"
+                               placeholder="Your name" required
+                               value="{{ form_values.get('name', '') }}">
+                    </div>
+                    <div class="contact-field">
+                        <label for="contact-email">Email</label>
+                        <input id="contact-email" name="email" type="email" autocomplete="email"
+                               placeholder="you@example.com" required
+                               value="{{ form_values.get('email', '') }}">
+                    </div>
+                </div>
+
+                <div class="contact-field">
+                    <label for="contact-topic">Topic</label>
+                    <select id="contact-topic" name="topic">
+                        {% for topic in topics %}
+                        <option value="{{ topic }}"{% if form_values.get('topic') == topic %} selected{% endif %}>{{ topic }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="contact-field">
+                    <label for="contact-message">Message</label>
+                    <textarea id="contact-message" name="message" rows="7"
+                              placeholder="What are you working on?" required>{{ form_values.get('message', '') }}</textarea>
+                </div>
+
+                <label class="contact-check">
+                    <input type="checkbox" name="human" value="1"{% if form_values.get('human') %} checked{% endif %}>
+                    <span>I'm a human, and I'd like a reply by email.</span>
+                </label>
+
+                <div class="contact-actions">
+                    <button type="submit" class="btn btn-primary">Send message</button>
+                </div>
+
+                <p class="contact-note">
+                    The message is kept by the site, so it reaches me even if the
+                    mail server is having a bad day.
+                </p>
+            </form>
+        </div>
+
+        <div class="contact-aside">
+            <div class="contact-card">
+                <div class="contact-card-key">Direct</div>
+                <div class="contact-identity">
+                    <span class="contact-avatar">{{ default_avatar(34, 'contact-avatar-mark') }}</span>
+                    <div>
+                        <div class="contact-identity-name">{{ contact.name }}</div>
+                        <div class="contact-identity-role">{{ contact.role }}</div>
+                    </div>
+                </div>
+                <div class="contact-links">
+                    <a class="contact-link" href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+                    {% for account in accounts %}
+                    <a class="contact-link" href="https://github.com/{{ account }}"
+                       rel="noopener" target="_blank">github.com/{{ account }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="contact-card">
+                <div class="contact-card-key">Availability</div>
+                <p class="contact-status">{{ contact.status }}</p>
+                <dl class="contact-facts">
+                    <div class="contact-fact">
+                        <dt>Location</dt>
+                        <dd>{{ contact.location }}</dd>
+                    </div>
+                    <div class="contact-fact">
+                        <dt>Response</dt>
+                        <dd>{{ contact.response }}</dd>
+                    </div>
+                    <div class="contact-fact">
+                        <dt>Timezone</dt>
+                        <dd>{{ contact.timezone }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <p class="contact-note">
+                Looking for something specific? A repo README often answers faster
+                than an email — the accounts above are public and the READMEs are
+                detailed.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -191,11 +191,52 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
 - A class name in `projects.css` may already be taken by another part of the
   document. `.project-feature` is a feature tile, not the administrator's
   *Feature* button; a form wearing that name is drawn as a tile
+- `animation-fill-mode: both` **kills a hover transform**. An animated value
+  outranks a plain one, so a lasting fill keeps the animation's last keyframe
+  — `translateY(0)` — alive for good, and a card that lifts on hover never
+  lifts again. `.animate-in` fills with `backwards`, which still holds the
+  first keyframe through the delay (that is what makes a staggered arrival
+  work) and lets go the moment the animation is over
+- A `<tr>` that is transformed **drags its border out of line** while the
+  animation runs. The portfolio's rows fade through their own
+  `portfolio-row-in` keyframe for that reason; only the cards lift
 
 ### Brotli
 
 - Nginx configuration includes commented Brotli settings
 - Requires custom nginx image with `--with-http_brotli_module`
+
+### The Contact Form
+
+- The contact page is the page with the slug `contact`, and it is the only
+  public page with a template of its own: `render_page()` in
+  `app/routes/public/pages.py` dispatches it to `contact.html` instead of
+  `page.html`.
+- A submission is **stored before it is notified**. The order is the point: a
+  mail server that is down must not swallow a message a reader took the
+  trouble to write. `notify_contact_message()` returns `False` on failure and
+  the route still tells the reader the message arrived, because it did.
+- `app/services/contact.py` owns the form's rules — the topics, the field
+  limits, the author's own details — so the template draws them and the
+  service owns them.
+- The `human` checkbox is the only spam control. A checkbox is not proof, but
+  it stops the naive.
+
+### Seeding the Portfolio
+
+- `scripts/dev_seed_projects.py` reads the dataset from
+  `portfoliooriginal.zip` and adds `EXTRA_PROJECTS` — the repositories that
+  have appeared since the dataset was taken. `eggstack/eggpass` is one of
+  them.
+- The prose in an `EXTRA_PROJECTS` entry is written from that repository's
+  README and **checked** by `scripts/dev_verify_projects.py`, which asserts
+  that every content word in the summary appears in the README. A word the
+  README does not support fails the check; either the wording changes or the
+  word goes into `ALLOWED_PARAPHRASE` with a reason.
+- The facts — stars, language, licence, topics, archived — are read live from
+  the GitHub API and cached under `data/github-cache/`. The unauthenticated
+  API allows 60 requests an hour, so a run that spends the limit reads what
+  it can from the cache.
 
 ---
 

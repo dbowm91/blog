@@ -443,6 +443,69 @@ CORRECTIONS: dict[str, dict[str, str]] = {
 }
 
 
+# Projects that are not in the dataset.
+#
+# The dataset is the portfolio as it stood when the shell was ported from it.
+# A repository that has appeared since then is added here instead, with the
+# same shape, and the same rule: the prose is written from the repository's
+# own README, and the facts are read live from the GitHub API.
+#
+# ``after`` names the slug an extra project follows. The dataset is grouped
+# by category, so a new project joins its own group rather than the end of
+# the list.
+EXTRA_PROJECTS: list[dict] = [
+    {
+        "id": "PRJ-36",
+        "name": "eggpass",
+        "slug": "eggpass",
+        "org": "eggstack",
+        "category": "tooling",
+        "after": "nl-clicalc",
+        "lang": "Rust",
+        "stars": 0,
+        "year": 2026,
+        "status": "Active",
+        "license": "MIT",
+        "topics": ["chatgpt", "cli", "grok", "oauth", "openai", "proxy", "self-hosted"],
+        "tagline": "OpenAI-compatible proxy for Grok and ChatGPT",
+        "summary": (
+            "A lightweight, local, OpenAI-compatible proxy for Grok and "
+            "ChatGPT: sign in over OAuth with your own subscription, and the "
+            "OpenAI clients on the machine can talk to them with no provider "
+            "API key."
+        ),
+        "detail": (
+            "eggpass signs in once and then gets out of the way. The x.ai "
+            "sign-in uses the device-code flow — a short code and a URL that "
+            "can be approved from any device — so no browser has to run on the "
+            "machine, which is also what makes it work over SSH. The ChatGPT "
+            "sign-in uses *Sign in with ChatGPT for Open Source*, and "
+            "credentials from the official Grok CLI are picked up "
+            "automatically.\n\n"
+            "It issues the keys its clients use itself: `eggpass key add` "
+            "shows one once and stores only a salted hash, and a new key works "
+            "on the next request without a restart. `/v1/models` is the union "
+            "of the providers you are signed in to, fetched live, so a model "
+            "no provider advertises is a 404 rather than a hopeful 200 — and "
+            "each entry says what the model can do. Tool calls travel the same "
+            "way for both providers, carried into the next turn so the tool's "
+            "result has something to attach to."
+        ),
+        "features": [
+            "`eggpass login` signs in over OAuth — device-code for x.ai, or the browser redirect",
+            "One binary, `eggpass`, with no runtime dependencies beyond a certificate store",
+            "`eggpass key add|list|revoke` issues the client keys and stores only a salted hash",
+            "`/v1/models` is the live union of every provider you are signed in to",
+            "Chat completions, streaming, the Responses API and tool calls, translated between providers",
+            "Every command is idempotent and safe to script from cron",
+        ],
+        "tech": ["Rust", "OAuth", "OpenAI API", "HTTP"],
+        "install": "cargo install eggpass --git https://github.com/eggstack/eggpass",
+        "url": "https://github.com/eggstack/eggpass",
+    },
+]
+
+
 def load_projects() -> list[dict]:
     """Extract the PROJECTS array from the portfolio dataset."""
     with zipfile.ZipFile(ZIP_PATH) as archive:
@@ -650,8 +713,36 @@ def build_body(project: dict, summary: str, detail: str) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+def merge_projects(dataset: list[dict], extras: list[dict]) -> list[dict]:
+    """Return the dataset with the extra projects placed among it.
+
+    An extra project names the slug it follows, so a repository that arrived
+    after the dataset was taken sits where the dataset's own grouping puts
+    it rather than at the end of the list.
+    """
+    ordered = list(dataset)
+
+    for extra in extras:
+        after = (extra.get("after") or "").strip()
+        if not after:
+            ordered.append(extra)
+            continue
+
+        index = next(
+            (
+                position + 1
+                for position, project in enumerate(ordered)
+                if project.get("slug") == after
+            ),
+            len(ordered),
+        )
+        ordered.insert(index, extra)
+
+    return ordered
+
+
 def main() -> int:
-    projects = load_projects()
+    projects = merge_projects(load_projects(), EXTRA_PROJECTS)
     print(f"loaded {len(projects)} projects from the dataset")
 
     print("reading the live repository facts from GitHub")

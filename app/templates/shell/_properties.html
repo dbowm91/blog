@@ -40,7 +40,7 @@
             <h3 class="shell-properties-section-title">Selected work</h3>
             <div class="shell-featured">
                 {% for entry in shell_model.featured %}
-                <a class="shell-featured-card" href="{{ entry.url }}" style="--cat: {{ entry.color }}">
+                <a class="shell-featured-card animate-in" href="{{ entry.url }}" style="--cat: {{ entry.color }}">
                     <span class="shell-featured-top">
                         <span class="shell-featured-code">{{ entry.code }}</span>
                         <span class="shell-featured-name">{{ entry.title }}</span>

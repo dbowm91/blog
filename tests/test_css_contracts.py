@@ -1028,3 +1028,50 @@ class TestTheShellLayout:
             if "var(--text-muted)" in rule.declarations().get("color", "")
         ]
         assert offenders == [], offenders
+
+
+class TestTheArrival:
+    """An arrival ends. The element is left as the stylesheet describes it.
+
+    ``animation-fill-mode: both`` keeps the last keyframe's values alive for
+    good, and an animated value outranks a plain one — so a card that lifts
+    on hover never lifts again, because the animation's ``translateY(0)`` is
+    still holding the transform. ``backwards`` holds the first keyframe
+    through the delay, which is what makes a staggered arrival work, and
+    lets go the moment the animation is over.
+    """
+
+    def _animate_in(self) -> list[StyleRule]:
+        """The arrival rule itself, not the reduced-motion override of it."""
+        return [
+            rule
+            for rule in _parse_rules(_read("base.css"))
+            if rule.selector.strip() == ".animate-in"
+            and not rule.media_queries
+            and "fadeInUp" in rule.declarations().get("animation", "")
+        ]
+
+    def test_the_arrival_is_declared(self) -> None:
+        assert self._animate_in(), "base.css has no .animate-in rule"
+
+    def test_the_fill_is_backwards_and_not_both(self) -> None:
+        for rule in self._animate_in():
+            shorthand = rule.declarations().get("animation", "")
+            assert shorthand, rule.selector
+            fill = shorthand.split()[-1]
+            assert fill == "backwards", (
+                f".animate-in fills with {fill!r}; a lasting fill pins the transform "
+                "and kills the hover lift"
+            )
+
+    def test_the_rows_fade_rather_than_slide(self) -> None:
+        """A table row that slides leaves its border behind."""
+        rules = [
+            rule
+            for rule in _parse_rules(_read("projects.css"))
+            if rule.selector.strip() == ".portfolio-bom-row"
+        ]
+        assert rules, "projects.css has no .portfolio-bom-row rule"
+        names = " ".join(rule.declarations().get("animation-name", "") for rule in rules)
+        assert "portfolio-row-in" in names
+        assert "fadeInUp" not in names, "the rows slide; they should fade"

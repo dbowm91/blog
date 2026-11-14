@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% from "admin/_breadcrumbs.html" import breadcrumb %}
+
+{% block content %}
+{{ breadcrumb([{ 'label': 'Dashboard', 'url': url_for('admin.dashboard') }, { 'label': 'Contact' }]) }}
+<div class="contact-inbox-page animate-in">
+    <div class="contact-inbox-header">
+        <h1>Contact</h1>
+        <p class="contact-inbox-intro">
+            Every message the contact form has received. A message is kept
+            before it is notified, so this list is where a message is even
+            when the mail server was down.
+        </p>
+    </div>
+
+    <div class="comments-filters">
+        <a href="{{ url_for('admin.contact_inbox', filter='all') }}"
+           class="btn btn-small {% if filter_status != 'unread' %}btn-primary{% else %}btn-ghost{% endif %}">All</a>
+        <a href="{{ url_for('admin.contact_inbox', filter='unread') }}"
+           class="btn btn-small {% if filter_status == 'unread' %}btn-primary{% else %}btn-ghost{% endif %}">Unread</a>
+    </div>
+
+    {% if messages %}
+    <div class="contact-messages">
+        {% for message in messages %}
+        <div class="contact-message{% if not message.is_read %} is-unread{% endif %}">
+            <div class="contact-message-meta">
+                <strong>{{ message.name }}</strong>
+                <a href="mailto:{{ message.email }}">{{ message.email }}</a>
+                <span class="badge">{{ message.topic }}</span>
+                <time>{{ message.created_at.strftime('%b %d, %Y at %H:%M') }}</time>
+                {% if not message.is_read %}<span class="badge badge-spam">New</span>{% endif %}
+            </div>
+            <div class="contact-message-body">{{ message.message }}</div>
+            <div class="contact-message-actions">
+                <a class="btn btn-small btn-ghost" href="mailto:{{ message.email }}?subject=Re: {{ message.topic | urlencode }}">Reply</a>
+                <form method="POST" action="{{ url_for('admin.mark_contact_message', message_id=message.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="read" value="{% if message.is_read %}0{% else %}1{% endif %}">
+                    <button type="submit" class="btn btn-small btn-ghost">{% if message.is_read %}Mark unread{% else %}Mark read{% endif %}</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        {% if pagination.has_prev %}
+        <a href="{{ url_for('admin.contact_inbox', page=pagination.prev_num, filter=filter_status) }}" class="btn btn-small">&larr; Previous</a>
+        {% endif %}
+        <span class="pagination-info">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        {% if pagination.has_next %}
+        <a href="{{ url_for('admin.contact_inbox', page=pagination.next_num, filter=filter_status) }}" class="btn btn-small">Next &rarr;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <h3>No messages yet</h3>
+        <p>Messages sent through the contact form will appear here.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

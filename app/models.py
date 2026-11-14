@@ -587,6 +587,29 @@ class Subscriber(db.Model):  # type: ignore[name-defined]
         return f"<Subscriber id={self.id} confirmed={self.confirmed}>"
 
 
+class ContactMessage(db.Model):  # type: ignore[name-defined]
+    """One message sent through the contact form.
+
+    The message is stored before it is notified, so a message that arrives
+    while the mail server is down is still a message the author can read.
+    """
+
+    __tablename__ = "contact_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(320), nullable=False)
+    topic = db.Column(db.String(80), nullable=False, default="")
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(UTCDateTime, default=utc_now, nullable=False)
+    is_read = db.Column(db.Boolean, default=False, nullable=False)
+
+    __table_args__ = (db.Index("ix_contact_messages_is_read_created", "is_read", "created_at"),)
+
+    def __repr__(self) -> str:
+        return f"<ContactMessage id={self.id} topic={self.topic!r} read={self.is_read}>"
+
+
 class PageView(db.Model):  # type: ignore[name-defined]
     __tablename__ = "page_views"
 

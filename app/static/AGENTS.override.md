@@ -264,6 +264,25 @@ The administrator's *Feature* button — the one that puts a project in the
 shortlist — is therefore `.project-feature-form` and `.project-feature-btn`,
 and must not be given the tile's name.
 
+### The Arrival
+
+`.animate-in` is the arrival: the element fades and lifts into place. It is
+declared once, in `base.css`, and its fill mode is **`backwards`**, not
+`both`.
+
+`both` keeps the animation's last keyframe alive for good, and an animated
+value outranks a plain one — so `translateY(0)` from the keyframe holds the
+transform and a card that lifts on hover never lifts again. `backwards` still
+holds the first keyframe through the delay, which is what makes a staggered
+arrival work, and lets go the moment the animation is over.
+
+A `<tr>` that is transformed drags its border out of line while the animation
+runs, so the portfolio's rows fade through their own `portfolio-row-in`
+keyframe. Only the cards lift.
+
+The stagger itself belongs to the sheet that owns the element: the rows in
+`projects.css`, the shell's shortlist cards in `shell.css`.
+
 ### Placeholder Image
 
 `app/static/img/default-post.svg` is the mark shown where a post has no cover

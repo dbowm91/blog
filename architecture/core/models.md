@@ -11,6 +11,7 @@ The application uses 23 SQLAlchemy ORM models:
 | `PostRevision` | Post edit history | title, slug, body, summary |
 | `Tag` | Blog tags | name, slug |
 | `Subscriber` | Newsletter subscribers | email, token, confirmed |
+| `ContactMessage` | Messages sent through the contact form | name, email, topic, message, is_read |
 | `Page` | Static pages | title, slug, body, published |
 | `Project` | Portfolio/project landing pages | title, slug, body, layout, published, repository_url, docs_enabled |
 | `ProjectDocument` | Local and snapshot-backed project Markdown | project_id, snapshot_id, version_key, path, title, body, published, nav_order |
@@ -572,6 +573,32 @@ class Subscriber(db.Model):
 ```
 
 Stores newsletter subscribers. The `token` is a random UUID hex used for confirmation/unsubscribe links. `confirmed` is `False` until the subscriber clicks the confirmation link. `expires_at` is the deadline for confirmation — expired unconfirmed subscribers are cleaned up by the scheduler. `unsubscribed_at` is set when a subscriber opts out; active subscribers have this as `NULL`.
+
+## ContactMessage Model Details
+
+```python
+class ContactMessage(db.Model):
+    __tablename__ = "contact_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(320), nullable=False)
+    topic = db.Column(db.String(80), nullable=False, default="")
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(UTCDateTime, default=utc_now, nullable=False)
+    is_read = db.Column(db.Boolean, default=False, nullable=False)
+
+    # Index: ix_contact_messages_is_read_created
+```
+
+The messages the contact form has received. The table is the inbox, not a
+log: a message is **stored before it is notified**, so a mail server that is
+down cannot swallow a message a reader took the trouble to write. The
+notification is best effort and its failure is logged, not raised — the
+administrator reads the messages at `/admin/contact` either way.
+
+Added by the `add_contact_messages` migration, which follows
+`add_project_featured`.
 
 ## Tag Model Details
 

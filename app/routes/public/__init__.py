@@ -12,6 +12,7 @@ public = Blueprint("public", __name__)
 from app.routes.public.browse import register_browse_routes  # noqa: E402, F401
 from app.routes.public.posts import register_post_routes  # noqa: E402, F401
 from app.routes.public.subscribe import register_subscribe_routes  # noqa: E402, F401
+from app.routes.public.contact import register_contact_routes  # noqa: E402, F401
 from app.routes.public.meta import register_meta_routes  # noqa: E402, F401
 from app.routes.public.authors import register_author_routes  # noqa: E402, F401
 from app.routes.public.pages import register_page_routes  # noqa: E402, F401
@@ -26,6 +27,7 @@ from app.routes.public.media import register_media_routes  # noqa: E402, F401
 register_browse_routes(public)
 register_post_routes(public)
 register_subscribe_routes(public)
+register_contact_routes(public)
 register_meta_routes(public)
 register_author_routes(public)
 register_page_routes(public)

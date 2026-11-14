@@ -1637,6 +1637,63 @@ class TestTheFeaturedShortlist:
         assert "project-feature-btn" not in html
 
 
+class TestTheProjectsPageArrives:
+    """The projects page settles into place rather than snapping into it.
+
+    The post cards already arrive one after another. The projects page
+    arrives the same way: the lead, then the shortlist, then the rows.
+    """
+
+    def _enable_shell(self, db):
+        row = _settings_row()
+        row.site_layout = "shell"
+        db.session.commit()
+
+    def test_the_rows_are_marked_for_the_arrival(self, app, client, db):
+        _require_public_shell(app)
+        self._enable_shell(db)
+        _make_project(title="Alpha", slug="alpha")
+
+        html = client.get("/projects").get_data(as_text=True)
+
+        assert "portfolio-bom-row animate-in" in html
+        assert "portfolio-lead animate-in" in html
+
+    def test_the_shortlist_in_the_panel_arrives_with_the_page(self, app, client, db):
+        _require_public_shell(app)
+        self._enable_shell(db)
+        _make_project(title="Alpha", slug="alpha", featured=True)
+
+        html = client.get("/projects").get_data(as_text=True)
+
+        assert "shell-featured-card animate-in" in html
+
+    def test_the_cards_and_the_rows_are_staggered(self, app, client, db):
+        """Each thing comes in a little after the last, not all at once."""
+        _require_public_shell(app)
+        self._enable_shell(db)
+        for index in range(6):
+            _make_project(title=f"Project {index}", slug=f"project-{index}")
+
+        sheet = (
+            Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "projects.css"
+        ).read_text()
+        delays = re.findall(
+            r"\.portfolio-bom-row:nth-child\((\d+)\)\s*\{\s*animation-delay:\s*([\d.]+)s", sheet
+        )
+        assert delays, "the rows are not staggered"
+        assert len({delay for _, delay in delays}) > 1, "every row arrives at the same moment"
+
+        panel_sheet = (
+            Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "shell.css"
+        ).read_text()
+        panel_delays = re.findall(
+            r"\.shell-featured-card:nth-child\((\d+)\)\s*\{\s*animation-delay:\s*([\d.]+)s",
+            panel_sheet,
+        )
+        assert len(panel_delays) == 4, "the four shortlist cards are not staggered"
+
+
 class TestTheAdministratorCanFeatureAProject:
     """The shortlist is the author's own, so only an author may change it."""
 
@@ -2043,8 +2100,13 @@ class TestTheShellSiteLayout:
         assert f"PRJ-{project.id:02d}" in tree
         assert str(project.created_at.year) in tree
 
-    def test_the_status_bar_carries_the_live_counts(self, app, client, db):
-        """The status bar says how much there is and what it is drawn with."""
+    def test_the_status_bar_does_not_count_the_work(self, app, client, db):
+        """The bar says the site is online, and nothing it already says elsewhere.
+
+        The counts live on the page — in the table, in the tree, and along the
+        bottom of the navigator. A status bar that repeated them would be a
+        second, older copy of the page.
+        """
         _require_public_shell(app)
         _make_project(title="Alpha", slug="alpha", language="Rust", github_stars=7)
         _make_project(title="Beta", slug="beta", language="Python", github_stars=3)
@@ -2053,10 +2115,10 @@ class TestTheShellSiteLayout:
         html = client.get("/projects").get_data(as_text=True)
 
         status = html.split('class="shell-statusbar"', 1)[1].split("</div>", 1)[0]
-        assert "projects" in status
-        assert "stars" in status
-        assert "langs" in status
-        assert "10" in status
+        assert "online" in status
+        assert "projects" not in status
+        assert "stars" not in status
+        assert "langs" not in status
 
     def test_the_shell_does_not_repeat_the_project_rail(self, app, client, db):
         """The site panel already carries the rows the page rail would."""

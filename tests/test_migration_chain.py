@@ -322,9 +322,9 @@ def test_drop_syntax_theme_removes_the_column(app):
             conn.execute(sa.text("DROP TABLE site_settings"))
 
 
-def test_project_featured_migration_is_the_head(app):
-    """The featured-flag revision is the single head of the graph."""
-    assert _expected_head() == "add_project_featured"
+def test_contact_messages_migration_is_the_head(app):
+    """The contact-messages revision is the single head of the graph."""
+    assert _expected_head() == "add_contact_messages"
 
 
 def test_the_status_and_version_migration_follows_the_repository_facts(app):
@@ -344,6 +344,31 @@ def test_the_status_and_version_migration_follows_the_repository_facts(app):
 
     assert revisions["add_project_status_and_version"] == "add_project_github_facts"
     assert revisions["add_project_featured"] == "add_project_status_and_version"
+    assert revisions["add_contact_messages"] == "add_project_featured"
+
+
+def test_the_contact_messages_migration_is_reversible(tmp_path):
+    """The contact table can be dropped and created again."""
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'contact-migration.sqlite3'}")
+
+    from migrations.versions.add_contact_messages import (
+        downgrade as downgrade_messages,
+        upgrade as upgrade_messages,
+    )
+
+    _run_migration(engine, upgrade_messages)
+
+    inspector = sa.inspect(engine)
+    assert inspector.has_table("contact_messages")
+    columns = {column["name"] for column in inspector.get_columns("contact_messages")}
+    assert {"id", "name", "email", "topic", "message", "created_at", "is_read"} <= columns
+
+    _run_migration(engine, downgrade_messages)
+    assert not sa.inspect(engine).has_table("contact_messages")
+
+    _run_migration(engine, upgrade_messages)
+    assert sa.inspect(engine).has_table("contact_messages")
+    engine.dispose()
 
 
 def test_the_backdrop_migration_moves_stored_values_onto_the_new_default(tmp_path):

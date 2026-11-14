@@ -724,8 +724,15 @@ textarea {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* The fill is `backwards`, not `both`. The animation is an arrival, and an
+   arrival ends: once it has played, the element is left exactly as the
+   stylesheet describes it. `both` would keep the last keyframe's
+   `translateY(0)` alive for good, and an animated value outranks a plain
+   one — so a card that lifts on hover would never lift again. `backwards`
+   still holds the first keyframe through the delay, which is what makes a
+   staggered arrival work at all. */
 .animate-in {
-    animation: fadeInUp 0.5s ease both;
+    animation: fadeInUp 0.5s ease backwards;
 }
 
 /* --- Accessibility --- */

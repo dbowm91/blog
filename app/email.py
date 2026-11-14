@@ -75,6 +75,33 @@ def send_password_reset(user: Any, token: str) -> None:
     _send_email(user.email, f"Password Reset for {APP_TITLE}", html, text)
 
 
+def send_contact_message(message: Any) -> None:
+    """Tell the author that a message arrived through the contact form.
+
+    The message is already stored by the time this runs. The email is a
+    notification, not the delivery: a failure here leaves the message in the
+    admin inbox, which is where the author reads it either way.
+    """
+    if not FROM_ADDRESS:
+        raise RuntimeError("no FROM_ADDRESS is configured, so there is nowhere to send")
+
+    subject = f"Contact form: {message.topic}"
+    html = render_template(
+        "email/contact.html",
+        message=message,
+        site_title=APP_TITLE,
+        inbox_url=f"{BASE_URL}/admin/contact",
+    )
+    text = (
+        f"A message arrived through the contact form.\n\n"
+        f"From: {message.name} <{message.email}>\n"
+        f"Topic: {message.topic}\n\n"
+        f"{message.message}\n\n"
+        f"Read it in the inbox: {BASE_URL}/admin/contact"
+    )
+    _send_email(FROM_ADDRESS, subject, html, text)
+
+
 def _connect_smtp() -> Optional[smtplib.SMTP]:
     """Open an authenticated SMTP connection. Returns None on failure."""
     server = None

@@ -204,6 +204,23 @@ use `.shell-chip.is-filter` in `app/static/css/shell.css`.
 A template that renders the focus areas a second time is a second copy of a
 list the page already carries.
 
+## The Contact Page
+
+`contact.html` is the only public page with a template of its own, because it
+carries a form that has to work. Every other page is `page.html`. The
+dispatch lives in `render_page()` in `app/routes/public/pages.py`: a page
+whose slug is `contact` is rendered by `contact.html`, and every other page
+is rendered by `page.html`.
+
+The **lead is the page's Markdown body**, so the author writes it in the
+admin panel like any other copy. The form and the details beside it come
+from `app/services/contact.py` — the topics, the author's address, and the
+GitHub accounts, which are read from the published projects rather than
+written down.
+
+The form posts to `public.contact`. A submission that is refused re-renders
+the page with `form_values`, so the reader keeps the message they wrote.
+
 ## Sidebar Contents
 
 `app/templates/_sidebar.html` holds three sections, in this order:

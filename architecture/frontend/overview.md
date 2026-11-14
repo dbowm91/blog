@@ -144,9 +144,34 @@ not carry the categories.
 
 The counts live on the status bar along the bottom of the frame — projects,
 stars, languages — which is where a workspace counts things. The categories
-live in the properties panel down the right, in their own colours. Both were
-removed from the middle of the page because a page that says the same thing
-twice in two panels reads as two pages.
+live on the toolbar, in their own colours. Both were removed from the middle
+of the page because a page that says the same thing twice in two panels reads
+as two pages.
+
+The status bar no longer carries the counts either. The projects, the stars
+and the languages are gone from its left-hand end; the bar says the site is
+online and where you are, and nothing else. The counts live on the page — in
+the table, in the navigator and along the bottom of the navigator — and a
+status bar that repeated them was a second, older copy of the page.
+
+### The Arrival
+
+The page arrives the way the posts page does: the lead, then the shortlist,
+then the rows, each a little after the last. The template marks the parts
+with `animate-in`, and `base.css` owns the animation itself.
+
+The cards lift, because they are the reference's cards and the reference's
+cards lift. The rows only fade — a row is a line in a table, and a line that
+slides leaves its border behind — so `projects.css` gives them their own
+`portfolio-row-in` keyframe. The row step is shorter than the post card's,
+because a table puts more rows on the screen than a grid of cards does, and
+it stops once the rows a reader can see on arrival have come in: nothing
+below the fold is held back waiting for its turn.
+
+The fill mode is `backwards`, not `both`. An arrival ends: the element is
+left as the stylesheet describes it. `both` kept the animation's last
+keyframe alive for good, and an animated value outranks a plain one — so a
+card that lifts on hover never lifted again.
 
 ### The Projects
 
@@ -385,6 +410,29 @@ other places rather than behind a "Pages" heading that has to be opened before
 it can be reached. The tree carries Home, Posts, Projects, and then each
 published page by name — About, Contact. The shell does not link the `/pages`
 index from its chrome.
+
+## The Contact Page
+
+The contact page is the one public page that does something rather than only
+showing something. It has a template of its own, `contact.html`, because it
+carries a form that has to work; every other page is `page.html`.
+
+The lead is the page's Markdown body, so the author writes it in the admin
+panel like any other copy. The form and the details around it belong to
+`app/services/contact.py`: the topics the form offers, the author's own
+address, where they are, how quickly they answer, and the GitHub accounts —
+which are read from the published projects rather than written down, so the
+page names the accounts the site actually has.
+
+The layout is the reference's: the form on the left, the details on the
+right, in a card each. It is drawn in the page's own tokens and lives in
+`public.css`, because it is a public page and not a project page.
+
+A submission is **kept before it is notified**. The table is the inbox and
+the email is the notification, so a mail server that is down cannot swallow a
+message a reader took the trouble to write. The administrator reads the
+messages at `/admin/contact`. A submission that is refused keeps what the
+reader typed, so a mistyped address does not cost them the message.
 
 ## The Page Transition
 
