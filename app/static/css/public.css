@@ -249,7 +249,7 @@
     padding: 4px 12px;
     background: var(--accent-dim);
     color: var(--accent-text);
-    border-radius: 100px;
+    border-radius: var(--radius-sm);
     font-size: 13px;
     font-weight: 500;
     font-family: var(--font-mono);
@@ -526,8 +526,11 @@ a.tag:hover {
     margin-bottom: 32px;
     background: var(--bg-elevated);
     background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
-    border-left: 3px solid var(--accent);
-    border-radius: 0 var(--radius) var(--radius) 0;
+    /* Framed all the way round. The TL;DR is marked by its own label, in
+       accent, on the first words of the line — a coloured edge down one side
+       only would say the same thing twice, in the way a template says it. */
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     font-size: 0.95rem;
     color: var(--text-caption);
     line-height: 1.6;
@@ -1368,10 +1371,19 @@ a.related-card {
    is a public page and not a project page. */
 .contact {
     max-width: 1080px;
+    /* One column. The shell frames the page with a navigator down the left
+       and a properties panel down the right, and the panel is where the
+       author's details live. The classic chrome has no panel, so the details
+       sit under the form instead. Either way the column never carries two
+       columns of its own. */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 28px;
 }
 
 .contact-lead {
-    margin-bottom: 30px;
+    margin-bottom: 0;
 }
 
 .contact-lead .contact-eyebrow {
@@ -1399,11 +1411,9 @@ a.related-card {
     max-width: 62ch;
 }
 
-.contact-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 28px;
-    align-items: start;
+.contact-form-wrap {
+    width: 100%;
+    max-width: 680px;
 }
 
 .contact-form {
@@ -1489,26 +1499,43 @@ a.related-card {
     margin: 0;
 }
 
-.contact-aside {
+/* The author's details. One block, drawn in the shell's properties panel or
+   in the classic column — the same markup either way, so the two frames
+   cannot drift apart. */
+.contact-details-column {
+    width: 100%;
+    max-width: 680px;
+}
+
+.contact-details {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    width: 100%;
+    max-width: 680px;
 }
 
-.contact-card {
+.contact-detail {
     padding: 16px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--bg-surface);
 }
 
-.contact-card-key {
+.contact-detail-key {
     font-family: var(--font-mono);
     font-size: 0.6rem;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--text-dim);
-    margin-bottom: 10px;
+    color: var(--text-caption);
+    margin: 0 0 10px;
+}
+
+.contact-detail-note {
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--text-caption);
+    margin: 2px 0 0;
 }
 
 .contact-identity {
@@ -1575,7 +1602,7 @@ a.related-card {
 }
 
 .contact-fact dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
     margin: 0;
 }
 
@@ -1583,12 +1610,6 @@ a.related-card {
     color: var(--text-secondary);
     margin: 0;
     text-align: right;
-}
-
-@media (max-width: 860px) {
-    .contact-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 
 @media (max-width: 560px) {

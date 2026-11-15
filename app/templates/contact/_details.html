@@ -1,0 +1,52 @@
+{# The author's details: how to reach them, and whether they are taking work.
+
+   One block, two frames. In the shell it is drawn in the properties panel
+   down the right, where the panel's job — saying what is known about the
+   thing being read — happens to be exactly this. In the classic chrome,
+   which has no such panel, it sits in the column under the form. Either way
+   the facts are read from the same place, so the two frames cannot disagree
+   and neither of them repeats the other. #}
+{% from "_default_avatar.html" import default_avatar %}
+<div class="contact-details">
+    <section class="contact-detail">
+        <h3 class="contact-detail-key">Direct</h3>
+        <div class="contact-identity">
+            <span class="contact-avatar">{{ default_avatar(34, 'contact-avatar-mark') }}</span>
+            <div>
+                <div class="contact-identity-name">{{ contact.name }}</div>
+                <div class="contact-identity-role">{{ contact.role }}</div>
+            </div>
+        </div>
+        <div class="contact-links">
+            <a class="contact-link" href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+            {% for account in accounts %}
+            <a class="contact-link" href="https://github.com/{{ account }}"
+               rel="noopener" target="_blank">github.com/{{ account }}</a>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="contact-detail">
+        <h3 class="contact-detail-key">Availability</h3>
+        <p class="contact-status">{{ contact.status }}</p>
+        <dl class="contact-facts">
+            <div class="contact-fact">
+                <dt>Location</dt>
+                <dd>{{ contact.location }}</dd>
+            </div>
+            <div class="contact-fact">
+                <dt>Response</dt>
+                <dd>{{ contact.response }}</dd>
+            </div>
+            <div class="contact-fact">
+                <dt>Timezone</dt>
+                <dd>{{ contact.timezone }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <p class="contact-detail-note">
+        Looking for something specific? A repo README often answers faster than
+        an email — the accounts above are public and the READMEs are detailed.
+    </p>
+</div>

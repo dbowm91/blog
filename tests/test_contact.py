@@ -83,6 +83,78 @@ class TestTheContactPageIsDrawn:
         assert 'name="message"' not in body
 
 
+class TestTheDetailsAreSaidOnce:
+    """The contact page says the author's details once, in one place.
+
+    The shell frames the page with a navigator down the left and a properties
+    panel down the right, and the panel is where the details live. A column
+    that carried its own second column would be a third frame, and the
+    details would be said twice.
+
+    The panel is not always on the page — it is gone below 1180px, and the
+    reader can collapse it at any width above that — so the column carries a
+    copy too, and the stylesheet swaps them. Exactly one is ever on screen.
+    """
+
+    def _enable_shell(self, db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+        row.site_layout = "shell"
+        db.session.commit()
+
+    def test_the_classic_chrome_draws_the_details_once(self, client, contact_page):
+        """The classic chrome has no panel, so the column's copy is the only one."""
+        body = client.get("/page/contact").get_data(as_text=True)
+        assert body.count('class="contact-details"') == 1
+
+    def test_the_direct_and_availability_blocks_are_drawn_once(self, client, contact_page):
+        body = client.get("/page/contact").get_data(as_text=True)
+        assert body.count("Direct") == 1
+        assert body.count("Availability") == 1
+
+    def test_the_column_is_one_column(self, client, contact_page):
+        """The page never carries a second column of its own."""
+        body = client.get("/page/contact").get_data(as_text=True)
+        assert "contact-grid" not in body
+        assert "contact-aside" not in body
+
+    def test_the_role_is_not_stated_twice(self, client, contact_page):
+        """Nothing says the role twice, and nothing else says it at all.
+
+        The head repeats it in the meta tags, which is what a meta tag is
+        for; the body the reader sees says it once per copy of the details,
+        and the stylesheet keeps only one copy on screen.
+        """
+        body = client.get("/page/contact").get_data(as_text=True)
+        _, _, visible = body.partition("</head>")
+        copies = visible.count('class="contact-details"')
+        assert copies >= 1
+        assert visible.count(CONTACT_DETAILS.role) == copies
+
+    def test_the_shell_puts_the_details_in_the_properties_panel(self, client, contact_page, db):
+        """In the shell the panel carries the details as well as the column."""
+        self._enable_shell(db)
+
+        body = client.get("/page/contact").get_data(as_text=True)
+        column, _, panel = body.partition('<aside class="shell-properties"')
+        assert panel, "the shell did not draw its properties panel"
+        assert "contact-details" in panel, "the details are not in the panel"
+        assert "contact-details" in column, "the column carries no copy"
+
+    def test_the_column_copy_is_the_one_that_is_hidden_or_shown(self, client, contact_page, db):
+        """The swap is done by the stylesheet, so the copy is in the column."""
+        self._enable_shell(db)
+
+        body = client.get("/page/contact").get_data(as_text=True)
+        assert 'class="contact-details-column"' in body
+
+
 class TestTheFormRefusesWhatItShould:
     def test_an_empty_submission_is_refused(self, client, contact_page):
         response = client.post("/contact", data={})

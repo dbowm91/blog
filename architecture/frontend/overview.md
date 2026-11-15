@@ -325,6 +325,13 @@ status bar's own text measured 3.6:1 on the glass, and it is the one line
 that is always on screen. Labels, keys and metadata take `--text-caption`;
 the icons beside them keep the dim role, because an icon is decoration.
 
+**The closing line is centred, and it is only the closing line.** The bar is
+three grid tracks — `1fr auto 1fr` — so the line sits in the middle of the
+window rather than in the middle of whatever the left and right happen to
+leave. A footer that is only nearly centred reads as a mistake. The line
+names the site and the year and nothing else: the framework that serves the
+site is not part of what the site says about itself.
+
 ## The Shell Full Width
 
 Between the two panels there is room for the whole document, and the shell
@@ -438,9 +445,27 @@ address, where they are, how quickly they answer, and the GitHub accounts —
 which are read from the published projects rather than written down, so the
 page names the accounts the site actually has.
 
-The layout is the reference's: the form on the left, the details on the
-right, in a card each. It is drawn in the page's own tokens and lives in
-`public.css`, because it is a public page and not a project page.
+The layout is one column. In the shell the page is framed by a navigator down
+the left and a properties panel down the right, and the panel is what the
+author's details are for: the column carries the lead and the form and nothing
+else. A column that carried its own second column would be a third frame, and
+the details would be said twice. The classic chrome has no panel, so the
+details sit under the form there.
+
+Either way the markup is one partial, `contact/_details.html`, and the facts
+are said once. The partial is drawn by the properties panel in the shell and by
+the page itself in the classic chrome; the styles differ, the markup does not,
+so the two frames cannot drift apart. The panel says the details rather than
+the site's own facts on this page — the name, the role and the identifier are
+not repeated alongside them.
+
+**The panel is not always on the page.** It is gone below 1180px, and the
+reader can collapse it at any width above that. So the column carries a copy
+too, and the stylesheet swaps them: the column's copy is hidden whenever the
+panel is showing, and comes back whenever the panel is not there — a narrow
+window, or a panel the reader has closed. Exactly one of the two is ever on
+screen, so the page never says the same thing twice, and a reader on a phone
+can still find the address they are about to write to.
 
 A submission is **kept before it is notified**. The table is the inbox and
 the email is the notification, so a mail server that is down cannot swallow a

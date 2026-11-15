@@ -142,6 +142,7 @@ class ShellModel:
     properties: tuple[ShellProperty, ...] = ()
     properties_tags: tuple[str, ...] = ()
     actions: tuple[ShellAction, ...] = ()
+    is_contact: bool = False
     status: tuple[ShellStatus, ...] = ()
     status_right: str = ""
     palette: tuple[ShellPaletteItem, ...] = ()
@@ -199,6 +200,20 @@ def _published_pages() -> list[Any]:
 
 def _is_active(url: str, path: str) -> bool:
     return bool(url) and url != "/" and path.startswith(url)
+
+
+def _is_contact_page() -> bool:
+    """Return whether the page being read is the contact page.
+
+    The contact page is the one page whose properties are facts about the
+    author rather than facts about the site or about a project. The
+    properties panel says those facts instead of the site's, so the page
+    states the author's details once and once only.
+    """
+    if _endpoint() != "public.page":
+        return False
+
+    return _path().rstrip("/").rsplit("/", 1)[-1] == "contact"
 
 
 def _project_code(project: Any) -> str:
@@ -548,6 +563,21 @@ def _build_properties(
                 tuple(actions),
             )
 
+    if _is_contact_page():
+        # The contact page's properties are the author's own details, and the
+        # panel draws them from the contact template's shared block. The
+        # site's own facts — the name, the role, the identifier — are not
+        # repeated here: the panel is saying something else.
+        return (
+            "Contact",
+            "",
+            "",
+            "",
+            (),
+            (),
+            (),
+        )
+
     # The site-level panel carries no counts of its own. The counts live on the
     # status bar along the bottom of the frame, and the panel is given over to
     # the shortlist — the one place the featured projects are drawn.
@@ -665,6 +695,7 @@ def resolve_shell_model() -> ShellModel:
             properties=properties,
             properties_tags=properties_tags,
             actions=actions,
+            is_contact=_is_contact_page(),
             status=status,
             status_right=status_right,
             palette=_build_palette(nodes),

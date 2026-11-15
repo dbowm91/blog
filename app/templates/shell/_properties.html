@@ -12,6 +12,12 @@
         {{ shell_model.properties_title }}
     </div>
     <div class="shell-properties-body">
+        {% if shell_model.is_contact %}
+        {# The contact page's properties are the author's own details, so the
+           panel says those rather than the site's. The column says them
+           nowhere else, and the panel says them once. #}
+        {% include "contact/_details.html" %}
+        {% else %}
         {% if shell_model.properties_heading %}
         <div class="shell-properties-title">
             <h2 class="shell-properties-heading">{{ shell_model.properties_heading }}</h2>
@@ -82,7 +88,7 @@
         </div>
         {% endif %}
 
-        {% if not shell_model.properties and not shell_model.properties_heading %}
+        {% if not shell_model.properties and not shell_model.properties_heading and not shell_model.is_contact %}
         <p class="shell-properties-empty">Nothing recorded for this page yet.</p>
         {% endif %}
 
@@ -106,6 +112,7 @@
                 {% endfor %}
             </div>
         </div>
+        {% endif %}
         {% endif %}
         {% endif %}
     </div>

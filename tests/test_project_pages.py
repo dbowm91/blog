@@ -2228,14 +2228,19 @@ class TestTheShellChromeFooter:
         assert "footer-newsletter-email" not in html
 
     def test_the_closing_line_is_in_the_middle_of_the_status_bar(self, app, client, db):
-        """The closing line is the shell's footer, and it is always on screen."""
+        """The closing line is the shell's footer, and it is always on screen.
+
+        It names the site and the year, and nothing else: the framework that
+        serves the site is not part of what the site says about itself.
+        """
         _require_public_shell(app)
         self._enable_shell(db)
 
         html = client.get("/").get_data(as_text=True)
 
         centre = html.split('class="shell-status-center"', 1)[1].split("</div>", 1)[0]
-        assert "Built with Flask" in centre
+        assert "Built with Flask" not in centre
+        assert "©" in centre or "&copy;" in centre
 
     def test_the_feed_is_in_the_status_bar(self, app, client, db):
         """The feed is a corner of the bar, not a card in the page."""

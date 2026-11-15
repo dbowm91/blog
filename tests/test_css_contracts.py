@@ -1348,3 +1348,215 @@ class TestTheShellTextRole:
             if "var(--text-dim)" in rule.declarations().get("color", "")
         }
         assert found == self.DECORATIVE, found
+
+
+class TestTheCutCorners:
+    """The corners are cut, not moulded.
+
+    The reference draws its panels at 4px, its small marks at 3px and its
+    terminals at 6px. A rounded corner on a rectangle of chrome reads as soft
+    where the rest of the frame reads as machined, so the scale is held to
+    the reference's and nothing is allowed above it.
+    """
+
+    # The reference's scale: base, small, and the one thing that is allowed
+    # to be larger. Anything above this is a corner that has been softened
+    # without a reason.
+    SCALE = {"--radius": "4px", "--radius-lg": "6px", "--radius-sm": "3px"}
+    LARGEST = 6
+
+    def _declared(self, sheet: str, token: str) -> str | None:
+        for rule in _parse_rules(_read(sheet)):
+            declarations = rule.declarations()
+            if token in declarations:
+                return declarations[token]
+        return None
+
+    def test_the_tokens_hold_the_reference_scale(self) -> None:
+        for token, value in self.SCALE.items():
+            assert self._declared("base.css", token) == value, f"{token} has left the scale"
+
+    def test_the_first_paint_sheet_holds_the_same_scale(self) -> None:
+        """The first paint must not draw corners the later sheet will change."""
+        assert self._declared("critical.css", "--radius") == self.SCALE["--radius"]
+
+    def _radius_values(self) -> list[tuple[str, str]]:
+        found = []
+        for path in _stylesheet_files():
+            for rule in _parse_rules(path.read_text()):
+                for value in rule.declarations().values():
+                    if "border-radius" in value and "border-radius" in value:
+                        found.append((path.name, value))
+                    elif value.startswith("border-radius"):
+                        found.append((path.name, value))
+        return found
+
+    def test_no_corner_is_larger_than_the_scale(self) -> None:
+        offenders = []
+        for sheet, value in self._radius_values():
+            declaration = value.split(":", 1)[1].strip()
+            for part in declaration.split():
+                if part.endswith("%"):
+                    continue  # a circle is a circle, not a softened corner
+                if part.startswith("var("):
+                    continue  # held to the scale by the token contract
+                if part == "0":
+                    continue
+                try:
+                    pixels = int(part.removesuffix("px"))
+                except ValueError:
+                    continue
+                if pixels > self.LARGEST:
+                    offenders.append(f"{sheet}: {declaration}")
+        assert offenders == [], f"a corner is larger than the scale: {offenders}"
+
+
+class TestTheLeftEdge:
+    """Nothing on this site is marked by a coloured edge down one side.
+
+    A left border that is the only thing carrying a colour is the way a
+    callout says "look at me", and a page that says it everywhere says it
+    nowhere. It is also the shape a template says it in. The neutral divider
+    down a panel's edge is not a mark — it is a seam.
+    """
+
+    # The two neutral seams the shell and the panels are divided by.
+    SEAMS = ("var(--border)", "var(--glass-edge)")
+
+    def _border_left(self) -> list[tuple[str, str, str]]:
+        found = []
+        for path in _stylesheet_files():
+            for rule in _parse_rules(path.read_text()):
+                declarations = rule.declarations()
+                for prop, value in declarations.items():
+                    if prop not in ("border-left", "border-left-color", "border-left-width"):
+                        continue
+                    found.append((path.name, rule.selector, f"{prop}: {value}"))
+        return found
+
+    def test_no_coloured_left_border(self) -> None:
+        offenders = []
+        for sheet, selector, declaration in self._border_left():
+            if any(seam in declaration for seam in self.SEAMS):
+                continue
+            if "none" in declaration or ": 0" in declaration:
+                continue
+            offenders.append(f"{sheet}: {selector} -> {declaration}")
+        assert offenders == [], f"a left border carries a colour: {offenders}"
+
+    def test_no_left_border_is_thicker_than_a_seam(self) -> None:
+        offenders = []
+        for sheet, selector, declaration in self._border_left():
+            if "none" in declaration or ": 0" in declaration:
+                continue
+            for part in declaration.split():
+                if part.endswith("px"):
+                    pixels = int(part.removesuffix("px"))
+                    if pixels > 1:
+                        offenders.append(f"{sheet}: {selector} -> {declaration}")
+        assert offenders == [], f"a left border is thicker than a seam: {offenders}"
+
+    def test_no_pseudo_element_draws_a_coloured_spine(self) -> None:
+        """A spine drawn with a pseudo-element is a left border all the same.
+
+        A spine is a narrow mark anchored to the left edge that runs the full
+        height of what it belongs to. A bar along the bottom is not a spine:
+        the flash message's progress line is a bar, and it stays.
+        """
+        offenders = []
+        for path in _stylesheet_files():
+            for rule in _parse_rules(path.read_text()):
+                selector = " ".join(rule.selector.split())
+                if "::before" not in selector and "::after" not in selector:
+                    continue
+                declarations = rule.declarations()
+                if declarations.get("left") != "0":
+                    continue
+                full_height = declarations.get("top") == "0" and declarations.get("bottom") == "0"
+                if not full_height and declarations.get("height") != "100%":
+                    continue
+                if "width" not in declarations or "background" not in declarations:
+                    continue
+                if "transparent" in declarations["background"]:
+                    continue
+                offenders.append(f"{path.name}: {selector}")
+        assert offenders == [], f"a coloured spine down the left edge: {offenders}"
+
+
+class TestTheClosingLine:
+    """The closing line is centred, and it is only the closing line.
+
+    The status bar is the shell's footer. A footer belongs in the middle of
+    the line that closes the viewport, and it belongs to the site rather than
+    to the framework that serves it.
+    """
+
+    def _bar_rules(self, sheet: str) -> list[StyleRule]:
+        rules = []
+        for rule in _parse_rules(_read(sheet)):
+            for part in rule.selector.split(","):
+                if " ".join(part.split()) in (".shell-statusbar", ".public-shell .shell-statusbar"):
+                    rules.append(rule)
+        return rules
+
+    def test_the_bar_is_centred_by_three_tracks(self) -> None:
+        for sheet in ("shell.css", "critical.css"):
+            rules = self._bar_rules(sheet)
+            assert rules, f"{sheet} has no rule for the status bar"
+            for rule in rules:
+                declarations = rule.declarations()
+                if declarations.get("display") != "grid":
+                    continue
+                assert declarations.get("grid-template-columns") == "1fr auto 1fr", (
+                    f"{sheet}: the closing line is not centred by three tracks"
+                )
+
+    def test_the_closing_line_does_not_name_the_framework(self) -> None:
+        templates = REPO_ROOT / "app" / "templates"
+        offenders = [
+            path.name
+            for path in sorted(templates.rglob("*.html"))
+            if "Built with Flask" in path.read_text()
+        ]
+        assert offenders == [], f"the closing line names the framework: {offenders}"
+
+
+class TestTheContactDetailsAreSaidOnce:
+    """The contact details are on the page once, whichever frame is showing.
+
+    They are drawn in the properties panel and in the column. The panel is
+    where they belong — the panel's job is to say what is known about the
+    thing being read — but the panel is gone below 1180px, and the reader can
+    collapse it at any width above that. A reader on a phone must still be
+    able to find the address they are about to write to.
+
+    So the column carries a copy, and the stylesheet swaps them: exactly one
+    of the two is ever on screen.
+    """
+
+    def _rules(self) -> list[StyleRule]:
+        return [
+            rule
+            for rule in _parse_rules(_read("shell.css"))
+            if "contact-details-column" in rule.selector
+        ]
+
+    def test_the_column_copy_is_hidden_while_the_panel_is_showing(self) -> None:
+        rules = self._rules()
+        assert rules, "shell.css says nothing about the column's copy"
+        hidden = [rule for rule in rules if rule.declarations().get("display") == "none"]
+        assert hidden, "the column's copy is never hidden while the panel is showing"
+
+    def test_the_column_copy_comes_back_for_a_narrow_window(self) -> None:
+        rules = self._rules()
+        shown = [rule for rule in rules if rule.declarations().get("display") == "block"]
+        assert any("max-width" in " ".join(rule.media_queries) for rule in shown), (
+            "the column's copy never comes back on a narrow window"
+        )
+
+    def test_the_column_copy_comes_back_when_the_panel_is_collapsed(self) -> None:
+        rules = self._rules()
+        shown = [rule for rule in rules if rule.declarations().get("display") == "block"]
+        assert any("shell-hide-right" in rule.selector for rule in shown), (
+            "the column's copy never comes back when the panel is collapsed"
+        )

@@ -1398,7 +1398,7 @@
 
 .badge {
     padding: 2px 10px;
-    border-radius: 20px;
+    border-radius: var(--radius-sm);
     font-size: 0.7rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -1442,7 +1442,7 @@
 
 .reading-time-badge {
     padding: 2px 10px;
-    border-radius: 20px;
+    border-radius: var(--radius-sm);
     font-size: 0.7rem;
     font-weight: 600;
     background: var(--accent-dim);
@@ -1691,21 +1691,45 @@
     display: block;
 }
 
-/* --- 5B.4: Stat card accent borders --- */
+/* --- 5B.4: Stat card accent marks ---
+   The accent is a small dot beside the label, not a coloured edge down one
+   side of the card. A card that is marked only by its left edge is a
+   template talking; a dot beside the thing it belongs to is the card
+   talking. */
 .stat-card-accent-views {
-    border-left: 3px solid var(--accent);
+    --stat-accent: var(--accent);
 }
 
 .stat-card-accent-posts {
-    border-left: 3px solid var(--green);
+    --stat-accent: var(--green);
 }
 
 .stat-card-accent-shares {
-    border-left: 3px solid var(--purple);
+    --stat-accent: var(--purple);
 }
 
 .stat-card-accent-subscribers {
-    border-left: 3px solid var(--coral);
+    --stat-accent: var(--coral);
+}
+
+.stat-card-accent-scheduled {
+    --stat-accent: var(--yellow);
+}
+
+.stat-card .stat-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.stat-card .stat-label::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--stat-accent, transparent);
 }
 
 /* --- Item 13: Admin Footer --- */

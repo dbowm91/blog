@@ -258,10 +258,14 @@ Template (`app/templates/base.html`):
     {% if footer_text %}
     <p class="footer-text">{{ footer_text }}</p>
     {% else %}
-    <p>&copy; {{ current_year }} {{ site_title }}. Built with Flask.</p>
+    <p>&copy; {{ current_year }} {{ site_title }}.</p>
     {% endif %}
 </div>
 ```
+
+> The default line was shortened after this phase shipped: it no longer names
+> the framework that serves the site. The shell layout's closing line, in
+> `shell/_statusbar.html`, follows it.
 
 `footer_text` is **plain text**. It is rendered with Jinja autoescaping and
 **not** as markdown and **not** as HTML, so an admin cannot inject markup into

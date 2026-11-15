@@ -1310,6 +1310,81 @@ body and is now below it, so the article's first paragraph starts 94px higher
 — the 70px panel plus the 24px margin that used to separate it from the body.
 Neither figure can be derived from the label.
 
+### A left border can be drawn without a border
+
+The site's rule is that nothing is marked by a coloured edge down one side,
+and the rule has to cover two ways of drawing one. The featured cards wore a
+**2px coloured spine down their left edge** — and they drew it with a
+pseudo-element, not with `border-left`:
+
+```css
+.portfolio-featured-card::before {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--cat);
+}
+```
+
+A grep for `border-left` finds nothing on that card, and a grep for
+`border-left` on the whole stylesheet finds only the neutral seams. The
+spine was invisible to both.
+
+**Searching for `border-left` is not enough.** The contract
+(`TestTheLeftEdge`) parses the stylesheets and looks for a pseudo-element
+that is anchored to the left, runs the full height of its parent, and has a
+background. A bar along the *bottom* is not a spine — the admin flash
+message's progress line is a bar, and it stays.
+
+The same trap is open on the other side of the fence: the rule is about
+*colour*, so a left border in the neutral seam colour is allowed. An earlier
+version of the contract rejected every `border-left` and had to be loosened;
+the shell and the panels are divided by 1px seams and cannot lose them.
+
+### The radius scale lives in two sheets
+
+`base.css` declares `--radius`, `--radius-lg` and `--radius-sm`;
+`critical.css` mirrors `--radius` alone, because it paints the first frame.
+A corner that changes after the first paint is a panel that jumps.
+
+The scale is `3px / 4px / 6px`, the reference's. A stylesheet may not
+declare a radius above `6px`, and `50%` is exempt — a circle is a circle,
+not a softened corner.
+
+### The contact page's details are drawn by two templates
+
+`contact/_details.html` is one partial with the author's details in it. It is
+included by `contact.html` in the column, and by `shell/_properties.html` when
+the shell model says the page being read is the contact page.
+
+**The shell model decides, not the template.** `ShellModel.is_contact` is
+set by `_is_contact_page()`, which checks the request endpoint and the slug.
+If that flag is wrong, the details are drawn in both places or in neither.
+
+**The properties panel is not always on the page.** It is `display: none`
+below 1180px, and `#shell-toggle-right` collapses it at any width above that.
+A detail that lives only in the panel is invisible to a reader on a phone —
+and the contact page's detail is the address they are about to write to. So
+the column carries a second copy, and `shell.css` swaps them: the column's
+copy is `display: none` while the panel is showing, and comes back at
+≤1180px and when the body carries `.shell-hide-right`. Exactly one copy is
+ever on screen.
+
+**Two copies in the markup is not two copies on the page.** `display: none`
+removes the hidden one from the accessibility tree and from find-in-page, so
+the reader meets the facts once. The contract
+(`TestTheContactDetailsAreSaidOnce`) checks the swap rules exist; the check
+that only one is visible is a browser check, not a stylesheet check.
+
+The partial reads `contact` and `accounts` from the template context, not
+from the shell model. Those come from `contact_context()`, which the contact
+route builds — and the properties panel is included by `base.html`, so it
+inherits the same context. An `{% include %}` inside a template that extends
+another sees the outer context, but it does **not** see the outer template's
+`{% from ... import ... %}`: the partial imports `default_avatar` for itself.
+
 ---
 
 ## See Also

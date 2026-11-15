@@ -48,7 +48,9 @@
 }
 
 .admin-body .nav-logo {
-    border-left: 3px solid var(--accent);
+    /* The bracket beside the name already carries the accent. A coloured edge
+       down one side of the logo says it a second time, in the shape a
+       template says it. */
     padding-left: var(--space-sm);
 }
 

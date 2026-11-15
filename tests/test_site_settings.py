@@ -75,7 +75,8 @@ def test_footer_text_renders_and_falls_back(client):
     _set_site_settings(footer_text="")
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Built with Flask" in response.data
+    assert b"Built with Flask" not in response.data
+    assert b"&copy;" in response.data
 
 
 def test_footer_text_is_escaped(client):

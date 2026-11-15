@@ -153,6 +153,29 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **corners are cut**. The site holds the reference's scale — 3px for a
+  small mark, 4px for a panel, 6px for the larger ones — and nothing is
+  allowed above it. A rounded corner on a rectangle of chrome reads as soft
+  where the rest of the frame reads as machined
+- **Nothing is marked by a coloured edge down one side.** The TL;DR, the
+  blockquote, the admin logo and the admin stat cards all lose their coloured
+  left border, and the featured cards lose the coloured spine they wore down
+  their left edge. A left border that is the only thing carrying a colour is
+  the way a callout says "look at me", and a page that says it everywhere
+  says it nowhere. Where a card has to show which group it belongs to, the
+  mark now sits beside the thing it belongs to
+- The **contact page's details live in the properties panel**. The shell
+  frames the page with a navigator down the left and a panel down the right,
+  and the panel is what the details are for: the column carries the lead and
+  the form and nothing else. The classic chrome has no panel, so the details
+  sit under the form there. Either way the markup is one partial, and the
+  facts are said once — the column carries a second copy that the stylesheet
+  swaps in only when the panel is not on the page, so a reader on a phone can
+  still find the address they are about to write to
+- The **closing line is centred and names the site alone**. It sits in the
+  middle of the status bar by three tracks, rather than in the middle of
+  whatever the left and right happen to leave, and it no longer says
+  "Built with Flask"
 - The **site is one pairing of typefaces**: IBM Plex Sans with IBM Plex Mono.
   The shell's chrome speaks in the mono and the document speaks in the sans,
   and a matched superfamily makes that a system rather than an accident — a

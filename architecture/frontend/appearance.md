@@ -157,6 +157,49 @@ cannot execute anything.
 
 The file is capped at 1 MB and must be a `.svg`.
 
+## The Cut Corner
+
+The corners are cut, not moulded. The site holds the reference's scale, and
+nothing is allowed above it:
+
+| Token | Value | For |
+|---|---|---|
+| `--radius-sm` | `3px` | small marks: chips, tags, inline code |
+| `--radius` | `4px` | panels, cards, inputs — the base radius |
+| `--radius-lg` | `6px` | the larger panels: the command palette, the contact form |
+
+`base.css` declares the three. `critical.css` mirrors `--radius`, because it
+paints the first frame and a panel that changes its corner after the first
+paint is a panel that jumps.
+
+The scale is held by a contract (`TestTheCutCorners`): no stylesheet may
+declare a `border-radius` above `6px`. A circle — `50%` — is a circle rather
+than a softened corner, and is exempt.
+
+## Nothing Is Marked By A Coloured Edge
+
+No element on this site is marked by a coloured border down one side. The
+rule applies to borders and to pseudo-elements alike: a spine drawn with
+`::before` is a left border all the same.
+
+A left border that is the only thing carrying a colour is the way a callout
+says "look at me", and a page that says it everywhere says it nowhere. It is
+also the shape a template says it in, and a template that says it on the
+TL;DR, on the blockquote, on the admin logo and on every card has stopped
+saying anything at all.
+
+The neutral seam down a panel's edge is not a mark — it is a seam.
+`1px solid var(--border)` and `1px solid var(--glass-edge)` are the only
+left edges the site has.
+
+Where a card has to show which group it belongs to, the mark goes **beside**
+the thing it belongs to: a small dot next to the code chip on a featured
+card, a dot next to the label on an admin stat card. The mark is then
+attached to the thing it describes, rather than to the edge of the container
+it happens to sit in.
+
+`TestTheLeftEdge` enforces all of this.
+
 ## Panels Are Translucent
 
 Card and panel surfaces use:

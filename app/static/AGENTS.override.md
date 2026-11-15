@@ -420,6 +420,46 @@ text is decorative rather than read:
 Do not convert these to `--text-caption`, and do not add a new one without
 deciding whether the text is read.
 
+### The Cut Corner
+
+The corners are cut, not moulded. The site holds the reference's scale, and
+nothing is allowed above it:
+
+| Token | Value | For |
+|---|---|---|
+| `--radius-sm` | `3px` | small marks: chips, tags, code, the code chip on a card |
+| `--radius` | `4px` | panels, cards, inputs, the base radius |
+| `--radius-lg` | `6px` | the larger panels: the command palette, the contact form |
+
+`base.css` declares the three; `critical.css` mirrors `--radius` because it
+paints the first frame and a panel that changes its corner after the first
+paint is a panel that jumps.
+
+The scale is a contract (`TestTheCutCorners`): no stylesheet may declare a
+`border-radius` above `6px`. A circle — `50%` — is a circle, not a softened
+corner, and is exempt.
+
+### No Left Border Colour
+
+Nothing on this site is marked by a coloured edge down one side. A left border
+that is the only thing carrying a colour is the way a callout says "look at
+me", and a page that says it everywhere says it nowhere. It is also the shape
+a template says it in.
+
+The neutral seam down a panel's edge is not a mark — it is a seam. `1px solid
+var(--border)` and `1px solid var(--glass-edge)` are allowed; a coloured
+`border-left` is not, whatever its width.
+
+A spine drawn with a pseudo-element is a left border all the same, and the
+contract catches it too. A spine is a narrow mark anchored to the left edge
+that runs the full height of what it belongs to. A bar along the bottom is not
+a spine — the admin flash message's progress line is a bar, and it stays.
+
+Where a card has to show which group it belongs to, the mark goes **beside**
+the thing it belongs to, not down the edge of the card: a small dot next to
+the code chip on a featured card, a dot next to the label on an admin stat
+card. The contract is `TestTheLeftEdge`.
+
 ### Post Tile
 
 `.post-full` is the article tile: a translucent `--bg-surface` with a border and

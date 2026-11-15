@@ -595,11 +595,108 @@
     margin-top: 0;
 }
 
+/* The contact page's details are drawn in this panel. They are part of the
+   pane rather than cards inside it: the panel's own glass is the ground they
+   sit on, and the block reads as the panel's two sections. The same markup
+   is drawn in the classic column, where it keeps its own frames. */
+.shell-properties .contact-details {
+    max-width: none;
+    gap: 0;
+}
+
+.shell-properties .contact-detail {
+    padding: 0;
+    border: none;
+    background: none;
+}
+
+.shell-properties .contact-detail + .contact-detail {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--glass-edge);
+}
+
+.shell-properties .contact-detail-key {
+    color: var(--text-caption);
+}
+
+.shell-properties .contact-facts {
+    gap: 0;
+}
+
+/* The facts stack rather than sit in two columns. The panel is narrow, and a
+   value long enough to wrap reads badly when it is set flush against the
+   right edge of a narrow pane. */
+.shell-properties .contact-fact {
+    display: block;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.shell-properties .contact-fact:last-child {
+    border-bottom: none;
+}
+
+.shell-properties .contact-fact dt {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-caption);
+    margin: 0 0 2px;
+}
+
+.shell-properties .contact-fact dd {
+    margin: 0;
+    text-align: left;
+}
+
+.shell-properties .contact-status {
+    font-size: 0.78rem;
+    margin: 0 0 4px;
+}
+
+.shell-properties .contact-links {
+    gap: 4px;
+}
+
+.shell-properties .contact-link {
+    font-size: 0.74rem;
+}
+
+.shell-properties .contact-detail-note {
+    margin-top: 14px;
+    font-size: 0.72rem;
+}
+
+/* The details are drawn twice: once in this panel, once in the column. The
+   panel is where they belong — the panel's job is to say what is known about
+   the thing being read — but the panel is not always on the page. It is gone
+   below 1180px, and the reader can collapse it at any width above that. A
+   reader on a phone must still be able to find the address they are about to
+   write to.
+
+   Exactly one of the two is ever on screen. The panel's copy goes with the
+   panel; the column's copy comes out whenever the panel is not there. The
+   page never says the same thing twice. */
+.public-shell .contact-details-column {
+    display: none;
+}
+
+@media (max-width: 1180px) {
+    .public-shell .contact-details-column {
+        display: block;
+    }
+}
+
+@media (min-width: 1181px) {
+    .public-shell.shell-hide-right .contact-details-column {
+        display: block;
+    }
+}
+
 /* The featured shortlist is drawn in the panel, in the shape the reference
-   draws its cards: a card with a coloured spine down its left edge, the code
-   and the name across the top, and the summary under them. The panel is a
-   fraction of the width of the page, so the card carries only what fits in
-   it. */
+   draws its cards: a card with a coloured mark, the code and the name across
+   the top, and the summary under them. The panel is a fraction of the width
+   of the page, so the card carries only what fits in it. */
 .shell-featured {
     display: grid;
     gap: 8px;
@@ -613,7 +710,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding: 9px 10px 9px 12px;
+    padding: 9px 10px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--glass-tile);
@@ -628,18 +725,6 @@
 .shell-featured-card:nth-child(3) { animation-delay: 0.16s; }
 .shell-featured-card:nth-child(4) { animation-delay: 0.24s; }
 
-.shell-featured-card::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: var(--cat);
-    opacity: 0.55;
-    transition: opacity 0.15s ease;
-}
-
 .shell-featured-card:hover,
 .shell-featured-card:focus-visible {
     border-color: var(--text-dim);
@@ -647,8 +732,22 @@
     transform: translateY(-1px);
 }
 
-.shell-featured-card:hover::before,
-.shell-featured-card:focus-visible::before {
+/* The category is named by a dot beside the code it belongs to, not by a
+   coloured edge down one side of the card. A card marked only by its left
+   edge is a template talking. */
+.shell-featured-code::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--cat);
+    opacity: 0.75;
+    transition: opacity 0.15s ease;
+}
+
+.shell-featured-card:hover .shell-featured-code::before,
+.shell-featured-card:focus-visible .shell-featured-code::before {
     opacity: 1;
 }
 
@@ -659,6 +758,9 @@
 }
 
 .shell-featured-code {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-family: var(--font-mono);
     font-size: 0.6rem;
     letter-spacing: 0.06em;
@@ -728,9 +830,15 @@
        that floats lets the document slide underneath it, and a line of text
        half under a bar of glass reads as a mistake rather than as depth. As a
        row it is still always on screen — the shell is exactly one viewport
-       tall and the columns scroll inside it. */
+       tall and the columns scroll inside it.
+
+       Three tracks, not a row of boxes. The closing line sits in the middle
+       of the window rather than in the middle of whatever the left and right
+       happen to leave; a footer that is only nearly centred reads as a
+       mistake. */
     flex: 0 0 auto;
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 14px;
     height: 28px;
@@ -1130,21 +1238,24 @@ input[type="search"].shell-tree-filter-input::placeholder {
 
 .shell-status-left,
 .shell-status-right {
-    flex: 0 0 auto;
+    min-width: 0;
 }
 
 /* The closing line sits in the middle of the bar: it is the shell's footer,
    and a footer belongs in the middle of the line that closes the viewport. */
+.shell-status-left {
+    justify-self: start;
+}
+
 .shell-status-center {
-    flex: 1 1 auto;
-    justify-content: center;
+    justify-self: center;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .shell-status-right {
-    margin-left: auto;
+    justify-self: end;
     gap: 12px;
 }
 
@@ -1418,7 +1529,12 @@ input[type="search"].shell-tree-filter-input::placeholder {
 
     /* The bar is one line and it is always on screen, so the closing line
        is the first thing to go: the page itself no longer scrolls, and the
-       bar is the only bottom there is. */
+       bar is the only bottom there is. The middle track goes with it, so the
+       two that are left keep their own ends of the bar. */
+    .shell-statusbar {
+        grid-template-columns: 1fr auto;
+    }
+
     .shell-status-center {
         display: none;
     }

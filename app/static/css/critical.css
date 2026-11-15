@@ -11,7 +11,7 @@
     --accent-text: #79c0ff;
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-    --radius: 8px;
+    --radius: 4px;
 
     /* The glass. The same tokens the base sheet declares: this sheet paints
        the first frame, and a pane that is a different colour once the base
@@ -189,7 +189,8 @@ body {
 
 .public-shell .shell-statusbar {
     flex: 0 0 auto;
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     height: 28px;
     padding: 0 14px;
