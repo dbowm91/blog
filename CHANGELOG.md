@@ -153,6 +153,27 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **site is sized for a thumb**. The chrome is a desktop's idea of a
+  window — small type, tight controls — and a mouse does not care how small a
+  thing is, but a finger lands on a target rather than on a pixel. Below
+  900px the topbar's icon buttons grow from 26px to 32px, the filter chips
+  and the toolbar's button grow their type past 11px, and the Atom mark in
+  the status bar stops being a 12px speck. The addresses on the contact page,
+  the way back from a post and the breadcrumb links all get a target a
+  finger can find, and the smallest type on the page — the repository line in
+  the portfolio, the labels on the form — is raised to a size that can be read
+  on a screen held at arm's length. The house measures a target at 44px, and
+  `base.css` already held `.btn` and `.theme-toggle` to it; none of the
+  shell chrome had been held to it before
+- The **contact form fills its column**. The window already has two side
+  panels, and the form was stopping 680px short of the edge of its own
+  column — a box that did not fill
+- The **article runs to the edges of its column in the shell**. The window
+  already has two side panels and the article does not take a third share: a
+  gutter inside a gutter is space the reader never sees. The classic layout
+  is untouched — there the column is the page, and the blog's own reading
+  measure still holds. Below 900px the column is the whole window with no
+  panel beside it, and the article keeps its own margin
 - The **corners are cut**. The site holds the reference's scale — 3px for a
   small mark, 4px for a panel, 6px for the larger ones — and nothing is
   allowed above it. A rounded corner on a rectangle of chrome reads as soft
@@ -424,6 +445,25 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **status bar was below the fold on a phone**. The shell is a window
+  that does not scroll as a page — the chrome is fixed and the columns scroll
+  inside it — and it was sized in `100vh`, which counts the space the
+  browser's own bars take. On a phone the bar along the bottom therefore sat
+  below the fold, where a page that cannot scroll could never bring it. It
+  is now sized in `dvh`, the height that is actually on screen, with `vh`
+  beneath it as the fallback
+- The **properties toggle did nothing below 1180px**. The properties panel
+  is not drawn at that width, so the button that opens it changed nothing at
+  all — and on a phone it was the button that pushed the topbar onto a second
+  row. The button now goes where the panel goes
+- The **contact form zoomed the page when a field was touched**. Its fields
+  were 14px, and a phone zooms the page the moment a field smaller than
+  16px is focused. The contact form now keeps the same rule the subscribe
+  form already kept
+- The **heading anchor was invisible on a phone**. The `#` that copies a
+  section's link is drawn on hover, and a phone has no hover — so it was an
+  invisible target in the middle of a paragraph. It now carries a permanent,
+  faint mark
 - The **feature button broke the page it was pressed on**. The toast's styles
   lived in `admin.css`, which the public pages do not load, and
   `app/static/js/shared/toast.js` draws a toast on every page. A flash message

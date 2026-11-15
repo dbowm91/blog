@@ -1412,8 +1412,10 @@ a.related-card {
 }
 
 .contact-form-wrap {
+    /* The box is the width of the column. The page is already framed by two
+       side panels; a form that stops short of the edge of its own column
+       reads as a box that did not fill. */
     width: 100%;
-    max-width: 680px;
 }
 
 .contact-form {
@@ -1504,7 +1506,6 @@ a.related-card {
    cannot drift apart. */
 .contact-details-column {
     width: 100%;
-    max-width: 680px;
 }
 
 .contact-details {
@@ -1512,7 +1513,6 @@ a.related-card {
     flex-direction: column;
     gap: 12px;
     width: 100%;
-    max-width: 680px;
 }
 
 .contact-detail {
@@ -1713,6 +1713,77 @@ a.related-card {
     /* Prevent iOS zoom on input focus (16px minimum) */
     .subscribe-form input[type="email"] {
         font-size: 16px;
+    }
+
+    /* The contact page is the one page that is looked up rather than read,
+       so it is the one page that is used on a phone with a thumb. Its
+       controls are sized for that.
+
+       A field smaller than 16px makes a phone zoom the page the moment it
+       is touched, which is the rule the subscribe form above already
+       keeps; the contact form had not been given it. */
+    .contact-field input,
+    .contact-field select,
+    .contact-field textarea {
+        font-size: 16px;
+    }
+
+    /* The labels are 10px of capitals, which is a caption on a screen and
+       an instruction on a form. */
+    .contact-field label,
+    .contact-detail-key {
+        font-size: 0.7rem;
+    }
+
+    /* The addresses are the point of the page, and they were 12px of mono
+       set 19px tall. The gap between them grows to make room for the
+       target rather than to space the page out. */
+    .contact-links {
+        gap: 18px;
+    }
+
+    .contact-link {
+        font-size: 0.88rem;
+        padding: 7px 0;
+    }
+
+    /* The checkbox was 13px square. The label around it becomes the
+       target, which is the part a thumb can find. */
+    .contact-check {
+        padding: 9px 0;
+        margin: -9px 0;
+    }
+
+    .contact-check input {
+        width: 18px;
+        height: 18px;
+        margin-top: 2px;
+    }
+
+    /* The way back was 19px tall, and the breadcrumb's links 18px. */
+    .back-link {
+        font-size: 0.95rem;
+        padding: 8px 0;
+        margin: -8px 0;
+    }
+
+    .breadcrumb a {
+        padding: 7px 0;
+        margin: -7px 0;
+    }
+
+    /* The heading anchor is a "#" that copies the section's link, and it is
+       drawn on hover. A phone has no hover, so the mark would never appear:
+       an invisible target in the middle of a paragraph. It is given a
+       permanent, faint mark and room for a finger. */
+    .prose .anchor-link {
+        position: static;
+        top: auto;
+        inset-inline-end: auto;
+        opacity: 0.35;
+        font-size: 0.9em;
+        margin-inline: 8px 0;
+        padding: 4px 3px;
     }
 }
 

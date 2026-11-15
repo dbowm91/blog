@@ -21,7 +21,15 @@
        the bar has wrapped. */
     --shell-topbar-h: 46px;
 
+    /* The shell is exactly one viewport tall, so the unit is the whole
+       argument. `vh` is the height of the window with the browser's own
+       bars out of the way — on a phone that is taller than the part of the
+       screen anyone can see, and the status bar along the bottom sits below
+       the fold, where the shell, which does not scroll as a page, can
+       never bring it. `dvh` is the height actually on screen. The `vh`
+       beneath it is the fallback for the browsers that do not know `dvh`. */
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -1309,11 +1317,34 @@ input[type="search"].shell-tree-filter-input::placeholder {
     border-radius: 0;
     border-left: 0;
     border-right: 0;
+    /* The tile no longer clips. The heading anchors sit in the column's
+       gutter, outside the tile's edge, and a tile that clips them would cut
+       them in half. The hero image clips itself. */
+    overflow: visible;
 }
 
 .public-shell .prose {
     max-width: none;
     margin-inline: 0;
+}
+
+/* The article runs to the column's edges. The two side panels have already
+   taken their share of the window, and the article does not take another: a
+   gutter inside a gutter is space the reader never sees. The heading
+   anchors keep their room in the column's own gutter — which is why the
+   tile stopped clipping and why the anchor sits closer to its heading here.
+
+   Below 900px the column is a single column of the window with no panel
+   beside it, and the article keeps its own gutter: on a narrow screen the
+   text needs the margin more than it needs the width. */
+@media (min-width: 901px) {
+    .public-shell .post-content {
+        padding: 24px 0 32px;
+    }
+
+    .public-shell .prose .anchor-link {
+        margin-inline-end: 4px;
+    }
 }
 
 /* The list layout has one column: the tags and the feed are in the panel on
@@ -1473,6 +1504,15 @@ input[type="search"].shell-tree-filter-input::placeholder {
     }
 
     .shell-properties {
+        display: none;
+    }
+
+    /* The panel is gone, so the button that opens it goes with it. Below
+       1180px the toggle changes nothing at all — the properties are in the
+       column — and a control that does nothing is worse than no control.
+       It is also the button that would push the topbar onto a second row
+       on a phone. */
+    #shell-toggle-right {
         display: none;
     }
 }
@@ -1725,4 +1765,88 @@ input[type="text"].shell-palette-input::placeholder {
     border-radius: 3px;
     padding: 1px 4px;
     margin-right: 3px;
+}
+
+/* --- A thumb is not a mouse -------------------------------------------- */
+
+/* The chrome is a desktop's idea of a window: small type, tight controls, a
+   strip of furniture down the side. A mouse does not care how small a thing
+   is. A finger does — it lands on a target rather than on a pixel — so
+   below 900px the controls that are meant to be touched grow to a size a
+   thumb can find, and the smallest type in the chrome grows far enough to
+   be read on a screen held at arm's length.
+
+   The house measures a target at 44px: base.css already holds .btn and
+   .theme-toggle to it. None of the shell chrome was held to it before,
+   because a mouse never asks. Where the chrome cannot grow without
+   redrawing it, the target grows into the space around the control
+   instead — a hit area, not a picture. */
+@media (max-width: 900px) {
+    /* The buttons at the top of the window are the first thing a thumb
+       meets, and 26px is a mouse target. They grow to 32px, which the
+       topbar has room for now that the properties toggle goes with the
+       panel it would have opened. */
+    .public-shell .shell-icon-btn,
+    .public-shell .theme-toggle {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        min-height: 32px;
+        flex: 0 0 32px;
+    }
+
+    /* The filter chips are the other way into the work, and 11px type on a
+       phone is type a reader has to lean in to. */
+    .shell-chip.is-filter {
+        font-size: 0.78rem;
+        padding: 7px 10px;
+    }
+
+    /* The button to the right of the toolbar is 10px type. */
+    .shell-button.is-compact {
+        font-size: 0.74rem;
+        padding: 7px 12px;
+    }
+
+    /* The magnifier in the topbar is the way into the search, and the
+       palette it opens is the way into everything. */
+    .shell-palette-trigger {
+        height: 32px;
+    }
+
+    /* The brand is the way home, and it was 27px tall. */
+    .public-shell .nav-logo.shell-brand {
+        padding: 5px 0;
+        margin: -5px 0;
+    }
+
+    /* The bar along the bottom grows a little to make room for the feed,
+       which was a 12px mark and is now something a finger can find. */
+    .public-shell .shell-statusbar {
+        height: 34px;
+    }
+
+    .shell-status-feed {
+        padding: 8px 10px;
+        margin: -8px -10px;
+    }
+
+    .shell-status-feed svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    /* The newsletter is a form, and a form that is smaller than 16px makes
+       a phone zoom the page the moment it is touched. The bar has the
+       height for it. */
+    .shell-subscribe-input {
+        height: 28px;
+        font-size: max(0.66rem, 16px);
+    }
+
+    .shell-subscribe-btn {
+        height: 28px;
+        padding: 0 12px;
+        font-size: 0.72rem;
+    }
 }

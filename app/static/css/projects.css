@@ -1806,4 +1806,27 @@
     .portfolio-bom-cell.is-narrow {
         display: none;
     }
+
+    /* The name is the row's link, and a row is a link besides — but the
+       name itself was 15px of type set 19px tall, and on a phone it is the
+       thing a reader reaches for. It grows to 16px. */
+    .portfolio-bom-name {
+        font-size: 1rem;
+    }
+
+    /* The summary is the row's content, and 12px is a caption. */
+    .portfolio-bom-summary {
+        font-size: 0.82rem;
+    }
+
+    /* The repository line was 10px of mono. */
+    .portfolio-bom-repo {
+        font-size: 0.7rem;
+    }
+
+    /* The sort buttons were 11px. */
+    .portfolio-chip {
+        font-size: 0.75rem;
+        padding: 7px 11px;
+    }
 }

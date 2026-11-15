@@ -200,6 +200,42 @@ it happens to sit in.
 
 `TestTheLeftEdge` enforces all of this.
 
+## A Thumb Is Not a Mouse
+
+The chrome is a desktop's idea of a window: small type, tight controls. A
+mouse does not care how small a thing is; a finger lands on a target rather
+than on a pixel. Below 900px the shell's chrome is drawn for the second
+case:
+
+- the topbar's icon buttons grow from 26px to 32px, and the Atom mark in the
+  status bar stops being a 12px speck;
+- the smallest type in the chrome — the filter chips, the toolbar's button —
+  grows past 11px, and the portfolio's repository line and the contact form's
+  labels are raised to a size that can be read on a screen held at arm's
+  length;
+- the addresses on the contact page, the way back from a post and the
+  breadcrumb links all get a target a finger can find.
+
+The house measures a target at 44px, and `base.css` already holds `.btn` and
+`.theme-toggle` to it. None of the shell chrome had been held to it before,
+because a mouse never asks.
+
+Two further rules belong to the thumb rather than to the picture:
+
+- **A text field is 16px.** A phone zooms the page the moment a field
+  smaller than 16px is focused. The subscribe form already kept this; the
+  contact form and the newsletter in the status bar did not.
+- **The heading anchor is drawn on hover, and a phone has no hover.** The `#`
+  that copies a section's link would otherwise be an invisible target in the
+  middle of a paragraph, so on a phone it carries a permanent, faint mark.
+
+The shell is sized in `dvh` — the height actually on screen — rather than
+`vh`, which counts the space the browser's own bars take. The shell does not
+scroll as a page, so a status bar pushed below the fold could never be
+brought back.
+
+`TestTheThumb` holds all of this.
+
 ## Panels Are Translucent
 
 Card and panel surfaces use:

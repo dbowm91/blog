@@ -1560,3 +1560,147 @@ class TestTheContactDetailsAreSaidOnce:
         assert any("shell-hide-right" in rule.selector for rule in shown), (
             "the column's copy never comes back when the panel is collapsed"
         )
+
+
+class TestTheThumb:
+    """The site works with a thumb, on a screen that has a browser's own bars.
+
+    The shell is a window that does not scroll as a page: the chrome is
+    fixed and the columns scroll inside it. Three things have to be true of
+    that on a phone, and each of them was false:
+
+    * the shell must be one *visible* viewport tall. ``100vh`` counts the
+      space the browser's own bars take, so the status bar along the bottom
+      sat below the fold — and the shell, which does not scroll as a page,
+      could never bring it up;
+    * the controls have to be big enough to land on. They were drawn for a
+      mouse, which does not care how small a thing is;
+    * a text field has to be 16px, or a phone zooms the page the moment it
+      is touched.
+    """
+
+    def _rules(self, sheet: str, needle: str, media: str | None = None) -> list[StyleRule]:
+        found = []
+        for rule in _parse_rules(_read(sheet)):
+            if needle not in rule.selector:
+                continue
+            if media is not None and not any(media in q for q in rule.media_queries):
+                continue
+            found.append(rule)
+        return found
+
+    def test_the_shell_is_one_visible_viewport_tall(self) -> None:
+        """`dvh` is the height on screen; `vh` is the fallback beneath it."""
+        for sheet in ("shell.css", "critical.css"):
+            rules = [r for r in _parse_rules(_read(sheet)) if r.selector == ".public-shell"]
+            assert rules, f".public-shell is not declared in {sheet}"
+            declarations = rules[0].declarations()
+            assert declarations.get("height") == "100dvh", sheet
+            assert "100vh" in rules[0].body, f"{sheet} has no vh fallback"
+
+    def test_the_topbar_controls_are_grown_for_a_thumb(self) -> None:
+        """The icon buttons were 26px, which is a mouse target."""
+        rules = self._rules("shell.css", ".shell-icon-btn", media="max-width: 900px")
+        assert rules, "the topbar's icon buttons are not sized for a phone"
+        sized = [
+            rule
+            for rule in rules
+            if int(rule.declarations().get("width", "0").removesuffix("px")) >= 32
+            and int(rule.declarations().get("height", "0").removesuffix("px")) >= 32
+        ]
+        assert sized, "the topbar's icon buttons are still a mouse's size"
+
+    def test_the_contact_fields_are_sixteen_pixels_on_a_phone(self) -> None:
+        """A field under 16px makes a phone zoom the page when it is touched."""
+        rules = self._rules("public.css", ".contact-field input", media="max-width")
+        assert rules, "the contact form is not sized for a phone"
+        assert any(r.declarations().get("font-size") == "16px" for r in rules)
+
+    def test_the_addresses_are_something_a_thumb_can_find(self) -> None:
+        """The contact links were 19px tall: the most important links on the
+        page, and the smallest."""
+        rules = self._rules("public.css", ".contact-link", media="max-width")
+        assert rules, "the contact links are not sized for a phone"
+        assert any("padding" in r.declarations() for r in rules)
+
+    def test_the_heading_anchor_is_visible_on_a_phone(self) -> None:
+        """The anchor is drawn on hover, and a phone has no hover — so it was
+        an invisible target in the middle of a paragraph."""
+        rules = self._rules("public.css", ".prose .anchor-link", media="max-width")
+        assert rules, "the heading anchor says nothing about a phone"
+        opacities = [r.declarations().get("opacity") for r in rules]
+        assert any(o not in (None, "0") for o in opacities), opacities
+
+    def test_the_panel_toggle_goes_where_the_panel_goes(self) -> None:
+        """Below 1180px the properties panel is not drawn, so the button that
+        opens it does nothing — and on a phone it pushed the topbar onto a
+        second row."""
+        rules = self._rules("shell.css", "#shell-toggle-right")
+        assert rules, "the properties toggle says nothing about a narrow window"
+        hidden = [r for r in rules if r.declarations().get("display") == "none"]
+        assert hidden, "the properties toggle is never taken away"
+        assert any("max-width: 1180px" in q for r in hidden for q in r.media_queries)
+
+    def test_the_properties_panel_is_hidden_where_the_toggle_is(self) -> None:
+        """The two must go together: a button that opens nothing is worse
+        than no button."""
+        panel = self._rules("shell.css", ".shell-properties", media="max-width: 1180px")
+        assert any(r.declarations().get("display") == "none" for r in panel)
+        toggle = self._rules("shell.css", "#shell-toggle-right", media="max-width: 1180px")
+        assert any(r.declarations().get("display") == "none" for r in toggle)
+
+
+class TestTheArticleRunsToTheEdge:
+    """In the shell, the article takes the whole width of its column.
+
+    The window already has two side panels, and the article does not take a
+    third share: a gutter inside a gutter is space the reader never sees.
+    The classic layout is untouched — there the column is the page, and the
+    blog's own reading measure still holds.
+    """
+
+    def _rules(self, sheet: str, needle: str) -> list[StyleRule]:
+        return [r for r in _parse_rules(_read(sheet)) if needle in r.selector]
+
+    @staticmethod
+    def _sides(padding: str) -> tuple[str, str]:
+        """The left and the right of a padding shorthand."""
+        parts = padding.split()
+        if len(parts) == 1:
+            return parts[0], parts[0]
+        if len(parts) in (2, 3):
+            return parts[1], parts[1]
+        return parts[1], parts[3]
+
+    def test_the_article_has_no_side_padding_in_the_shell(self) -> None:
+        rules = [
+            r
+            for r in self._rules("shell.css", ".public-shell .post-content")
+            if any("min-width: 901px" in q for q in r.media_queries)
+        ]
+        assert rules, "the shell's article keeps a gutter of its own"
+        padding = rules[0].declarations().get("padding", "")
+        assert padding, "the shell's article says nothing about its padding"
+        left, right = self._sides(padding)
+        assert left == "0" and right == "0", padding
+
+    def test_the_article_keeps_its_gutter_on_a_narrow_window(self) -> None:
+        """Below 900px the column is the whole window and has no panel beside
+        it; on a narrow screen the text needs the margin more than it needs
+        the width."""
+        rules = [
+            r
+            for r in self._rules("shell.css", ".public-shell .post-content")
+            if any("min-width: 901px" in q for q in r.media_queries)
+        ]
+        assert rules
+        assert all(not any("max-width" in q for q in r.media_queries) for r in rules), (
+            "the shell's article is zero-padded on a phone as well"
+        )
+
+    def test_the_contact_form_fills_its_column(self) -> None:
+        """The form is the width of the column: a box that stops short of
+        the edge of its own column reads as a box that did not fill."""
+        rules = self._rules("public.css", ".contact-form-wrap")
+        assert rules
+        assert "max-width" not in rules[0].declarations()

@@ -124,7 +124,13 @@ body {
    These are the same measurements the shell sheet draws. Keep them in step:
    this sheet is a copy of a handful of rules, not a second design. */
 .public-shell {
+    /* The shell is one viewport tall, and the unit has to be the height that
+       is actually on screen: `vh` counts the space the browser's own bars
+       take, so on a phone the status bar would sit below the fold. `dvh` is
+       the height a reader can see. The `vh` beneath it is the fallback for
+       the browsers that do not know `dvh`. */
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     flex-direction: column;

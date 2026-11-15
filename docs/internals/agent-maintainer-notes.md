@@ -1387,6 +1387,89 @@ another sees the outer context, but it does **not** see the outer template's
 
 ---
 
+## A window that does not scroll has no bottom to reach
+
+The shell is exactly one viewport tall: the chrome is fixed and the columns
+scroll inside it. That makes the *unit* the whole argument.
+
+`100vh` is the height of the window with the browser's own bars out of the
+way — on a phone that is taller than the part of the screen anyone can see.
+The status bar along the bottom therefore sat below the fold, and because the
+document does not scroll, nothing could bring it up. `dvh` is the height
+actually on screen.
+
+Both `shell.css` and `critical.css` declare it, and `critical.css` is not
+optional here: it paints the first frame, and a shell that is a different
+height once the deferred sheet arrives is a shell that jumps. The `vh` goes
+beneath the `dvh` as the fallback for engines that do not know the unit.
+
+### A rule written earlier in a sheet is not a rule
+
+`shell.css` declares `.shell-palette-trigger` in the command palette
+section, which is *after* the frame. A mobile override of it written in the
+frame's media query is overridden by the later declaration, and the change
+silently does not happen — the same trap as `critical.css` out-ranking
+`shell.css`, one level down.
+
+The mobile rules therefore live at the **end** of the sheet, in a section of
+their own, where nothing can follow them.
+
+### A button that opens nothing is worse than no button
+
+Below 1180px the properties panel is `display: none`. `#shell-toggle-right`
+still changed a body class that has no effect at that width — and on a phone
+it was the button that pushed the topbar onto a second row once the icon
+buttons grew.
+
+A control goes where its subject goes. The button is hidden at the same width
+as the panel, and the contract (`TestTheThumb`) checks the two widths
+together.
+
+### A mouse does not care how small a thing is
+
+The chrome was drawn for a mouse: 26px icon buttons, 12px marks, 19px links,
+10px type. A finger lands on a target rather than on a pixel.
+
+The house already measures a target at 44px — `base.css` holds `.btn` and
+`.theme-toggle` to it — and none of the shell chrome had been held to it.
+
+Two techniques are used, and the choice between them matters:
+
+- **Grow the control** where the chrome has room: the icon buttons, the
+  chips, the toolbar's button.
+- **Grow the hit area** where the chrome does not: the contact addresses,
+  the way back from a post, the breadcrumb links. These are inline links, so
+  they take `padding` with a matching negative `margin`. The margin box is
+  unchanged, so the layout does not move, and the padding box — which is what
+  a browser hit-tests — is larger.
+
+The negative margin must match the padding on both sides, or the flow grows
+by the difference. With `padding: 7px 0` and `margin: -7px 0` the margin box
+is exactly the content height, and the target is 14px taller than the text.
+
+Where two links sit in a column, the gap between them has to grow with the
+padding, or the hit areas overlap and the wrong link is taken.
+
+### A field under 16px makes a phone zoom the page
+
+iOS Safari zooms the page the moment a field smaller than 16px is focused.
+The subscribe form already kept this rule; the contact form and the
+newsletter in the status bar did not.
+
+The rule is the same everywhere: `font-size: 16px` on a phone. The
+newsletter in the status bar needed its height growing with it, which is
+why the bar is a little taller there.
+
+### A `#` drawn on hover is an invisible target on a phone
+
+The heading anchor copies a section's link, and it appears on hover. A phone
+has no hover, so it was an invisible target in the middle of a paragraph —
+present in the accessibility tree, hit-testable, and never seen.
+
+On a phone it carries a permanent, faint mark instead.
+
+---
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative

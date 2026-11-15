@@ -342,6 +342,18 @@ The reading measure itself lives in `base.css` and only there — the `.prose`
 rule keeps its `em` max-width and its `margin-inline: auto`. The classic
 layout, where the column *is* the page, is unchanged.
 
+**The article takes the whole width of its column.** The window already has
+two side panels, and the article does not take a third share: a gutter inside
+a gutter is space the reader never sees. So in the shell
+`.public-shell .post-content` has no side padding at all, and the tile stops
+clipping — the heading anchors sit in the column's gutter, outside the tile's
+edge, and a tile that clips them cuts them in half.
+
+Below 900px the column is the whole window with no panel beside it, and the
+article keeps its own margin: on a narrow screen the text needs the margin
+more than it needs the width. The classic layout is untouched — there the
+column is the page, and the blog's own reading measure still holds.
+
 ## The Shell as a Document
 
 A project page in the shell is a document, not a landing page. The landing
@@ -451,6 +463,10 @@ author's details are for: the column carries the lead and the form and nothing
 else. A column that carried its own second column would be a third frame, and
 the details would be said twice. The classic chrome has no panel, so the
 details sit under the form there.
+
+The form itself fills the column. It is the one thing on the page the reader
+uses, and a box that stops short of the edge of its own column reads as a box
+that did not fill.
 
 Either way the markup is one partial, `contact/_details.html`, and the facts
 are said once. The partial is drawn by the properties panel in the shell and by
@@ -603,6 +619,41 @@ the properties panel are tiles on a pane and keep more of their own colour.
 `critical.css` declares the same tokens and paints the same panes, because
 the shell's chrome is the first paint and a pane that is a different colour
 once the deferred sheet arrives is a pane that jumps.
+
+## The Thumb
+
+The shell is a window that does not scroll as a page: the chrome is fixed and
+the columns scroll inside it. On a phone that has three consequences, and all
+three were bugs before they were decided.
+
+**The shell is one *visible* viewport tall.** `100vh` counts the space the
+browser's own bars take, so the status bar along the bottom sat below the
+fold — and a page that does not scroll can never bring it back. The shell is
+sized in `dvh`, with `vh` beneath it as the fallback. `critical.css` says the
+same thing, because it paints the first frame and a shell that is a different
+height afterwards is a shell that jumps.
+
+**The controls are drawn for a finger.** Below 900px the topbar's icon
+buttons grow from 26px to 32px, the smallest type in the chrome grows past
+11px, and the addresses on the contact page, the way back from a post and the
+breadcrumb links all get a target a thumb can find. The house measures a
+target at 44px; `base.css` already held `.btn` and `.theme-toggle` to it,
+and none of the shell chrome had been held to it before.
+
+**A text field is 16px.** A phone zooms the page the moment a field smaller
+than 16px is focused. The subscribe form already kept this rule; the contact
+form and the newsletter in the status bar did not.
+
+Two things follow. The heading anchor — the `#` that copies a section's link
+— is drawn on hover, and a phone has no hover, so it was an invisible target
+in the middle of a paragraph; on a phone it carries a permanent, faint mark.
+And the properties toggle goes where the properties panel goes: below 1180px
+the panel is not drawn, so the button that opens it changed nothing at all —
+and on a phone it was the button that pushed the topbar onto a second row.
+
+The mobile rules live at the **end** of `shell.css`, in a section of their
+own. A rule written earlier in the sheet is overridden by the same selector
+later on, and the command palette's trigger is declared after the frame.
 
 ## See Also
 - [Static Assets](static-assets.md) - JS/CSS assets

@@ -611,6 +611,73 @@ hover rule computes to (0,1,1). A bare `text-decoration: none` on the same
 element would tie with it and lose on document order — which is exactly the
 bug the scoped rule exists to prevent.
 
+### A Thumb Is Not a Mouse
+
+The chrome is a desktop's idea of a window: small type, tight controls. A
+mouse does not care how small a thing is. A finger does — it lands on a
+target rather than on a pixel.
+
+Three things follow from that, and each is a contract
+(`TestTheThumb`):
+
+**The shell is one *visible* viewport tall.** `100vh` counts the space the
+browser's own bars take, so on a phone the status bar along the bottom sat
+below the fold — and the shell does not scroll as a page, so it could never
+be brought up. `height: 100dvh` is the height actually on screen, with
+`height: 100vh` beneath it as the fallback. Both `shell.css` and
+`critical.css` say this: the critical sheet paints the first frame, and a
+shell that is a different height after the first paint is a shell that jumps.
+
+**The controls are big enough to land on.** Below 900px the topbar's icon
+buttons grow from 26px to 32px, the filter chips and the toolbar's button
+grow their type past 11px, and the Atom mark in the status bar stops being a
+12px speck. The addresses on the contact page, the way back from a post and
+the breadcrumb links get a target a finger can find. The house measures a
+target at 44px, and `base.css` already holds `.btn` and `.theme-toggle` to
+it; none of the shell chrome had been held to it before.
+
+**A text field is 16px.** A phone zooms the page the moment a field smaller
+than 16px is focused. The subscribe form already kept this rule; the contact
+form did not, and neither did the newsletter in the status bar.
+
+Two things go with a thumb as well:
+
+- The **heading anchor** is a `#` that copies a section's link, and it is
+  drawn on hover. A phone has no hover, so it was an invisible target in the
+  middle of a paragraph. On a phone it carries a permanent, faint mark.
+- The **properties toggle goes where the panel goes.** Below 1180px the
+  properties panel is not drawn, so the button that opens it changed nothing
+  at all — and on a phone it was the button that pushed the topbar onto a
+  second row. The button is hidden at the same width as the panel.
+
+The mobile rules live at the **end** of `shell.css`, in a section of their
+own. A rule placed earlier in the sheet is overridden by the same selector
+later on: the command palette's trigger is declared after the frame, and a
+mobile override of it written before that section simply does not happen.
+
+### The Article Runs To The Edge
+
+In the shell, the article takes the whole width of its column. The window
+already has two side panels, and the article does not take a third share: a
+gutter inside a gutter is space the reader never sees.
+
+```css
+@media (min-width: 901px) {
+    .public-shell .post-content {
+        padding: 24px 0 32px;
+    }
+}
+```
+
+The classic layout is untouched — there the column is the page, and the
+blog's own reading measure still holds. Below 900px the column is the whole
+window with no panel beside it, and the article keeps its own margin: on a
+narrow screen the text needs the margin more than it needs the width.
+
+`.public-shell .post-full` also has to stop clipping. The heading anchors
+sit in the column's gutter, outside the tile's edge, and a tile that clips
+them cuts them in half. The hero image clips itself.
+
 ### Vite Build
 
 `main.js` must **not** import a stylesheet. Flask links the stylesheets in
