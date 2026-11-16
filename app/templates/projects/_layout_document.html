@@ -17,7 +17,7 @@
 {% set project_read = ((project_words / 200) | round | int) if project_words else 1 %}
 {% set project_read = project_read if project_read > 0 else 1 %}
 
-<article class="project-doc">
+<article class="project-doc animate-in">
 
     {% if project.hero_image %}
     <div class="project-doc-media">

@@ -158,15 +158,34 @@ status bar that repeated them was a second, older copy of the page.
 
 The page arrives the way the posts page does: the lead, then the shortlist,
 then the rows, each a little after the last. The template marks the parts
-with `animate-in`, and `base.css` owns the animation itself.
+with `animate-in`, and `critical.css` owns the animation itself.
+
+The arrival is the shell's, and it is on every page. The navigator's entries
+come in one after another, the properties panel's blocks come in in the order
+they are read, and the page's own block arrives with them. It used to be
+content-driven — a template asked for the arrival by marking a block, and a
+panel that held no marked block never moved: the navigator never moved at all,
+the properties panel moved only on the home page, and the pages whose content
+had not asked for it — the about page, the log-in page, a project — arrived in
+full and said nothing.
+
+The arrival is declared in `critical.css`, the sheet the browser waits for.
+It was in `base.css`, which every page loads deferred: a reader on a slow
+connection was shown the finished page, and then the sheet arrived and the
+page jumped back to the first keyframe and arrived a second time. An arrival
+that arrives twice is not an arrival.
 
 The cards lift, because they are the reference's cards and the reference's
 cards lift. The rows only fade — a row is a line in a table, and a line that
 slides leaves its border behind — so `projects.css` gives them their own
-`portfolio-row-in` keyframe. The row step is shorter than the post card's,
-because a table puts more rows on the screen than a grid of cards does, and
-it stops once the rows a reader can see on arrival have come in: nothing
-below the fold is held back waiting for its turn.
+`portfolio-row-in` keyframe. The navigator's entries fade for the same reason:
+each entry carries a spine drawn against its neighbour, and a lifted entry
+would draw its spine out of line with the entries around it. The row step is
+shorter than the post card's, because a table puts more rows on the screen
+than a grid of cards does, and it stops once the rows a reader can see on
+arrival have come in: nothing below the fold is held back waiting for its
+turn. The tree's step stops the same way, once the entries a reader can see
+have arrived.
 
 The fill mode is `backwards`, not `both`. An arrival ends: the element is
 left as the stylesheet describes it. `both` kept the animation's last

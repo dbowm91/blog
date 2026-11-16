@@ -1850,3 +1850,67 @@ input[type="text"].shell-palette-input::placeholder {
         font-size: 0.72rem;
     }
 }
+
+/* --- The arrival of the shell -------------------------------------------- */
+
+/* Every panel of the shell arrives with the page.
+
+   The arrival is the fade and the lift that `.animate-in` brings, and it is
+   declared once, in the sheet that paints the first frame. What a sheet owns
+   is the way its own elements arrive and the order they arrive in.
+
+   The navigator's entries fade rather than lift. Each entry carries a spine
+   drawn against its neighbour, and a lifted entry would draw its spine out of
+   line with the entries around it — the same reason the portfolio's rows fade
+   and only the cards lift. */
+@keyframes shell-tree-in {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+}
+
+.public-shell .shell-tree-item {
+    animation-name: shell-tree-in;
+    animation-duration: 0.45s;
+    animation-delay: calc(var(--arrival-base, 0s) + var(--arrival-step, 0s));
+}
+
+/* The tree fills in: the places first, one after another, and the projects
+   under them after that. The list is long — thirty-five projects and more —
+   so the stagger stops once the entries a reader can see on arrival have come
+   in, and the rest arrive together. */
+.public-shell .shell-tree-section:nth-child(1) { --arrival-base: 0s; }
+.public-shell .shell-tree-section:nth-child(2) { --arrival-base: 0.16s; }
+
+.public-shell .shell-tree-item:nth-of-type(1) { --arrival-step: 0s; }
+.public-shell .shell-tree-item:nth-of-type(2) { --arrival-step: 0.035s; }
+.public-shell .shell-tree-item:nth-of-type(3) { --arrival-step: 0.07s; }
+.public-shell .shell-tree-item:nth-of-type(4) { --arrival-step: 0.105s; }
+.public-shell .shell-tree-item:nth-of-type(5) { --arrival-step: 0.14s; }
+.public-shell .shell-tree-item:nth-of-type(6) { --arrival-step: 0.175s; }
+.public-shell .shell-tree-item:nth-of-type(7) { --arrival-step: 0.21s; }
+.public-shell .shell-tree-item:nth-of-type(n+8) { --arrival-step: 0.245s; }
+
+/* The name of a group arrives with the group it names. */
+.public-shell .shell-tree-group,
+.public-shell .shell-tree-filter {
+    animation-delay: var(--arrival-base, 0s);
+}
+
+/* The properties panel's blocks arrive in the order they are read: what the
+   page is, then what is known about it, then what can be done with it. */
+.public-shell .shell-properties-head { animation-delay: 0s; }
+.public-shell .shell-properties-title { animation-delay: 0.06s; }
+.public-shell .shell-properties-block { animation-delay: 0.06s; }
+.public-shell .shell-properties-list { animation-delay: 0.12s; }
+.public-shell .shell-properties-section { animation-delay: 0.18s; }
+.public-shell .shell-properties-tags { animation-delay: 0.24s; }
+.public-shell .shell-properties-actions { animation-delay: 0.3s; }
+.public-shell .shell-properties-empty { animation-delay: 0.3s; }
+
+/* The shortlist's cards carry their own arrival, so the section that holds
+   them does not: a section that arrived and a card that arrived inside it
+   would be two arrivals laid over one another. The section's own title
+   arrives with the first card. */
+.public-shell .shell-properties-section-featured .shell-properties-section-title {
+    animation-delay: 0.06s;
+}

@@ -6,7 +6,7 @@
 
 {% block content %}
 <div class="auth-page">
-    <div class="auth-card">
+    <div class="auth-card animate-in">
         <h1 class="auth-title">Log in</h1>
         <p class="auth-subtitle">Use your username or email address.</p>
         <form method="POST" action="{% if next_url %}{{ url_for('public.login', next=next_url) }}{% else %}{{ url_for('public.login') }}{% endif %}" class="auth-form">

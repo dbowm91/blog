@@ -153,6 +153,15 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **arrival is the shell's, and it is on every page**. The arrival used to
+  be content-driven: a template asked for it by marking a block, and a panel
+  that held no marked block never moved. The navigator never moved at all, the
+  properties panel moved only on the home page, and the pages whose content
+  had not asked for it — the about page, the log-in page, a project — arrived
+  in full and said nothing. Now the navigator's entries come in one after
+  another, the properties panel's blocks come in in the order they are read,
+  and the page's own block arrives with them, on every page. The settled
+  rendering is unchanged: every screenshot is pixel-identical
 - The **arrival begins from a visible state**. The arrival faded an element
   in from nothing, and an element at zero opacity is not painted at all — so
   the browser had no candidate for the page's largest content until the fade
@@ -466,6 +475,12 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **arrival arrived twice on a slow connection**. `.animate-in` was
+  declared in `base.css`, which every page loads deferred, so the page was
+  painted in full first and then the sheet arrived and the animation began —
+  the page jumped back to the first keyframe and faded in a second time. The
+  arrival is now declared in `critical.css`, the sheet the browser waits for,
+  so it is in force before anything is painted
 - The **AI assist test was a coin flip**. It wrote the saved draft onto the
   editor's own page, so whether the editor had started before the draft was
   written decided which of two prompts the test's one-shot handler answered —

@@ -1590,6 +1590,85 @@ to break it: twenty-three milliseconds against twenty-four.
 
 ---
 
+## The arrival of every panel (2026-11-16)
+
+A round about the arrival: the fade and lift a page makes as it comes into
+place. It was asked for as a bug — the load animation worked on some panels
+and not others, and on some pages and not others — and the cause was that the
+arrival belonged to the templates rather than to the shell.
+
+### A panel that holds no marked block never moves
+
+`.animate-in` is the arrival, and a template asked for it by putting the
+class on a block. That made the arrival a property of the content rather
+than of the frame, and the frame is what the reader sees first.
+
+Measured, frame by frame, on every public page:
+
+| Page | Document column | Navigator | Properties panel |
+|---|---|---|---|
+| home | ✓ | ✗ | ✓ (the shortlist's cards) |
+| a post | ✓ | ✗ | ✗ |
+| a project | ✗ | ✗ | ✗ |
+| contact | ✓ | ✗ | ✗ |
+| about | ✗ | ✗ | ✗ |
+| log in | ✗ | ✗ | ✗ |
+
+The navigator never moved, because no template marks it. The properties panel
+moved only on the home page, because the only thing inside it that carried
+the class was the shortlist's cards. The about page and the log-in page said
+nothing at all.
+
+The arrival is the shell's now. The navigator's entries carry it and the
+sheet owns their stagger; the properties panel's blocks carry it, in the
+order they are read; and the page's own block carries it, on every page. A
+block belongs to one panel and arrives once.
+
+### An arrival that arrives twice is not an arrival
+
+`.animate-in` was declared in `base.css`, and every public page loads that
+sheet deferred — `media="print"`, switched to `all` when the file arrives.
+The browser does not wait for it.
+
+So on a slow connection the page was painted in full, and then the sheet
+arrived and the animation began: the page jumped back to the first keyframe
+and faded in a second time. Measured by delaying `base.css` by nine hundred
+milliseconds, the article sat at full opacity for nine hundred milliseconds
+and then dropped to 0.38 and faded in again.
+
+The arrival is declared in `critical.css` now, which the browser waits for.
+The measurement after the change: the article is already fading at the first
+sample, and it never jumps.
+
+**An arrival must be in force before the first paint.** A sheet that paints
+later cannot own a motion that has to happen at the first paint.
+
+### An entry that lifts draws its spine out of line
+
+The portfolio's rows fade rather than slide, because a row is a line in a
+table and a line that slides leaves its border behind. The navigator's
+entries have the same problem for the same reason: each entry carries a
+spine — a `::before` border — drawn against its neighbour. A lifted entry
+would draw its spine out of line with the entries around it, and forty-one
+entries lifting at once would draw a ragged tree.
+
+So the entries fade through their own `shell-tree-in` keyframe, and the sheet
+that owns them says so.
+
+### A contract that cannot fail is not a contract
+
+The first version of the test that checks every panel arrives passed with
+the bug reintroduced. It found the document column's closing tag by looking
+for the next `</aside>`, and the properties panel is an `<aside>` that comes
+*after* the document column — so the column's region swallowed the panel
+after it, and the panel's arrival satisfied the column's assertion.
+
+The closing tag is now named rather than guessed. The test fails when the
+about page loses its arrival and when the navigator's entries lose theirs,
+which is the point of writing it.
+
+---
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative

@@ -271,8 +271,16 @@ and must not be given the tile's name.
 ### The Arrival
 
 `.animate-in` is the arrival: the element fades and lifts into place. It is
-declared once, in `base.css`, and its fill mode is **`backwards`**, not
+declared once, in `critical.css`, and its fill mode is **`backwards`**, not
 `both`.
+
+`critical.css` is the sheet that paints the first frame, and the arrival has
+to be in force before anything is painted. It used to be declared in
+`base.css`, which every page loads deferred (`media="print"`, switched to
+`all` when the file arrives): a reader on a slow connection was shown the
+finished page, and then the sheet arrived and the page jumped back to the
+first keyframe and arrived a second time. An arrival that arrives twice is
+not an arrival.
 
 `both` keeps the animation's last keyframe alive for good, and an animated
 value outranks a plain one — so `translateY(0)` from the keyframe holds the
@@ -282,7 +290,9 @@ arrival work, and lets go the moment the animation is over.
 
 A `<tr>` that is transformed drags its border out of line while the animation
 runs, so the portfolio's rows fade through their own `portfolio-row-in`
-keyframe. Only the cards lift.
+keyframe. Only the cards lift. The navigator's entries fade for the same
+reason: each entry carries a spine drawn against its neighbour, and a lifted
+entry would draw its spine out of line with the entries around it.
 
 **The arrival's first keyframe does not set `opacity: 0`.** An element at zero
 opacity is not painted at all, so the browser has no candidate for the page's
@@ -294,7 +304,17 @@ see, so the first frame counts. The fade is still there; it simply does not
 begin from nothing.
 
 The stagger itself belongs to the sheet that owns the element: the rows in
-`projects.css`, the shell's shortlist cards in `shell.css`.
+`projects.css`, the shell's shortlist cards and the navigator's entries in
+`shell.css`.
+
+**Every panel arrives, on every page.** The arrival is the shell's, not the
+template's: a template that marks nothing leaves the page silent, and the
+navigator and the properties panel are not marked by any template at all. The
+navigator's entries come in one after another, the properties panel's blocks
+come in in the order they are read, and the page's own block arrives with
+them. A block belongs to one panel and arrives once — a section that arrived
+and a card that arrived inside it would be two arrivals laid over one
+another, and the reader would see the page fade twice.
 
 ### The Modules Are Grouped
 

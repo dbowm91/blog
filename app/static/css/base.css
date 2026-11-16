@@ -869,29 +869,13 @@ textarea {
 .empty-state h3 { font-size: 18px; margin: 0 0 8px; }
 .empty-state p { font-size: 14px; margin: 0; }
 
-/* --- Animations --- */
-/* The arrival begins from a faint state, not from nothing. An element at
-   zero opacity is not painted at all, so the browser has no candidate for
-   the page's largest content until the fade is nearly over: on the home
-   page the headline was reported as the largest contentful paint half a
-   second after it had already arrived, and the paint it was waiting for was
-   the one it had been given at the first frame. Starting from a visible
-   opacity keeps the fade and lets the first paint count. */
-@keyframes fadeInUp {
-    from { opacity: 0.35; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* The fill is `backwards`, not `both`. The animation is an arrival, and an
-   arrival ends: once it has played, the element is left exactly as the
-   stylesheet describes it. `both` would keep the last keyframe's
-   `translateY(0)` alive for good, and an animated value outranks a plain
-   one — so a card that lifts on hover would never lift again. `backwards`
-   still holds the first keyframe through the delay, which is what makes a
-   staggered arrival work at all. */
-.animate-in {
-    animation: fadeInUp 0.5s ease backwards;
-}
+/* The arrival — `.animate-in`, the fade and lift an element makes as it comes
+   into place — is declared in `critical.css`, the sheet that paints the first
+   frame. It used to live here, and this sheet is deferred: a reader on a slow
+   connection was shown the page in full, and then the sheet arrived and the
+   page jumped back to the first keyframe and arrived a second time. The
+   arrival has to be in force before the first paint, or there is no arrival
+   to speak of. */
 
 /* --- Accessibility --- */
 .sr-only {
@@ -955,10 +939,8 @@ textarea {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-    /* Disable only potentially disruptive animations */
-    .animate-in {
-        animation: none !important;
-    }
+    /* Disable only potentially disruptive animations. The arrival itself is
+       switched off in `critical.css`, with the rule that declares it. */
 
     .navbar, .back-to-top, .flash,
     .post-card, .tag, .btn, .share-btn, .related-card, .stat-card {

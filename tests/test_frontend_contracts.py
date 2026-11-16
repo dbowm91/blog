@@ -774,7 +774,9 @@ def test_index_renders_an_empty_state_when_no_post_is_published(client, db):
 
     html = client.get("/").data.decode()
 
-    assert 'class="empty-state"' in html
+    # The empty state carries the arrival as well, so the class list is
+    # matched rather than the whole attribute.
+    assert re.search(r'class="[^"]*\bempty-state\b[^"]*"', html)
     assert "No posts yet" in html
 
 
@@ -785,10 +787,10 @@ def test_tag_and_series_pages_render_empty_states(client, db, sample_tag):
     db.session.commit()
 
     tag_html = client.get(f"/tag/{sample_tag.slug}").data.decode()
-    assert 'class="empty-state"' in tag_html
+    assert re.search(r'class="[^"]*\bempty-state\b[^"]*"', tag_html)
 
     series_html = client.get("/series/empty-series").data.decode()
-    assert 'class="empty-state"' in series_html
+    assert re.search(r'class="[^"]*\bempty-state\b[^"]*"', series_html)
 
 
 # ---------------------------------------------------------------------------
@@ -1020,3 +1022,114 @@ def test_a_public_page_asks_for_two_files_of_javascript():
     assert len(chunks) <= 2, (
         f"a public page asks for {len(chunks)} files of javascript: {sorted(chunks)}"
     )
+
+
+def _shell_panel(html: str, opening: str, closing: str) -> str:
+    """The markup of one panel of the shell frame.
+
+    The closing tag is named rather than guessed: the properties panel is an
+    ``<aside>`` that comes *after* the document column, so a panel that ends
+    at the next ``</aside>`` would swallow the panel after it.
+    """
+    start = html.find(opening)
+    assert start != -1, f"the page has no {opening!r}"
+    end = html.find(closing, start)
+    assert end != -1, f"the page has no {closing!r} for {opening!r}"
+    return html[start:end]
+
+
+class TestEveryPanelArrives:
+    """Every panel of the shell arrives with the page.
+
+    The arrival used to be content-driven: a template asked for it by putting
+    ``animate-in`` on a block, and a panel that held no such block never
+    moved. The navigator never moved at all, the properties panel moved only
+    on the home page, and the pages whose content had not asked for it — the
+    about page, the log-in page, a project — arrived in full and said
+    nothing.
+
+    The arrival is the shell's now: the navigator's entries, the properties
+    panel's blocks and the page's own block each carry it, on every page.
+    """
+
+    @staticmethod
+    def _enable_shell(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        row.site_layout = "shell"
+        db.session.commit()
+
+    @pytest.fixture
+    def shell(self, app, client, db):
+        """A shell site with a page and a project to read."""
+        from app.models import Page, Project
+
+        self._enable_shell(db)
+        db.session.add(Page(title="About", slug="about", body="About this site.", published=True))
+        db.session.add(
+            Project(
+                title="DevLog",
+                slug="devlog",
+                body="Project body.",
+                published=True,
+                sort_order=0,
+            )
+        )
+        db.session.commit()
+        return client
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/",
+            "/posts",
+            "/page/about",
+            "/login",
+            "/projects",
+            "/projects/devlog",
+            "/search?q=devlog",
+        ],
+    )
+    def test_every_panel_arrives(self, shell, path):
+        html = shell.get(path).get_data(as_text=True)
+
+        assert "animate-in" in _shell_panel(html, '<aside class="shell-tree"', "</aside>"), (
+            f"the navigator does not arrive on {path}"
+        )
+        assert "animate-in" in _shell_panel(html, '<aside class="shell-properties"', "</aside>"), (
+            f"the properties panel does not arrive on {path}"
+        )
+        assert "animate-in" in _shell_panel(html, '<main id="main-content"', "</main>"), (
+            f"the document column does not arrive on {path}"
+        )
+
+    def test_the_navigator_arrives_entry_by_entry(self, shell):
+        """The tree fills in: the entries are staggered, not one block."""
+        html = shell.get("/").get_data(as_text=True)
+        tree = _shell_panel(html, '<aside class="shell-tree"', "</aside>")
+
+        assert "shell-tree-item animate-in" in tree, "the tree's entries do not arrive"
+
+        sheet = (REPO_ROOT / "app" / "static" / "css" / "shell.css").read_text(encoding="utf-8")
+        delays = re.findall(
+            r"\.shell-tree-item:nth-of-type\((\d+)\)\s*\{\s*--arrival-step:\s*([\d.]+)s", sheet
+        )
+        assert len(delays) > 1, "every entry of the tree arrives at the same moment"
+
+    def test_the_entries_fade_rather_than_lift(self, shell):
+        """An entry that lifts draws its spine out of line with its neighbours."""
+        sheet = (REPO_ROOT / "app" / "static" / "css" / "shell.css").read_text(encoding="utf-8")
+
+        assert "@keyframes shell-tree-in" in sheet, "the tree has no arrival of its own"
+        keyframe = re.search(r"@keyframes\s+shell-tree-in\s*\{(.*?)\n\}", sheet, re.DOTALL)
+        assert keyframe, "the tree has no arrival of its own"
+        assert "translateY" not in keyframe.group(1), "the entries slide; they should fade"
+
+        assert "animation-name: shell-tree-in" in sheet, "the entries do not fade"

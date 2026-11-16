@@ -6,7 +6,7 @@
 {% block content %}
 <main class="project-release-page" id="main-content">
   <nav class="project-docs-breadcrumbs" aria-label="Breadcrumb"><a href="{{ url_for('public.project', slug=project.slug) }}">{{ project.title }}</a><span aria-hidden="true">/</span><a href="{{ url_for('public.project_releases', slug=project.slug) }}">Releases</a><span aria-hidden="true">/</span><span aria-current="page">{{ release.tag_name }}</span></nav>
-  <article class="prose">
+  <article class="prose animate-in">
     <h1>{{ release.title }}</h1>
     <p><code>{{ release.tag_name }}</code>{% if release.published_at %} · <time datetime="{{ release.published_at.isoformat() }}">{{ release.published_at.strftime('%Y-%m-%d') }}</time>{% endif %}{% if release.prerelease %} · Prerelease{% endif %}</p>
     <a href="{{ release.html_url }}" target="_blank" rel="noopener noreferrer">View canonical release on GitHub</a>

@@ -58,7 +58,7 @@
                     </div>
             </div>
         {% else %}
-                <div class="empty-state">
+                <div class="empty-state animate-in">
                     <h2>No posts match your search</h2>
                     <p>Try different keywords or <a href="{{ url_for('public.index') }}">browse all posts</a>.</p>
                     {% if did_you_mean %}

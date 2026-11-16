@@ -49,18 +49,18 @@
     {%- endif -%}
 {%- endmacro %}
 <aside class="shell-tree" aria-label="Site navigator">
-    <div class="shell-tree-head">
+    <div class="shell-tree-head animate-in">
         <span class="shell-tree-dot" aria-hidden="true"></span>
         Explorer
     </div>
     <nav class="shell-tree-nav" id="shell-tree-nav">
         <div class="shell-tree-section" data-shell-tree-group="Navigate" data-shell-tree-keep>
-            <div class="shell-tree-group">
+            <div class="shell-tree-group animate-in">
                 <span class="shell-tree-group-icon" aria-hidden="true">{{ shell_icon('compass') }}</span>
                 Navigate
             </div>
             {% for node in shell_model.nodes %}
-            <a class="shell-tree-item{% if node.is_active %} is-active{% endif %}"
+            <a class="shell-tree-item animate-in{% if node.is_active %} is-active{% endif %}"
                href="{{ node.url }}"
                data-shell-tree-item
                data-shell-search="{{ node.label }}"
@@ -71,7 +71,7 @@
             </a>
             {% endfor %}
             {% if not current_user.is_authenticated %}
-            <a class="shell-tree-item"
+            <a class="shell-tree-item animate-in"
                href="{{ url_for('public.login') }}"
                data-shell-tree-item
                data-shell-search="Log in">
@@ -83,11 +83,11 @@
 
         {% for node in shell_model.nodes if node.children %}
         <div class="shell-tree-section" data-shell-tree-group="{{ node.label }}">
-            <div class="shell-tree-group">
+            <div class="shell-tree-group animate-in">
                 <span class="shell-tree-group-icon" aria-hidden="true">{{ shell_icon('folder') }}</span>
                 {{ node.label }}
             </div>
-            <div class="shell-tree-filter">
+            <div class="shell-tree-filter animate-in">
                 <svg class="shell-tree-filter-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                     <circle cx="7" cy="7" r="4.5"></circle>
                     <path d="m10.5 10.5 3.5 3.5"></path>
@@ -98,7 +98,7 @@
             </div>
             <div class="shell-tree-children">
                 {% for child in node.children %}
-                <a class="shell-tree-item is-child{% if child.is_active %} is-active{% endif %}"
+                <a class="shell-tree-item is-child animate-in{% if child.is_active %} is-active{% endif %}"
                    href="{{ child.url }}"
                    data-shell-tree-item
                    data-shell-search="{{ child.label }} {{ child.meta }} {{ child.search }}"

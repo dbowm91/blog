@@ -8,6 +8,8 @@ that keeps what it accepts.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from sqlalchemy import select
 
@@ -79,7 +81,9 @@ class TestTheContactPageIsDrawn:
         db.session.commit()
 
         body = client.get("/page/about").get_data(as_text=True)
-        assert 'class="prose"' in body
+        # The article carries the arrival as well as the prose, so the class
+        # list is matched rather than the whole attribute.
+        assert re.search(r'class="[^"]*\bprose\b[^"]*"', body)
         assert 'name="message"' not in body
 
 

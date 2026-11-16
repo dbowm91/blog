@@ -7,7 +7,7 @@
    for. The focus areas used to live here, but they are filters, and a filter
    belongs on the toolbar beside the section it narrows. #}
 <aside class="shell-properties" aria-label="Page properties">
-    <div class="shell-properties-head">
+    <div class="shell-properties-head animate-in">
         <span class="shell-properties-dot" aria-hidden="true"></span>
         {{ shell_model.properties_title }}
     </div>
@@ -15,11 +15,18 @@
         {% if shell_model.is_contact %}
         {# The contact page's properties are the author's own details, so the
            panel says those rather than the site's. The column says them
-           nowhere else, and the panel says them once. #}
-        {% include "contact/_details.html" %}
+           nowhere else, and the panel says them once.
+
+           The details are one block here, as they are in the classic chrome,
+           so they arrive as one block: the details are drawn in the same
+           place by both frames, and the classic frame must not arrive twice
+           because the shell did. #}
+        <div class="shell-properties-block animate-in">
+            {% include "contact/_details.html" %}
+        </div>
         {% else %}
         {% if shell_model.properties_heading %}
-        <div class="shell-properties-title">
+        <div class="shell-properties-title animate-in">
             <h2 class="shell-properties-heading">{{ shell_model.properties_heading }}</h2>
             {% if shell_model.properties_sub %}
             <p class="shell-properties-sub">{{ shell_model.properties_sub }}</p>
@@ -31,7 +38,7 @@
         {% endif %}
 
         {% if shell_model.properties %}
-        <dl class="shell-properties-list">
+        <dl class="shell-properties-list animate-in">
             {% for row in shell_model.properties %}
             <div class="shell-property">
                 <dt>{{ row.label }}</dt>
@@ -42,8 +49,11 @@
         {% endif %}
 
         {% if shell_model.featured and shell_model.show_featured %}
-        <section class="shell-properties-section">
-            <h3 class="shell-properties-section-title">Selected work</h3>
+        {# The shortlist's cards carry their own arrival, so the section that
+           holds them does not: a section that arrived and a card that arrived
+           inside it would be two arrivals laid over one another. #}
+        <section class="shell-properties-section shell-properties-section-featured">
+            <h3 class="shell-properties-section-title animate-in">Selected work</h3>
             <div class="shell-featured">
                 {% for entry in shell_model.featured %}
                 <a class="shell-featured-card animate-in" href="{{ entry.url }}" style="--cat: {{ entry.color }}">
@@ -72,7 +82,7 @@
         {% endif %}
 
         {% if shell_model.properties_tags %}
-        <div class="shell-properties-tags">
+        <div class="shell-properties-tags animate-in">
             {% for tag in shell_model.properties_tags %}
             <span class="shell-property-tag">{{ tag }}</span>
             {% endfor %}
@@ -80,7 +90,7 @@
         {% endif %}
 
         {% if shell_model.actions %}
-        <div class="shell-properties-actions">
+        <div class="shell-properties-actions animate-in">
             {% for action in shell_model.actions %}
             <a class="shell-button{% if action.is_primary %} is-primary{% endif %}"
                href="{{ action.url }}">{{ action.label }}</a>
@@ -89,12 +99,12 @@
         {% endif %}
 
         {% if not shell_model.properties and not shell_model.properties_heading and not shell_model.is_contact %}
-        <p class="shell-properties-empty">Nothing recorded for this page yet.</p>
+        <p class="shell-properties-empty animate-in">Nothing recorded for this page yet.</p>
         {% endif %}
 
         {% if shell_model.show_blog_sections %}
         {% if show_footer_posts and footer_show_posts and recent_posts_footer %}
-        <div class="shell-properties-section">
+        <div class="shell-properties-section animate-in">
             <h3 class="shell-properties-section-title">Latest from the blog</h3>
             <ul class="shell-properties-links">
                 {% for post in recent_posts_footer %}
@@ -104,7 +114,7 @@
         </div>
         {% endif %}
         {% if footer_show_tags and footer_tags %}
-        <div class="shell-properties-section">
+        <div class="shell-properties-section animate-in">
             <h3 class="shell-properties-section-title">Browse by tag</h3>
             <div class="shell-properties-tags">
                 {% for tag in footer_tags[:10] %}

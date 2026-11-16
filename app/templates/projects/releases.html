@@ -9,7 +9,7 @@
   <h1>{{ project.title }} releases</h1>
   <p><a href="{{ url_for('public.project_release_manifest', slug=project.slug) }}">DevLog-native release manifest (JSON v1)</a></p>
   {% if releases %}
-  <ol class="project-release-list">
+  <ol class="project-release-list animate-in">
     {% for release in releases %}
     <li>
       <h2><a href="{{ url_for('public.project_release', slug=project.slug, release_id=release.id) }}">{{ release.title }}</a></h2>

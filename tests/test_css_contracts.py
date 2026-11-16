@@ -1066,14 +1066,36 @@ class TestTheArrival:
         """The arrival rule itself, not the reduced-motion override of it."""
         return [
             rule
-            for rule in _parse_rules(_read("base.css"))
+            for rule in _parse_rules(_read("critical.css"))
             if rule.selector.strip() == ".animate-in"
             and not rule.media_queries
             and "fadeInUp" in rule.declarations().get("animation", "")
         ]
 
     def test_the_arrival_is_declared(self) -> None:
-        assert self._animate_in(), "base.css has no .animate-in rule"
+        assert self._animate_in(), "critical.css has no .animate-in rule"
+
+    def test_the_arrival_is_declared_in_the_first_paint_sheet(self) -> None:
+        """The sheet that declares the arrival must be the sheet that paints
+        the first frame.
+
+        The arrival was declared in ``base.css``, which every public page
+        loads deferred: the page painted in full, and then the sheet arrived
+        and the page jumped back to the first keyframe and arrived a second
+        time. ``critical.css`` is the sheet the browser waits for, so the
+        arrival is in force before anything is painted.
+        """
+        assert self._animate_in(), "the arrival is not declared in critical.css"
+        for path in _stylesheet_files():
+            if path.name == "critical.css":
+                continue
+            rules = [
+                rule
+                for rule in _parse_rules(path.read_text())
+                if rule.selector.strip() == ".animate-in"
+                and "fadeInUp" in rule.declarations().get("animation", "")
+            ]
+            assert not rules, f"{path.name} declares a second .animate-in"
 
     def test_the_fill_is_backwards_and_not_both(self) -> None:
         for rule in self._animate_in():
@@ -1126,7 +1148,7 @@ class TestTheArrivalIsSeen:
         return float(opacity.group(1))
 
     def test_the_arrival_starts_from_a_visible_opacity(self) -> None:
-        assert self._first_opacity("base.css", "fadeInUp") > 0, (
+        assert self._first_opacity("critical.css", "fadeInUp") > 0, (
             "the arrival starts from nothing; the page's largest content is not "
             "painted until the fade has nearly finished"
         )
