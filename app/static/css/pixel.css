@@ -1,0 +1,467 @@
+/* The pixel skin.
+
+   The shell wears two skins. The default is the glass: panes of frosted
+   glass over a lit ground, hairline edges, rounded corners, soft shadows and
+   motion that eases. The pixel skin is the other one: hard edges, opaque
+   panes, block shadows, cut corners and motion that steps.
+
+   This sheet is the pixel skin, and it is loaded only when the site is
+   wearing it.
+
+   Two things make it work.
+
+   **It is render-blocking.** Every other public sheet is deferred
+   (`media="print"`, switched to `all` when it arrives), and a deferred
+   sheet is not in force at the first paint: the reader would see the glass
+   chrome, and then the chrome would change under them. This sheet is
+   loaded with `media="screen"`, so the browser waits for it and the page
+   is painted in the skin it was meant to be painted in.
+
+   **It is scoped to the shell.** Every rule here is `.public-shell.pixel-skin`
+   or something under it. The classic layout keeps the chrome it has always
+   had: the pixel skin dresses the shell, and the shell is one of the two
+   chromes this site has. The scope is also what lets these rules out-rank
+   the shell's own without relying on the order two sheets happen to be
+   written in.
+
+   Every colour here is a theme token. The skin changes the *shape* of the
+   chrome; the theme still decides its colour. */
+
+/* --- The skin's own faces ------------------------------------------------
+
+   The two faces are declared here and not in `base.css`: a reader who does
+   not wear the skin never fetches them.
+
+   Pixelify Sans is the display face — a pixel-styled sans that scales to
+   any size and reads at any size. Silkscreen is the bitmap face: it is
+   drawn on an eight-pixel grid and it is set at that size and at sixteen,
+   and nowhere else, because a bitmap face between those two sizes is a
+   bitmap face drawn wrong. */
+@font-face {
+    font-family: 'Pixelify Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('../fonts/pixelify-sans-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Silkscreen';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/silkscreen-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Silkscreen';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/silkscreen-700-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- The ground ---------------------------------------------------------- */
+
+/* The skin replaces the chrome's materials rather than restyling every
+   piece of it.
+
+   The glass tokens are what the chrome is made of: a translucent fill, a
+   blur behind it, a hairline along its edge, a lip of light along its top.
+   The skin keeps the names and changes the values, and every panel that is
+   built out of those tokens becomes opaque, unblurred and hard-edged
+   without a rule of its own.
+
+   The corner is cut rather than rounded. The radius tokens are the site's
+   only source of rounded corners, so zeroing them is the whole of it.
+
+   The two washes over the ground are the light in the room. A pixel screen
+   has no room: the ground is flat, and what stands on it is drawn in
+   whole pixels. The dither is the ground's only texture — a checkerboard
+   of the text colour at five per cent, which is a gradient's worth of
+   depth expressed in squares. */
+.public-shell.pixel-skin {
+    --radius: 0px;
+    --radius-lg: 0px;
+    --radius-sm: 0px;
+
+    --glass-fill: 100%;
+    --glass-surface: var(--bg-surface);
+    --glass-blur: none;
+    --glass-edge: var(--border);
+    --glass-lip: transparent;
+    --glass-tile: var(--bg-elevated);
+
+    --glow-cool: transparent;
+    --glow-warm: transparent;
+
+    /* The dither. The squares are four pixels of the grid, and the tile is
+       eight, so the field is half light and half dark in a pattern the eye
+       reads as a texture rather than as a colour. */
+    --pixel-dither: repeating-conic-gradient(
+        color-mix(in srgb, var(--text) 5%, transparent) 0% 25%,
+        transparent 0% 50%
+    ) 0 0 / 8px 8px;
+
+    /* The skin's own scale. Four pixels is the grid; two of them is the
+       hairline the skin draws its edges with. */
+    --pixel-grid: 4px;
+    --pixel-edge: 2px;
+
+    /* The skin's shadows are blocks. A blur is the one thing a pixel
+       screen cannot do: it is a picture of a shadow, and a picture of a
+       shadow is a soft thing. */
+    --pixel-shadow: 2px 2px 0 var(--shadow-color);
+    --pixel-shadow-sm: 1px 1px 0 var(--shadow-color);
+
+    /* Motion in the skin changes state in frames, not in ramps. */
+    --pixel-ease: steps(3, end);
+
+    /* The display face. The chrome's headings, titles and buttons wear it;
+       the writing does not. */
+    --font-display: 'Pixelify Sans', var(--font-sans);
+}
+
+/* The ground under the shell. The glass ground is two washes over a
+   gradient; the skin's is a flat colour with the dither laid over it. */
+.public-shell.pixel-skin::before {
+    background-image: var(--pixel-dither);
+    background-color: var(--bg);
+}
+
+/* --- Nothing in the skin is round --------------------------------------- */
+
+/* A rounded corner is a smooth thing: the corner is a curve, and a curve is
+   a shape the eye reads as continuous. The skin cuts every corner in the
+   shell — every one of them, including the ones the stylesheets declare
+   with a literal radius rather than with the radius token, and including
+   the circles. A dot in the pixel skin is a square of pixels, because a
+   circle cannot be drawn on a grid without stepping, and a circle that
+   steps is a rounded square pretending not to be one.
+
+   The rule is stated once and for everything rather than one selector at a
+   time: a skin whose premise is "nothing is round" should not depend on
+   every future rule remembering to say so.
+
+   It is marked important because the shell's own rules reach some of their
+   elements with a more specific selector than a blanket can out-rank
+   without help — the form controls, which the forms sheet reaches through
+   `.form-group input[type="text"]`. In this skin the shape is not a
+   suggestion, and a future rule that rounds one corner by accident should
+   not be able to. */
+.public-shell.pixel-skin *,
+.public-shell.pixel-skin *::before,
+.public-shell.pixel-skin *::after {
+    border-radius: 0 !important;
+}
+
+/* The bar's places are the one place the shell sheet reaches with a
+   selector specific enough to out-rank the blanket above, so they are
+   named here too. */
+.public-shell.pixel-skin .nav-links a {
+    border-radius: 0;
+    transition-timing-function: var(--pixel-ease);
+}
+
+/* The glow rings around the shell's dots are haloes, and a halo is a blur
+   wearing a different hat. The dots stand on their own. */
+.public-shell.pixel-skin .shell-tree-dot,
+.public-shell.pixel-skin .shell-properties-dot,
+.public-shell.pixel-skin .shell-led {
+    box-shadow: none;
+}
+
+/* --- The edges ----------------------------------------------------------- */
+
+/* The chrome's edges are two pixels of the grid, and they are the theme's
+   border at full strength: a hairline at nine per cent is a line that
+   disappears on a bright screen, and a pixel screen's lines are meant to
+   be seen. */
+.public-shell.pixel-skin .navbar {
+    border-bottom: var(--pixel-edge) solid var(--border);
+    box-shadow: none;
+}
+
+.public-shell.pixel-skin .shell-toolbar {
+    border-bottom: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-tree {
+    border-right: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-properties {
+    border-left: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-statusbar {
+    border-top: var(--pixel-edge) solid var(--border);
+}
+
+/* The rule that separates the tree's groups, the panel's sections and the
+   bar's rows. */
+.public-shell.pixel-skin .shell-tree-head,
+.public-shell.pixel-skin .shell-properties-head {
+    border-bottom: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-tree-group::after {
+    height: var(--pixel-edge);
+    background: var(--border);
+}
+
+.public-shell.pixel-skin .shell-property {
+    border-bottom: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-properties-section {
+    border-top: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-tree-filter {
+    border-bottom: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-featured-card {
+    border: var(--pixel-edge) solid var(--border);
+}
+
+.public-shell.pixel-skin .shell-featured-code {
+    border: var(--pixel-edge) solid var(--border);
+    border-radius: 0;
+}
+
+.public-shell.pixel-skin .contact-fact,
+.public-shell.pixel-skin .shell-properties .contact-detail + .contact-detail {
+    border-top: var(--pixel-edge) solid var(--border);
+}
+
+/* The tree's spine: the elbow that links a child to the group it hangs
+   under. It is drawn with a border, and a two-pixel border is not centred
+   on the odd offset it used, so it is moved onto the grid rather than
+   left half a pixel out. */
+.public-shell.pixel-skin .shell-tree-children .shell-tree-item::before {
+    border-left: var(--pixel-edge) solid var(--border);
+    left: -14px;
+}
+
+.public-shell.pixel-skin .shell-tree-children .shell-tree-item::after {
+    border-top: var(--pixel-edge) solid var(--border);
+    width: 9px;
+    left: -14px;
+}
+
+/* --- The depth ----------------------------------------------------------- */
+
+/* The only places in the shell that blur and cast a soft shadow are the
+   command palette and the search suggestions. The skin's shadows are
+   blocks. */
+.public-shell.pixel-skin .shell-palette {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.public-shell.pixel-skin .shell-palette-box {
+    box-shadow: 4px 4px 0 var(--shadow-color);
+}
+
+.public-shell.pixel-skin .search-suggestions {
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+/* The skin's shadow is a block: two pixels down and two pixels across, and
+   not one pixel of blur. */
+.public-shell.pixel-skin .shell-tree-item.is-active {
+    border-color: var(--border);
+    box-shadow: var(--pixel-shadow-sm);
+}
+
+.public-shell.pixel-skin .shell-featured-card:hover,
+.public-shell.pixel-skin .shell-featured-card:focus-visible {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--pixel-shadow);
+}
+
+/* The brand mark is a square of colour with a letter on it. In the skin it
+   is a square of colour with a letter on it and no gradient and no inner
+   light, because a gradient is a ramp and a ramp is a smooth thing. */
+.public-shell.pixel-skin .shell-brand-mark {
+    border-radius: 0;
+    background: var(--accent);
+    color: var(--text-on-accent);
+    box-shadow: var(--pixel-shadow-sm);
+}
+
+/* --- The type ------------------------------------------------------------ */
+
+/* The display face carries the chrome's titles: the brand, the panel's
+   heading, the section titles, the buttons. It is a pixel-styled sans
+   rather than a bitmap face, so it can be set at the size the chrome
+   wants it at and still be read.
+
+   The face is put on the heading itself and not on the element that
+   wraps it: the wrapper also holds the paragraph that describes the
+   page, and a face set on the wrapper is inherited by everything inside
+   it — which is how a description ends up set in a display face it was
+   never meant to be set in. */
+.public-shell.pixel-skin .shell-brand-name,
+.public-shell.pixel-skin .shell-properties-heading,
+.public-shell.pixel-skin .shell-properties-section-title,
+.public-shell.pixel-skin .shell-toolbar-label,
+.public-shell.pixel-skin .shell-featured-name {
+    font-family: var(--font-display);
+}
+
+/* The bitmap face carries the chrome's small labels.
+
+   A bitmap face is drawn on a grid, and it is only drawn on that grid at
+   a whole multiple of its own size: set at ten and a half pixels, the
+   stems land between the pixels and the face is softened — the one thing
+   a pixel screen cannot be. So the labels that wear it are set at the
+   face's own sixteen-pixel step, and the ones that would be too large
+   at that size are not given the face at all. */
+.public-shell.pixel-skin .shell-tree-head,
+.public-shell.pixel-skin .shell-tree-group,
+.public-shell.pixel-skin .shell-properties-head,
+.public-shell.pixel-skin .shell-statusbar,
+.public-shell.pixel-skin .shell-toolbar-count,
+.public-shell.pixel-skin .shell-toolbar-note,
+.public-shell.pixel-skin .shell-brand-doc {
+    font-family: 'Silkscreen', var(--font-mono);
+    font-size: 16px;
+    letter-spacing: 0.06em;
+}
+
+/* On a narrow viewport the status bar is one line and everything on it is
+   fighting for the same space: the bar's own labels, the search trigger and
+   the feed. The bitmap face at its sixteen-pixel step is wider than the
+   room the bar has, so where the shell stacks the bar's labels go back to
+   the site's own mono face and keep their own size.
+
+   The brand and the panel's heads keep the bitmap face: they have the
+   room, and on a phone the brand is the one piece of chrome a reader
+   always sees. */
+@media (max-width: 900px) {
+    .public-shell.pixel-skin .shell-statusbar,
+    .public-shell.pixel-skin .shell-toolbar-count,
+    .public-shell.pixel-skin .shell-toolbar-note {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        letter-spacing: normal;
+    }
+}
+
+/* The display type. A headline is a headline and not a sentence, and it is
+   the one piece of type a pixel face is meant to carry. The page's headline,
+   the post's title and the section headings wear the display face; the
+   running text does not.
+
+   The writing keeps the site's own face: a blog whose body is an eight-pixel
+   bitmap is a screenshot of a blog. The prose is not named here at all — the
+   prose's typography is owned by one sheet, `base.css`, so that the admin's
+   live preview and the published page are set the same way, and a skin is
+   not the place to own it. */
+.public-shell.pixel-skin .portfolio-headline,
+.public-shell.pixel-skin .portfolio-projects-head h2,
+.public-shell.pixel-skin .portfolio-featured-head h2,
+.public-shell.pixel-skin .post-hero-title,
+.public-shell.pixel-skin .project-sheet-name,
+.public-shell.pixel-skin .comments-title,
+.public-shell.pixel-skin .related-title {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+}
+
+/* --- The icons ----------------------------------------------------------- */
+
+/* The glyphs are drawn on a sixteen-pixel grid, so they are shown at
+   sixteen pixels and at no other size: a sprite scaled to a size that is
+   not a whole multiple of its grid lands its edges between pixels, and
+   the edges are the whole point of a pixel sprite. */
+.public-shell.pixel-skin .px-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.public-shell.pixel-skin .shell-tree-icon {
+    flex: 0 0 16px;
+}
+
+.public-shell.pixel-skin .shell-tree-group-icon {
+    flex: 0 0 16px;
+}
+
+.public-shell.pixel-skin .shell-tree-filter-icon {
+    flex: 0 0 16px;
+}
+
+/* --- The motion ---------------------------------------------------------- */
+
+/* A pixel screen changes state in frames.
+
+   The arrival is a stepped fade with no lift. The lift goes because a
+   sliding element is a smooth element, and a fade that ramps is a smooth
+   fade. Four steps over a third of a second is an arrival that reads as
+   frames.
+
+   The name, the duration and the timing are set as longhands and the delay
+   is not, so the order the shell's entries arrive in — the stagger the
+   shell sheet sets with `animation-delay` — is unchanged. */
+@keyframes pixel-in {
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+}
+
+.public-shell.pixel-skin .animate-in {
+    animation-name: pixel-in;
+    animation-duration: 0.36s;
+    animation-timing-function: steps(4, end);
+}
+
+/* The tree's own arrival is the same arrival, and the tree's stagger — the
+   places first, the projects after them, the long tail together — is the
+   shell's, not the skin's. */
+.public-shell.pixel-skin .shell-tree-item {
+    animation-name: pixel-in;
+    animation-duration: 0.36s;
+    animation-timing-function: steps(4, end);
+}
+
+/* Every transition in the chrome steps. A hover that fades over a tenth of
+   a second is a hover that fades; a hover that changes in three frames is
+   a hover that switches.
+
+   The rule is stated for everything in the shell rather than one selector
+   at a time, for the same reason the corners are: a skin that steps its
+   motion should not depend on every future rule remembering to say so. */
+.public-shell.pixel-skin * {
+    transition-timing-function: var(--pixel-ease) !important;
+}
+
+/* The press of a button in the skin is a press: the button moves down and
+   right by one pixel and its shadow goes with it. */
+.public-shell.pixel-skin .shell-button:active,
+.public-shell.pixel-skin .shell-icon-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+}
+
+/* A reader who has asked for less motion gets less motion. The shell's
+   own arrival is already overridden in `critical.css` with
+   `animation: none !important`, and `!important` outranks this sheet; this
+   is the same promise made for the skin's own transitions. */
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.pixel-skin *,
+    .public-shell.pixel-skin *::before,
+    .public-shell.pixel-skin *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

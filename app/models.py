@@ -688,6 +688,7 @@ class SiteSettings(db.Model):  # type: ignore[name-defined]
     font_mono = db.Column(db.String(128), default="jetbrains-mono", nullable=False)
     backdrop = db.Column(db.String(128), default="grid", nullable=False)
     site_layout = db.Column(db.String(16), default="classic", nullable=False)
+    site_skin = db.Column(db.String(16), default="glass", nullable=False)
     updated_at = db.Column(UTCDateTime, default=utc_now, onupdate=utc_now)
 
     @classmethod

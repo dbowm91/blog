@@ -322,9 +322,29 @@ def test_drop_syntax_theme_removes_the_column(app):
             conn.execute(sa.text("DROP TABLE site_settings"))
 
 
-def test_contact_messages_migration_is_the_head(app):
-    """The contact-messages revision is the single head of the graph."""
-    assert _expected_head() == "add_contact_messages"
+def test_the_site_skin_migration_is_the_head(app):
+    """The site-skin revision is the single head of the graph.
+
+    The head moves with every new revision: the skin's column hangs off
+    the contact-messages revision, and the graph has to stay linear — a
+    second head would leave an upgrade path that no revision claims, and
+    `flask db upgrade` would refuse to run.
+    """
+    assert _expected_head() == "add_site_skin_to_sitesettings"
+
+
+def test_the_site_skin_migration_follows_the_contact_messages(app):
+    """The skin's column hangs off the contact-messages revision."""
+    revisions = {}
+    for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
+        text = path.read_text()
+        revision = re.search(r'^revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        if not revision:
+            continue
+        down = re.search(r'^down_revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        revisions[revision.group(1)] = down.group(1) if down else None
+
+    assert revisions["add_site_skin_to_sitesettings"] == "add_contact_messages"
 
 
 def test_the_status_and_version_migration_follows_the_repository_facts(app):

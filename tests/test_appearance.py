@@ -213,6 +213,7 @@ def test_backdrop_registry_lists_bundled_backdrops():
 
     assert keys == [
         "grid",
+        "pixel-dither",
         "neural-mesh",
         "circuit-bloom",
         "circuit-tree",
@@ -269,13 +270,13 @@ def test_a_bundled_backdrop_is_drawn_with_heavy_forms():
 
     The graphic is a mask, so only its alpha matters: a shape drawn with thin
     strokes disappears against the page at the alpha the theme produces. The
-    blueprint grid is the exception — it is a dense repeating pattern, which
-    reads as a texture rather than as a line.
+    blueprint grid and the pixel dither are the exceptions — both are dense
+    repeating patterns, which read as a texture rather than as a line.
     """
     root = Path(__file__).resolve().parents[1] / "app" / "static" / "img" / "backdrops"
 
     for key, _label, filename in BUNDLED_BACKDROPS:
-        if key == "grid":
+        if key in ("grid", "pixel-dither"):
             continue
         source = (root / filename).read_text(encoding="utf-8")
         widths = [float(w) for w in re.findall(r'stroke-width="([\d.]+)"', source)]

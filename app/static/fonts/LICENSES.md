@@ -132,6 +132,34 @@ Area glyphs only. The Nerd Fonts patcher itself is distributed under the Apache
 License 2.0 (`Copyright 2009, 2010, 2013 André Berg`), and the upstream
 `license-audit.md` lists the Meslo family itself as `Apache-2.0`.
 
+## Pixelify Sans
+
+- **Files:** `pixelify-sans-latin.woff2`
+- **Upstream project:** <https://github.com/eifetx/Pixelify-Sans>
+- **Copyright:** Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
+- **License:** SIL Open Font License, Version 1.1
+
+> This Font Software is licensed under the SIL Open Font License, Version 1.1.
+> This license is copied below, and is also available with a FAQ at:
+> http://scripts.sil.org/OFL
+
+The `.woff2` file is a variable build (weight 400–700) of the latin range.
+
+## Silkscreen
+
+- **Files:** `silkscreen-400-latin.woff2`, `silkscreen-700-latin.woff2`
+- **Upstream project:** <https://github.com/googlefonts/silkscreen>
+- **Copyright:** Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
+- **License:** SIL Open Font License, Version 1.1
+
+> This Font Software is licensed under the SIL Open Font License, Version 1.1.
+> This license is copied below, and is also available with a FAQ at:
+> http://scripts.sil.org/OFL
+
+Both faces are drawn by the site only in the pixel skin — the skin's own
+display and bitmap faces — and are not offered in the font registry, because
+they are part of the skin rather than a choice about the body text.
+
 ---
 
 ## SIL Open Font License Version 1.1

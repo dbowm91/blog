@@ -135,6 +135,10 @@ they are painted with. The architecture is in
   `app/static/css/shell.css`; its model is built by `app/services/shell.py`.
 - `SiteSettings.homepage_kind` — `blog`, `portfolio`, `page` or `project`.
   `portfolio` renders the project directory's landing page at the root.
+- `SiteSettings.site_skin` — `glass` (the default) or `pixel`. The skin is
+  the shell's second chrome: hard edges, opaque panes, block shadows, sprite
+  icons and stepped motion. It is `app/static/css/pixel.css`, and it dresses
+  the shell only — the classic layout keeps its own chrome.
 - The portfolio landing page is `app/templates/projects/portfolio.html`; its
   model comes from `app/services/portfolio.py`. The project directory keeps
   its own address in every configuration.
@@ -151,7 +155,7 @@ they are painted with. The architecture is in
 Halloy-compatible TOML themes. The full contract is in `docs/themes/`; the
 architecture is in `architecture/core/themes.md`.
 
-- 52 bundled themes in `app/themes/bundled/`, packaged via `importlib.resources`.
+- 54 bundled themes in `app/themes/bundled/`, packaged via `importlib.resources`.
 - The **root `themes/` directory is the authoring catalogue** — the source the
   bundled package is generated from. It is *not* a runtime override directory.
   Runtime overrides come from `themes.external_dir` in `config.toml` or

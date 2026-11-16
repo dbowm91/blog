@@ -1133,3 +1133,134 @@ class TestEveryPanelArrives:
         assert "translateY" not in keyframe.group(1), "the entries slide; they should fade"
 
         assert "animation-name: shell-tree-in" in sheet, "the entries do not fade"
+
+
+class TestThePixelSkin:
+    """The shell wears two skins, and the second one is the pixel skin.
+
+    The glass skin is the one the site has worn since the shell was built.
+    The pixel skin is hard edges instead of soft ones, opaque panes instead
+    of blurred ones, sprite icons instead of stroked ones and stepped motion
+    instead of eased motion.
+
+    It is opt-in. The chrome the site wears by default is the chrome it has
+    always worn, and the classic layout is not the shell's business either
+    way.
+    """
+
+    @staticmethod
+    def _settings(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        return row
+
+    @pytest.fixture
+    def shell(self, app, client, db):
+        from app.models import Page, Project
+
+        row = self._settings(db)
+        row.site_layout = "shell"
+        db.session.commit()
+        db.session.add(Page(title="About", slug="about", body="About this site.", published=True))
+        db.session.add(
+            Project(
+                title="DevLog",
+                slug="devlog",
+                body="Project body.",
+                published=True,
+                sort_order=0,
+            )
+        )
+        db.session.commit()
+        return client
+
+    @pytest.fixture
+    def pixel(self, shell, db):
+        self._settings(db).site_skin = "pixel"
+        db.session.commit()
+        return shell
+
+    def test_the_default_is_the_chrome_the_site_has_always_worn(self, shell):
+        html = shell.get("/").get_data(as_text=True)
+
+        assert "pixel-skin" not in html, "the site is wearing the pixel skin unasked"
+        assert "pixel.css" not in html, "the skin's sheet is loaded on a site not wearing it"
+
+    def test_the_skin_is_worn_when_it_is_asked_for(self, pixel):
+        html = pixel.get("/").get_data(as_text=True)
+
+        assert "pixel-skin" in html, "the site was asked for the pixel skin and did not wear it"
+        assert "css/pixel.css" in html, "the skin's sheet is not loaded"
+
+    def test_the_skin_is_the_last_sheet_in_the_document(self, pixel):
+        """The skin's rules out-rank the shell's on order as well as on
+        specificity, and the order is the document's."""
+        html = pixel.get("/").get_data(as_text=True)
+
+        sheets = re.findall(r"css/([a-z-]+\.css)", html)
+        assert sheets, "the page links no stylesheets"
+        assert sheets[-1] == "pixel.css", f"the skin's sheet is not last: {sheets}"
+
+    def test_the_skin_is_render_blocking(self, pixel):
+        """A deferred sheet is not in force at the first paint, and a skin
+        the reader sees change is not a skin."""
+        html = pixel.get("/").get_data(as_text=True)
+
+        blocking = [
+            link
+            for link in re.findall(r"<link\b[^>]*>", html)
+            if "pixel.css" in link and 'media="screen"' in link
+        ]
+        assert blocking, "the skin's sheet is deferred"
+
+    def test_the_sprite_is_on_the_page(self, pixel):
+        """The glyphs are one inline sprite, referred to by name."""
+        html = pixel.get("/").get_data(as_text=True)
+
+        assert 'id="px-home"' in html, "the sprite is not on the page"
+        assert '<use href="#px-' in html, "the tree draws no sprite glyphs"
+
+    def test_the_glyphs_are_drawn_on_the_pixel_grid(self, pixel):
+        """Every glyph is whole pixels: integer coordinates, no curves.
+
+        A sprite scaled to a size that is not a whole multiple of its grid
+        lands its edges between pixels, and the edges are the whole point of
+        a pixel sprite.
+        """
+        source = read_template("shell", "_pixel_icons.html")
+
+        assert 'shape-rendering="crispEdges"' in source, "the glyphs are smoothed"
+
+        for path in re.findall(r'\sd="([^"]+)"', source):
+            for number in re.findall(r"-?\d+(?:\.\d+)?", path):
+                assert float(number).is_integer(), f"the glyph is drawn off the grid: {path}"
+
+    def test_the_tree_draws_the_sprite_glyphs(self, pixel):
+        """The navigator's entries are drawn with the sprite, not with the
+        stroked paths the glass skin uses."""
+        html = pixel.get("/").get_data(as_text=True)
+        tree = _shell_panel(html, '<aside class="shell-tree"', "</aside>")
+
+        assert '<use href="#px-' in tree, "the navigator draws no sprite glyphs"
+        assert "px-icon" in tree, "the sprite glyphs carry no class to size them"
+
+    def test_the_classic_layout_is_untouched(self, app, client, db):
+        """The skin dresses the shell. The classic layout keeps its own
+        chrome, whether the skin is on or off."""
+        row = self._settings(db)
+        row.site_layout = "classic"
+        row.site_skin = "pixel"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "pixel-skin" not in html, "the pixel skin reached the classic layout"
+        assert "pixel.css" not in html, "the skin's sheet reached the classic layout"
+        assert "public-shell" not in html, "the classic layout is not the classic layout"

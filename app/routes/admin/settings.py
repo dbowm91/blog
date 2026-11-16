@@ -315,6 +315,7 @@ def settings_site() -> ResponseReturnValue:
         homepage_kind: blog, portfolio, page or project
         homepage_target_id: Id of the selected page or project
         site_layout: classic or shell
+        site_skin: glass or pixel — the skin the shell wears
     """
     try:
         payload = validate_site_settings(request.form)
@@ -336,6 +337,7 @@ def settings_site() -> ResponseReturnValue:
     settings_obj.homepage_kind = payload.homepage_kind
     settings_obj.homepage_target_id = payload.homepage_target_id
     settings_obj.site_layout = payload.site_layout
+    settings_obj.site_skin = payload.site_skin
 
     try:
         db.session.commit()

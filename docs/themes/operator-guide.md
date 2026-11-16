@@ -163,10 +163,15 @@ Navigate to **Settings > Theme** to configure:
 - **Light Theme**: Applied when visitor's color scheme is `light` or `system` (in light mode)
 - **Default Color Scheme**: `system` (respects OS preference), `dark`, or `light`
 
-The catalogue holds 52 bundled themes. `Engineering Shell` and
+The catalogue holds 54 bundled themes. `Engineering Shell` and
 `Engineering Shell Light` are the engineering-workspace pair: they are the
 colours the `shell` project layout was drawn against, but they are ordinary
 themes and can be selected for the whole site like any other.
+
+`Pixel Noir` and `Pixel Paper` are the pixel skin's pair: a limited set of
+colours with hard borders, drawn for a chrome that has no blur and no
+rounded corner. The skin itself is a setting beside the site layout — see
+[the pixel skin](../architecture/frontend/overview.md#the-pixel-skin).
 
 ### The `shell` Project Layout
 

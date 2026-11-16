@@ -657,6 +657,74 @@ blueprint. The shell therefore switches the theme's backdrop layer off
 by an opaque column, and a bare column lets it through. The classic layout
 keeps the backdrop it has always worn.
 
+## The Pixel Skin
+
+The shell wears two skins, chosen by the `site_skin` column on
+`SiteSettings` and set in the admin beside the site layout.
+
+| Skin | Shape |
+|---|---|
+| `glass` | frosted panes, hairline edges, rounded corners, soft shadows, stroked icons, eased motion |
+| `pixel` | opaque panes, two-pixel edges, cut corners, block shadows, sprite icons, stepped motion |
+
+`glass` is the default and is the chrome the site has worn since the shell
+was built. The pixel skin is the second one.
+
+**A skin is a sheet, not a theme.** A theme is a palette: it can change what
+colour the chrome is, and nothing else. The shape of the chrome — whether a
+corner is cut or rounded, whether a pane is blurred or opaque, whether a
+hover eases or switches — is a different question, and it needs a different
+mechanism. `app/static/css/pixel.css` is that mechanism, and it is loaded
+only when the site is wearing the skin.
+
+Three properties hold the sheet in place.
+
+**It is render-blocking.** Every other public sheet is loaded deferred
+(`media="print"`, switched to `all` when it arrives), and a deferred sheet
+is not in force at the first paint. The skin's sheet is loaded with
+`media="screen"`, so the browser waits for it and the page is painted in the
+skin it was meant to be painted in.
+
+**It is last in the document.** A stylesheet's place in the cascade is its
+place in the document, not the order it happens to arrive in. The skin's
+sheet is linked after `shell.css`.
+
+**Every rule is scoped under `.public-shell.pixel-skin`.** The classic
+layout is the blog's own chrome and the skin is not its business; the scope
+is stated on every rule rather than on the sheet, so that a rule cannot
+reach the layout by accident. The scope is also what lets the skin's rules
+out-rank the shell's on specificity rather than on order alone.
+
+The skin changes the chrome's materials rather than restyling it rule by
+rule, wherever it can. The glass tokens and the radius tokens are given hard
+values under the skin — an opaque pane, no blur, no radius — and every panel
+built out of them follows without a rule of its own. What the tokens cannot
+reach is named explicitly: the radii the stylesheets declare with a literal
+`4px`, the circles, the glow rings, the command palette's blur and its two
+soft shadows.
+
+Two blanket rules state the skin's premises: nothing in it is round, and
+nothing in it eases. Both are marked `!important`, because in this skin the
+shape is not a suggestion.
+
+The skin's faces — **Pixelify Sans** for the display type and **Silkscreen**
+for the shell's small labels — are declared in the skin's sheet rather than
+in `base.css`, so a reader who does not wear the skin never fetches them.
+They are not in the font registry either: they are part of the skin, not a
+choice about the body text. The prose keeps the site's own face, because the
+prose's typography belongs to `base.css` alone and a body set in an
+eight-pixel bitmap is unreadable.
+
+The glyphs are drawn by hand on a sixteen-by-sixteen grid, with integer
+coordinates and `shape-rendering="crispEdges"`, and they are shown at
+sixteen pixels and at no other size. The sprite is inline
+(`app/templates/shell/_pixel_icons.html`) rather than a file, because the
+navigator draws forty-one glyphs on one page. The GitHub mark and the RSS
+mark are brand marks and keep their own shapes.
+
+Two palettes were drawn for the skin: **Pixel Noir** (dark) and **Pixel
+Paper** (light), in `app/themes/bundled/`.
+
 ## The Glass
 
 The shell's chrome is a pane of glass set over the ground rather than a slab

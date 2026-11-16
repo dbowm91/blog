@@ -98,6 +98,7 @@ def main() -> int:
         "homepage_kind": "portfolio",
         "homepage_target_id": "",
         "site_layout": "shell",
+        "site_skin": "glass",
     }
     status, body = post("/admin/settings/site", fields)
     print(f"SAVE SETTINGS -> status {status}")

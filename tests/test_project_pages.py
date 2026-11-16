@@ -2949,3 +2949,44 @@ class TestTheProjectStatus:
 
         sheet = html.split('class="project-sheet"', 1)[1].split("</header>", 1)[0]
         assert "Version" not in sheet
+
+
+class TestTheShellSiteSkin:
+    """The shell wears two skins.
+
+    The glass skin is the one the site has worn since the shell was built.
+    The pixel skin is hard edges instead of soft ones, opaque panes instead
+    of blurred ones, sprite icons instead of stroked ones and stepped motion
+    instead of eased motion.
+
+    The column carries the choice rather than a boolean, so a third skin
+    can be added without another migration, and the default is the skin an
+    existing installation keeps.
+    """
+
+    def test_the_skin_is_stored(self, authenticated_client, db):
+        response = authenticated_client.post(
+            "/admin/settings/site",
+            data={
+                "homepage_kind": "blog",
+                "site_skin": "pixel",
+                "projects_menu_label": "Projects",
+            },
+        )
+
+        assert response.status_code == 302
+        assert _settings_row().site_skin == "pixel"
+
+    def test_an_unknown_skin_is_refused(self, authenticated_client, db):
+        authenticated_client.post(
+            "/admin/settings/site",
+            data={"homepage_kind": "blog", "site_skin": "hologram"},
+        )
+
+        assert _settings_row().site_skin == "glass"
+
+    def test_the_default_is_the_glass_skin(self, db):
+        row = _settings_row()
+
+        assert row.site_skin in ("glass", "pixel")
+        assert row.site_skin == "glass", "the site does not wear the skin it has always worn"

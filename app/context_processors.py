@@ -95,6 +95,7 @@ def get_site_settings() -> dict[str, Any]:
         "footer_show_posts": True,
         "footer_show_tags": True,
         "site_layout": "classic",
+        "site_skin": "glass",
     }
 
     try:
@@ -112,6 +113,7 @@ def get_site_settings() -> dict[str, Any]:
         "footer_show_posts": settings.footer_show_posts,
         "footer_show_tags": settings.footer_show_tags,
         "site_layout": settings.site_layout or "classic",
+        "site_skin": settings.site_skin or "glass",
     }
 
 
@@ -345,7 +347,7 @@ def register_context_processors(app: Any) -> None:
         """
         path = request.path if request else ""
         if path.startswith("/admin") or path.startswith("/api"):
-            return {"shell_model": None, "is_shell_layout": False}
+            return {"shell_model": None, "is_shell_layout": False, "is_pixel_skin": False}
 
         # The settings read is guarded the way the public settings read is:
         # a database that cannot answer leaves the site on its default
@@ -354,12 +356,16 @@ def register_context_processors(app: Any) -> None:
             settings = read_site_settings()
         except OperationalError:
             logger.exception("Database error loading site settings, using the default layout")
-            return {"shell_model": None, "is_shell_layout": False}
+            return {"shell_model": None, "is_shell_layout": False, "is_pixel_skin": False}
 
         site_layout = (getattr(settings, "site_layout", None) or "classic").strip() or "classic"
 
         if site_layout != "shell":
-            return {"shell_model": None, "is_shell_layout": False}
+            return {"shell_model": None, "is_shell_layout": False, "is_pixel_skin": False}
+
+        # The skin dresses the shell, so it is only ever worn by the shell.
+        site_skin = (getattr(settings, "site_skin", None) or "glass").strip() or "glass"
+        is_pixel_skin = site_skin == "pixel"
 
         try:
             from app.services.shell import resolve_shell_model
@@ -367,6 +373,6 @@ def register_context_processors(app: Any) -> None:
             model = resolve_shell_model()
         except Exception:
             logger.warning("shell: could not build the shell model", exc_info=True)
-            return {"shell_model": None, "is_shell_layout": True}
+            return {"shell_model": None, "is_shell_layout": True, "is_pixel_skin": is_pixel_skin}
 
-        return {"shell_model": model, "is_shell_layout": True}
+        return {"shell_model": model, "is_shell_layout": True, "is_pixel_skin": is_pixel_skin}

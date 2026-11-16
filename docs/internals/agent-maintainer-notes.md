@@ -728,7 +728,7 @@ Local environment note: the system Python's `brotli` wheel is x86_64-only on arm
 
 **`page.evaluate("localStorage.…")` before the first navigation throws.** `about:blank` has an opaque origin, so localStorage access is denied. Navigate first, then set the value and reload — or use `page.add_init_script`, which runs before any page script and is what you want when the app reads the value during first paint.
 
-**Measure contrast across the whole theme catalog, not one theme.** A fix that helps the default theme can break another: `--accent` is below 4.5:1 against `--bg` in 21 of the 52 bundled themes, so "all links use `--accent`" would have introduced widespread AA failures. Measure the worst case across every bundled theme before choosing a token pairing.
+**Measure contrast across the whole theme catalog, not one theme.** A fix that helps the default theme can break another: `--accent` is below 4.5:1 against `--bg` in 21 of the 54 bundled themes, so "all links use `--accent`" would have introduced widespread AA failures. Measure the worst case across every bundled theme before choosing a token pairing.
 
 **A `box-shadow` using an undefined custom property does not degrade gracefully.** It resolves to `none` — the whole declaration is dropped at computed-value time. Eight elevation shadows were silently missing because `--shadow-color` was referenced by the stylesheets and emitted by no one. Grep for `var(--x)` references and compare against what the runtime actually emits; `tests/test_css_contracts.py` now does this.
 
@@ -1666,6 +1666,107 @@ after it, and the panel's arrival satisfied the column's assertion.
 The closing tag is now named rather than guessed. The test fails when the
 about page loses its arrival and when the navigator's entries lose theirs,
 which is the point of writing it.
+
+---
+
+## The pixel skin (2026-11-16)
+
+### A theme cannot make a corner square
+
+The site has fifty-four palettes and a backdrop system and a font registry,
+and none of them could produce a pixel-art look. A theme is a palette: it
+changes what colour the chrome is. It cannot turn a 4px radius into a 0px
+one, cannot remove a `backdrop-filter`, cannot swap a stroked icon for a
+sprite and cannot change an easing function.
+
+The first attempt at the pixel look was to add a "pixel" theme to the
+catalogue. That would have produced a cyan-and-magenta site that was still
+soft: a rounded, blurred, smoothly animated site in pixel colours. A colour
+scheme wearing a costume.
+
+The shape needed its own layer, and it needed to be switchable, because the
+glass look is the look the site was built towards over several rounds and it
+had to remain the default. `SiteSettings.site_skin` carries the choice — a
+column rather than a boolean, for the same reason `site_layout` is one — and
+`app/static/css/pixel.css` is the layer.
+
+### A skin in a deferred sheet is a skin the reader watches change
+
+Every public sheet except `critical.css` is loaded deferred
+(`media="print"`, switched to `all` when the file arrives). A deferred
+sheet is not in force at the first paint.
+
+A skin in a deferred sheet would therefore have shown the reader the glass
+chrome and then changed it under them: the rounded panes would square off,
+the blur would go, the icons would redraw. The skin's sheet is loaded with
+`media="screen"` and is linked **last** in the document, because a
+stylesheet's place in the cascade is its place in the document and not the
+order it happens to arrive in.
+
+The scope is stated on every rule — `.public-shell.pixel-skin` — rather than
+on the sheet. A sheet-level scope would be one forgotten brace away from
+reaching the classic layout, and the classic layout is the blog's own
+chrome and is not the skin's business.
+
+### Nothing in the skin is round, and nothing in it eases
+
+The radius tokens (`--radius`, `--radius-lg`, `--radius-sm`) are the site's
+only source of rounded corners, so zeroing them under the skin is the whole
+of it for the panels that are built out of them.
+
+It is not the whole of it. The stylesheets also declare radii with literal
+values — `4px` on the tree's entries and the icon buttons, `50%` on the
+shell's dots and the search clear button — and those are not reachable
+through a token. A computed-style audit of the rendered shell found
+twenty-five of them, one blur, two soft shadows and ten eased transitions
+that the token override had not reached.
+
+The skin now says so in one rule each: `border-radius: 0` for everything
+under it, and `transition-timing-function: steps(3, end)` for everything
+under it. Both are marked `!important`, because in this skin the shape is
+not a suggestion and a future rule that rounds one corner by accident should
+not be able to. The audit is now clean on all five public pages: no radius,
+no blur, no soft shadow, no eased transition.
+
+### A face set on a wrapper is a face set on everything inside it
+
+The properties panel's heading and the paragraph that describes the page
+share a wrapper, `.shell-properties-title`. The display face was first set
+on the wrapper, and the description inherited it — a paragraph of running
+text set in a display face it was never meant to be set in.
+
+The face is set on the heading itself now. A face set on a wrapper reaches
+everything in the wrapper, and a wrapper is not a heading.
+
+### The prose is not the skin's
+
+The prose's typography is owned by `base.css` alone, so that the admin's
+live preview and the published page are set the same way. A rule that
+reaches `.prose` from the skin would give the published page a face the
+preview does not have.
+
+The skin dresses the display type — the page's headline, the post's title,
+the section headings, the brand, the panel's heading — and the running text
+keeps the site's own face. A body set in an eight-pixel bitmap is
+unreadable, and the body is the reason the site exists.
+
+### A sprite scaled off its grid lands its edges between pixels
+
+The skin's glyphs are drawn by hand on a sixteen-by-sixteen grid. The shell
+draws its icons at thirteen pixels, and thirteen is not a multiple of
+sixteen: a sprite scaled to a size that is not a whole multiple of its grid
+lands its edges between pixels, and the edges are the whole point of a pixel
+sprite.
+
+The glyphs are drawn at sixteen pixels and shown at sixteen pixels, and the
+tree's icon column was widened to match.
+
+The sprite is inline (`app/templates/shell/_pixel_icons.html`) rather than a
+file: the navigator draws forty-one glyphs on one page, and an inline sprite
+costs one definition and no second request.
+
+The GitHub mark and the RSS mark are not redrawn. A brand mark is not the
+site's to redraw.
 
 ---
 

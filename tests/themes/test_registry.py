@@ -455,14 +455,14 @@ class TestBundledPackageResources:
 
         bundled_dir = Path(__file__).resolve().parent.parent.parent / "app" / "themes" / "bundled"
         manifest = json.loads((bundled_dir / "catalog_manifest.json").read_text())
-        assert manifest["theme_count"] == 52
+        assert manifest["theme_count"] == 54
 
     def test_bundled_package_importlib_resources(self) -> None:
         from importlib.resources import files
 
         bundled = files("app.themes").joinpath("bundled")
         toml_files = [f for f in bundled.iterdir() if f.name.endswith(".toml")]
-        assert len(toml_files) == 52
+        assert len(toml_files) == 54
 
 
 class TestTheEngineeringShellThemes:

@@ -252,6 +252,34 @@ Origin: operator request on 2026-10-28 to categorize all media, support inline i
 
 Run phases in order: Phase 01 establishes trustworthy media classification, upload APIs, and download URLs; Phase 02 defines what the shared Markdown renderer can safely emit; Phase 03 consumes those contracts in both post and page editors. The series must remain Active until each phase has an evidence-backed completion record and the shipped behavior is documented in `architecture/`.
 
+### 7. The Pixel Skin — Phase 01 shipped
+
+Roadmap: none — [`pixel_skin_phase_01_the_pixel_skin.md`](pixel_skin_phase_01_the_pixel_skin.md)
+
+Origin: operator request on 2026-11-16 to review how pixel-art aesthetics could be
+incorporated, to write a plan for it, and to implement that plan. The plan
+records three scopes and the choice between them; the shipped scope is the
+middle one — a pixel **skin** for the shell, opt-in, with the glass look
+untouched by default.
+
+| Phase | File | Status |
+|---|---|---|
+| 01 | [`pixel_skin_phase_01_the_pixel_skin.md`](pixel_skin_phase_01_the_pixel_skin.md) | **Shipped.** `site_skin` column and migration, `pixel.css`, the sixteen-pixel icon sprite, two bundled palettes, the dither backdrop, and the contracts that hold them together. |
+
+Shipped outcome: [`architecture/frontend/overview.md`](../architecture/frontend/overview.md#the-pixel-skin)
+and [`architecture/frontend/static-assets.md`](../architecture/frontend/static-assets.md).
+
+**Single-owner rules for this series:**
+
+| Value | Owner |
+|---|---|
+| `SiteSettings.site_skin` | Phase 01 |
+| The `app/static/css/pixel.css` sheet | Phase 01 |
+| The `app/templates/shell/_pixel_icons.html` sprite | Phase 01 |
+
+The skin dresses the shell. The classic layout keeps its own chrome, and the
+prose's typography stays with `base.css`.
+
 ## Historical Plans
 
 The **Frontend Corrective** series (2026-10-23) closed 50 findings across the public

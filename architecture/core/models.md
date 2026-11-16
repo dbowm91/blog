@@ -22,7 +22,7 @@ The application uses 23 SQLAlchemy ORM models:
 | `PageView` | Analytics | post_id, referrer, created_at |
 | `ShareEvent` | Social sharing | post_id, platform |
 | `AdminSession` | Session tracking | user_id, session_id, ip_address |
-| `SiteSettings` | Theme, navigation, homepage and site-layout settings | theme names, custom_css, show_projects_in_menu, homepage_kind, homepage_target_id, site_layout |
+| `SiteSettings` | Theme, navigation, homepage, site-layout and site-skin settings | theme names, custom_css, show_projects_in_menu, homepage_kind, homepage_target_id, site_layout, site_skin |
 | `AdminAuditLog` | Audit trail | actor_id, action, target_id |
 | `Webhook` | Webhook endpoints | name, url, webhook_secret_encrypted, event_type |
 | `WebhookEvent` | Webhook deliveries | event_type, payload, delivered, delivery_status |
@@ -512,6 +512,7 @@ class SiteSettings(db.Model):
     homepage_kind = db.Column(db.String(16), default="blog", nullable=False)
     homepage_target_id = db.Column(db.Integer, nullable=True)
     site_layout = db.Column(db.String(16), default="classic", nullable=False)
+    site_skin = db.Column(db.String(16), default="glass", nullable=False)
     updated_at = db.Column(UTCDateTime, default=utc_now, onupdate=utc_now)
 
     @classmethod

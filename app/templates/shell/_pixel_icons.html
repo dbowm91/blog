@@ -1,0 +1,72 @@
+{# The pixel sprite.
+
+   Every glyph in the pixel skin is drawn by hand on a sixteen-by-sixteen
+   grid: whole pixels, integer coordinates, no curves. The sprite is defined
+   once, inline, and referred to by `<use href="#px-…">`.
+
+   It is inline rather than a file because the shell's navigator draws
+   forty-one icons on one page, and an inline sprite costs one definition
+   and no second request.
+
+   The grid is the reason the glyphs are drawn at sixteen pixels and not at
+   thirteen: a sprite scaled to a size that is not a whole multiple of its
+   grid lands its edges between pixels, and the edges of a pixel sprite are
+   the whole point of it.
+
+   A brand mark is not the site's to redraw, so the GitHub glyph and the RSS
+   glyph are not here: they keep their own shapes. #}
+
+<svg class="px-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="px-home" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M7 2h2v1H7zM6 3h4v1H6zM5 4h6v1H5zM4 5h8v1H4zM4 6h8v8H4zM7 10h2v3H7z"/>
+    </symbol>
+
+    <symbol id="px-posts" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M4 1h8v1H4zM4 1h1v14H4zM11 1h1v14h-1zM4 14h8v1H4zM6 5h6v1H6zM6 8h6v1H6zM6 11h4v1H6z"/>
+    </symbol>
+
+    <symbol id="px-repo" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M3 2h10v1H3zM3 2h1v12H3zM12 2h1v12h-1zM3 13h10v1H3zM5 2h1v12H5zM7 5h4v1H7zM7 8h4v1H7z"/>
+    </symbol>
+
+    <symbol id="px-user" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M6 2h4v1H6zM5 3h6v2H5zM5 5h6v3H5zM6 8h4v1H6zM4 9h8v1H4zM3 10h10v1H3zM2 11h12v3H2z"/>
+    </symbol>
+
+    <symbol id="px-mail" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 4h12v1H2zM2 4h1v8H2zM13 4h1v8h-1zM2 11h12v1H2zM3 5h2v1H3zM5 6h2v1H5zM7 7h2v1H7zM9 6h2v1H9zM11 5h2v1h-2z"/>
+    </symbol>
+
+    <symbol id="px-folder" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 3h5v2H2zM2 5h12v8H2z"/>
+    </symbol>
+
+    <symbol id="px-compass" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M5 2h6v1H5zM3 3h2v1H3zM11 3h2v1h-2zM2 4h1v2H2zM13 4h1v2h-1zM2 6h1v4H2zM13 6h1v4h-1zM2 10h1v2H2zM13 10h1v2h-1zM3 12h2v1H3zM11 12h2v1h-2zM5 13h6v1H5zM6 6h1v1H6zM7 7h1v1H7zM8 8h1v1H8zM9 9h1v1H9zM7 9h1v1H7zM6 8h1v1H6zM8 6h1v1H8zM9 7h1v1H9z"/>
+    </symbol>
+
+    <symbol id="px-search" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M4 2h4v1H4zM3 3h1v2H3zM6 3h1v2H6zM2 5h1v2H2zM7 5h1v2H7zM3 7h4v1H3zM9 9h1v1H9zM10 10h1v1h-1zM11 11h1v1h-1zM12 12h1v1h-1z"/>
+    </symbol>
+
+    <symbol id="px-menu" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 4h12v1H2zM2 7h12v1H2zM2 10h12v1H2z"/>
+    </symbol>
+
+    <symbol id="px-panel-left" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 3h12v1H2zM2 3h1v10H2zM13 3h1v10h-1zM2 12h12v1H2zM6 3h1v10H6z"/>
+    </symbol>
+
+    <symbol id="px-panel-right" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 3h12v1H2zM2 3h1v10H2zM13 3h1v10h-1zM2 12h12v1H2zM9 3h1v10H9z"/>
+    </symbol>
+
+    <symbol id="px-chevron" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M5 6h6v1H5zM6 7h4v1H6zM7 8h2v1H7z"/>
+    </symbol>
+
+    <symbol id="px-external" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 2h6v1H2zM2 2h1v6H2zM8 2h1v3H8zM9 3h1v1H9zM10 4h1v1h-1zM11 5h1v1h-1zM12 6h1v1h-1zM13 7h1v1h-1zM14 8h1v1h-1zM11 8h1v1h-1zM10 9h1v1h-1zM9 10h1v1H9zM8 11h1v1H8zM2 8h6v1H2zM2 8h1v6H2zM8 13h6v1H8zM8 13h1v1H8zM13 8h1v5h-1z"/>
+    </symbol>
+</svg>

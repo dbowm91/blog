@@ -90,9 +90,9 @@ The feature migrations are linear: `add_projects_table` →
 `add_project_github_docs_snapshots` → `add_project_releases` →
 `add_project_sync_leases` → `add_project_features` →
 `add_site_layout_to_sitesettings` → `add_project_github_facts` →
-`add_project_status_and_version` → `add_project_featured`. The last revision
-is the head, and it adds the featured flag. New features remain disabled by
-default.
+`add_project_status_and_version` → `add_project_featured` →
+`add_site_skin_to_sitesettings`. The last revision is the head, and it adds
+the skin the shell wears. New features remain disabled by default.
 The project model total is 23. Mirror storage, streamed downloads, signatures,
 independent SHA-256 verification, and eggpack/eggup compatibility are out of
 scope until the Phase 06 operator decision and protocol evidence gates are met.

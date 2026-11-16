@@ -83,6 +83,7 @@ def set_layout(layout: str, homepage_kind: str) -> None:
         "homepage_kind": homepage_kind,
         "homepage_target_id": "",
         "site_layout": layout,
+        "site_skin": "glass",
     }
     status = post("/admin/settings/site", fields)
     if status != 200:

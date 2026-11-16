@@ -20,6 +20,40 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The pixel skin**
+- A second skin for the shell: `SiteSettings.site_skin`, chosen in the admin
+  beside the site layout. `glass` is the chrome the site has worn since the
+  shell was built and remains the default; `pixel` is the other one — hard
+  edges instead of soft ones, opaque panes instead of blurred ones, block
+  shadows instead of hazes, sprite icons instead of stroked ones, and motion
+  that steps instead of motion that eases. The column carries the choice
+  rather than a boolean, so a third skin can be added without another
+  migration
+- `app/static/css/pixel.css` — the skin's sheet. It is loaded render-blocking
+  and last in the document: every other public sheet is deferred, and a
+  deferred sheet is not in force at the first paint, so the reader would see
+  the glass chrome and then the chrome would change under them. Every rule in
+  it is scoped under `.public-shell.pixel-skin`, so the classic layout — the
+  blog's own chrome — is not the skin's business
+- **Pixelify Sans** and **Silkscreen**, bundled self-hosted under the SIL Open
+  Font License. Pixelify Sans is the display face: the brand, the panel's
+  heading, the page's headline, the post's title. Silkscreen is the bitmap
+  face: the shell's small chrome labels, at its own sixteen-pixel step. They
+  are declared in the skin's own sheet and not in `base.css`, so a reader who
+  does not wear the skin never fetches them, and they are not offered in the
+  font registry — they are part of the skin, not a choice about body text
+- A hand-drawn icon sprite — thirteen glyphs on a sixteen-by-sixteen grid,
+  whole pixels and integer coordinates — at
+  `app/templates/shell/_pixel_icons.html`. The GitHub mark and the RSS mark
+  are brand marks and keep their own shapes
+- **Pixel Noir** and **Pixel Paper**, two palettes authored for DevLog and
+  drawn for a chrome that has no blur and no rounded corner: a limited set of
+  colours with hard borders, in the same way "Engineering Shell" and
+  "Engineering Shell Light" were authored for DevLog
+- **Pixel Dither**, a bundled backdrop: an ordered dither of two squares in
+  every sixteen, on the diagonal
+- A pixel mark for the favicon, at `app/static/img/pixel/favicon.svg`
+
 **Project repository facts**
 - `projects.category`, `projects.language`, `projects.github_stars`,
   `projects.topics`, `projects.license` and `projects.archived` — the facts

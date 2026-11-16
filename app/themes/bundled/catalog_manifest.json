@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Bundled Halloy-compatible theme catalog for DevLog",
-  "theme_count": 52,
+  "theme_count": 54,
   "themes": [
     {
       "filename": "Booberry.toml",
@@ -184,6 +184,20 @@
       "bundled": true,
       "source": "halloy",
       "attribution": "Halloy community theme"
+    },
+    {
+      "filename": "Pixel Noir.toml",
+      "canonical_name": "Pixel Noir",
+      "bundled": true,
+      "source": "halloy",
+      "attribution": "Original theme authored for DevLog"
+    },
+    {
+      "filename": "Pixel Paper.toml",
+      "canonical_name": "Pixel Paper",
+      "bundled": true,
+      "source": "halloy",
+      "attribution": "Original theme authored for DevLog"
     },
     {
       "filename": "Rose Pine Dawn.toml",

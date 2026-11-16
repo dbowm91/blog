@@ -1766,3 +1766,145 @@ class TestTheArticleRunsToTheEdge:
         rules = self._rules("public.css", ".contact-form-wrap")
         assert rules
         assert "max-width" not in rules[0].declarations()
+
+
+class TestThePixelSkin:
+    """The pixel skin dresses the shell and nothing else.
+
+    The skin is a second chrome for the shell: hard edges instead of soft
+    ones, opaque panes instead of blurred ones, sprite icons instead of
+    stroked ones, stepped motion instead of eased motion. It is opt-in, and
+    the chrome the site wears by default is the chrome it has always worn.
+
+    These contracts hold the three properties the skin depends on. It is
+    scoped to the shell, it speaks in theme tokens, and it is in force
+    before the first paint.
+    """
+
+    SKIN_SHEET = "pixel.css"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SCOPE = ".public-shell.pixel-skin"
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(_read(self.SKIN_SHEET))
+
+    def _style_rules(self) -> list[StyleRule]:
+        """The rules that paint something, and not the steps of a keyframe.
+
+        The parser reads a keyframe's steps as rules of their own — a
+        selector of ``from`` or ``to`` — so they are told apart by the
+        at-rule that holds them.
+        """
+        return [
+            rule
+            for rule in self._rules()
+            if not any(context.startswith("@keyframes") for context in rule.context)
+        ]
+
+    def test_the_skin_has_a_sheet(self) -> None:
+        assert (CSS_DIR / self.SKIN_SHEET).is_file(), "the skin has no stylesheet"
+
+    def test_every_rule_is_scoped_to_the_shell(self) -> None:
+        """A rule that could reach the classic layout is a rule that could
+        break it.
+
+        The classic layout is the blog's own chrome and it is not the
+        skin's business. The scope is therefore stated on every rule
+        rather than on the sheet: a sheet-level scope would be one
+        forgotten brace away from reaching the layout the skin must not
+        touch.
+        """
+        unscoped = [
+            rule.selector for rule in self._style_rules() if self.SCOPE not in rule.selector
+        ]
+        assert unscoped == [], (
+            f"the pixel skin has rules that are not scoped to the shell: {unscoped}"
+        )
+
+    def test_the_skin_does_not_restyle_the_prose(self) -> None:
+        """The prose's typography is owned by one sheet — `base.css`, so the
+        admin's live preview and the published page are set the same way.
+
+        A skin is not the place to own it. A rule that reaches `.prose`
+        from the skin would give the published page a face the preview
+        does not have.
+        """
+        touching = [rule.selector for rule in self._rules() if ".prose" in rule.selector]
+        assert touching == [], f"the pixel skin restyles the prose: {touching}"
+
+    def test_the_skin_speaks_in_theme_tokens(self) -> None:
+        """Every colour in the skin is a theme token.
+
+        The skin changes the shape of the chrome; the theme still decides
+        its colour. A literal in the skin would be a colour that no
+        theme could change.
+        """
+        css = _read(self.SKIN_SHEET)
+        literals = re.findall(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", css)
+        assert literals == [], f"the pixel skin names colours directly: {literals}"
+
+    def test_the_skin_declares_its_own_faces(self) -> None:
+        """The skin's faces are declared in the skin's sheet.
+
+        They are not in `base.css` because a reader who does not wear the
+        skin never fetches them.
+        """
+        css = _read(self.SKIN_SHEET)
+        for family in ("Pixelify Sans", "Silkscreen"):
+            assert f"font-family: '{family}'" in css, f"{family} has no @font-face rule"
+
+    def test_the_skin_faces_exist(self) -> None:
+        css = _read(self.SKIN_SHEET)
+        sources = re.findall(r"url\('\.\./(fonts/[^']+)'\)", css)
+        assert sources, "the skin declares no font files"
+        for source in sources:
+            assert (CSS_DIR.parent / source).is_file(), f"{source} is declared but missing"
+
+    def test_the_skin_is_loaded_before_the_first_paint(self) -> None:
+        """A skin in a deferred sheet is a skin the reader sees change.
+
+        Every other public sheet is loaded deferred, and a deferred sheet
+        is not in force at the first paint: the reader would see the glass
+        chrome and then the chrome would change under them. The skin's
+        sheet is loaded with `media="screen"`, so the browser waits for it.
+        """
+        template = self.BASE_TEMPLATE.read_text()
+        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "pixel.css" in link]
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert blocking, f"the skin's sheet is not render-blocking: {links}"
+        assert len(blocking) == 1, (
+            f"the skin's sheet is linked {len(blocking)} times for the page: {blocking}"
+        )
+
+    def test_the_skin_is_the_last_sheet_in_the_document(self) -> None:
+        """A stylesheet's place in the cascade is its place in the document.
+
+        The skin's rules are scoped, so they out-rank the shell's on
+        specificity; they are also last in the document, so they out-rank
+        it on order as well. The cascade should not depend on one of the
+        two.
+        """
+        template = self.BASE_TEMPLATE.read_text()
+        sheets = [
+            name
+            for link in re.findall(r"<link\b[^>]*>", template)
+            for name in re.findall(r"css/([a-z-]+\.css)", link)
+        ]
+        assert sheets, "the template links no stylesheets"
+        assert sheets[-1] == self.SKIN_SHEET, (
+            f"the skin's sheet is not last in the document: {sheets}"
+        )
+
+    def test_the_arrival_in_the_skin_steps(self) -> None:
+        """The skin's arrival is a stepped fade and not a ramp.
+
+        A fade that eases is a smooth fade, and a smooth fade is the one
+        thing a pixel screen cannot do.
+        """
+        arrivals = [
+            rule for rule in self._rules() if "animation-timing-function" in rule.declarations()
+        ]
+        assert arrivals, "the skin declares no arrival"
+        for rule in arrivals:
+            timing = rule.declarations()["animation-timing-function"]
+            assert "steps(" in timing, f"the skin's arrival eases: {rule.selector} -> {timing}"

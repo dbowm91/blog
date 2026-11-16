@@ -25,6 +25,7 @@ _BACKDROP_ROOT = Path(__file__).resolve().parent.parent / "static" / "img" / "ba
 
 BUNDLED_BACKDROPS: tuple[tuple[str, str, str], ...] = (
     ("grid", "Blueprint Grid", "grid.svg"),
+    ("pixel-dither", "Pixel Dither", "pixel-dither.svg"),
     ("neural-mesh", "Neural Mesh", "neural-mesh.svg"),
     ("circuit-bloom", "Circuit Bloom", "circuit-bloom.svg"),
     ("circuit-tree", "Circuit Tree", "circuit-tree.svg"),

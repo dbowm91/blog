@@ -41,7 +41,7 @@ app/static/
 │   └── upload.js
 ├── css/                # CSS files
 ├── fonts/              # Web fonts (woff2)
-├── img/                # Static images (favicon, default-post, default-post-social, backdrops/)
+├── img/                # Static images (favicon, default-post, default-post-social, backdrops/, pixel/)
 ├── uploads/            # User-uploaded media (local fallback; production may use S3)
 └── dist/               # Vite build output
 ```
@@ -616,10 +616,19 @@ files those stacks name. See [Appearance Layer](appearance.md).
 `app/static/fonts/LICENSES.md` records the SIL Open Font License 1.1 terms and
 the upstream sources for each family.
 
+**Two more faces ship with the site, and they belong to the pixel skin
+rather than to the font registry.** Pixelify Sans (variable 400–700) is the
+skin\'s display face and Silkscreen (weights 400, 700) is its bitmap face;
+both are SIL OFL and both are declared in `app/static/css/pixel.css` rather
+than in `base.css`, so a reader who does not wear the skin never fetches
+them. They are not offered in the admin\'s font picker: they are part of the
+skin, not a choice about the body text. See [The Pixel Skin](overview.md#the-pixel-skin).
+
 ### Page Backdrops
 
 `app/static/img/backdrops/` holds the bundled page graphics: `grid.svg`
-(blueprint grid, the default), `neural-mesh.svg`, `circuit-bloom.svg`,
+(blueprint grid, the default), `pixel-dither.svg` (an ordered dither of two
+squares in every sixteen), `neural-mesh.svg`, `circuit-bloom.svg`,
 `circuit-tree.svg`, `nexus.svg`, `hex-core.svg`, `quantum-orb.svg`,
 `lattice.svg` and `signal.svg`. Each one supplies a shape only, in a single
 colour. The colour is a theme-derived tint emitted per scheme as

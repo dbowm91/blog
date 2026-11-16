@@ -42,6 +42,16 @@ SITE_LAYOUT_SHELL = "shell"
 SITE_LAYOUTS: tuple[str, ...] = (SITE_LAYOUT_CLASSIC, SITE_LAYOUT_SHELL)
 DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 
+# The shell wears two skins. ``glass`` is the chrome it was built with —
+# panes of frosted glass, hairline edges, rounded corners, motion that
+# eases. ``pixel`` is the other one: hard edges, opaque panes, block
+# shadows, cut corners and motion that steps. The skin dresses the shell,
+# so the classic layout keeps its own chrome either way.
+SITE_SKIN_GLASS = "glass"
+SITE_SKIN_PIXEL = "pixel"
+SITE_SKINS: tuple[str, ...] = (SITE_SKIN_GLASS, SITE_SKIN_PIXEL)
+DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
+
 DEFAULT_PROJECTS_MENU_LABEL = "Projects"
 
 _SETTINGS_CACHE_ATTR = "_devlog_site_settings"
@@ -73,6 +83,7 @@ class SiteSettingsPayload:
     homepage_kind: str
     homepage_target_id: Optional[int]
     site_layout: str = DEFAULT_SITE_LAYOUT
+    site_skin: str = DEFAULT_SITE_SKIN
 
 
 @dataclass(frozen=True)
@@ -260,6 +271,10 @@ def validate_site_settings(form: Mapping[str, str]) -> SiteSettingsPayload:
     if site_layout not in SITE_LAYOUTS:
         raise SiteSettingsValidationError(["The site layout is not one of the available options."])
 
+    site_skin = (form.get("site_skin") or DEFAULT_SITE_SKIN).strip() or DEFAULT_SITE_SKIN
+    if site_skin not in SITE_SKINS:
+        raise SiteSettingsValidationError(["The site skin is not one of the available options."])
+
     return SiteSettingsPayload(
         comments_enabled=_checkbox(form, "comments_enabled"),
         footer_text=footer_text,
@@ -272,6 +287,7 @@ def validate_site_settings(form: Mapping[str, str]) -> SiteSettingsPayload:
         homepage_kind=homepage_kind,
         homepage_target_id=homepage_target_id,
         site_layout=site_layout,
+        site_skin=site_skin,
     )
 
 

@@ -11,7 +11,7 @@ Three CI jobs cover the theme system. They live in `.github/workflows/ci.yml`.
 |-----|---------|----------------|
 | `theme-policy` | `python scripts/theme_accessibility_report.py --strict` | Every theme in the authoring catalogue translates, and no theme has unexpected mandatory accessibility failures |
 | `migration-chain` | `python -m pytest tests/test_migration_chain.py tests/test_migration_drop_theme_preset.py` | The Halloy migration revisions apply, downgrade and re-apply cleanly |
-| `theme-package-verification` | `python scripts/verify_theme_package.py dist/*.whl` | The built wheel ships all 52 bundled `.toml` files |
+| `theme-package-verification` | `python scripts/verify_theme_package.py dist/*.whl` | The built wheel ships all 54 bundled `.toml` files |
 
 The theme tests live in `tests/themes/` and are also picked up by the main `test`
 job, which runs the whole suite with coverage.

@@ -316,6 +316,78 @@ them. A block belongs to one panel and arrives once — a section that arrived
 and a card that arrived inside it would be two arrivals laid over one
 another, and the reader would see the page fade twice.
 
+### The Pixel Skin
+
+The shell wears two skins. `glass` is the chrome the site was built with:
+panes of frosted glass over a lit ground, hairline edges, rounded corners,
+soft shadows, stroked icons and motion that eases. `pixel` is the other one:
+hard edges, opaque panes, block shadows, cut corners, sprite icons and motion
+that steps.
+
+The skin is a **sheet**, not a theme. A theme is a palette; it cannot turn a
+4px radius into a 0px one, cannot remove a blur filter, cannot swap a stroked
+icon for a sprite, and cannot change an easing function. The shape has to be
+its own layer, and it has to be switchable, because the glass look is the
+look the site has been built towards over several rounds.
+
+`app/static/css/pixel.css` is that layer. Three rules hold it together.
+
+**It is render-blocking.** Every other public sheet is loaded deferred
+(`media="print"`, switched to `all` when the file arrives), and a deferred
+sheet is not in force at the first paint. A skin in a deferred sheet is a
+skin the reader watches change: the glass chrome appears and then the chrome
+becomes pixel. The skin's sheet is loaded with `media="screen"`, so the
+browser waits for it.
+
+**It is last in the document.** A stylesheet's place in the cascade is its
+place in the document, not the order it happens to arrive in. The skin's
+sheet is linked after `shell.css` so it wins the cascade against the shell's
+own rules at equal specificity.
+
+**Every rule is scoped to `.public-shell.pixel-skin`.** The classic layout
+is the blog's own chrome and it is out of the skin's business. The scope is
+stated on every rule rather than on the sheet: a sheet-level scope would be
+one forgotten brace away from reaching the layout the skin must not touch.
+The scope is also what lets the skin's rules out-rank the shell's on
+specificity rather than on order alone.
+
+The skin changes the chrome's *materials*, not its rules, wherever it can:
+the glass tokens (`--glass-surface`, `--glass-blur`, `--glass-edge`) and the
+radius tokens (`--radius`, `--radius-lg`, `--radius-sm`) are given hard
+values under the skin, and every panel built out of them becomes opaque,
+unblurred and square without a rule of its own. What the tokens cannot
+reach — the radii the stylesheets declare with a literal `4px`, the circles,
+the glow rings, the palette's blur and the two soft shadows — is named
+explicitly.
+
+Nothing in the skin is round, and nothing in it eases. The two blanket rules
+that say so are marked `!important` on purpose: in this skin the shape is
+not a suggestion, and a future rule that rounds one corner by accident
+should not be able to.
+
+**The skin's faces are declared in the skin's sheet**, not in `base.css`: a
+reader who does not wear the skin never fetches them. Pixelify Sans is the
+display face (a pixel-styled sans that scales and reads at any size);
+Silkscreen is the bitmap face (drawn on an eight-pixel grid, set at its own
+sixteen-pixel step). They are not in the font registry either — they are
+part of the skin, not a choice about the body text.
+
+**The prose is not the skin's.** The prose's typography is owned by one
+sheet — `base.css`, so that the admin's live preview and the published page
+are set the same way — and a skin is not the place to own it. The display
+type is dressed: the page's headline, the post's title, the section headings,
+the brand and the panel's heading. The running text is not.
+
+**The glyphs are drawn on a sixteen-by-sixteen grid**, with integer
+coordinates and `shape-rendering="crispEdges"`, and they are shown at
+sixteen pixels and at no other size: a sprite scaled to a size that is not a
+whole multiple of its grid lands its edges between pixels, and the edges are
+the whole point of a pixel sprite. The sprite is inline
+(`shell/_pixel_icons.html`) rather than a file, because the navigator draws
+forty-one glyphs on one page and an inline sprite costs one definition and no
+second request. The GitHub mark and the RSS mark are brand marks and keep
+their own shapes.
+
 ### The Modules Are Grouped
 
 `import.meta.glob` gives every module a chunk of its own, and a public page

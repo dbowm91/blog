@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">
+  <!-- The mark of the pixel skin: a monogram drawn on a sixteen-by-sixteen
+       grid. Whole pixels, integer coordinates, a cut corner and no curve. -->
+  <rect width="16" height="16" fill="#0F0F1A"/>
+  <path fill="#5CE1E6" d="M4 3h1v10H4zM5 3h6v1H5zM10 4h2v8h-2zM5 12h6v1H5z"/>
+</svg>
