@@ -173,6 +173,59 @@ left as the stylesheet describes it. `both` kept the animation's last
 keyframe alive for good, and an animated value outranks a plain one — so a
 card that lifts on hover never lifted again.
 
+The arrival's first keyframe does not set `opacity: 0`. An element at zero
+opacity is not painted at all, so the browser has no candidate for the
+page's largest content until the fade is nearly finished: the home page's
+headline was reported as its largest contentful paint half a second after it
+had already arrived, and the paint it was waiting for was the one it had
+been given at the first frame. The arrival begins from an opacity the reader
+can see. The fade is still there — it simply does not begin from nothing.
+Every public page's largest contentful paint is now its first paint.
+
+### The Weight Of A Page
+
+A public page asks the browser for seventeen things: a handful of
+stylesheets, five files of javascript, the fonts, the ground, the page
+itself. Getting there took some care, and three of the things were wrong
+until they were measured.
+
+**A font is fetched once.** The bundled families are declared in `base.css`
+with a plain relative path, and the preload that used to precede them named
+a different path — one with a content hash. Those are two different
+resources to the browser: the font was downloaded once for the preload and
+once for the `@font-face`, under two cache keys, and the copy the preload
+fetched was never the one that was painted. The preload now names the path
+the stylesheet names. A custom family is declared at runtime and the preload
+has always named the same URL there.
+
+**A page carries no parser it does not use.** The editor's live preview
+posts to `/admin/preview-markdown` and is answered by the server, so the
+markdown parser in the browser has nothing to do. It was still loaded on
+every public page: thirteen kilobytes, and a script the reader's page had no
+use for.
+
+**The static files are compressed for everyone who asks.** Every static file
+is served as a stream, and gzip cannot stream a file whose length is not yet
+known — so `flask-compress` leaves gzip out of the streaming algorithms by
+default. A client offering only gzip (Safari before 16.4, curl, some
+proxies) was handed the whole stylesheet uncompressed while a client
+offering brotli got an eighth of it.
+
+**The modules are grouped by who asks for them.** `import.meta.glob` gives
+every module a chunk of its own, and a public page was asking for fifteen of
+them. `vite.config.js` groups them, so a public page asks for five files
+and the admin pages do not carry the public site's modules with them.
+
+**The classic mobile menu is the classic layout's.** The shell has a drawer
+of its own and does not draw the classic menu's button, so the module that
+builds that menu returns early when the body carries `public-shell`.
+
+**`layout.css` is load-bearing in the shell.** It looks like the classic
+layout's stylesheet, and twenty-seven of its thirty-nine classes are that
+layout's alone — but the shell's top bar, its search field, the links in it
+and the mobile menu's scrim are declared there, and dropping the sheet
+changes the picture. It stays.
+
 ### The Projects
 
 The projects are a `<table>`, not a grid of cards. Each row carries the

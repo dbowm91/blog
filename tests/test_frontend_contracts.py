@@ -341,12 +341,20 @@ def test_build_emits_no_orphaned_css_asset():
 def test_shared_utils_is_not_bundled_into_the_admin_chunk():
     manifest = load_manifest()
 
-    shared_file = manifest["js/shared/utils.js"]["file"]
     admin_entry = manifest["js/admin/editor.js"]
     admin_file = admin_entry["file"]
+    imports = admin_entry.get("imports", [])
+
+    assert imports, "the admin editor imports nothing; the shared helpers are inlined"
+    shared = imports[0]
+    shared_file = manifest[shared]["file"]
 
     assert shared_file != admin_file
-    assert "js/shared/utils.js" in admin_entry.get("imports", [])
+
+    shared_src = (DIST_DIR / shared_file).read_text(encoding="utf-8")
+    assert "initSharedUtils" in shared_src, (
+        "the shared helpers are not in the chunk the admin editor imports"
+    )
 
     admin_src = (DIST_DIR / admin_file).read_text(encoding="utf-8")
     assert "initSharedUtils" not in admin_src
@@ -924,3 +932,91 @@ def test_the_post_page_lists_every_tag():
     template = read_template("_post_content.html")
     assert "post-footer-tags" in template
     assert "{% for tag in post.tags %}" in template
+
+
+# ---------------------------------------------------------------------------
+# The weight of a public page
+# ---------------------------------------------------------------------------
+
+
+def test_the_public_page_carries_no_markdown_parser():
+    """The markdown renderer lives on the server, so no page carries it.
+
+    The editor's preview posts to ``/admin/preview-markdown`` and is
+    answered there, so the parser in the browser has nothing to do. It was
+    still loaded on every public page: thirteen kilobytes, and a script the
+    reader's page had no use for.
+    """
+    for template in ("base.html", "admin/base.html"):
+        assert "marked.min.js" not in read_template(template), (
+            f"{template} still loads the markdown parser"
+        )
+
+
+def test_the_shell_does_not_build_the_classic_mobile_menu():
+    """The classic menu is the classic layout's; the shell has a drawer.
+
+    The shell does not draw the classic menu's button, so building it
+    leaves a hidden button and a full-viewport scrim in the document, and
+    two document-level listeners answering for a menu that can never be
+    opened.
+    """
+    source = read_js("shared", "mobile-menu.jsx")
+
+    assert "public-shell" in source, "the classic mobile menu is built in the shell as well"
+
+
+def test_the_public_modules_are_grouped_into_one_chunk():
+    """A public page asks for a handful of files, not one per module.
+
+    ``import.meta.glob`` gives every module a chunk of its own, so a public
+    page was asking for eighteen of them — eighteen requests for thirty
+    kilobytes. The modules are grouped by who asks for them, so the public
+    ones are grouped together.
+    """
+    config = (REPO_ROOT / "vite.config.js").read_text(encoding="utf-8")
+
+    assert "manualChunks" in config, "vite.config.js groups no modules"
+
+    site = re.search(r"const SITE = \[(.*?)\];", config, re.DOTALL)
+    assert site, "vite.config.js groups no site modules"
+
+    grouped = site.group(1)
+    for module in (
+        "public/shell.js",
+        "public/command-palette.js",
+        "public/search.js",
+        "shared/prefetch.js",
+    ):
+        assert module in grouped, f"{module} is not in the site chunk"
+
+
+@requires_frontend_build
+def test_a_public_page_asks_for_two_files_of_javascript():
+    """The built entry resolves the public modules to a couple of files."""
+    manifest = load_manifest()
+    main_src = (DIST_DIR / manifest["js/main.js"]["file"]).read_text(encoding="utf-8")
+
+    chunks = set()
+    for module in (
+        "./public/share.js",
+        "./public/lightbox.js",
+        "./public/toc.js",
+        "./public/code-copy.js",
+        "./public/anchor-links.js",
+        "./public/search.js",
+        "./public/command-palette.js",
+        "./public/shell.js",
+        "./shared/lazy-load.js",
+        "./shared/prefetch.js",
+    ):
+        at = main_src.find(f'"{module}"')
+        assert at != -1, f"{module} is not in the built entry"
+
+        match = re.search(r"import\(`(\./[^`]+)`\)", main_src[at : at + 400])
+        assert match, f"{module} is not in the built entry"
+        chunks.add(match.group(1))
+
+    assert len(chunks) <= 2, (
+        f"a public page asks for {len(chunks)} files of javascript: {sorted(chunks)}"
+    )

@@ -1761,7 +1761,7 @@
    together: nothing below the fold is held back waiting for its turn. */
 
 @keyframes portfolio-row-in {
-    from { opacity: 0; }
+    from { opacity: 0.35; }
     to { opacity: 1; }
 }
 

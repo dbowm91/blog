@@ -64,6 +64,26 @@ def get_file_hash(filepath: str) -> Optional[str]:
     return file_hash
 
 
+def vite_static_path(url: str) -> str:
+    """The URL of a static asset without a content hash.
+
+    Most assets carry a hash in their query string so a changed file reaches
+    the browser. A few cannot: a font is named by the stylesheet that
+    declares it, and that stylesheet says ``url('../fonts/x.woff2')`` —
+    a plain path. A preload for such a file has to name that same plain
+    path, or the browser fetches the font twice, once under the preload's
+    URL and once under the stylesheet's, and neither copy warms the other.
+    """
+    base = _get_base_url()
+
+    if url.startswith("/"):
+        url = url[1:]
+    if url.startswith("static/"):
+        url = url[len("static/") :]
+
+    return f"{base}/static/{url}"
+
+
 def vite_asset(url: str) -> str:
     """Get the content-hashed URL for a static asset.
 

@@ -674,3 +674,65 @@ def test_the_public_page_carries_the_appearance_css(client, db):
     assert response.status_code == 200
     assert "--font-sans: 'IBM Plex Sans'" in body
     assert "--backdrop-image" in body
+
+
+# --- The font is fetched once ------------------------------------------------
+
+
+FONT_FACE_RE = re.compile(r"@font-face\s*\{(.*?)\}", re.DOTALL)
+
+
+def _declared_font_files(css: str) -> dict[str, list[str]]:
+    """The files each font family declares in an ``@font-face`` rule."""
+    declared: dict[str, list[str]] = {}
+    for body in FONT_FACE_RE.findall(css):
+        family = re.search(r"font-family\s*:\s*'([^']+)'", body)
+        src = re.search(r"src\s*:\s*url\('([^']+)'\)", body)
+        if family and src:
+            declared.setdefault(family.group(1), []).append(src.group(1))
+    return declared
+
+
+def test_a_bundled_font_is_preloaded_at_the_path_the_stylesheet_names():
+    """The preload names the file the stylesheet names, or the font is fetched twice.
+
+    The bundled families are declared in ``base.css`` with a plain relative
+    path, and a relative path resolves to one URL. A preload that names a
+    different URL is a different resource to the browser: the font is
+    downloaded once for the preload and once for the ``@font-face``, under
+    two cache keys, and the copy the preload fetched is never the one that
+    is painted.
+    """
+    root = Path(__file__).resolve().parents[1] / "app" / "static" / "css"
+    declared = _declared_font_files((root / "base.css").read_text())
+
+    for family in BUNDLED_FONTS:
+        files = declared.get(family.css_family, [])
+        assert files, f"base.css declares no @font-face for {family.css_family!r}"
+
+        expected = f"../fonts/{family.primary_file}"
+        assert expected in files, (
+            f"base.css declares {family.css_family!r} with {files}, not {expected!r}"
+        )
+
+        assert family.preload_url.endswith(f"/static/fonts/{family.primary_file}"), (
+            f"{family.key!r} preloads {family.preload_url!r}, which is not the path "
+            f"the stylesheet names ({expected!r}); the browser would fetch the font twice"
+        )
+
+
+def test_a_custom_font_is_preloaded_at_the_url_it_is_declared_with():
+    """A custom family is declared at runtime, and the preload says the same."""
+    from app.appearance.model import FontFamily
+
+    family = FontFamily(
+        key="custom-x.woff2",
+        label="Custom",
+        category=CATEGORY_SANS,
+        source=SOURCE_CUSTOM,
+        css_family="DevLog Custom x",
+        files=("custom-x.woff2",),
+        url="/static/uploads/custom-x.woff2",
+    )
+
+    assert family.preload_url == family.url

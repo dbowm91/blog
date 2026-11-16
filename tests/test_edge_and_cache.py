@@ -102,3 +102,29 @@ def test_an_asset_url_changes_when_the_asset_changes(app):
 
     assert first
     assert first == second
+
+
+# --- The edge in front of the application ------------------------------------
+
+
+def test_gzip_reaches_the_static_files(app):
+    """A client that asks for gzip is answered with gzip.
+
+    Every static file is served as a stream, and flask-compress keeps gzip
+    out of the streaming algorithms by default — gzip cannot stream a file
+    whose length is not yet known. The result was that a client offering
+    only gzip — Safari before 16.4, curl, some proxies — was handed the
+    whole stylesheet uncompressed, while a client offering brotli got an
+    eighth of it.
+    """
+    assert "gzip" in app.config["COMPRESS_ALGORITHM_STREAMING"], (
+        "gzip is not offered for the static files; a client that asks for gzip "
+        "alone is handed them uncompressed"
+    )
+
+
+def test_a_static_file_is_compressed_for_a_gzip_client(app, client):
+    """The bytes on the wire are the compressed ones."""
+    response = client.get("/static/css/base.css", headers={"Accept-Encoding": "gzip"})
+
+    assert response.headers.get("Content-Encoding") == "gzip"

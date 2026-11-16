@@ -201,7 +201,9 @@
         };
     </script>
     {% endif %}
-    <script src="{{ vite_asset('js/lib/marked.min.js') }}" nonce="{{ csp_nonce }}"></script>
+    {# The markdown renderer lives on the server: the editor's preview posts
+       to /admin/preview-markdown and is answered there. The browser never
+       parses markdown itself. #}
     <script type="module" src="{{ vite_asset('js/main.js') }}"></script>
 </body>
 </html>

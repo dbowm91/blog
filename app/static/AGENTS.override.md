@@ -284,8 +284,45 @@ A `<tr>` that is transformed drags its border out of line while the animation
 runs, so the portfolio's rows fade through their own `portfolio-row-in`
 keyframe. Only the cards lift.
 
+**The arrival's first keyframe does not set `opacity: 0`.** An element at zero
+opacity is not painted at all, so the browser has no candidate for the page's
+largest content until the fade is nearly finished — the home page's headline
+was reported as its largest contentful paint half a second after it had
+already arrived, and the paint it was waiting for was the one it had been
+given at the first frame. The arrival begins from an opacity the reader can
+see, so the first frame counts. The fade is still there; it simply does not
+begin from nothing.
+
 The stagger itself belongs to the sheet that owns the element: the rows in
 `projects.css`, the shell's shortlist cards in `shell.css`.
+
+### The Modules Are Grouped
+
+`import.meta.glob` gives every module a chunk of its own, and a public page
+was asking for eighteen of them — eighteen requests for thirty kilobytes.
+`vite.config.js` groups the modules by who asks for them: `SITE` is the
+public site's modules, `APP_SHARED` is the ones a public page shares with the
+admin, and `SHARED_UTILS` is the helpers everything imports. A public page
+now asks for five files.
+
+The helpers keep a chunk to themselves on purpose. Everything imports them,
+so a chunk that held them would have to be fetched before any other chunk
+could run — and the admin's editor, which needs nothing else, would wait for
+the whole group to arrive before it could start.
+
+A module that is not in a group gets a chunk of its own, which is fine. A
+module in the wrong group is fetched by pages that do not want it: the
+admin's media page pulls in `public/media-copy.js`, so that one is kept out
+of `SITE` and left on its own.
+
+### The Classic Mobile Menu
+
+`app/static/js/shared/mobile-menu.jsx` builds the classic layout's menu —
+the button and the scrim behind it. The shell has its own way into the
+navigator, a drawer with its own scrim, and does not draw the classic
+button, so the module returns early when the body carries `public-shell`.
+Without that, a shell page carried a hidden button, a full-viewport scrim
+and two document-level listeners answering for a menu that can never open.
 
 ### Placeholder Image
 

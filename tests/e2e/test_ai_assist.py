@@ -66,7 +66,12 @@ def test_ai_suggestions_require_review_and_merge_tags(browser, app_server, app) 
             route.fulfill(status=200, content_type="application/json", body=json.dumps(result))
 
         page.route("**/admin/ai-assist", fulfill_suggestion)
-        page.goto(f"{app_server}/admin/new")
+        # The draft is written on a page that has no editor on it, so the
+        # editor asks exactly once — when it is next opened. Writing it on
+        # the editor's own page made the question a race: the editor may or
+        # may not have started before the draft was written, and the prompt
+        # it raised then could take the handler meant for the next one.
+        page.goto(f"{app_server}/admin/")
         page.evaluate(
             """() => localStorage.setItem('draft-post-new', JSON.stringify({
                 title: 'Restored title', body: 'Restored body', summary: 'Restored summary',
@@ -74,7 +79,7 @@ def test_ai_suggestions_require_review_and_merge_tags(browser, app_server, app) 
             }))"""
         )
         page.once("dialog", lambda dialog: dialog.accept())
-        page.reload()
+        page.goto(f"{app_server}/admin/new")
         expect(page.locator("#tags")).to_have_value("Restored tag")
         page.fill("#title", "Current unsaved headline")
         page.fill("#body", "Current unsaved Markdown body.")

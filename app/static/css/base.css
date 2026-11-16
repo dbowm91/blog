@@ -870,8 +870,15 @@ textarea {
 .empty-state p { font-size: 14px; margin: 0; }
 
 /* --- Animations --- */
+/* The arrival begins from a faint state, not from nothing. An element at
+   zero opacity is not painted at all, so the browser has no candidate for
+   the page's largest content until the fade is nearly over: on the home
+   page the headline was reported as the largest contentful paint half a
+   second after it had already arrived, and the paint it was waiting for was
+   the one it had been given at the first frame. Starting from a visible
+   opacity keeps the fade and lets the first paint count. */
 @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
+    from { opacity: 0.35; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
 }
 

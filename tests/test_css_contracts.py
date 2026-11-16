@@ -1098,6 +1098,46 @@ class TestTheArrival:
         assert "fadeInUp" not in names, "the rows slide; they should fade"
 
 
+class TestTheArrivalIsSeen:
+    """An arrival begins from a visible state, not from nothing.
+
+    An element at zero opacity is not painted at all, so the browser has no
+    candidate for the page's largest content until the fade is nearly
+    finished. The home page's headline was reported as its largest
+    contentful paint half a second after it had already arrived, and the
+    paint it was waiting for was the one it had been given at the first
+    frame. The first frame is the one that counts, so the arrival starts
+    from an opacity the reader can see.
+    """
+
+    def _keyframe(self, sheet: str, name: str) -> str:
+        """The body of a named keyframe."""
+        css = _read(sheet)
+        match = re.search(rf"@keyframes\s+{re.escape(name)}\s*\{{(.*?)\n\}}", css, re.DOTALL)
+        assert match, f"{sheet} has no @{name} keyframe"
+        return match.group(1)
+
+    def _first_opacity(self, sheet: str, name: str) -> float:
+        body = self._keyframe(sheet, name)
+        from_block = re.search(r"from\s*\{([^}]*)\}", body)
+        assert from_block, f"@{name} has no 'from' block"
+        opacity = re.search(r"opacity\s*:\s*([0-9.]+)", from_block.group(1))
+        assert opacity, f"@{name}'s first keyframe sets no opacity"
+        return float(opacity.group(1))
+
+    def test_the_arrival_starts_from_a_visible_opacity(self) -> None:
+        assert self._first_opacity("base.css", "fadeInUp") > 0, (
+            "the arrival starts from nothing; the page's largest content is not "
+            "painted until the fade has nearly finished"
+        )
+
+    def test_the_rows_start_from_a_visible_opacity(self) -> None:
+        assert self._first_opacity("projects.css", "portfolio-row-in") > 0, (
+            "the rows start from nothing; the table arrives a row at a time, and "
+            "the rows below the fold are not painted at all"
+        )
+
+
 class TestTheToast:
     """The toast is drawn on every page, so its styles are drawn on every page.
 

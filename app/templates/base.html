@@ -295,7 +295,9 @@
     {% include "shell/_statusbar.html" %}
     {% endif %}
 
-    <script src="{{ vite_asset('js/lib/marked.min.js') }}" nonce="{{ csp_nonce }}"></script>
+    {# The markdown renderer lives on the server: the editor's preview posts
+       to /admin/preview-markdown and is answered there. Nothing on a public
+       page needs a parser in the browser. #}
     <script type="module" src="{{ vite_asset('js/main.js') }}"></script>
 </body>
 </html>

@@ -54,9 +54,13 @@ class FontFamily:
         """The URL the browser should preload for this family."""
         if self.source == SOURCE_CUSTOM:
             return self.url
-        from app.vite import vite_asset
+        from app.vite import vite_static_path
 
-        return vite_asset(f"fonts/{self.primary_file}")
+        # The bundled families are declared in base.css, which names them by
+        # their plain path. The preload has to name that same path: a hashed
+        # preload URL and an unhashed @font-face URL are two different
+        # resources to the browser, and the font is downloaded twice.
+        return vite_static_path(f"fonts/{self.primary_file}")
 
 
 @dataclass(frozen=True, slots=True)

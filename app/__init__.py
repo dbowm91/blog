@@ -45,6 +45,19 @@ def get_client_ip() -> str:
     return req.remote_addr or "unknown"
 
 
+def _supported_algorithms() -> list[str]:
+    """The compression algorithms this machine can actually use.
+
+    The list is the library's own, so an algorithm that is not installed
+    here is not promised to a client that asks for it.
+    """
+    try:
+        from flask_compress.flask_compress import SUPPORTED_ALGORITHMS
+    except ImportError:  # pragma: no cover - flask-compress is a dependency
+        return ["gzip"]
+    return list(SUPPORTED_ALGORITHMS)
+
+
 limiter = Limiter(
     key_func=get_client_ip,
     default_limits=[PUBLIC_READ_LIMIT],
@@ -267,6 +280,12 @@ def create_app() -> Flask:
             "CACHE_DEFAULT_TIMEOUT": 300,
         }
     cache.init_app(app, config=cache_config)
+    # Every static file is served as a stream, and flask-compress keeps gzip
+    # out of the streaming algorithms by default. A client that asks for gzip
+    # alone — Safari before 16.4, curl, some proxies — would then be handed
+    # the whole stylesheet uncompressed. gzip works here, so the streaming
+    # list is the full list of what this machine can compress with.
+    app.config["COMPRESS_ALGORITHM_STREAMING"] = _supported_algorithms()
     compress.init_app(app)
 
     if os.environ.get("TESTING") or app.config.get("TESTING"):

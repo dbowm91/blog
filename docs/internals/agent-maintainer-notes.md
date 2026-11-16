@@ -1470,6 +1470,126 @@ On a phone it carries a permanent, faint mark instead.
 
 ---
 
+## The weight of a page (2026-11-16)
+
+A round of measuring rather than guessing. Four things were wrong, and one
+that looked wrong was not.
+
+### A preload that names another URL is a second copy of the file
+
+The bundled fonts are declared in `base.css` with a plain relative path, and
+the preload named the same file with a content hash. The browser does not
+care that the two are the same file: the query string is part of the cache
+key, so the font was downloaded twice, and the copy the preload fetched was
+never the one that was painted.
+
+The preload now names the path the stylesheet names — `FontFamily.preload_url`
+calls `vite_static_path()` from `app/vite.py`, which is `vite_asset()` without
+the hash. Fifty kilobytes and two requests, on every cold load.
+
+`vite_asset()` is right for the stylesheets and the scripts: their URL is the
+only thing that changes when the file does. A font is named by the
+stylesheet that declares it, and the stylesheet's URL is not the font's URL.
+
+### An element at zero opacity is not painted at all
+
+This one looked like a CSS problem and was not. The home page's largest
+contentful paint was 572ms, and the headline was the element it named — a
+headline that had arrived at the first frame.
+
+The cause was the arrival. `fadeInUp` began at `opacity: 0`, and an element
+at zero opacity is not painted, so the browser had no candidate for the
+page's largest content until the fade was nearly over. The paint it was
+waiting for was the one it had been given at the first frame.
+
+Two things were tried and only one is the answer:
+
+- Injecting `animation: none` at `DOMContentLoaded` changed nothing. The
+  animation had already started, and the browser was already tracking the
+  element's repaints. **A late override is not an override.**
+- `prefers-reduced-motion: reduce`, which the stylesheet already honours,
+  took the paint from 572ms to 66ms. That is the honest experiment: it
+  applies from the first frame.
+
+The fix is a first keyframe that starts from an opacity the reader can see.
+The fade is still there; it does not begin from nothing. Every public page's
+largest contentful paint is now its first paint.
+
+### gzip cannot stream, so gzip was not offered
+
+Every static file is served as a stream, and `flask-compress` leaves gzip out
+of the streaming algorithms: gzip cannot stream a file whose length is not yet
+known. So a client offering only gzip — Safari before 16.4, curl, some
+proxies — was handed the whole stylesheet uncompressed, while a client
+offering brotli got an eighth of it.
+
+`app/__init__.py` sets `COMPRESS_ALGORITHM_STREAMING` to the list of what the
+machine can actually compress with, before `compress.init_app(app)` runs —
+the extension reads its configuration when it is initialised, so a setting
+made afterwards is not read.
+
+### A page carried a parser it had no use for
+
+The editor's live preview posts to `/admin/preview-markdown` and the server
+answers it, so the markdown parser in the browser has nothing to do. It was
+loaded on every public page anyway.
+
+`marked-wrapper.js` has no importers, and the preview is server-side. Both
+templates dropped the script tag.
+
+### The modules were grouped by hand, not by the glob
+
+`import.meta.glob` gives every module a chunk of its own, so a public page
+asked for eighteen of them. `vite.config.js` now groups them by who asks for
+them, and a public page asks for five files.
+
+The build is a build artefact and is not committed, so `npm run build` has to
+be run before the change is visible. The manifest changes with it: a module
+inside a group has no entry of its own any more, only the group's chunk. One
+contract read `manifest["js/shared/utils.js"]` and had to be rewritten
+against the group's chunk.
+
+### The classic layout's stylesheet is load-bearing in the shell
+
+`layout.css` looks like the classic layout's stylesheet, and twenty-seven of
+its thirty-nine classes are that layout's alone — so it was the obvious
+candidate for dropping from the shell's pages, which would have saved
+thirteen kilobytes.
+
+It was not dropped, because dropping it changes the picture: the shell's top
+bar, its search field, the links in it and the mobile menu's scrim are
+declared there. The pixel diff said so before anything was edited.
+
+**Measure the sheet before you drop it.** "Twenty-seven of its classes are
+unused" is not the same as "it changes nothing".
+
+### A test that flips on a two-millisecond window is a bad test
+
+The AI assist test in `tests/e2e/test_ai_assist.py` was failing about half
+the time, and it was not the code under test.
+
+It wrote the saved draft onto the editor's own page, with a one-shot dialog
+handler waiting for the editor's prompt. The editor starts when its chunk
+arrives, about twenty-five milliseconds after the navigation — and the test
+wrote the draft as soon as the page had loaded. If the editor started first,
+there was no prompt on that page and the next one was answered. If the editor
+started second, it found the draft, raised a prompt, and **that** prompt took
+the handler, so the prompt on the next page was dismissed by default and the
+draft was not restored.
+
+The window was two or three milliseconds wide. Anything that moved the
+editor's start by a millisecond moved the coin.
+
+The fix is not to hold the editor's start still — it is to stop asking the
+test to win a coin. The draft is now written on a page with no editor on it,
+so the editor asks exactly once, when it is next opened.
+
+**Measure the thing the test depends on before you blame the test.** The
+editor's ready time was the same before and after the change that appeared
+to break it: twenty-three milliseconds against twenty-four.
+
+---
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative

@@ -53,6 +53,14 @@ Nothing is fetched from a third party. The `@font-face` rules live in
 `app/static/css/base.css`; the service only emits the `--font-sans` and
 `--font-mono` stacks that name the chosen family.
 
+A bundled family is preloaded, and the preload names the file the
+stylesheet names: `../fonts/ibm-plex-sans-latin.woff2`, resolved against
+`/static/css/base.css`. The preload used to carry a content hash instead,
+which made it a different resource to the browser — the font was downloaded
+once for the preload and once for the `@font-face`, under two cache keys,
+and the copy the preload fetched was never the one that was painted. A
+custom family is declared at runtime at the same URL its preload names.
+
 Variable families are stored once rather than once per weight. `app/static/fonts/LICENSES.md`
 records the SIL Open Font License 1.1 terms and the upstream sources.
 

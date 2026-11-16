@@ -153,6 +153,27 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **arrival begins from a visible state**. The arrival faded an element
+  in from nothing, and an element at zero opacity is not painted at all — so
+  the browser had no candidate for the page's largest content until the fade
+  was nearly finished. The home page's headline was reported as its largest
+  contentful paint half a second after it had already arrived, and the paint
+  it was waiting for was the one it had been given at the first frame. The
+  arrival now begins from an opacity the reader can see, and the same fade
+  is still there: the home page's largest contentful paint is now its first
+  paint, and every public page's is
+- The **public page asks for five files of javascript, not eighteen**.
+  `import.meta.glob` gives every module a chunk of its own, and a public
+  page was asking for eighteen of them — eighteen requests for thirty
+  kilobytes. The modules are now grouped by who asks for them: the ones the
+  public pages share, and the ones a public page shares with the admin. The
+  admin pages do not carry the public site's modules with them
+- The **classic mobile menu is the classic layout's**. The shell has its own
+  way into the navigator — a drawer, with its own scrim — and does not draw
+  the classic menu's button, so building it left a hidden button and a
+  full-viewport scrim in the document and two document-level listeners
+  answering for a menu that can never be opened. The classic layout keeps
+  its menu
 - The **site is sized for a thumb**. The chrome is a desktop's idea of a
   window — small type, tight controls — and a mouse does not care how small a
   thing is, but a finger lands on a target rather than on a pixel. Below
@@ -445,6 +466,29 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **AI assist test was a coin flip**. It wrote the saved draft onto the
+  editor's own page, so whether the editor had started before the draft was
+  written decided which of two prompts the test's one-shot handler answered —
+  and the window was a couple of milliseconds wide. The draft is now written
+  on a page with no editor on it, so the editor asks exactly once, when it is
+  next opened
+- The **font was downloaded twice**. The preload named the font with a
+  content hash and the stylesheet named it with a plain path, and those are
+  two different resources to the browser: the font was fetched once for the
+  preload and once for the `@font-face`, under two cache keys, and the copy
+  the preload fetched was never the one that was painted. The preload now
+  names the path the stylesheet names — fifty kilobytes and two requests
+  saved on every cold load
+- The **markdown parser was loaded on every page**. The editor's preview
+  posts to `/admin/preview-markdown` and is answered there, so the parser
+  in the browser has nothing to do — but it was loaded on every public page
+  anyway, thirteen kilobytes and a script the reader's page had no use for
+- The **static files were not compressed for a client that asked for
+  gzip**. Every static file is served as a stream, and gzip cannot stream a
+  file whose length is not yet known, so flask-compress leaves it out of the
+  streaming algorithms by default. A client offering only gzip — Safari
+  before 16.4, curl, some proxies — was handed the whole stylesheet
+  uncompressed, while a client offering brotli got an eighth of it
 - The **status bar was below the fold on a phone**. The shell is a window
   that does not scroll as a page — the chrome is fixed and the columns scroll
   inside it — and it was sized in `100vh`, which counts the space the
