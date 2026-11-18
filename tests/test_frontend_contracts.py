@@ -806,6 +806,9 @@ globalThis.localStorage = {
 };
 
 let button = null;
+let horizonMode = false;
+let prefersDark = false;
+let appliedScheme = null;
 function makeButton() {
     const attrs = {};
     const listeners = {};
@@ -823,13 +826,14 @@ function makeButton() {
 }
 
 globalThis.document = {
-    documentElement: { dataset: { defaultScheme: 'system' }, setAttribute() {} },
+    documentElement: { dataset: { defaultScheme: 'system' }, setAttribute(name, value) { if (name === 'data-color-scheme') appliedScheme = value; } },
+    body: { classList: { contains: (name) => horizonMode && name === 'pixel-horizon-skin' } },
     createElement: () => { button = makeButton(); return button; },
     querySelector: (selector) => (selector === '.nav-actions' ? { appendChild() {} } : null),
 };
 
 globalThis.window = {
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    matchMedia: () => ({ matches: prefersDark, addEventListener() {} }),
 };
 
 const mod = await import('./app/static/js/shared/color-scheme.js');
@@ -838,10 +842,14 @@ function snapshot() {
     return {
         pressed: button.getAttribute('aria-pressed'),
         label: button.getAttribute('aria-label'),
+        icon: button.innerHTML,
+        scheme: appliedScheme,
+        stored: store.get('blog-color-scheme') || null,
     };
 }
 
-function start(stored) {
+function start(stored, pixelHorizon = false) {
+    horizonMode = pixelHorizon;
     store.clear();
     if (stored) {
         store.set('blog-color-scheme', stored);
@@ -857,8 +865,17 @@ const afterDark = snapshot();
 button.listeners.click();
 const afterLight = snapshot();
 const storedDark = start('dark');
+const horizonSystem = start(null, true);
+const horizonDark = start('dark', true);
+const horizonLight = start('light', true);
+prefersDark = true;
+const horizonSystemDark = start(null, true);
+button.listeners.click();
+const darkSystemFirstClick = snapshot();
+button.listeners.click();
+const darkSystemSecondClick = snapshot();
 
-console.log(JSON.stringify({ system, afterDark, afterLight, storedDark }));
+console.log(JSON.stringify({ system, afterDark, afterLight, storedDark, horizonSystem, horizonDark, horizonLight, horizonSystemDark, darkSystemFirstClick, darkSystemSecondClick }));
 """
 
 
@@ -876,6 +893,17 @@ def test_color_scheme_toggle_exposes_its_state():
     assert out["afterLight"]["label"] != out["afterDark"]["label"]
 
     assert out["storedDark"]["pressed"] == "true"
+
+    assert 'href="#pxh-sun"' in out["horizonSystem"]["icon"]
+    assert 'href="#pxh-moon"' in out["horizonDark"]["icon"]
+    assert 'href="#pxh-sun"' in out["horizonLight"]["icon"]
+    assert out["horizonSystemDark"]["scheme"] == "dark"
+    assert 'href="#pxh-moon"' in out["horizonSystemDark"]["icon"]
+    assert out["darkSystemFirstClick"]["scheme"] == "light"
+    assert out["darkSystemFirstClick"]["stored"] == "light"
+    assert 'href="#pxh-sun"' in out["darkSystemFirstClick"]["icon"]
+    assert out["darkSystemSecondClick"]["scheme"] == "dark"
+    assert 'href="#pxh-moon"' in out["darkSystemSecondClick"]["icon"]
 
 
 def test_the_sidebar_does_not_repeat_the_list_beside_it(client, sample_post):
@@ -1136,16 +1164,11 @@ class TestEveryPanelArrives:
 
 
 class TestThePixelSkin:
-    """The shell wears two skins, and the second one is the pixel skin.
+    """Glass remains the default; Pixel and Pixel Horizon are opt-in.
 
-    The glass skin is the one the site has worn since the shell was built.
-    The pixel skin is hard edges instead of soft ones, opaque panes instead
-    of blurred ones, sprite icons instead of stroked ones and stepped motion
-    instead of eased motion.
-
-    It is opt-in. The chrome the site wears by default is the chrome it has
-    always worn, and the classic layout is not the shell's business either
-    way.
+    Both pixel choices use hard edges, opaque panes, sprite icons and stepped
+    motion. Pixel Horizon adds its illustrated game-world backdrop. The
+    classic layout remains outside the shell's skin system.
     """
 
     @staticmethod
@@ -1187,11 +1210,19 @@ class TestThePixelSkin:
         db.session.commit()
         return shell
 
+    @pytest.fixture
+    def pixel_horizon(self, shell, db):
+        self._settings(db).site_skin = "pixel-horizon"
+        db.session.commit()
+        return shell
+
     def test_the_default_is_the_chrome_the_site_has_always_worn(self, shell):
         html = shell.get("/").get_data(as_text=True)
 
         assert "pixel-skin" not in html, "the site is wearing the pixel skin unasked"
+        assert "pixel-horizon-skin" not in html, "Pixel Horizon is active without being selected"
         assert "pixel.css" not in html, "the skin's sheet is loaded on a site not wearing it"
+        assert "pixel-horizon.css" not in html, "the art sheet is loaded without being selected"
 
     def test_the_skin_is_worn_when_it_is_asked_for(self, pixel):
         html = pixel.get("/").get_data(as_text=True)
@@ -1219,6 +1250,16 @@ class TestThePixelSkin:
             if "pixel.css" in link and 'media="screen"' in link
         ]
         assert blocking, "the skin's sheet is deferred"
+
+    def test_pixel_horizon_loads_its_art_sheet_after_the_shared_pixel_skin(self, pixel_horizon):
+        html = pixel_horizon.get("/").get_data(as_text=True)
+
+        assert "pixel-horizon-skin" in html
+        assert 'id="px-home"' in html
+        links = [link for link in re.findall(r"<link\b[^>]*>", html) if "pixel-horizon.css" in link]
+        assert any('media="screen"' in link for link in links), "the art sheet is deferred"
+        sheets = re.findall(r"css/([a-z-]+\.css)", html)
+        assert sheets[-1] == "pixel-horizon.css", f"the art sheet is not last: {sheets}"
 
     def test_the_sprite_is_on_the_page(self, pixel):
         """The glyphs are one inline sprite, referred to by name."""
@@ -1251,16 +1292,84 @@ class TestThePixelSkin:
         assert '<use href="#px-' in tree, "the navigator draws no sprite glyphs"
         assert "px-icon" in tree, "the sprite glyphs carry no class to size them"
 
-    def test_the_classic_layout_is_untouched(self, app, client, db):
-        """The skin dresses the shell. The classic layout keeps its own
-        chrome, whether the skin is on or off."""
+    def test_horizon_navigator_uses_its_own_glyphs(self, pixel_horizon):
+        html = pixel_horizon.get("/").get_data(as_text=True)
+        tree = _shell_panel(html, '<aside class="shell-tree"', "</aside>")
+
+        used = set(re.findall(r'<use href="#([^"]+)"', tree))
+        assert {
+            "pxh-compass",
+            "pxh-home",
+            "pxh-posts",
+            "pxh-repo",
+            "pxh-folder",
+            "pxh-user",
+            "pxh-search",
+        } <= used
+        assert all(symbol.startswith("pxh-") for symbol in used)
+        assert 'href="#pxh-github"' in html
+
+        for symbol in (
+            "home",
+            "posts",
+            "repo",
+            "user",
+            "mail",
+            "folder",
+            "compass",
+            "doc",
+            "github",
+            "star",
+            "moon",
+            "sun",
+        ):
+            assert f'id="pxh-{symbol}"' in html
+
+    def test_horizon_project_filters_use_category_sprites(self, pixel_horizon, db):
+        from app.models import Project
+
+        categories = ("agents", "security", "network", "tooling", "platform", "web", "core")
+        db.session.add_all(
+            Project(
+                title=f"Filter {category}",
+                slug=f"filter-{category}",
+                body="Project body.",
+                published=True,
+                sort_order=index + 1,
+                category=category,
+            )
+            for index, category in enumerate(categories)
+        )
+        db.session.commit()
+
+        html = pixel_horizon.get("/projects").get_data(as_text=True)
+        toolbar = html.split('<div class="shell-toolbar"', 1)[1].split(
+            '<div class="shell-toolbar-right"', 1
+        )[0]
+        used = set(re.findall(r'<use href="#([^"]+)"', toolbar))
+
+        assert {
+            "pxh-filter-agents",
+            "pxh-filter-security",
+            "pxh-filter-networking",
+            "pxh-filter-tooling",
+            "pxh-filter-platform",
+            "pxh-filter-web",
+            "pxh-filter-core",
+        } <= used
+        assert "shell-chip-icon" in toolbar
+
+    @pytest.mark.parametrize("skin", ["pixel", "pixel-horizon"])
+    def test_the_classic_layout_is_untouched(self, app, client, db, skin):
+        """The shell skins keep their rules out of the classic layout."""
         row = self._settings(db)
         row.site_layout = "classic"
-        row.site_skin = "pixel"
+        row.site_skin = skin
         db.session.commit()
 
         html = client.get("/").get_data(as_text=True)
 
         assert "pixel-skin" not in html, "the pixel skin reached the classic layout"
         assert "pixel.css" not in html, "the skin's sheet reached the classic layout"
+        assert "pixel-horizon.css" not in html, "the art sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"

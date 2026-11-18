@@ -42,14 +42,18 @@ SITE_LAYOUT_SHELL = "shell"
 SITE_LAYOUTS: tuple[str, ...] = (SITE_LAYOUT_CLASSIC, SITE_LAYOUT_SHELL)
 DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 
-# The shell wears two skins. ``glass`` is the chrome it was built with —
-# panes of frosted glass, hairline edges, rounded corners, motion that
-# eases. ``pixel`` is the other one: hard edges, opaque panes, block
-# shadows, cut corners and motion that steps. The skin dresses the shell,
-# so the classic layout keeps its own chrome either way.
+# The shell offers the original glass chrome, the restrained pixel skin,
+# and Pixel Horizon: the same pixel chrome with a purpose-drawn game-world
+# backdrop. The skin dresses the shell, so the classic layout keeps its own
+# chrome either way.
 SITE_SKIN_GLASS = "glass"
 SITE_SKIN_PIXEL = "pixel"
-SITE_SKINS: tuple[str, ...] = (SITE_SKIN_GLASS, SITE_SKIN_PIXEL)
+SITE_SKIN_PIXEL_HORIZON = "pixel-horizon"
+SITE_SKINS: tuple[str, ...] = (
+    SITE_SKIN_GLASS,
+    SITE_SKIN_PIXEL,
+    SITE_SKIN_PIXEL_HORIZON,
+)
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 
 DEFAULT_PROJECTS_MENU_LABEL = "Projects"

@@ -318,11 +318,11 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell wears two skins. `glass` is the chrome the site was built with:
-panes of frosted glass over a lit ground, hairline edges, rounded corners,
-soft shadows, stroked icons and motion that eases. `pixel` is the other one:
-hard edges, opaque panes, block shadows, cut corners, sprite icons and motion
-that steps.
+The shell offers three skins. `glass` is the default chrome: panes of frosted
+glass over a lit ground, hairline edges, rounded corners, soft shadows,
+stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
+block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
+shares that chrome and adds a full-colour illustrated backdrop.
 
 The skin is a **sheet**, not a theme. A theme is a palette; it cannot turn a
 4px radius into a 0px one, cannot remove a blur filter, cannot swap a stroked
@@ -330,26 +330,21 @@ icon for a sprite, and cannot change an easing function. The shape has to be
 its own layer, and it has to be switchable, because the glass look is the
 look the site has been built towards over several rounds.
 
-`app/static/css/pixel.css` is that layer. Three rules hold it together.
+`app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
+single background override in `pixel-horizon.css`.
 
-**It is render-blocking.** Every other public sheet is loaded deferred
-(`media="print"`, switched to `all` when the file arrives), and a deferred
-sheet is not in force at the first paint. A skin in a deferred sheet is a
-skin the reader watches change: the glass chrome appears and then the chrome
-becomes pixel. The skin's sheet is loaded with `media="screen"`, so the
-browser waits for it.
+**Both active sheets are render-blocking.** Every other public sheet is
+loaded deferred (`media="print"`, switched to `all` when the file arrives),
+and a deferred sheet is not in force at the first paint. The shared pixel
+sheet and Pixel Horizon's background sheet use `media="screen"` when active.
 
-**It is last in the document.** A stylesheet's place in the cascade is its
-place in the document, not the order it happens to arrive in. The skin's
-sheet is linked after `shell.css` so it wins the cascade against the shell's
-own rules at equal specificity.
+**The sheets follow the shell in the cascade.** `pixel.css` follows
+`shell.css`; the Pixel Horizon override is linked immediately after it.
 
-**Every rule is scoped to `.public-shell.pixel-skin`.** The classic layout
-is the blog's own chrome and it is out of the skin's business. The scope is
-stated on every rule rather than on the sheet: a sheet-level scope would be
-one forgotten brace away from reaching the layout the skin must not touch.
-The scope is also what lets the skin's rules out-rank the shell's on
-specificity rather than on order alone.
+**Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
+`.public-shell.pixel-skin`; the background override uses
+`.public-shell.pixel-skin.pixel-horizon-skin`. The classic layout is the
+blog's own chrome and stays outside both sheets.
 
 The skin changes the chrome's *materials*, not its rules, wherever it can:
 the glass tokens (`--glass-surface`, `--glass-blur`, `--glass-edge`) and the

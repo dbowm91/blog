@@ -1768,6 +1768,118 @@ class TestTheArticleRunsToTheEdge:
         assert "max-width" not in rules[0].declarations()
 
 
+class TestPixelHorizonSkin:
+    """The illustrated variant is still a shell-only pixel treatment."""
+
+    SHEET = "pixel-horizon.css"
+    SCOPE = ".public-shell.pixel-skin.pixel-horizon-skin"
+
+    def test_the_art_sheet_and_image_asset_exist(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file()
+        assert (CSS_DIR.parent / "img" / "pixel-horizon-background.jpg").is_file()
+
+    def test_every_art_rule_is_scoped_to_the_pixel_horizon_shell(self) -> None:
+        rules = _parse_rules(_read(self.SHEET))
+        unscoped = [rule.selector for rule in rules if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"Pixel Horizon has unscoped rules: {unscoped}"
+
+    def test_the_art_sheet_is_render_blocking_and_follows_the_pixel_sheet(self) -> None:
+        template = (REPO_ROOT / "app" / "templates" / "base.html").read_text()
+        links = [
+            link
+            for link in re.findall(r"<link\b[^>]*>", template)
+            if "css/pixel-horizon.css" in link
+        ]
+        assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert len(blocking) == 1, f"the art sheet is not render-blocking: {links}"
+        assert template.index("css/pixel.css") < template.index("css/pixel-horizon.css")
+
+    def test_the_dither_is_a_valid_background_image_layer(self) -> None:
+        pixel_css = _read("pixel.css")
+        assert "--pixel-dither: repeating-conic-gradient(" in pixel_css
+        assert ") 0 0 / 8px 8px;" not in pixel_css
+        assert "background-size: 8px 8px;" in pixel_css
+        assert "var(--pixel-dither)," in _read(self.SHEET)
+
+    def test_the_art_sheet_uses_theme_tokens_not_literal_colours(self) -> None:
+        css = _read(self.SHEET)
+        literals = re.findall(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", css)
+        assert literals == [], f"Pixel Horizon hard-codes colours: {literals}"
+
+    def test_the_horizon_unifies_its_frame_surfaces(self) -> None:
+        css = _read(self.SHEET)
+        assert "--glass-fill: 97%;" in css
+        assert (
+            "--glass-surface: color-mix(in srgb, var(--bg-surface) var(--glass-fill), transparent);"
+            in css
+        )
+        assert "--glass-tile: color-mix(in srgb, var(--bg-elevated) 98%, transparent);" in css
+        assert "--glass-edge: color-mix(in srgb, var(--border) 86%, var(--accent) 14%);" in css
+
+    def test_the_horizon_grades_the_art_for_readability(self) -> None:
+        css = _read(self.SHEET)
+        assert "color-mix(in srgb, var(--bg) 72%, transparent) 0%" in css
+        assert "color-mix(in srgb, var(--bg) 87%, transparent) 58%" in css
+        assert 'url("../img/pixel-horizon-background.jpg")' in css
+
+    def test_the_light_scheme_washes_the_art_into_the_paper_palette(self) -> None:
+        css = _read(self.SHEET)
+        assert (
+            '[data-color-scheme="light"] .public-shell.pixel-skin.pixel-horizon-skin::before' in css
+        )
+        assert "color-mix(in srgb, var(--bg) 90%, transparent) 0%" in css
+        assert "color-mix(in srgb, var(--bg) 98%, transparent) 84%" in css
+
+    def test_the_horizon_uses_red_for_pixel_icons_and_category_filters(self) -> None:
+        css = _read(self.SHEET)
+        assert ".public-shell.pixel-skin.pixel-horizon-skin .px-icon" in css
+        assert "color: var(--accent-text);" in css
+        assert "--focus: var(--accent) !important;" in css
+        assert ".public-shell.pixel-skin.pixel-horizon-skin .shell-status-feed" in css
+
+    def test_horizon_navigation_and_panels_use_the_display_face(self) -> None:
+        css = _read(self.SHEET)
+        rules = _parse_rules(css)
+        display_selectors = {
+            selector.strip()
+            for rule in rules
+            if "font-family: var(--font-display)" in rule.body
+            for selector in rule.selector.split(",")
+        }
+        assert {
+            f"{self.SCOPE} .nav-link-text",
+            f"{self.SCOPE} .shell-palette-label",
+            f"{self.SCOPE} .shell-toolbar-label",
+            f"{self.SCOPE} .shell-chip",
+            f"{self.SCOPE} .shell-tree-head",
+            f"{self.SCOPE} .shell-tree-group",
+            f"{self.SCOPE} .shell-tree-item",
+            f"{self.SCOPE} .shell-properties-head",
+            f"{self.SCOPE} .shell-properties-heading",
+            f"{self.SCOPE} .shell-properties-section-title",
+            f"{self.SCOPE} .shell-properties-links a",
+            f"{self.SCOPE} .portfolio-bom-head",
+        } <= display_selectors
+        assert "display: none;" in css
+        assert f"{self.SCOPE} .shell-chip.is-filter::before" in css
+
+    def test_horizon_project_controls_and_tags_use_pixel_edges(self) -> None:
+        css = _read(self.SHEET)
+        for component in (
+            ".shell-button",
+            ".shell-chip",
+            ".portfolio-chip",
+            ".shell-property-tag",
+            ".portfolio-featured-tag",
+            ".portfolio-bom-chip",
+        ):
+            assert f"{self.SCOPE} {component}" in css
+        assert "border-radius: 0;" in css
+        assert "box-shadow: 2px 2px 0 var(--glass-edge);" in css
+        assert "box-shadow: 3px 3px 0 var(--accent);" in css
+
+
 class TestThePixelSkin:
     """The pixel skin dresses the shell and nothing else.
 
@@ -1876,24 +1988,17 @@ class TestThePixelSkin:
             f"the skin's sheet is linked {len(blocking)} times for the page: {blocking}"
         )
 
-    def test_the_skin_is_the_last_sheet_in_the_document(self) -> None:
-        """A stylesheet's place in the cascade is its place in the document.
-
-        The skin's rules are scoped, so they out-rank the shell's on
-        specificity; they are also last in the document, so they out-rank
-        it on order as well. The cascade should not depend on one of the
-        two.
+    def test_the_skin_sheets_follow_the_shell_and_each_other(self) -> None:
+        """The shared skin sheet follows the shell; the Horizon extension
+        follows the shared pixel sheet when its condition is true.
         """
         template = self.BASE_TEMPLATE.read_text()
-        sheets = [
-            name
-            for link in re.findall(r"<link\b[^>]*>", template)
-            for name in re.findall(r"css/([a-z-]+\.css)", link)
-        ]
-        assert sheets, "the template links no stylesheets"
-        assert sheets[-1] == self.SKIN_SHEET, (
-            f"the skin's sheet is not last in the document: {sheets}"
-        )
+        positions = {
+            name: template.index(f"css/{name}")
+            for name in ("shell.css", "pixel.css", "pixel-horizon.css")
+        }
+        assert positions["shell.css"] < positions["pixel.css"]
+        assert positions["pixel.css"] < positions["pixel-horizon.css"]
 
     def test_the_arrival_in_the_skin_steps(self) -> None:
         """The skin's arrival is a stepped fade and not a ramp.

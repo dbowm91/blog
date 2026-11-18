@@ -2952,16 +2952,10 @@ class TestTheProjectStatus:
 
 
 class TestTheShellSiteSkin:
-    """The shell wears two skins.
+    """The shell keeps Glass by default and offers opt-in pixel alternatives.
 
-    The glass skin is the one the site has worn since the shell was built.
-    The pixel skin is hard edges instead of soft ones, opaque panes instead
-    of blurred ones, sprite icons instead of stroked ones and stepped motion
-    instead of eased motion.
-
-    The column carries the choice rather than a boolean, so a third skin
-    can be added without another migration, and the default is the skin an
-    existing installation keeps.
+    Pixel Horizon shares the pixel chrome and adds its own illustrated
+    backdrop. The existing column carries both choices without a migration.
     """
 
     def test_the_skin_is_stored(self, authenticated_client, db):
@@ -2977,6 +2971,19 @@ class TestTheShellSiteSkin:
         assert response.status_code == 302
         assert _settings_row().site_skin == "pixel"
 
+    def test_pixel_horizon_skin_is_stored(self, authenticated_client, db):
+        response = authenticated_client.post(
+            "/admin/settings/site",
+            data={
+                "homepage_kind": "blog",
+                "site_skin": "pixel-horizon",
+                "projects_menu_label": "Projects",
+            },
+        )
+
+        assert response.status_code == 302
+        assert _settings_row().site_skin == "pixel-horizon"
+
     def test_an_unknown_skin_is_refused(self, authenticated_client, db):
         authenticated_client.post(
             "/admin/settings/site",
@@ -2988,5 +2995,5 @@ class TestTheShellSiteSkin:
     def test_the_default_is_the_glass_skin(self, db):
         row = _settings_row()
 
-        assert row.site_skin in ("glass", "pixel")
+        assert row.site_skin in ("glass", "pixel", "pixel-horizon")
         assert row.site_skin == "glass", "the site does not wear the skin it has always worn"

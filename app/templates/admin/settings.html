@@ -345,10 +345,11 @@
             <div class="form-group">
                 <label for="site_skin">Site Skin</label>
                 <select id="site_skin" name="site_skin" class="search-input">
-                    <option value="glass"{% if settings.site_skin != 'pixel' %} selected{% endif %}>Glass — frosted panes, rounded corners, eased motion</option>
+                    <option value="glass"{% if settings.site_skin not in ('pixel', 'pixel-horizon') %} selected{% endif %}>Glass — frosted panes, rounded corners, eased motion</option>
                     <option value="pixel"{% if settings.site_skin == 'pixel' %} selected{% endif %}>Pixel — hard edges, block shadows, sprite icons, stepped motion</option>
+                    <option value="pixel-horizon"{% if settings.site_skin == 'pixel-horizon' %} selected{% endif %}>Pixel Horizon — pixel chrome with a twilight game-world backdrop</option>
                 </select>
-                <p class="form-help">The skin the engineering shell wears. The pixel skin cuts every corner, drops the blur, draws its icons on a sixteen-pixel grid and steps its motion. It dresses the shell, so it has no effect while the classic layout is the one in use. The palettes "Pixel Noir" and "Pixel Paper" were drawn for it.</p>
+                <p class="form-help">The skin the engineering shell wears. Pixel and Pixel Horizon share hard-edged chrome, sprite icons and stepped motion; Pixel Horizon adds a quiet illustrated backdrop. Choose Pixel Noir for the dark palette and Pixel Paper for the light palette in the separate theme selectors. Skin and color scheme are independent; Glass remains the default, and skins do not affect the classic layout.</p>
             </div>
 
             <div class="form-group">

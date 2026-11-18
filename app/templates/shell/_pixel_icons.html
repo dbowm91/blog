@@ -2,7 +2,8 @@
 
    Every glyph in the pixel skin is drawn by hand on a sixteen-by-sixteen
    grid: whole pixels, integer coordinates, no curves. The sprite is defined
-   once, inline, and referred to by `<use href="#px-…">`.
+   once, inline, and referred to by `<use href="#px-…">` or, for Horizon,
+   `<use href="#pxh-…">`.
 
    It is inline rather than a file because the shell's navigator draws
    forty-one icons on one page, and an inline sprite costs one definition
@@ -13,8 +14,8 @@
    grid lands its edges between pixels, and the edges of a pixel sprite are
    the whole point of it.
 
-   A brand mark is not the site's to redraw, so the GitHub glyph and the RSS
-   glyph are not here: they keep their own shapes. #}
+   The GitHub silhouette stays recognizable; Horizon draws it on the pixel grid.
+   Pixel Horizon has its own navigator glyphs, stars, feed and mode controls. #}
 
 <svg class="px-sprite" aria-hidden="true" focusable="false" width="0" height="0"
      style="position:absolute;width:0;height:0;overflow:hidden">
@@ -68,5 +69,124 @@
 
     <symbol id="px-external" viewBox="0 0 16 16" shape-rendering="crispEdges">
         <path fill="currentColor" d="M2 2h6v1H2zM2 2h1v6H2zM8 2h1v3H8zM9 3h1v1H9zM10 4h1v1h-1zM11 5h1v1h-1zM12 6h1v1h-1zM13 7h1v1h-1zM14 8h1v1h-1zM11 8h1v1h-1zM10 9h1v1h-1zM9 10h1v1H9zM8 11h1v1H8zM2 8h6v1H2zM2 8h1v6H2zM8 13h6v1H8zM8 13h1v1H8zM13 8h1v5h-1z"/>
+    </symbol>
+
+
+    {# Horizon-only controls, navigator glyphs, and project marks; all blocks land on a 16px grid. #}
+    <symbol id="pxh-home" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M7 1h2v1H7zM6 2h4v1H6zM5 3h6v1H5zM4 4h8v1H4zM3 5h10v1H3zM2 6h12v1H2zM3 7h10v8H3zM7 11h2v4H7z"/>
+    </symbol>
+
+    <symbol id="pxh-posts" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M3 1h8v1h2v2h1v11H3zM5 3h6v1h1v9H5z"/>
+        <path fill="currentColor" d="M6 5h5v1H6zM6 8h5v1H6zM6 11h4v1H6z"/>
+    </symbol>
+
+    <symbol id="pxh-repo" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M2 2h12v12H2zM4 4h8v8H4z"/>
+        <path fill="currentColor" d="M5 4h1v8H5zM7 6h4v1H7zM7 8h4v1H7zM7 10h3v1H7z"/>
+    </symbol>
+
+    <symbol id="pxh-user" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M6 2h4v1h2v4h-1v2h-2v1h3v1h2v3H2v-3h2v-1h3V9H5V8H4V3h2z"/>
+    </symbol>
+
+    <symbol id="pxh-mail" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M2 3h12v10H2zM3 5h10v6H3z"/>
+        <path fill="currentColor" d="M3 5h2v1H3zM5 6h2v1H5zM7 7h2v1H7zM9 6h2v1H9zM11 5h2v1h-2z"/>
+    </symbol>
+
+    <symbol id="pxh-folder" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 3h5v2h3v1h4v8H2zM2 5h5v1H2z"/>
+    </symbol>
+
+    <symbol id="pxh-compass" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M7 1h2v1h2v1h2v2h1v2h1v4h-1v2h-2v2h-2v1H6v-1H4v-2H3v-2H2V6h1V4h2V3h2zM5 5h6v6H5z"/>
+        <path fill="currentColor" d="M9 5h2v2h-1v2H8V8H7V7h2z"/>
+    </symbol>
+
+    <symbol id="pxh-doc" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M3 1h8v1h2v2h1v11H3zM5 3h5v1h2v9H5z"/>
+        <path fill="currentColor" d="M6 6h5v1H6zM6 9h5v1H6zM6 12h4v1H6z"/>
+    </symbol>
+
+    <symbol id="pxh-github" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        {# The mark itself, at the sixteen pixels GitHub draws it: a disc with
+           the Octocat cut out of it, the ears showing at the top of the cut
+           and the shoulders at the bottom. Hand-drawn it comes out a pet;
+           these are the logo's own pixels. #}
+        <path fill="currentColor" d="M5 0h6v1H5zM3 1h10v1H3zM2 2h12v1H2zM1 3h3v2H1zM5 3h5v1H5zM12 3h3v2H12zM0 5h3v5H0zM13 5h3v5H13zM0 10h4v1H0zM12 10h4v1H12zM1 11h5v1H1zM10 11h5v2H10zM1 12h2v1H1zM5 12h1v1H5zM2 13h2v1H2zM10 13h4v1H10zM3 14h3v1H3zM10 14h3v1H10zM5 15h1v1H5zM10 15h1v1H10z"/>
+    </symbol>
+    <symbol id="pxh-menu" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 2h12v2H2zM4 7h10v2H4zM2 12h12v2H2z"/>
+    </symbol>
+
+    <symbol id="pxh-panel-left" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M1 2h14v1H1zM1 13h14v1H1zM1 3h1v10H1zM14 3h1v10h-1zM2 4h3v8H2zM6 4h7v2H6zM6 7h7v2H6zM6 10h5v2H6z"/>
+    </symbol>
+
+    <symbol id="pxh-panel-right" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M1 2h14v1H1zM1 13h14v1H1zM1 3h1v10H1zM14 3h1v10h-1zM2 4h7v2H2zM2 7h7v2H2zM2 10h5v2H2zM10 4h4v8h-4z"/>
+    </symbol>
+
+    <symbol id="pxh-search" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M5 1h4v2H5zM3 3h2v2H3zM9 3h2v2H9zM2 5h2v4H2zM10 5h2v4h-2zM3 9h2v2H3zM9 9h2v2H9zM5 11h4v2H5zM10 10h2v2h-2zM11 11h2v2h-2zM12 12h2v2h-2z"/>
+    </symbol>
+
+    <symbol id="pxh-filter-agents" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M6 1h4v2h2v2h2v6h-2v2h-2v2H6v-2H4v-2H2V5h2V3h2zM7 3h2v3H7zM4 6h2v2H4zM10 7h2v2h-2zM7 10h2v3H7z"/>
+    </symbol>
+    <symbol id="pxh-filter-security" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M7 1h2v1h3v2h2v4h-1v3h-2v2h-2v1H7v-1H5v-2H3V9H2V4h2V2h3zM5 5h6v6H5z"/>
+        <path fill="currentColor" d="M5 8h2v1h2V8h2v3H9v2H7v-2H5z"/>
+    </symbol>
+    <symbol id="pxh-filter-networking" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M6 1h4v4H6zM1 10h4v4H1zM11 10h4v4h-4zM7 2h2v2H7zM2 11h2v2H2zM12 11h2v2h-2z"/>
+        <path fill="currentColor" d="M7 5h2v4H7zM4 6h8v2H4zM4 8h2v3H4zM10 8h2v3h-2z"/>
+    </symbol>
+    <symbol id="pxh-filter-tooling" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M2 2h12v12H2zM4 4h8v8H4z"/>
+        <path fill="currentColor" d="M5 6h2v1H6v1h1v1H5V8h1V7H5zM8 9h3v1H8z"/>
+    </symbol>
+    <symbol id="pxh-filter-platform" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M2 1h12v4H2zM3 2h10v2H3zM2 6h12v4H2zM3 7h10v2H3zM2 11h12v4H2zM3 12h10v2H3z"/>
+        <path fill="currentColor" d="M4 3h1v1H4zM7 3h5v1H7zM4 8h1v1H4zM7 8h5v1H7zM4 13h1v1H4zM7 13h5v1H7z"/>
+    </symbol>
+    <symbol id="pxh-filter-web" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M7 1h2v1h2v1h2v2h1v2h1v3h-1v2h-1v2h-2v1H6v-1H4v-2H3v-2H2V6h1V4h1V3h2V2h1zM7 3v2H5v2H4v2h2v2h1v2h2v-2h1V9h2V7h-1V5h-2V3z"/>
+        <path fill="currentColor" d="M7 2h2v12H7zM3 7h10v2H3z"/>
+    </symbol>
+    <symbol id="pxh-filter-core" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M6 1h4v2h2v2h2v4h-2v2h-2v2H6v-2H4V9H2V5h2V3h2zM7 5h2v2h2v2H9v2H7V9H5V7h2z"/>
+    </symbol>
+    <symbol id="pxh-filter-project" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" fill-rule="evenodd" d="M2 1h7l3 3v11H2zM3 2v11h8V5H8V2z"/>
+        <path fill="currentColor" d="M5 7h5v1H5zM5 9h5v1H5zM5 11h3v1H5z"/>
+    </symbol>
+
+    <symbol id="pxh-star" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        {# The five-pointed star, drawn hollow. A filled star at this size fills
+           in: the points are too thin to survive as points. Hollow, the five
+           points stay countable and it reads as a star. #}
+        <path fill="currentColor" d="M7 0h2v2H7zM6 2h4v2H6zM5 4h2v1H5zM9 4h2v1H9zM1 5h6v1H1zM9 5h6v1H9zM1 6h3v1H1zM12 6h3v1H12zM2 7h2v1H2zM12 7h2v1H12zM3 8h2v1H3zM11 8h2v1H11zM4 9h1v2H4zM11 9h1v2H11zM3 11h2v1H3zM6 11h4v1H6zM11 11h2v1H11zM3 12h10v1H3zM3 13h3v1H3zM10 13h3v1H10z"/>
+    </symbol>
+
+    <symbol id="pxh-rss" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 2h4v2H2zM6 3h3v2H6zM9 5h2v2H9zM11 7h2v2h-2zM13 9h2v4h-2zM2 7h3v2H2zM5 8h2v2H5zM7 10h2v2H7zM9 12h2v2H9zM2 12h3v3H2z"/>
+    </symbol>
+
+    {# The mode button has only the two effective appearances: light and dark. #}
+    <symbol id="pxh-moon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        {# The crescent: a disc with a second disc bitten out of its upper
+           right. The bite has to be wide and the body thick, or the shape
+           closes up into a blob — or opens into a chevron. #}
+        <path fill="currentColor" d="M5 2h4v1H5zM4 3h4v1H4zM3 4h5v1H3zM2 5h6v2H2zM2 7h7v1H2zM13 7h1v1H13zM2 8h12v3H2zM3 11h10v1H3zM4 12h8v1H4zM5 13h6v1H5z"/>
+    </symbol>
+
+    <symbol id="pxh-sun" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        {# The sun: a solid disc with eight rays, the diagonals in single
+           pixels. The disc is solid on purpose — a hollow one reads as a gear
+           at this size, and the pair has to read as a pair. #}
+        <path fill="currentColor" d="M7 0h2v3H7zM2 2h2v1H2zM12 2h2v1H12zM2 3h3v1H2zM11 3h3v1H11zM3 4h1v1H3zM6 4h4v1H6zM12 4h1v1H12zM5 5h6v1H5zM4 6h8v4H4zM0 7h3v2H0zM13 7h3v2H13zM5 10h6v1H5zM3 11h1v1H3zM6 11h4v1H6zM12 11h1v1H12zM2 12h3v1H2zM11 12h3v1H11zM2 13h2v1H2zM7 13h2v3H7zM12 13h2v1H12z"/>
     </symbol>
 </svg>

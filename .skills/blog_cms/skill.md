@@ -135,10 +135,11 @@ they are painted with. The architecture is in
   `app/static/css/shell.css`; its model is built by `app/services/shell.py`.
 - `SiteSettings.homepage_kind` — `blog`, `portfolio`, `page` or `project`.
   `portfolio` renders the project directory's landing page at the root.
-- `SiteSettings.site_skin` — `glass` (the default) or `pixel`. The skin is
-  the shell's second chrome: hard edges, opaque panes, block shadows, sprite
-  icons and stepped motion. It is `app/static/css/pixel.css`, and it dresses
-  the shell only — the classic layout keeps its own chrome.
+- `SiteSettings.site_skin` — `glass` (the default), `pixel`, or
+  `pixel-horizon`. Both pixel choices use hard-edged chrome, block shadows,
+  sprite icons and stepped motion. Pixel Horizon adds a full-colour game-world
+  backdrop in `app/static/css/pixel-horizon.css`; both pixel sheets dress the
+  shell only, so the classic layout is untouched.
 - The portfolio landing page is `app/templates/projects/portfolio.html`; its
   model comes from `app/services/portfolio.py`. The project directory keeps
   its own address in every configuration.

@@ -16,9 +16,10 @@ Four themes in the catalogue — `Engineering Shell`, `Engineering Shell Light`,
 taken from the Halloy community. They are listed in `catalog_manifest.json`
 with the attribution `Original theme authored for DevLog`.
 
-The two pixel themes are the palettes of the pixel skin: a limited set of
-colours with hard borders, drawn for a chrome that has no blur and no
-rounded corner.
+Pixel Noir and Pixel Paper form the dark and light palette pair for Pixel
+and Pixel Horizon. Their red accents carry through the shell's panels, edges,
+links and sprite icons; the site skin and the reader's colour-scheme choice
+remain separate settings.
 
 ## Disclaimer
 

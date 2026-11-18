@@ -1,12 +1,11 @@
-/* The pixel skin.
+/* The shared pixel skin.
 
-   The shell wears two skins. The default is the glass: panes of frosted
-   glass over a lit ground, hairline edges, rounded corners, soft shadows and
-   motion that eases. The pixel skin is the other one: hard edges, opaque
-   panes, block shadows, cut corners and motion that steps.
+   Glass is the shell's default: panes of frosted glass over a lit ground,
+   hairline edges, rounded corners, soft shadows and motion that eases. Pixel
+   and Pixel Horizon share this sheet's hard edges, opaque panes, block
+   shadows, cut corners, sprite icons and stepped motion.
 
-   This sheet is the pixel skin, and it is loaded only when the site is
-   wearing it.
+   This sheet is loaded only when one of the pixel skins is selected.
 
    Two things make it work.
 
@@ -104,7 +103,7 @@
     --pixel-dither: repeating-conic-gradient(
         color-mix(in srgb, var(--text) 5%, transparent) 0% 25%,
         transparent 0% 50%
-    ) 0 0 / 8px 8px;
+    );
 
     /* The skin's own scale. Four pixels is the grid; two of them is the
        hairline the skin draws its edges with. */
@@ -130,6 +129,7 @@
 .public-shell.pixel-skin::before {
     background-image: var(--pixel-dither);
     background-color: var(--bg);
+    background-size: 8px 8px;
 }
 
 /* --- Nothing in the skin is round --------------------------------------- */

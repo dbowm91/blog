@@ -20,6 +20,14 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**Pixel Horizon**
+- A third opt-in shell skin, `pixel-horizon`, that reuses the pixel skin's
+  hard-edged chrome and sprite icons and adds an original twilight pixel-art
+  background. The existing Glass default and classic layout remain unchanged
+- `app/static/css/pixel-horizon.css` is render-blocking and scoped to the
+  Pixel Horizon shell; the illustration is bundled at
+  `app/static/img/pixel-horizon-background.jpg`
+
 **The pixel skin**
 - A second skin for the shell: `SiteSettings.site_skin`, chosen in the admin
   beside the site layout. `glass` is the chrome the site has worn since the

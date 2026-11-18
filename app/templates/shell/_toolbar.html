@@ -8,6 +8,15 @@
 
    The right end carries the count and the way out to the source, the way a
    workspace toolbar carries the size of the working set. #}
+{% set horizon_filter_icons = {
+    'AI & Agents': 'filter-agents',
+    'Security': 'filter-security',
+    'Networking': 'filter-networking',
+    'Tooling & CLI': 'filter-tooling',
+    'Platform': 'filter-platform',
+    'Web & Data': 'filter-web',
+    'Core & Utilities': 'filter-core'
+} %}
 <div class="shell-toolbar" role="toolbar" aria-label="Section filters">
     <span class="shell-toolbar-label">{{ shell_model.toolbar_label }}</span>
     <div class="shell-toolbar-chips">
@@ -15,7 +24,13 @@
         {% if chip.kind == 'filter' %}
         <button type="button" class="shell-chip is-filter" style="--focus: {{ chip.color }}"
                 data-portfolio-filter="{{ chip.label }}"
-                aria-pressed="false">{{ chip.label }}</button>
+                aria-pressed="false">
+            {% if is_pixel_horizon_skin %}
+            {% set filter_icon = horizon_filter_icons.get(chip.label, 'filter-project') %}
+            <svg class="px-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#pxh-{{ filter_icon }}"/></svg>
+            {% endif %}
+            {{ chip.label }}
+        </button>
         {% else %}
         <a class="shell-chip{% if chip.is_active %} is-active{% endif %}"
            href="{{ chip.url }}"

@@ -636,6 +636,11 @@ colour. The colour is a theme-derived tint emitted per scheme as
 operator's uploaded SVG matches the theme whatever colour it was drawn in. See
 [Appearance Layer](appearance.md).
 
+Pixel Horizon uses a separate full-colour illustration at
+`app/static/img/pixel-horizon-background.jpg`, layered only by
+`app/static/css/pixel-horizon.css`. It is part of that opt-in skin, not a
+selectable mask-based page backdrop.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

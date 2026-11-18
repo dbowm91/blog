@@ -465,6 +465,27 @@ class TestBundledPackageResources:
         assert len(toml_files) == 54
 
 
+class TestPixelHorizonPalettePair:
+    DARK = "Pixel Noir"
+    LIGHT = "Pixel Paper"
+
+    def test_the_pair_is_selectable_as_dark_and_light_themes(self) -> None:
+        registry = ThemeRegistry()
+        dark = registry.load(self.DARK)
+        light = registry.load(self.LIGHT)
+        assert dark.is_dark is True
+        assert light.is_dark is False
+
+    def test_the_pair_uses_the_horizon_red_accents(self) -> None:
+        registry = ThemeRegistry()
+        dark = registry.load(self.DARK).blog_theme
+        light = registry.load(self.LIGHT).blog_theme
+        assert (dark.bg_page.red, dark.bg_page.green, dark.bg_page.blue) == (0x13, 0x0A, 0x0D)
+        assert (dark.accent.red, dark.accent.green, dark.accent.blue) == (0xFF, 0x75, 0x82)
+        assert (light.bg_page.red, light.bg_page.green, light.bg_page.blue) == (0xFA, 0xF2, 0xEF)
+        assert (light.accent.red, light.accent.green, light.accent.blue) == (0x9C, 0x28, 0x38)
+
+
 class TestTheEngineeringShellThemes:
     """The engineering-workspace palette, and the layout it was drawn for.
 

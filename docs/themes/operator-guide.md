@@ -168,10 +168,12 @@ The catalogue holds 54 bundled themes. `Engineering Shell` and
 colours the `shell` project layout was drawn against, but they are ordinary
 themes and can be selected for the whole site like any other.
 
-`Pixel Noir` and `Pixel Paper` are the pixel skin's pair: a limited set of
-colours with hard borders, drawn for a chrome that has no blur and no
-rounded corner. The skin itself is a setting beside the site layout — see
-[the pixel skin](../architecture/frontend/overview.md#the-pixel-skin).
+`Pixel Noir` and `Pixel Paper` are the palette pair for the pixel skins: a
+limited set of colours with hard borders, drawn for chrome with no blur and
+no rounded corners. **Pixel Horizon** is an additional opt-in shell skin that
+uses the same pixel icons and chrome with a full-colour twilight game-world
+backdrop. Glass remains the default. See
+[the pixel skins](../architecture/frontend/overview.md#the-pixel-skin).
 
 ### The `shell` Project Layout
 

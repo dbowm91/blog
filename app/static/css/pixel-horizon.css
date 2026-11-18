@@ -1,0 +1,211 @@
+/* Pixel Horizon is the illustrated variation of the pixel skin. The image is
+   deliberately quiet; near-opaque frame surfaces keep the nav, rails, content
+   and footer readable while the same red night ground ties them together. */
+.public-shell.pixel-skin.pixel-horizon-skin {
+    --glass-fill: 97%;
+    --glass-surface: color-mix(in srgb, var(--bg-surface) var(--glass-fill), transparent);
+    --glass-tile: color-mix(in srgb, var(--bg-elevated) 98%, transparent);
+    --glass-edge: color-mix(in srgb, var(--border) 86%, var(--accent) 14%);
+
+    /* Horizon uses a softer version of the shared pixel grid so it does not
+       turn the negative space behind prose into another competing texture. */
+    --pixel-dither: repeating-conic-gradient(
+        color-mix(in srgb, var(--text) 2%, transparent) 0% 25%,
+        transparent 0% 50%
+    );
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin::before {
+    background-color: var(--bg);
+    background-image:
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--bg) 72%, transparent) 0%,
+            color-mix(in srgb, var(--bg) 79%, transparent) 32%,
+            color-mix(in srgb, var(--bg) 87%, transparent) 58%,
+            color-mix(in srgb, var(--bg) 95%, transparent) 82%,
+            var(--bg) 100%
+        ),
+        linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--bg) 40%, transparent) 0%,
+            transparent 24%,
+            transparent 76%,
+            color-mix(in srgb, var(--bg) 40%, transparent) 100%
+        ),
+        var(--pixel-dither),
+        url("../img/pixel-horizon-background.jpg");
+    background-position: center, center, 0 0, center 42%;
+    background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+    background-size: 100% 100%, 100% 100%, 8px 8px, cover;
+}
+
+/* The light theme keeps the same art, washed into a warm paper ground. */
+[data-color-scheme="light"] .public-shell.pixel-skin.pixel-horizon-skin {
+    --glass-fill: 98%;
+    --glass-tile: color-mix(in srgb, var(--bg-elevated) 99%, transparent);
+}
+
+[data-color-scheme="light"] .public-shell.pixel-skin.pixel-horizon-skin::before {
+    background-image:
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--bg) 90%, transparent) 0%,
+            color-mix(in srgb, var(--bg) 93%, transparent) 34%,
+            color-mix(in srgb, var(--bg) 96%, transparent) 62%,
+            color-mix(in srgb, var(--bg) 98%, transparent) 84%,
+            var(--bg) 100%
+        ),
+        linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--bg) 36%, transparent) 0%,
+            transparent 24%,
+            transparent 76%,
+            color-mix(in srgb, var(--bg) 36%, transparent) 100%
+        ),
+        var(--pixel-dither),
+        url("../img/pixel-horizon-background.jpg");
+}
+
+/* Keep the pixel sprite and shell controls in the same red family as the
+   selected theme. Category filters still work, but their dots use Horizon's
+   accent rather than introducing a second, unrelated palette. */
+.public-shell.pixel-skin.pixel-horizon-skin .px-icon {
+    color: var(--accent-text);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-tree-item:hover .px-icon,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-tree-item.is-active .px-icon,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-icon-btn:hover .px-icon {
+    color: var(--accent-text);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .theme-toggle,
+.public-shell.pixel-skin.pixel-horizon-skin button.shell-icon-btn {
+    border-color: var(--glass-edge);
+    color: var(--accent-text);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .theme-toggle:hover,
+.public-shell.pixel-skin.pixel-horizon-skin button.shell-icon-btn:hover {
+    border-color: var(--accent-text);
+    color: var(--accent-text);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip.is-filter {
+    --focus: var(--accent) !important;
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip.is-filter::before {
+    display: none;
+    content: none;
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-status-feed {
+    color: var(--accent-text);
+}
+
+/* Horizon's navigation and panel labels use the skin's readable pixel face.
+   Small metadata and the prose values in the panels keep their mono/body faces. */
+.public-shell.pixel-skin.pixel-horizon-skin .nav-link-text,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-palette-label,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-toolbar-label,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-button,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-tree-head,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-tree-group,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-tree-item,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-properties-head,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-properties-heading,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-properties-section-title,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-properties-links a {
+    font-family: var(--font-display);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-tree-head,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-properties-head {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+}
+
+/* The inventory's column heads — PROJECT, TAGS, STATUS and the rest — are
+   labels as much as the tree heads are, so they wear the display face at the
+   same size and the same spacing, and sit in the same voice. */
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-bom-head {
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-tree-group,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-properties-section-title {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+}
+
+/* Chips and labels keep their meaning, but read as parts of one pixel HUD:
+   square corners, a single red edge, and a shadow that moves by whole pixels. */
+.public-shell.pixel-skin.pixel-horizon-skin .shell-button,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-chip {
+    border-color: var(--glass-edge);
+    border-radius: 0;
+    box-shadow: 2px 2px 0 var(--glass-edge);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-button:hover,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip:hover,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-chip:hover {
+    border-color: var(--accent);
+    box-shadow: 3px 3px 0 var(--accent);
+    color: var(--accent-text);
+    transform: translate(-1px, -1px);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip.is-active,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-chip.is-active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent-text);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-button:active,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip:active,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-chip:active {
+    box-shadow: none;
+    transform: translate(1px, 1px);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-button:focus-visible,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-chip:focus-visible,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .shell-property-tag,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-featured-code,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-featured-tag,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-bom-chip {
+    border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+    border-radius: 0;
+    background: var(--bg-elevated);
+    box-shadow: 1px 1px 0 var(--glass-edge);
+    color: var(--accent-text);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-bom-state {
+    border: 1px solid color-mix(in srgb, var(--status) 48%, var(--border));
+    border-radius: 0;
+    box-shadow: 1px 1px 0 var(--glass-edge);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-featured-stars,
+.public-shell.pixel-skin.pixel-horizon-skin .shell-featured-stars,
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-bom-chip.is-stars {
+    color: var(--accent-text);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .portfolio-bom-chip.is-category {
+    color: var(--accent-text);
+}
