@@ -132,6 +132,10 @@ Three scopes were considered.
 | **Pixel skin, opt-in** | A second skin for the shell: hard edges, opaque panes, block shadows, stepped motion, sprite icons. The glass look stays the default | **Chosen** |
 | **Pixel everywhere, by default** | The pixel look becomes the site's appearance, across both layouts | **Rejected** — it replaces several rounds of work on the reference-derived look, and the classic layout would have to be redrawn too |
 
+**Confirmed by the site owner, 2026-11-18:** the pixel look stays a separate
+style of its own, and glass remains the default. The decision above was
+recorded as a recommendation before the round closed; this is the answer.
+
 ### Why a skin and not a theme
 
 A theme answers "what colour is the chrome". A skin answers "what shape is
