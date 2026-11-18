@@ -12,6 +12,11 @@ import { resolve } from 'path';
 // so a chunk that held them would have to be fetched before any other
 // chunk could run — and the admin's editor, which needs nothing else,
 // would wait for the whole group to arrive before it could start.
+// The Flask app the dev server proxies to. DEVLOG_BASE_URL points it at
+// whichever port the app is actually running on, which is not always the
+// one the project documents.
+const FLASK_TARGET = process.env.DEVLOG_BASE_URL || 'http://localhost:5000';
+
 const SHARED_UTILS = ['shared/utils.js'];
 
 const APP_SHARED = [
@@ -66,7 +71,7 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      '/': 'http://localhost:5000',
+      '/': FLASK_TARGET,
     },
   },
   optimizeDeps: {

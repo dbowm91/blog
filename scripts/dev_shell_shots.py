@@ -25,12 +25,13 @@ Writes PNGs:
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:5000"
+BASE = os.environ.get("DEVLOG_BASE_URL", "http://127.0.0.1:5000")
 LANDING = f"{BASE}/"
 PROJECT = f"{BASE}/projects/eggsearch"
 POSTS = f"{BASE}/posts"

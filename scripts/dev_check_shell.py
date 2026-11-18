@@ -11,6 +11,7 @@ helper never carries a password of its own.
 from __future__ import annotations
 
 import http.cookiejar
+import os
 import re
 import sys
 import urllib.error
@@ -18,7 +19,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-BASE = "http://127.0.0.1:5000"
+BASE = os.environ.get("DEVLOG_BASE_URL", "http://127.0.0.1:5000")
 
 CSRF_RE = re.compile(r'name="csrf_token"\s+value="([^"]+)"')
 CSRF_RE_ALT = re.compile(r'value="([^"]+)"\s+name="csrf_token"')

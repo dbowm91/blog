@@ -12,6 +12,7 @@ a check script must not leave its test letters in the inbox it is checking.
 from __future__ import annotations
 
 import http.cookiejar
+import os
 import re
 import sys
 import urllib.error
@@ -26,7 +27,7 @@ from app.extensions import db  # noqa: E402
 from app.models import ContactMessage  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
-BASE = "http://127.0.0.1:5000"
+BASE = os.environ.get("DEVLOG_BASE_URL", "http://127.0.0.1:5000")
 
 # The address and the body the accepted submission uses. Together they are
 # what identifies the test message, so that a message a real reader sent is

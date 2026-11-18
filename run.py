@@ -41,7 +41,11 @@ def _shutdown_handler(signum, frame):
     from app.extensions import db
 
     logger.info("Closing database connections")
-    db.engine.dispose()
+    # The engine is bound to the app, so it can only be reached from inside
+    # an application context. The signal handler runs outside one, and the
+    # dispose would raise instead of closing anything.
+    with app.app_context():
+        db.engine.dispose()
     logger.info("Database connections closed")
 
 

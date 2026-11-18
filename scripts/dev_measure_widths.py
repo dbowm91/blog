@@ -9,11 +9,12 @@ the column it sits in. It is a measurement helper, not a test.
 
 from __future__ import annotations
 
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:5000"
+BASE = os.environ.get("DEVLOG_BASE_URL", "http://127.0.0.1:5000")
 
 SELECTORS = (
     ".shell-main",
