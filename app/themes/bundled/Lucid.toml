@@ -1,0 +1,63 @@
+# Lucid — the dark palette of the Lucid skin.
+#
+# Every value here is a published value of the cybrcore palette
+# (https://github.com/cybrcore/cybrcolors): eleven base colours, each
+# with three tiers, on a near-black ground. The comment on each line
+# names the palette's own code for it, so the file can be checked
+# against the palette without a lookup table.
+#
+# The accents carry the system's meaning rather than decoration — red
+# asks for attention and picks out the active state, cyan is the
+# secondary voice, green is the third, and blue is held back for hover
+# so it never competes with the three.
+#
+# The ink is the palette's white, which is #898D99 and never #FFFFFF:
+# the palette names "white" for its role and not for its value. It
+# clears six to one against the ground, so prose reads on it. The metal
+# is the metadata tier, and the metal's own greys are the quiet end.
+#
+# The skin and the theme are separate settings. The Lucid skin brings
+# the geometry and the type; this theme brings the surfaces and the ink.
+
+[general]
+background = "#030408"          # no0
+border = "#212638"              # me1
+horizontal_rule = "#0D1120"      # me2
+unread_indicator = "#F24848"     # re0
+
+[text]
+primary = "#898D99"             # wh0
+secondary = "#4D5A80"           # me0
+tertiary = "#F24848"            # re0
+success = "#30F291"             # gr0
+error = "#F24848"               # re0
+
+[buffer]
+action = "#F24848"              # re0
+background = "#0A0E1A"          # no2
+background_text_input = "#05070D"  # no1
+background_title_bar = "#0D1120"   # me2
+border = "#212638"              # me1
+border_selected = "#F24848"     # re0
+code = "#29BECC"                # cy0
+highlight = "#124E56"           # cy1
+nickname = "#30F291"            # gr0
+selection = "#1E2025"           # wh2
+timestamp = "#4D5A80"           # me0
+topic = "#898D99"               # wh0
+url = "#30F291"                 # gr0
+
+  [buffer.server_messages]
+  default = "#F2D230"           # ye0
+
+[buttons.primary]
+background = "#F24848"          # re0
+background_hover = "#3061F2"    # bl0
+background_selected = "#631F21" # re1
+background_selected_hover = "#A130F2"  # vi0
+
+[buttons.secondary]
+background = "#0D1120"          # me2
+background_hover = "#152966"    # bl1
+background_selected = "#124E56" # cy1
+background_selected_hover = "#0C3423" # gr2

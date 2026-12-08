@@ -453,6 +453,234 @@ def test_comment_post_redirects_and_awaits_approval(client, db, sample_post):
 # ---------------------------------------------------------------------------
 
 
+def test_the_navigator_filter_is_kept_between_pages():
+    """A focus area the reader chose is still chosen on the next page.
+
+    The choice is put back into the box, and the box is what narrows the
+    tree — so the choice is not merely shown on the next page, it is in
+    force on it.
+    """
+    source = read_js("public", "shell.js")
+
+    assert "const FILTER_PREFERENCE = 'tree-filter';" in source
+    assert "readPreference(FILTER_PREFERENCE)" in source
+    assert "if (stored) input.value = stored;" in source
+    assert "typed = input.value;" in source
+    # Every change to the box is written down.
+    assert "writePreference(FILTER_PREFERENCE, input.value.trim())" in source
+
+
+def test_a_held_focus_area_says_that_it_is_held():
+    """The chip says so, and not only by looking lit."""
+    source = read_js("public", "shell.js")
+
+    assert "filter.setAttribute('aria-pressed'" in source
+
+
+TREE_SCOPE_SCRIPT = """const store = new Map();
+globalThis.localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+};
+globalThis.window = { localStorage: globalThis.localStorage };
+
+function makeEl(options = {}) {
+    const el = {
+        attrs: { ...(options.attrs || {}) },
+        dataset: { ...(options.dataset || {}) },
+        listeners: {},
+        hidden: false,
+        value: options.value || '',
+        textContent: options.text || '',
+        classList: {
+            names: new Set(),
+            toggle(name, on) {
+                if (on === undefined) {
+                    if (this.names.has(name)) this.names.delete(name); else this.names.add(name);
+                } else if (on) this.names.add(name); else this.names.delete(name);
+            },
+            contains(name) { return this.names.has(name); },
+        },
+        addEventListener(name, fn) { (el.listeners[name] = el.listeners[name] || []).push(fn); },
+        setAttribute(name, value) { el.attrs[name] = String(value); },
+        getAttribute(name) { return name in el.attrs ? el.attrs[name] : null; },
+        hasAttribute(name) { return name in el.attrs; },
+        dispatchEvent(event) { (el.listeners[event.type] || []).forEach((fn) => fn(event)); },
+        closest() { return options.keep || null; },
+        querySelectorAll(selector) {
+            if (selector === '[data-shell-tree-item]') return el.items || [];
+            return [];
+        },
+        querySelector(selector) {
+            if (selector === '[data-shell-projects]') return el.scope || null;
+            if (selector === '[data-shell-project-list]') return el.list || null;
+            return el.filter || null;
+        },
+    };
+    return el;
+}
+
+function build(scopeValue) {
+    const input = makeEl();
+    const empty = makeEl();
+
+    const net = makeEl();
+    net.dataset.shellSearch = 'Net Project PRJ-01 2026 networking';
+    const other = makeEl();
+    other.dataset.shellSearch = 'Other Project PRJ-02 2026 platform';
+
+    const list = makeEl();
+    const scope = makeEl();
+    scope.dataset.shellProjects = scopeValue;
+
+    const group = makeEl();
+    group.items = [net, other];
+    group.filter = input;
+
+    const nav = makeEl();
+    nav.items = [net, other];
+    nav.groups = [group];
+    nav.scope = scope;
+    nav.list = list;
+
+    const chip = makeEl();
+    chip.dataset.portfolioFilter = 'Networking';
+
+    const holder = { input, nav, list, empty, chip, items: [net, other] };
+
+    globalThis.document = {
+        body: { classList: { contains: () => true } },
+        getElementById: (id) => {
+            if (id === 'shell-tree-filter') return holder.input;
+            if (id === 'shell-tree-nav') return holder.nav;
+            if (id === 'shell-tree-empty') return holder.empty;
+            return null;
+        },
+        querySelectorAll: (selector) => (selector === '[data-portfolio-filter]' ? [holder.chip] : []),
+        querySelector: () => null,
+        addEventListener: () => {},
+    };
+
+    return holder;
+}
+
+const initShell = (await import('./app/static/js/public/shell.js')).default;
+
+function snapshot(holder) {
+    return {
+        listHidden: holder.list.hidden,
+        visible: holder.items.filter((i) => !i.hidden).length,
+        filter: holder.input.value,
+        pressed: holder.chip.getAttribute('aria-pressed'),
+        lit: holder.chip.classList.contains('is-active'),
+    };
+}
+
+// A page that is not about the projects, with nothing chosen.
+store.clear();
+let holder = build('context');
+initShell();
+const quiet = snapshot(holder);
+
+// A page about the projects.
+holder = build('all');
+initShell();
+const projectsPage = snapshot(holder);
+
+// The same page, with a focus area that was chosen earlier and carried over.
+store.set('devlog.shell.tree-filter', 'Networking');
+holder = build('context');
+initShell();
+const carried = snapshot(holder);
+
+// Choosing the area again puts the filter away and brings the whole list back.
+holder.chip.dispatchEvent({ type: 'click' });
+const withdrawn = snapshot(holder);
+
+// A page loaded with nothing chosen carries no projects at all.
+holder = build('context');
+initShell();
+const reloaded = snapshot(holder);
+
+// Choosing an area on a quiet page brings the projects it names.
+holder.chip.dispatchEvent({ type: 'click' });
+const chosen = snapshot(holder);
+
+// Putting the filter away by hand brings the whole list back too.
+holder.input.value = '';
+holder.input.dispatchEvent({ type: 'input' });
+const emptied = snapshot(holder);
+
+console.log(JSON.stringify({
+    quiet, projectsPage, carried, withdrawn, reloaded, chosen, emptied,
+}));
+"""
+
+
+@requires_node
+def test_the_projects_are_in_the_navigator_only_where_they_belong():
+    """The navigator carries the projects where the page is about them.
+
+    The projects are the whole of the pages about them, so the navigator
+    lists all of them there. On any other page the list is shown only when
+    a focus area is held — a choice that survives the page brings the
+    projects it named with it — and a page loaded with nothing chosen
+    carries none of them at all.
+    """
+    out = json.loads(run_node(TREE_SCOPE_SCRIPT))
+
+    # A page that is not about the projects, with nothing chosen.
+    assert out["quiet"]["listHidden"] is True
+
+    # The pages about the projects carry all of them.
+    assert out["projectsPage"]["listHidden"] is False
+    assert out["projectsPage"]["visible"] == 2
+
+    # A focus area chosen earlier and carried over brings the projects it
+    # names, and only those.
+    assert out["carried"]["listHidden"] is False
+    assert out["carried"]["filter"] == "Networking"
+    assert out["carried"]["visible"] == 1
+    assert out["carried"]["pressed"] == "true"
+
+    # Choosing the area again puts the filter away, and the whole list
+    # comes back rather than an empty panel.
+    assert out["withdrawn"]["filter"] == ""
+    assert out["withdrawn"]["listHidden"] is False
+    assert out["withdrawn"]["visible"] == 2
+
+    # A page loaded with nothing chosen carries no projects at all.
+    assert out["reloaded"]["listHidden"] is True
+
+    # Choosing an area on such a page brings the projects it names.
+    assert out["chosen"]["listHidden"] is False
+    assert out["chosen"]["visible"] == 1
+
+    # Putting the filter away by hand brings the whole list back too.
+    assert out["emptied"]["listHidden"] is False
+    assert out["emptied"]["visible"] == 2
+
+
+def test_the_whole_list_is_not_kept_for_the_next_page():
+    """Putting the filter away is a gesture, not a stored choice.
+
+    A page that loads with no focus area chosen carries no projects, so
+    the gesture that brought the whole list back does not outlive the
+    page it was made on.
+    """
+    source = read_js("public", "shell.js")
+
+    assert "let revealed = false;" in source
+    assert "revealed = true;" in source
+
+    # The filter and the panel states are kept between pages. The reveal
+    # is written down nowhere, so it cannot outlive the page it was made on.
+    assert "writePreference(FILTER_PREFERENCE, input.value.trim())" in source
+    for line in source.splitlines():
+        if "Preference(" in line:
+            assert "revealed" not in line, "the reveal is being kept between pages"
+
+
 def test_color_scheme_toggle_is_not_placed_inside_nav_links():
     src = read_js("shared", "color-scheme.js")
 
@@ -1302,7 +1530,6 @@ class TestThePixelSkin:
             "pxh-home",
             "pxh-posts",
             "pxh-repo",
-            "pxh-folder",
             "pxh-user",
             "pxh-search",
         } <= used
@@ -1372,4 +1599,104 @@ class TestThePixelSkin:
         assert "pixel-skin" not in html, "the pixel skin reached the classic layout"
         assert "pixel.css" not in html, "the skin's sheet reached the classic layout"
         assert "pixel-horizon.css" not in html, "the art sheet reached the classic layout"
+        assert "public-shell" not in html, "the classic layout is not the classic layout"
+
+
+class TestTheLucidSkin:
+    """Glass remains the default; Lucid is the cybrcore system, opt-in.
+
+    The skin is a site setting and reaches the page as a body class and a
+    stylesheet link. It dresses the shell and nothing else.
+    """
+
+    @staticmethod
+    def _settings(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        return row
+
+    @pytest.fixture
+    def lucid(self, app, client, db):
+        from app.models import Page, Project
+
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "lucid"
+        db.session.commit()
+        db.session.add(Page(title="About", slug="about", body="About this site.", published=True))
+        db.session.add(
+            Project(
+                title="DevLog",
+                slug="devlog",
+                body="Project body.",
+                published=True,
+                sort_order=0,
+            )
+        )
+        db.session.commit()
+        return client
+
+    def test_the_default_is_the_chrome_the_site_has_always_worn(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "lucid-skin" not in html, "the site is wearing the Lucid skin unasked"
+        assert "lucid.css" not in html, "the skin's sheet is loaded on a site not wearing it"
+
+    def test_the_skin_is_worn_when_it_is_asked_for(self, lucid):
+        html = lucid.get("/").get_data(as_text=True)
+
+        assert "lucid-skin" in html, "the site was asked for the Lucid skin and did not wear it"
+        assert "css/lucid.css" in html, "the skin's sheet is not loaded"
+
+    def test_the_skin_is_the_last_sheet_in_the_document(self, lucid):
+        html = lucid.get("/").get_data(as_text=True)
+
+        sheets = re.findall(r"css/([a-z-]+\.css)", html)
+        assert sheets, "the page links no stylesheets"
+        assert sheets[-1] == "lucid.css", f"the skin's sheet is not last: {sheets}"
+
+    def test_the_skin_is_render_blocking(self, lucid):
+        """A deferred sheet is not in force at the first paint, and a skin
+        the reader sees change is not a skin.
+        """
+        html = lucid.get("/").get_data(as_text=True)
+
+        blocking = [
+            link
+            for link in re.findall(r"<link\b[^>]*>", html)
+            if "lucid.css" in link and 'media="screen"' in link
+        ]
+        assert blocking, "the skin's sheet is deferred"
+
+    def test_the_skin_draws_no_sprite(self, lucid):
+        """Lucid is a design system of its own, not a variation on the
+        pixel chrome. It takes the stroked glyphs.
+        """
+        html = lucid.get("/").get_data(as_text=True)
+
+        assert 'id="px-home"' not in html, "the pixel sprite reached the Lucid skin"
+        assert "pixel-skin" not in html
+
+    def test_the_classic_layout_is_untouched(self, app, client, db):
+        """The shell skins keep their rules out of the classic layout."""
+        row = self._settings(db)
+        row.site_layout = "classic"
+        row.site_skin = "lucid"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "lucid-skin" not in html, "the Lucid skin reached the classic layout"
+        assert "lucid.css" not in html, "the skin's sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"

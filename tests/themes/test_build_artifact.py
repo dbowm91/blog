@@ -18,7 +18,7 @@ BUNDLED_DIR = Path(__file__).resolve().parent.parent.parent / "app" / "themes" /
 class TestPackageResourceDiscovery:
     def test_discover_bundled_package_returns_themes(self) -> None:
         themes = discover_bundled_package()
-        assert len(themes) == 54
+        assert len(themes) == 56
 
     def test_all_entries_are_bundled_source(self) -> None:
         from app.themes.resources import ThemeSource
@@ -35,7 +35,7 @@ class TestPackageResourceDiscovery:
     def test_importlib_resources_access(self) -> None:
         bundled = files("app.themes").joinpath("bundled")
         toml_files = [f for f in bundled.iterdir() if f.name.endswith(".toml")]
-        assert len(toml_files) == 54
+        assert len(toml_files) == 56
 
 
 class TestRegistryWithPackageBundled:
@@ -43,10 +43,10 @@ class TestRegistryWithPackageBundled:
         registry = ThemeRegistry()
         assert registry._bundled_root == BUNDLED_DIR
 
-    def test_registry_lists_54_themes(self) -> None:
+    def test_registry_lists_56_themes(self) -> None:
         registry = ThemeRegistry(bundled_root=BUNDLED_DIR)
         themes = registry.list_themes()
-        assert len(themes) == 54
+        assert len(themes) == 56
 
     def test_registry_loads_dark_theme(self) -> None:
         registry = ThemeRegistry(bundled_root=BUNDLED_DIR)
@@ -84,8 +84,8 @@ class TestPackagingConfig:
         assert manifest_path.exists()
         manifest = json.loads(manifest_path.read_text())
         assert manifest["version"] == 1
-        assert manifest["theme_count"] == 54
-        assert len(manifest["themes"]) == 54
+        assert manifest["theme_count"] == 56
+        assert len(manifest["themes"]) == 56
 
 
 def _build_wheel(tmpdir: Path) -> Path | None:
@@ -133,7 +133,7 @@ class TestWheelBuildAndInstall:
                 "-c",
                 "from app.themes.resources import discover_bundled_package;"
                 "themes = discover_bundled_package();"
-                "assert len(themes) == 54, f'Expected 54, got {len(themes)}';"
+                "assert len(themes) == 56, f'Expected 56, got {len(themes)}';"
                 "print(f'OK: {len(themes)} bundled themes')",
             ],
             capture_output=True,
@@ -141,7 +141,7 @@ class TestWheelBuildAndInstall:
             timeout=30,
         )
         assert result.returncode == 0, f"Import failed: {result.stderr}"
-        assert "OK: 54 bundled themes" in result.stdout
+        assert "OK: 56 bundled themes" in result.stdout
 
     def test_wheel_theme_registry_works(self, tmp_path: Path) -> None:
         wheel_path = _build_wheel(tmp_path)
@@ -155,7 +155,7 @@ class TestWheelBuildAndInstall:
             "from app.themes.registry import ThemeRegistry;"
             "reg = ThemeRegistry();"
             "themes = reg.list_themes();"
-            "assert len(themes) == 54, f'Expected 54, got {len(themes)}';"
+            "assert len(themes) == 56, f'Expected 56, got {len(themes)}';"
             "loaded = reg.load('Dracula');"
             "assert loaded.is_dark is True;"
             "assert '--blog-bg-page' in loaded.css;"
@@ -185,7 +185,7 @@ class TestWheelBuildAndInstall:
             "import json;"
             "m = files('app.themes').joinpath('bundled/catalog_manifest.json').read_text();"
             "d = json.loads(m);"
-            "assert d['theme_count'] == 54;"
+            "assert d['theme_count'] == 56;"
             "a = files('app.themes').joinpath('bundled/ATTRIBUTION.md').read_text();"
             "assert len(a) > 0;"
             "print('OK: manifest and attribution accessible')"
@@ -315,20 +315,20 @@ def _list_sdist_theme_names(sdist_path: Path) -> list[str]:
 
 @pytest.mark.slow
 class TestWheelAndSdistCatalogContents:
-    def test_wheel_contains_all_54_themes(self, tmp_path: Path) -> None:
+    def test_wheel_contains_all_56_themes(self, tmp_path: Path) -> None:
         wheel_path = _build_wheel(tmp_path)
         if wheel_path is None:
             pytest.skip("build package not available")
         theme_names = _list_wheel_theme_names(wheel_path)
-        assert len(theme_names) == 54
+        assert len(theme_names) == 56
         assert "Dracula" in theme_names
         assert "Catppuccin Mocha" in theme_names
 
-    def test_sdist_contains_all_54_themes(self, tmp_path: Path) -> None:
+    def test_sdist_contains_all_56_themes(self, tmp_path: Path) -> None:
         sdist_path = _build_sdist(tmp_path)
         if sdist_path is None:
             pytest.skip("build package not available")
         theme_names = _list_sdist_theme_names(sdist_path)
-        assert len(theme_names) == 54
+        assert len(theme_names) == 56
         assert "Dracula" in theme_names
         assert "Catppuccin Mocha" in theme_names

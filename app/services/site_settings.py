@@ -43,16 +43,20 @@ SITE_LAYOUTS: tuple[str, ...] = (SITE_LAYOUT_CLASSIC, SITE_LAYOUT_SHELL)
 DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 
 # The shell offers the original glass chrome, the restrained pixel skin,
-# and Pixel Horizon: the same pixel chrome with a purpose-drawn game-world
-# backdrop. The skin dresses the shell, so the classic layout keeps its own
-# chrome either way.
+# Pixel Horizon: the same pixel chrome with a purpose-drawn game-world
+# backdrop, and Lucid: the cybrcore design system, which brings one
+# monospaced typeface, cut corners, hairline frames and a lit ground.
+# The skin dresses the shell, so the classic layout keeps its own chrome
+# either way.
 SITE_SKIN_GLASS = "glass"
 SITE_SKIN_PIXEL = "pixel"
 SITE_SKIN_PIXEL_HORIZON = "pixel-horizon"
+SITE_SKIN_LUCID = "lucid"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
     SITE_SKIN_PIXEL_HORIZON,
+    SITE_SKIN_LUCID,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

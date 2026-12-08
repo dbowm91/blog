@@ -129,9 +129,11 @@
                 <td class="portfolio-bom-cell is-narrow is-mono">{{ card.year }}</td>
                 <td class="portfolio-bom-cell">
                     <span class="portfolio-bom-chips">
-                        {% for tag in card.tags %}
-                        <span class="portfolio-bom-chip{% if tag == card.category_label %} is-category{% endif %}">{{ tag }}</span>
-                        {% endfor %}
+                        {% if card.category_label %}<span class="portfolio-bom-chip is-category">{{ card.category_label }}</span>{% endif %}
+                        {% if card.language %}<span class="portfolio-bom-chip">{{ card.language }}</span>{% endif %}
+                        {% if card.topic_count %}
+                        <span class="portfolio-bom-chip is-more" title="{{ card.topic_count }} topics on the repository">{{ card.topic_count }} topics</span>
+                        {% endif %}
                         {% if card.stars %}
                         <span class="portfolio-bom-chip is-stars" title="{{ card.stars }} stars on GitHub">
                             {% if is_pixel_horizon_skin %}<svg class="px-icon px-icon-star" width="16" height="16" aria-hidden="true"><use href="#pxh-star"/></svg>{% else %}<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .8l2 4.4 4.8.5-3.6 3.2 1 4.7L8 11.2l-4.2 2.4 1-4.7L1.2 5.7 6 5.2z"/></svg>{% endif %}

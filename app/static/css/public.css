@@ -196,11 +196,20 @@
 
 .archive-post {
     display: grid;
-    grid-template-columns: 70px 1fr auto;
+    /* The tracks are floored at zero. A track sized 1fr keeps an automatic
+       minimum of its content, so the widest thing in the row - the tag list
+       - sets the width of the column, and the title beside it is laid out in
+       a column wider than the page. The title is then clipped by the page
+       rather than wrapped by it. */
+    grid-template-columns: 70px minmax(0, 1fr) minmax(0, 18rem);
     gap: var(--space-md);
     align-items: start;
     padding: var(--space-sm) 0;
     border-bottom: 1px solid var(--border);
+}
+
+.archive-post > * {
+    min-width: 0;
 }
 
 .archive-post:last-child {
@@ -209,7 +218,7 @@
 
 @media (max-width: 768px) {
     .archive-post {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -225,14 +234,29 @@
     color: var(--accent-text);
     text-decoration: none;
     transition: color var(--transition);
+    /* A long word in a title breaks rather than running off the column. */
+    overflow-wrap: anywhere;
 }
 
 .archive-post-title:hover {
     color: var(--accent-text);
 }
 
+/* The tags wrap. Held on one line they were a single unbreakable run, and a
+   row of them decided the width of the whole row. */
 .archive-post .post-tags {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+    /* On one column the tags sit under the title, so they read from the
+       left rather than from the right. This has to follow the rule above:
+       the two selectors are otherwise equal in weight, and the later one
+       wins. */
+    .archive-post .post-tags {
+        justify-content: flex-start;
+    }
 }
 
 /* --- Tags --- */
@@ -668,7 +692,9 @@ a.related-card {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 400px;
+    /* The crumb is bounded by the column it sits in, not by a fixed measure
+       that a narrow screen cannot honour. */
+    max-width: 100%;
 }
 
 /* --- Last Updated --- */

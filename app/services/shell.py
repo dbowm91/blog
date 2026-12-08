@@ -147,6 +147,7 @@ class ShellModel:
     status_right: str = ""
     palette: tuple[ShellPaletteItem, ...] = ()
     show_blog_sections: bool = False
+    is_projects_page: bool = False
     project_previous: ShellNode | None = None
     project_next: ShellNode | None = None
 
@@ -214,6 +215,16 @@ def _is_contact_page() -> bool:
         return False
 
     return _path().rstrip("/").rsplit("/", 1)[-1] == "contact"
+
+
+def _is_projects_page() -> bool:
+    """Return whether the page being read is one of the projects.
+
+    The projects are the whole of these two pages, so the navigator lists
+    all of them there. On any other page the list is noise, and it earns
+    its place only when the reader has narrowed it to a focus area.
+    """
+    return _endpoint() in ("public.projects_index", "public.project")
 
 
 def _project_code(project: Any) -> str:
@@ -700,6 +711,7 @@ def resolve_shell_model() -> ShellModel:
             status_right=status_right,
             palette=_build_palette(nodes),
             show_blog_sections=_endpoint() == "public.posts",
+            is_projects_page=_is_projects_page(),
             project_previous=previous,
             project_next=following,
         )

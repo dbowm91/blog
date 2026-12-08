@@ -12,6 +12,11 @@
 
 const STORAGE_PREFIX = 'devlog.shell.';
 
+/* The name the navigator's filter is kept under. It is a choice the reader
+   made, so it is kept the way the panel states are kept: in the browser,
+   and only until the reader makes a different one. */
+const FILTER_PREFERENCE = 'tree-filter';
+
 const TOGGLES = [
     { button: 'shell-toggle-left', body: 'shell-hide-left', panel: '.shell-tree' },
     { button: 'shell-toggle-right', body: 'shell-hide-right', panel: '.shell-properties' },
@@ -75,10 +80,36 @@ function setupTreeFilter() {
        filter. The focus areas are drawn on the toolbar. */
     const filters = Array.from(document.querySelectorAll('[data-portfolio-filter]'));
 
+    /* The projects are the work; the rest of the site is not about the
+       work. So the navigator carries the whole list on the pages that are
+       about the projects, and on any other page it carries them only when
+       the reader has asked for them by holding a focus area. The page says
+       which of the two it is, and the scope is read from that. */
+    const scope = nav.querySelector('[data-shell-projects]');
+    const projectList = nav.querySelector('[data-shell-project-list]');
+    const onProjectsPage = Boolean(scope) && scope.dataset.shellProjects === 'all';
+
+    /* Putting the filter away brings the whole list back rather than an
+       empty panel. It is a gesture rather than a state: it lasts as long
+       as the page is open, so a page that loads with no focus area chosen
+       shows none of the projects at all. */
+    let revealed = false;
+
     /* What was typed narrows the navigator. What was chosen as a focus area
        does not: the tree keeps its shape so another area can be picked, and
        only the inventory narrows. */
     let typed = '';
+
+    /* A choice of focus area survives the page. The reader picks an area on
+       the toolbar, opens a project from the narrowed list, and the choice
+       has to still be there when the project opens — otherwise the choice
+       is lost the moment it is acted on. The filter is one value, so it is
+       kept in the same place the panel states are kept. */
+    const stored = readPreference(FILTER_PREFERENCE);
+    if (stored) input.value = stored;
+    typed = input.value;
+
+    const persist = () => writePreference(FILTER_PREFERENCE, input.value.trim());
 
     const narrowTree = () => {
         const query = typed.toLowerCase();
@@ -111,7 +142,31 @@ function setupTreeFilter() {
         if (empty) empty.hidden = visible > 0;
     };
 
-    /* A filter button is lit when the box holds its value. */
+    /* The projects are shown where the page is about them, and on any
+       other page only when a focus area is held — a choice that survives
+       the page brings the projects it named with it. */
+    const showProjects = () => {
+        if (!projectList) return;
+        const held = Boolean(input.value.trim());
+        projectList.hidden = !(onProjectsPage || held || revealed);
+    };
+
+    /* One pass over the tree: what is narrowed, and what is shown at all. */
+    const refresh = () => {
+        narrowTree();
+        showProjects();
+    };
+
+    /* Putting the filter away brings the whole list back. It only counts
+       when there was a filter to put away: an empty box that was never
+       filled is not a withdrawal. */
+    const putAway = (before, after) => {
+        if (before.trim() && !after.trim()) revealed = true;
+    };
+
+    /* A filter button is lit when the box holds its value, and it says so:
+       a filter that survived the page is still a filter that is held down,
+       and a reader using a screen reader is told so too. */
     const syncFilters = () => {
         const query = input.value.trim().toLowerCase();
         filters.forEach((filter) => {
@@ -120,7 +175,9 @@ function setupTreeFilter() {
                 filter.dataset.portfolioFilter ||
                 ''
             ).toLowerCase();
-            filter.classList.toggle('is-active', Boolean(query) && query === value);
+            const held = Boolean(query) && query === value;
+            filter.classList.toggle('is-active', held);
+            filter.setAttribute('aria-pressed', held ? 'true' : 'false');
         });
     };
 
@@ -128,27 +185,36 @@ function setupTreeFilter() {
         filter.addEventListener('click', () => {
             const value = filter.dataset.shellTag || filter.dataset.portfolioFilter || '';
             const active = input.value.trim().toLowerCase() === value.trim().toLowerCase();
+            const before = typed;
             input.value = active ? '' : value;
             typed = input.value;
+            putAway(before, typed);
+            persist();
             syncFilters();
-            narrowTree();
+            refresh();
             input.dispatchEvent(new Event('inventory-filter'));
         });
     });
 
     input.addEventListener('input', () => {
+        const before = typed;
         typed = input.value;
+        putAway(before, typed);
+        persist();
         syncFilters();
-        narrowTree();
+        refresh();
     });
     input.addEventListener('search', () => {
+        const before = typed;
         typed = input.value;
+        putAway(before, typed);
+        persist();
         syncFilters();
-        narrowTree();
+        refresh();
     });
 
     syncFilters();
-    narrowTree();
+    refresh();
 }
 
 /**

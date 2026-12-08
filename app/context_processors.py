@@ -32,6 +32,7 @@ from app.csrf import generate_csrf_token, CSRF_HEADER_NAME
 from app.services.site_settings import (
     SITE_SKIN_PIXEL,
     SITE_SKIN_PIXEL_HORIZON,
+    SITE_SKIN_LUCID,
     invalidate_site_settings_cache,
     read_site_settings,
     resolve_homepage_target,
@@ -354,6 +355,7 @@ def register_context_processors(app: Any) -> None:
                 "is_shell_layout": False,
                 "is_pixel_skin": False,
                 "is_pixel_horizon_skin": False,
+                "is_lucid_skin": False,
             }
 
         # The settings read is guarded the way the public settings read is:
@@ -368,6 +370,7 @@ def register_context_processors(app: Any) -> None:
                 "is_shell_layout": False,
                 "is_pixel_skin": False,
                 "is_pixel_horizon_skin": False,
+                "is_lucid_skin": False,
             }
 
         site_layout = (getattr(settings, "site_layout", None) or "classic").strip() or "classic"
@@ -378,12 +381,14 @@ def register_context_processors(app: Any) -> None:
                 "is_shell_layout": False,
                 "is_pixel_skin": False,
                 "is_pixel_horizon_skin": False,
+                "is_lucid_skin": False,
             }
 
         # The skin dresses the shell, so it is only ever worn by the shell.
         site_skin = (getattr(settings, "site_skin", None) or "glass").strip() or "glass"
         is_pixel_horizon_skin = site_skin == SITE_SKIN_PIXEL_HORIZON
         is_pixel_skin = site_skin in {SITE_SKIN_PIXEL, SITE_SKIN_PIXEL_HORIZON}
+        is_lucid_skin = site_skin == SITE_SKIN_LUCID
 
         try:
             from app.services.shell import resolve_shell_model
@@ -396,6 +401,7 @@ def register_context_processors(app: Any) -> None:
                 "is_shell_layout": True,
                 "is_pixel_skin": is_pixel_skin,
                 "is_pixel_horizon_skin": is_pixel_horizon_skin,
+                "is_lucid_skin": is_lucid_skin,
             }
 
         return {
@@ -403,4 +409,5 @@ def register_context_processors(app: Any) -> None:
             "is_shell_layout": True,
             "is_pixel_skin": is_pixel_skin,
             "is_pixel_horizon_skin": is_pixel_horizon_skin,
+            "is_lucid_skin": is_lucid_skin,
         }

@@ -165,15 +165,91 @@ group, drawing the same seven categories the page already drew; the
 categories are drawn once, in the properties panel (`shell/_properties.html`),
 and they are the filter for the table in the middle of the page.
 
-The filter box sits directly above the project list, not at the top of the
-panel: it narrows the projects, and the projects are what it names. It is the
-only filter in the panel. The group that holds it is never hidden while the
+The navigator lists the projects only where they are the point: on the
+index and on a project's own page. On any other page it shows them only when
+the reader holds a focus area, and that choice survives the page, so the
+projects it named come with it. The page says which of the two it is with
+`data-shell-projects` on the list's section, and
+`app/static/js/public/shell.js` reads it. Putting the filter away brings the
+whole list back for as long as the page is open; a page loaded with no focus
+area chosen shows none of them.
+
+The list has no heading of its own — the filter line names it. The filter box
+sits directly above the project list, not at the top of the panel: it
+narrows the projects, and the projects are what it names. It is the only
+filter in the panel. The section that holds it is never hidden while the
 filter is in use, so the filter stays reachable to be undone.
 
 On a narrow viewport the navigator is a drawer: `shell/_tree_nav.html` is
 positioned over the page, and `#shell-nav-toggle` in `base.html` opens and
 closes it. The drawer opens below the bar, whose height `shell.js` measures
 into `--shell-topbar-h`.
+
+## The Skins
+
+The shell's chrome can be worn three ways beyond the glass it was built
+with: `pixel`, `pixel-horizon` and `lucid`. The skin is a site setting
+(`site_skin`), and it reaches the templates as `is_pixel_skin`,
+`is_pixel_horizon_skin` and `is_lucid_skin` from
+`app/context_processors.py`.
+
+Two things in the markup are skin-conditional. The navigator's glyphs are a
+sprite when the site wears one of the pixel skins and the stroked set
+otherwise; Lucid draws a sprite of its own and uses that, so its marks
+carry its geometry. The favicon follows the pixel skins, whose sprite has a
+mark of its own.
+
+A skin never reaches the classic layout. The context processor returns the
+skin flags as false whenever `site_layout` is not `shell`, and each sheet
+is linked only when its skin is on, so a reader who never wears the skin
+never fetches it.
+
+Lucid is the cybrcore design system and it brings its own palette rather
+than reading colours from the theme. Seven of its decisions are worth
+knowing before a template is touched:
+
+- **Its colours are published.** Every colour it uses is a value from
+  [cybrcolors](https://github.com/cybrcore/cybrcolors) — eleven base
+  colours, each in three tiers — or a documented mix of two of them. The
+  palette publishes no white at all: its white is `#898D99`, a mid grey,
+  and that is the colour prose is drawn in. Its ink is a ladder between
+  that white and its metal `#4D5A80`, and the quiet end is the metal
+  itself. A colour the palette does not name does not go in the sheet.
+- **Its tiers are translucent.** A tier is the colour at forty or twenty per
+  cent alpha, not a darker colour, so anything built from a tier lets the
+  wallpaper through it. On paper the same tier has to be the published
+  value instead — a translucent red on paper is a pink, and the palette's
+  red is not a pink — so the sheet carries an opaque tier beside each one.
+- **Its chrome is a thin film, not a slab.** A pane of the shell is a black
+  film of a little under half its own colour over the lit ground. Anything
+  heavier hides the light it is supposed to be showing.
+- **Its lines are of three kinds.** The frame is the primary at full
+  strength, an element's edge is the primary held back, and a rule inside a
+  panel is quiet. A neutral seam — the edge of one panel against its
+  neighbour — stays `var(--border)`. No left edge carries a colour *on its
+  own*: a coloured edge that is one side of a complete outline is a frame,
+  and a frame is not a callout. The panels are therefore drawn all the way
+  round, and the article column beside them carries nothing but the two
+  rules that close the frame.
+- **Its pages are boxes.** A post and a project are outlined in the primary
+  colour with the ground showing through them, and the head of the box is a
+  row: the name on the left, the metadata at the end of it. A post with no
+  picture has no picture band.
+- **Its notch follows the scale of the thing being cut.** Medium for the
+  buttons, the tabs and the nav items; small for the rows and the icon-only
+  controls; extra small for the tags; large for the frame and the overlays.
+  A content element is cut at the top-left and the bottom-right; the frame
+  is cut on all four corners, and the cut is drawn as a line.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_lucid_icons.html` — square caps, mitred joins, no rounded
+  corner — and the chrome takes its marks from that sprite. A mark
+  borrowed from another skin brings another system's geometry with it,
+  and the frame stops reading as one thing.
+- **Its chrome keeps clear of the frame's cut.** The frame is drawn on the
+  shell itself and cuts its corners, so the rows inside it start beyond
+  the cut: `--lucid-clearance` is the notch plus eight pixels, and the
+  brand block, the toolbar and the status bar all begin there. A mark
+  that sits under the chamfer has its corner sliced off by the frame.
 
 ## The Shell's Project Pages
 

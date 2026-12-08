@@ -163,7 +163,7 @@ Navigate to **Settings > Theme** to configure:
 - **Light Theme**: Applied when visitor's color scheme is `light` or `system` (in light mode)
 - **Default Color Scheme**: `system` (respects OS preference), `dark`, or `light`
 
-The catalogue holds 54 bundled themes. `Engineering Shell` and
+The catalogue holds 56 bundled themes. `Engineering Shell` and
 `Engineering Shell Light` are the engineering-workspace pair: they are the
 colours the `shell` project layout was drawn against, but they are ordinary
 themes and can be selected for the whole site like any other.

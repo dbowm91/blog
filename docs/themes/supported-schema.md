@@ -120,7 +120,7 @@ This section is nested inside `[buffer]` using TOML dotted-key syntax.
 
 | Field | Type | Required | Default | Notes |
 |---|---|---|---|---|
-| `default` | hex color | yes | — | Default server message text color. Present in all 54 themes. |
+| `default` | hex color | yes | — | Default server message text color. Present in all 56 themes. |
 | `join` | hex color | no | — | Join message color. Present in 5 themes. |
 | `part` | hex color | no | — | Part message color. Present in 3 themes. |
 | `quit` | hex color | no | — | Quit message color. Present in 3 themes. |

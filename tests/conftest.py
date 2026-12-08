@@ -224,12 +224,22 @@ def mock_email(mock_render, mock_smtp):
 
 @pytest.fixture(scope="session", autouse=True)
 def cleanup_uploads():
-    """Clean up uploads directory after all tests in session."""
-    yield
+    """Remove the files a test session added to the uploads directory.
+
+    The directory holds the site's own media as well as whatever a test
+    writes into it, so the session notes what was there when it started and
+    removes only what it did not find. Emptying the folder wholesale took
+    the real cover art of the published posts with it.
+    """
     upload_folder = os.path.join(os.path.dirname(__file__), "..", "app", "static", "uploads")
     if not os.path.isdir(upload_folder):
+        yield
         return
+    before = set(os.listdir(upload_folder))
+    yield
     for item in os.listdir(upload_folder):
+        if item in before:
+            continue
         item_path = os.path.join(upload_folder, item)
         if os.path.isfile(item_path):
             os.remove(item_path)

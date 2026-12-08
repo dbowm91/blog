@@ -248,12 +248,14 @@
     flex: 1 1 auto;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: none;
 }
 
-.shell-toolbar-chips::-webkit-scrollbar {
-    display: none;
-}
+/* The strip is not given a hidden scrollbar. The house scrollbar is a
+   hairline beside the column rather than a bar, so it is the cue that the
+   strip continues past the edge, and it costs nothing when the strip
+   fits. The mask on a narrow bar says the same thing by fading the last
+   chip, which is the only cue a strip that is too narrow for a scrollbar
+   can give. */
 
 .shell-chip {
     font-family: var(--font-mono);
@@ -329,7 +331,11 @@
 
 .public-shell .shell-frame > .container {
     max-width: none;
-    padding: 18px 22px 28px;
+    /* The column's own gutter. It is named so that a page which is meant
+       to reach the panels can cancel exactly this much of it, and no
+       more. */
+    --shell-gutter: 22px;
+    padding: 18px var(--shell-gutter) 28px;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -418,8 +424,12 @@
     color: var(--text);
 }
 
+/* A project hangs under its group, so it is indented a level — but
+   only a level. The spine that links it to the group is already drawn to
+   the left of it, and a deep indent on top of that strands the icon in
+   the middle of the row with empty space either side of it. */
 .shell-tree-item.is-child {
-    padding-left: 20px;
+    padding-left: 8px;
     font-size: 0.76rem;
 }
 
@@ -887,7 +897,9 @@
 
 .shell-subscribe-input {
     width: 150px;
-    height: 20px;
+    /* The bar this sits in is 28px tall, so 24px is the most a control
+       can be and still clear the bar's own hit target. */
+    height: 24px;
     padding: 0 7px;
     font-family: var(--font-mono);
     font-size: 0.66rem;
@@ -903,11 +915,12 @@
 
 .shell-subscribe-input:focus-visible {
     border-color: var(--accent);
-    outline: none;
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 
 .shell-subscribe-btn {
-    height: 20px;
+    height: 24px;
     padding: 0 8px;
     font-family: var(--font-mono);
     font-size: 0.64rem;
@@ -967,6 +980,26 @@
     color: var(--text-caption);
     letter-spacing: 0.02em;
     white-space: nowrap;
+}
+
+/* --- The focus of the chrome -------------------------------------------- */
+
+/* The shell is driven from the keyboard: Ctrl+K opens the palette, Ctrl+J
+   opens the status line, and the tree is walked with the arrow keys. A
+   keyboard that cannot see where it is has no way to drive any of it, so
+   every control in the chrome answers the focus with a ring of the
+   accent. The rule is scoped to the shell because the content has its
+   own, and a rule that reached further would paint a second ring on the
+   controls the content draws. */
+.shell-icon-btn:focus-visible,
+.shell-chip:focus-visible,
+.shell-button:focus-visible,
+.shell-palette-trigger:focus-visible,
+.shell-subscribe-btn:focus-visible,
+.shell-tree-item:focus-visible,
+.shell-nav-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 /* --- The topbar icon buttons ------------------------------------------- */
@@ -1080,11 +1113,15 @@
     box-shadow: 0 0 0 3px var(--accent-dim);
 }
 
+/* The filter line heads the list of projects: it names what hangs
+   below it, and it is how the list is narrowed. It stands on its own
+   now that the list has no heading of its own, so it keeps the room the
+   heading used to take above it. */
 .shell-tree-filter {
     display: flex;
     align-items: center;
     gap: 7px;
-    margin: 0 8px 6px;
+    margin: 16px 8px 6px;
     padding-bottom: 7px;
     border-bottom: 1px solid var(--border);
 }
@@ -1130,12 +1167,31 @@ input[type="search"].shell-tree-filter-input::placeholder {
     display: none;
 }
 
+/* The list of projects is not on every page: it is there where the page is
+   about the projects, and on any other page only when a focus area is
+   held. */
+.shell-tree-children[hidden] {
+    display: none;
+}
+
 /* The elbow that links a child to the group it hangs under. */
 .shell-tree-children {
     position: relative;
     margin-left: 18px;
     padding-left: 0;
     border-left: none;
+}
+
+/* The list has no heading of its own any more — the filter line names it —
+   so the spine is drawn up to that line, and the projects hang from the
+   filter that narrows them. */
+.shell-tree-children::before {
+    content: "";
+    position: absolute;
+    left: -12px;
+    top: -6px;
+    height: 6px;
+    border-left: 1px solid var(--border);
 }
 
 .shell-tree-children .shell-tree-item {
@@ -1321,6 +1377,21 @@ input[type="search"].shell-tree-filter-input::placeholder {
        gutter, outside the tile's edge, and a tile that clips them would cut
        them in half. The hero image clips itself. */
     overflow: visible;
+    /* The tile is a pane over the page rather than a lid on it: the ground
+       runs the whole width of the window underneath it, and the tile lets
+       it through. */
+    background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+}
+
+/* The hero is drawn from the same recipe as the tile it sits in, so the
+   picture band and the body of the post read as one surface rather than
+   as two boxes stacked on each other. */
+.public-shell .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg-surface) 84%, transparent) 0%,
+        rgba(0, 0, 0, 0.4) 100%
+    );
 }
 
 .public-shell .prose {
@@ -1338,12 +1409,27 @@ input[type="search"].shell-tree-filter-input::placeholder {
    beside it, and the article keeps its own gutter: on a narrow screen the
    text needs the margin more than it needs the width. */
 @media (min-width: 901px) {
+    /* The gutter moves inside the tile. The text keeps its margin from the
+       edge of the box it is in, and the box keeps its own edge — which is
+       what lets the tile reach the panels without the words touching
+       them. */
     .public-shell .post-content {
-        padding: 24px 0 32px;
+        padding: 24px 32px 32px;
     }
 
     .public-shell .prose .anchor-link {
         margin-inline-end: 4px;
+    }
+}
+
+/* With both panels on the page, the tile meets them. The tile cancels
+   exactly the column's gutter, so the hero band and the body of the post
+   reach the panels on either side of them — while the rest of the column,
+   the breadcrumb and the dates above the tile, keep their own margin. */
+@media (min-width: 1181px) {
+    .public-shell .shell-frame > .shell-main:has(.post-full) .post-full {
+        margin-inline: calc(-1 * var(--shell-gutter));
+        width: auto;
     }
 }
 
@@ -1560,7 +1646,8 @@ input[type="search"].shell-tree-filter-input::placeholder {
     }
 
     .public-shell .shell-frame > .container {
-        padding: 20px 16px 36px;
+        --shell-gutter: 16px;
+        padding: 20px var(--shell-gutter) 36px;
     }
 
     .shell-statusbar {

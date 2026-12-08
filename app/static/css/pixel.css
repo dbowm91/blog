@@ -254,6 +254,12 @@
     left: -14px;
 }
 
+/* The spine that reaches up to the filter line is drawn on the same grid. */
+.public-shell.pixel-skin .shell-tree-children::before {
+    border-left: var(--pixel-edge) solid var(--border);
+    left: -14px;
+}
+
 /* --- The depth ----------------------------------------------------------- */
 
 /* The only places in the shell that blur and cast a soft shadow are the

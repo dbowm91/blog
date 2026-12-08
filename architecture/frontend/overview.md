@@ -50,7 +50,7 @@ the seams. Those seams are where the defects live, so each has a named owner:
 | Share bar position | `app/templates/_post_content.html` | The bar follows `.post-body` and precedes `.author-card`; its markup and data attributes are unchanged, so the share JavaScript is unaffected |
 | Navigator glyphs | `ShellNode.icon` + the `shell_icon` macro (`app/templates/shell/_tree_nav.html`) | The model names the glyph; the template holds the path. A new glyph is added in one place |
 | Focus areas | `app/static/css/shell.css` (`.shell-chip.is-filter`) | Drawn once, on the shell's toolbar. The classic layout draws them in the page body instead, with the `.portfolio-focus*` rules in `public.css` |
-| The navigator's filter | `app/static/js/public/shell.js` | One input, above the projects; it narrows the tree and the inventory together, and the group that holds it is never hidden while it is in use |
+| The navigator's filter | `app/static/js/public/shell.js` | One input, above the projects; it narrows the tree and the inventory together, and the section that holds it is never hidden while it is in use |
 | Route → module set | `main.js` | Match on a path-segment boundary, longest match first |
 | Theme colour | the theme runtime | Static CSS consumes tokens; every referenced token is emitted or defined |
 | Typeface | the appearance runtime | `--font-sans` and `--font-mono` are emitted by `app/appearance/service.py`; stylesheets never name a family directly |
@@ -284,8 +284,14 @@ owns the behaviour.
 ### The Tags
 
 A project's tags are its category, then its language, then any topics the
-repository itself carries. `portfolio.project_tags()` builds them, and the
-tags column of the table shows them.
+repository itself carries. `portfolio.project_tags()` builds them. The tags
+column of the table shows the category and the language as chips and the
+topics as a count — "13 topics" — rather than laying the topics out. A
+repository carries six to thirteen of them, and a table that showed all of
+them was a wall of chips in which the project's own name stopped being the
+first thing read. The count says the same thing in one chip; the topics are
+still listed on the project's own page and the table's search still matches
+them, so narrowing the inventory by a topic still works.
 
 Tags are **filters, not pages**. The categories are the filters, and they sit
 on the **toolbar** — on the line that names the section, beside the thing they
@@ -297,9 +303,9 @@ Each focus chip carries the colour of its category, the way the reference
 draws its filter chips, and the active one takes a tint of that colour.
 
 The navigator does not carry a second list of the categories, and neither does
-the toolbar carry a chip for each individual project: the navigator already
-lists every project, and a toolbar that held eight of them held a second index
-of the site.
+the toolbar carry a chip for each individual project: the navigator lists the
+projects on the pages about them, and a toolbar that held eight of them held
+a second index of the site.
 
 ### The Shortlist
 
@@ -343,16 +349,32 @@ the site.
 ## The Navigator
 
 The navigator down the left is the site structure: the places the reader can
-go, and the projects.
+go, and — where they belong — the projects.
 
 Every entry is drawn with a glyph, the way a workspace draws a file tree. The
 names of the glyphs live on the model — `ShellNode.icon` — and the paths
 themselves live in the template, in one macro, so a new glyph is added in one
 place.
 
+**The projects are listed where they are the point.** They are the whole of
+the pages about them — the index and a project's own page — so the navigator
+lists all of them there. On any other page the list is noise, and it is shown
+only when the reader has asked for it by holding a focus area: a choice that
+survives the page brings the projects it named with it. The page publishes
+which of the two it is — `data-shell-projects` on the list's section — and
+`app/static/js/public/shell.js` reads it.
+
+Putting the filter away brings the whole list back rather than an empty
+panel. It is a gesture and not a state: it lasts as long as the page is
+open, so a page that loads with no focus area chosen shows none of the
+projects at all.
+
+The list has no heading of its own. The filter line above it names it, and a
+heading would say the same thing twice.
+
 Above the project list sits the filter, and it is the only filter in the
 panel. It narrows the project list and the table in the middle of the page at
-the same time, because they are the same list seen twice. The group that
+the same time, because they are the same list seen twice. The section that
 holds it is never hidden while the filter is in use: the filter is how the
 list is narrowed, so it has to stay reachable to be undone.
 
@@ -491,12 +513,12 @@ on the left, the controls on the right.
 | | Classic | Shell |
 |---|---|---|
 | The search field | A field and a button in the bar | The palette button — a magnifier, "Search" and `Ctrl K` — on the right. The field stays inside the menu on a narrow viewport |
-| The projects entry | A link with a disclosure of every project | A plain link. The navigator holds the whole list and the toolbar holds the ones in play |
+| The projects entry | A link with a disclosure of every project | A plain link. The navigator holds the whole list on the pages about them, and the toolbar holds the ones in play |
 | The theme toggle | Its own control at the end of the bar | One of the icon buttons on the right |
 | The panels | — | The two icon buttons at the end of the bar |
 
 The classic layout keeps its disclosure menu; the shell does not, because the
-navigator already lists every project with its code and its year.
+navigator lists the projects with their code and their year.
 
 On a narrow viewport the navigator is a column of the frame no more: it comes
 out over the page as a drawer, and the button at the head of the bar brings it
@@ -577,10 +599,14 @@ Five things the shell chrome can do that the server cannot, all in
 
 - **Filtering the navigator.** The filter input above the projects narrows the
   entries to the ones whose name matches, and the table of projects in the
-  middle of the page at the same time. A group with nothing left in it is
-  hidden with them — except the group that holds the filter, which has to
+  middle of the page at the same time. A section with nothing left in it is
+  hidden with them — except the section that holds the filter, which has to
   stay reachable to be undone. The Navigate group is never narrowed away:
   Home, Posts and Projects are the way back out of a filtered tree.
+- **Showing the projects.** The list of projects is shown on the pages about
+  the projects, and on any other page only when a focus area is held. Putting
+  the filter away brings the whole list back for as long as the page is
+  open; a page loaded with no focus area chosen shows none of them.
 - **Filtering the inventory.** The same box narrows the rows of the project
   inventory by name, by repository, or by tag.
 - **Sorting the inventory.** The `Recent`, `Stars` and `Name` buttons reorder
@@ -618,7 +644,11 @@ to it and the underline would stay.
 
 **The chips** are the reference's: a bordered pill that takes a faint tint of
 the accent when it is active, and a visible focus ring. The sort buttons and
-the toolbar's chips share the shape.
+the toolbar's chips share the shape. The Lucid skin's filled tag chip is the
+one chip with two sizes: 26px on a pointer and 44px on a finger. A row of
+them on a desktop is read rather than tapped, and at the house target the row
+of chips became the loudest thing on the page; on a phone the target is the
+house target.
 
 **`::selection`** is a tint of the accent over the text colour, and the body is
 font-smoothed, so the text does not look heavier on one platform than another.
@@ -659,7 +689,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers three skins, chosen by the `site_skin` column on
+The shell offers four skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -667,10 +697,12 @@ The shell offers three skins, chosen by the `site_skin` column on
 | `glass` | frosted panes, hairline edges, rounded corners, soft shadows, stroked icons, eased motion |
 | `pixel` | opaque panes, two-pixel edges, cut corners, block shadows, sprite icons, stepped motion |
 | `pixel-horizon` | the pixel chrome plus an illustrated twilight game-world backdrop |
+| `lucid` | the cybrcore design system: one monospaced face, cut corners, hairline frames, a lit ground |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. Both pixel choices are opt-in; Pixel Horizon reuses the pixel
-skin's sprite and adds `pixel-horizon.css` only for that choice.
+shell was built. The other three are opt-in; Pixel Horizon reuses the pixel
+skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid
+is a system of its own rather than a variation on the pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -695,8 +727,9 @@ optional background sheet is linked immediately after `pixel.css`.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
-rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`. The
-classic layout is the blog's own chrome and is not the skin's business.
+rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's
+sheet is scoped under `.public-shell.lucid-skin`. The classic layout is the
+blog's own chrome and is not the skin's business.
 
 The skin changes the chrome's materials rather than restyling it rule by
 rule, wherever it can. The glass tokens and the radius tokens are given hard
@@ -727,6 +760,175 @@ mark are brand marks and keep their own shapes.
 
 Two palettes were drawn for the skin: **Pixel Noir** (dark) and **Pixel
 Paper** (light), in `app/themes/bundled/`.
+
+## The Lucid Skin
+
+`lucid` dresses the shell in the cybrcore design system
+(<https://github.com/cybrcore/cybrcore>): a near-black ground lit from
+behind, one monospaced typeface, hairline frames instead of shadows, and
+corners cut at forty-five degrees rather than rounded.
+
+It is a different thing from the two pixel choices, and the difference is
+worth stating. The pixel skin is a *rendering* of the shell's chrome in
+whole pixels; Lucid is a *design system* the chrome wears. Where the pixel
+skin speaks in theme tokens and lets the theme decide every colour, Lucid
+brings its own palette — the cybrcore one — the way Pixel Horizon brings
+its own twilight one. The **Lucid** and **Lucid Light** themes carry the
+same palette for the pages the shell does not dress.
+
+**The ground is a place.** The skin's ground is the Shinjuku wallpaper from
+[cybrpapers](<https://github.com/cybrcore/cybrpapers/tree/main/wallpapers/shinjuku>):
+a night city, nearly black, with a cold blue glow off the top left and a
+red one low down on the right. The dark theme shows the city itself. The
+light theme lays a sheet of paper over it and keeps the ghost, because a
+night city read through paper is a ghost of one — and the paper is laid over
+the wallpaper rather than the other way round, so the two grounds are the
+same picture at two strengths. The chrome is a film over that, so the light
+behind the panes is the light of the place.
+
+Five things are the system's, and the sheet states each of them:
+
+| | |
+|---|---|
+| The palette | eleven base colours, each with three tiers, on a ground that is nearly black but never pure black |
+| The notch | corners are cut, never rounded; four sizes, chosen by the scale of the thing being cut |
+| The frame | depth comes from a transparent stack over a lit ground, never from a shadow |
+| The type | one typeface for everything; the site's font choice does not reach inside the skin |
+| The motion | little, and never eased — a state changes, it does not perform |
+
+**The palette is published.** Every colour the skin paints is a value from
+[cybrcolors](https://github.com/cybrcore/cybrcolors) — eleven base
+colours, each published in three tiers — or a documented mix of two of
+them. The palette names no white at all: its white is `#898D99`, a mid
+grey, and that is the colour prose is drawn in, with the ink ladder
+running down from there to its metal `#4D5A80`. The categories take the
+base tier of their own colour, because a category is a mark and a mark
+carries the colour itself; where a category is read as text rather than
+filled, the light scheme deepens it to the published middle tier. The one
+exception is the paper the light theme is written on: the palette
+publishes nothing lighter than a mid grey, and a reading surface has to be
+paper, so the paper surfaces are named and documented as exceptions rather
+than dressed up as palette values.
+
+**The tiers are translucent.** This is the part that decides whether the
+skin reads as glass or as paint. A tier is not a darker colour; it is the
+colour laid over the light behind it — the middle tier the base colour at
+forty per cent, the dark tier at twenty. The opaque hex values published in
+[cybrcolors](https://github.com/cybrcore/cybrcolors) are the same colours
+read against the ground, and that is exactly what these mixes land on when
+they sit on it. Over the wallpaper they let it through, which is the whole
+point of the transparency stack. The chrome's panes are a black film at
+forty-two per cent over the lit ground — a little under half — so the bloom
+behind the chrome is the bloom you see. A heavier film is a sheet laid over
+the light rather than a film on it, and a pane drawn as a slab of colour is a
+pane that has stopped being glass.
+
+**The lines come in three kinds.** The frame is the primary colour at full
+strength — in the reference builds it is one unbroken line of the primary,
+and it is the loudest line on the page. The edge is the same line held back
+to fifty-eight per cent: it is the outline of a control, and a row of them
+has to stay legible without becoming a row of shouting. The rule is a seam
+inside a panel, present and quiet. A neutral seam — the edge of one panel
+against its neighbour — is none of these; it is `var(--border)`, and it
+stays neutral.
+
+The site's rule is that no left edge carries a colour *on its own*. It is a
+rule about the one-sided edge and not about the colour: a coloured edge
+that is one side of a **complete** outline is a card, a panel or a frame,
+and a frame is not a callout. The accent therefore only ever draws the
+whole outline of an element.
+
+**The notch follows the scale of the thing it cuts.** Large for the frame
+and the overlays, medium for the controls — the buttons, the tabs, the nav
+items — small for the rows and the icon-only controls, extra small for the
+tags. A content element is cut at the top-left and the bottom-right, and the
+directional variants cut one side only, so that a row of elements carries
+one continuous cut down its edge. The brand block in the top bar takes the
+bottom-right cut, the way the reference gives the leftmost block of its own
+top bar.
+
+**The frame is cut on all four corners.** This is the one place the frame
+breaks with the convention above, and it is the reference that breaks it:
+the measured builds show a forty-five degree chamfer at the top left, the
+top right, the bottom left and the bottom right, each of them thirteen or
+fourteen pixels across. The cut is also *drawn* — the reference's frame
+carries its chamfer as a line of the primary colour, so a corner that is
+merely absent is a corner that has been dropped. The frame therefore draws
+its four straight edges as a border and its four cuts as a gradient in each
+corner, with the clip taking away the half of each gradient that falls
+outside the frame.
+
+**The panels are outlined.** The reference outlines its panels in the primary
+colour, and a panel with no outline is not a panel — it is a region of the
+page. Its inner panels are drawn **all the way round**, with square
+corners: only the window frame around them is cut. Each panel is therefore
+a box, and the line between a panel and the article is that panel's own
+edge rather than a rule down the article's side. The article column closes
+the frame at the top and the bottom and carries nothing else, so the
+horizontal line runs the whole width of the window whether the panels
+beside it are there or not.
+
+**The pages are drawn after the reference.** A post and a project are boxes
+in the primary colour, and their interiors are the ground rather than a
+fill — a box filled with paint is a lid rather than a window. The head of a
+box is a row: the name on the left in the primary colour, the metadata at
+the end of it in the caption role, and the count in the secondary. A post
+with no picture has no picture band either — the placeholder mark is a
+decoration, and the reference's entries carry none of it — so the panel
+opens with its name. A project's title block is a header rather than a
+table: the reference draws a project's facts as one dim line, and a grid of
+cells turns a title block into a spreadsheet.
+
+**A name drawn over a picture needs a plate.** A post that has a cover
+keeps its picture band, and the title is drawn over the picture. Text over
+a photograph is text over whatever happens to be behind it, so the band
+under the name is a scrim — the ground's own colour laid over the cover,
+strong at the foot and gone by the top — and the name sits on the ground
+itself within that scrim. The scrim follows the scheme, so it is dark on
+the dark ground and light on paper. The name is also stated once: the
+breadcrumb above the article does not repeat it, because the page says the
+name of a post one time.
+
+**The filter row is a row of labels.** Each filter is a bare label with a
+small mark in front of it — the glyph of the category the filter stands
+for, drawn in that category's colour — and a chosen filter inverts onto
+its own colour. Seven outlined chips are seven little frames, and that is
+nothing like the reference.
+
+**The marks are drawn by the skin.** The chrome's glyphs come from a sprite
+of the skin's own, `shell/_lucid_icons.html`, drawn on a twenty-four
+pixel grid with square caps, mitred joins and no rounded corner anywhere.
+The reference's marks are thin strokes, and a mark borrowed from another
+skin brings another system's geometry with it, so the frame stops reading
+as one thing. The navigator's groups, the toolbar's filters and the
+chrome's own buttons all take their mark from that one sprite.
+
+The roles carry meaning. Red asks for attention and is the only colour that
+marks the active state; cyan is the second voice, green the third; blue is
+held back for hover so that it never competes with the three. The selected
+state is inverted everywhere — black on the role colour — and the headings
+of an article cycle through the triad, red then cyan then green. The
+scrollbar is thin and coloured to the primary, and it is the one rounded
+thing the base sheet draws that the skin squares off.
+
+The console stands on the ground rather than filling it. The shell carries a
+ten-pixel margin on a wide viewport and the frame is drawn inside it, so the
+light behind the chrome can be seen and the frame reads as a panel with a
+corner cut out of it rather than as a hairline at the edge of the window.
+Below the breakpoint the margin goes, because a console with a margin around
+it would be a console that is half off the screen.
+
+The chrome inside the frame keeps clear of the frame's own cut. The frame
+is drawn on the shell itself and it chamfers its corners, so the rows that
+sit inside it begin beyond the chamfer: `--lucid-clearance` is the notch
+plus eight pixels, and the brand block, the toolbar and the status bar all
+start there. A brand mark that sits under the cut has its corner sliced
+off by the frame, which reads as a mistake rather than as depth.
+
+The frame is one element drawn over the whole window rather than a border on
+the chrome, and that has a consequence worth recording: the element that
+carries it is the same element the page's backdrop is painted on, so the
+skin clears the backdrop's tint and its mask and leaves only the frame.
 
 ## The Glass
 

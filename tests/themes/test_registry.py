@@ -455,14 +455,14 @@ class TestBundledPackageResources:
 
         bundled_dir = Path(__file__).resolve().parent.parent.parent / "app" / "themes" / "bundled"
         manifest = json.loads((bundled_dir / "catalog_manifest.json").read_text())
-        assert manifest["theme_count"] == 54
+        assert manifest["theme_count"] == 56
 
     def test_bundled_package_importlib_resources(self) -> None:
         from importlib.resources import files
 
         bundled = files("app.themes").joinpath("bundled")
         toml_files = [f for f in bundled.iterdir() if f.name.endswith(".toml")]
-        assert len(toml_files) == 54
+        assert len(toml_files) == 56
 
 
 class TestPixelHorizonPalettePair:
@@ -547,3 +547,74 @@ class TestTheEngineeringShellThemes:
         names = {descriptor.canonical_name for descriptor in registry.list_themes()}
         assert "Catppuccin Mocha" in names
         assert "Catppuccin Latte" in names
+
+
+class TestLucidPalettePair:
+    """The cybrcore palette, dark and light, for the Lucid skin.
+
+    The two themes carry the palette the skin wears, so the pages the shell
+    does not dress are painted in the same colours as the pages it does.
+    """
+
+    DARK = "Lucid"
+    LIGHT = "Lucid Light"
+
+    def test_the_pair_is_selectable_as_dark_and_light_themes(self) -> None:
+        registry = ThemeRegistry()
+        dark = registry.load(self.DARK)
+        light = registry.load(self.LIGHT)
+        assert dark.is_dark is True
+        assert light.is_dark is False
+
+    def test_the_dark_theme_uses_the_published_palette(self) -> None:
+        registry = ThemeRegistry()
+        theme = registry.load(self.DARK).blog_theme
+
+        assert (theme.bg_page.red, theme.bg_page.green, theme.bg_page.blue) == (0x03, 0x04, 0x08)
+        assert (theme.accent.red, theme.accent.green, theme.accent.blue) == (0xF2, 0x48, 0x48)
+        assert (theme.success_fg.red, theme.success_fg.green, theme.success_fg.blue) == (
+            0x30,
+            0xF2,
+            0x91,
+        )
+        assert (theme.text_link.red, theme.text_link.green, theme.text_link.blue) == (
+            0x30,
+            0xF2,
+            0x91,
+        )
+
+    def test_the_light_theme_keeps_the_same_hue_and_deepens_it(self) -> None:
+        """The light theme is the same palette read on paper.
+
+        The hue is unchanged and the value is deepened — but the deeper
+        value is the palette's own middle tier rather than a colour of the
+        theme's own, because the palette publishes that tier and a theme
+        that invents one is wearing the system's name rather than the
+        system's colours.
+        """
+        registry = ThemeRegistry()
+        theme = registry.load(self.LIGHT).blog_theme
+
+        assert (theme.bg_page.red, theme.bg_page.green, theme.bg_page.blue) == (0xED, 0xEE, 0xF3)
+        assert (theme.accent.red, theme.accent.green, theme.accent.blue) == (0x63, 0x1F, 0x21)
+        assert (theme.success_fg.red, theme.success_fg.green, theme.success_fg.blue) == (
+            0x15,
+            0x63,
+            0x3F,
+        )
+
+    def test_the_pair_is_in_the_catalog_manifest(self) -> None:
+        import json
+        from pathlib import Path
+
+        manifest_path = (
+            Path(__file__).resolve().parent.parent.parent
+            / "app"
+            / "themes"
+            / "bundled"
+            / "catalog_manifest.json"
+        )
+        manifest = json.loads(manifest_path.read_text())
+        names = {entry["canonical_name"] for entry in manifest["themes"]}
+        assert self.DARK in names
+        assert self.LIGHT in names

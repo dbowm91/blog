@@ -17,6 +17,39 @@ from app.utils import utc_now
 from app.transaction import commit_with_rollback
 
 
+ABOUT_PAGE_BODY = """\
+I build small tools for people who work close to the wire. Most of them are Rust: network diagnostics, fault injection, release tooling, security assessment, and a handful of MCP servers so an agent can do something useful without being handed every key in the building. The rest are Python, usually where Python was already the right answer.
+
+There are 35 projects on this site, and they are mostly variations on one habit: describe what a thing actually does, and say plainly what it does not.
+
+## What is here
+
+**Network work.** A JSON-first diagnostic tool that plans a probe before it touches anything. An experiment runner that turns a plan and a workload into an immutable evidence bundle. An HTTP proxy framework with Python bindings. A reverse tunnel. A single-binary WireGuard appliance. And an experimental I2P router with its IRC, mail, SAM and BitTorrent companions.
+
+**Tooling.** A Cargo cleaner that never deletes behind Cargo's back. An async HTTP client engine with Python bindings. A static file server with safer defaults than `python -m http.server`. A terminal snippet manager. A monitor for a rack of machines. A calculator that reads natural language. A proxy that puts your own subscriptions behind an OpenAI-compatible endpoint. A recorder that replays real HTTP traffic offline, so a test does not need the origin running.
+
+**Agents.** CodeGG, a coding agent for terminal workflows with a permission gate in the interface. A deterministic MCP server with eighty-six tools. An MCP search and fetch server that produces evidence bundles. A proxy that puts AI provider accounts behind OpenAI- and Anthropic-compatible endpoints. A bounded decision-semantics workspace for offline inference, training and evaluation. An AI-assisted news pipeline that reads configured sources, researches, and edits drafts.
+
+**Security.** An assessment engine for authorized testing. A multi-process web application firewall and reverse proxy with streaming inspection. A Lua runtime for Nmap-style scripts. A tool that writes rights-reservation and AI-training notices into images. And a deterministic chaos proxy for TCP streams and UDP datagrams.
+
+**Platform.** A release producer that turns a versioned contract into a plan and a draft. A repository-local planning and evidence system with derived readiness and closure. A library for safe local updates, with verification, rollback and recovery. A fixed-target remote execution fabric: pick a node, send a bounded request, get machine-readable answers back.
+
+**The rest.** This blog, which is a self-hosted Flask CMS, and a small scratch repository of benchmarks I keep for myself.
+
+Thirty of them are Rust. Five are Python.
+
+## Some of them are early
+
+I would rather say that here than let a reader find it out. The I2P router is experimental and makes no anonymity or censorship-resistance claims. The WireGuard appliance keeps an unprivileged process in charge of the desired state and a privileged one in charge of the network. CodeGG is at 0.1.0 with no published release. HTTP/3 in the fetch engine is experimental, and the HTTP/2 and gRPC paths in the traffic recorder are opt-in. One archived Python calculator is still listed here because its README title says otherwise.
+
+## Why I write it down
+
+The projects are the work; the writing is where the design decisions become arguable. A permission boundary that only appears in a security page is a boundary nobody will notice. A search result is not evidence until you can trace it back to the material it came from. A release pipeline should stop before it publishes, because deciding that a release is ready is a different decision from building one.
+
+So the posts here are mostly about the edges, where the tool stops and the assumption starts. The code lives on GitHub under [dbowm91](https://github.com/dbowm91) and [eggstack](https://github.com/eggstack). The full list is on [the projects page](/projects). And if you would rather talk about any of it, [send me a note](/page/contact).
+"""
+
+
 def register_cli_commands(app: Any) -> None:
     """Register CLI commands with the Flask app."""
 
@@ -210,7 +243,7 @@ def register_cli_commands(app: Any) -> None:
         click.echo(f"Created {subscribers} subscribers.")
 
         sample_pages = [
-            {"title": "About", "slug": "about", "body": "# About\n\nThis is the about page."},
+            {"title": "About", "slug": "about", "body": ABOUT_PAGE_BODY},
             {"title": "Contact", "slug": "contact", "body": "# Contact\n\nGet in touch with us."},
         ]
         for page_data in sample_pages:

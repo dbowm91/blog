@@ -138,6 +138,20 @@ reports `complete` for an installation that is complete.
 **If the `.env` looks wrong after running the tests, restore it from
 `.env.backup.*` - and note that the backup is the *pre-test* copy.**
 
+### The Test Suite Used to Empty the Uploads Folder
+
+Fixed on 2026-12-07. The session fixture `cleanup_uploads` in
+`tests/conftest.py` emptied `app/static/uploads/` after every test session.
+That folder holds the site's own media as well as the files a test writes
+into it, so a run of the suite took the published posts' cover art with it and
+the posts fell back to the placeholder drawing. The fixture now notes what
+was in the folder when the session started and removes only what it did not
+find.
+
+A test that writes into the real uploads folder still cleans up after
+itself. A session that empties the folder destroys the site's media, and
+the cover art of a published post is not test output.
+
 ---
 
 ## Implemented Features
@@ -290,10 +304,18 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
   have appeared since the dataset was taken. `eggstack/eggpass` is one of
   them.
 - The prose in an `EXTRA_PROJECTS` entry is written from that repository's
-  README and **checked** by `scripts/dev_verify_projects.py`, which asserts
-  that every content word in the summary appears in the README. A word the
+  README and **checked** by `scripts/dev_verify_projects.py`. The check
+  compares every content word of the summary with the README three ways: the
+  word as it stands; the word's stem, because a summary says "reads" where the
+  README says "read" and says "reproducible" where the README says
+  "reproducibly"; and the repository's own language metadata, because a
+  README need not name the language its crates are written in. A word the
   README does not support fails the check; either the wording changes or the
   word goes into `ALLOWED_PARAPHRASE` with a reason.
+- The stem and near-match rules are deliberately narrow: a stem is only
+  accepted when it leaves at least three letters, and a near match needs five
+  shared letters and most of the shorter word. Without those bounds the check
+  would accept "reads" because the README says "readme".
 - The facts — stars, language, licence, topics, archived — are read live from
   the GitHub API and cached under `data/github-cache/`. The unauthenticated
   API allows 60 requests an hour, so a run that spends the limit reads what
@@ -728,7 +750,7 @@ Local environment note: the system Python's `brotli` wheel is x86_64-only on arm
 
 **`page.evaluate("localStorage.…")` before the first navigation throws.** `about:blank` has an opaque origin, so localStorage access is denied. Navigate first, then set the value and reload — or use `page.add_init_script`, which runs before any page script and is what you want when the app reads the value during first paint.
 
-**Measure contrast across the whole theme catalog, not one theme.** A fix that helps the default theme can break another: `--accent` is below 4.5:1 against `--bg` in 21 of the 54 bundled themes, so "all links use `--accent`" would have introduced widespread AA failures. Measure the worst case across every bundled theme before choosing a token pairing.
+**Measure contrast across the whole theme catalog, not one theme.** A fix that helps the default theme can break another: `--accent` is below 4.5:1 against `--bg` in 21 of the 56 bundled themes, so "all links use `--accent`" would have introduced widespread AA failures. Measure the worst case across every bundled theme before choosing a token pairing.
 
 **A `box-shadow` using an undefined custom property does not degrade gracefully.** It resolves to `none` — the whole declaration is dropped at computed-value time. Eight elevation shadows were silently missing because `--shadow-color` was referenced by the stylesheets and emitted by no one. Grep for `var(--x)` references and compare against what the runtime actually emits; `tests/test_css_contracts.py` now does this.
 
@@ -1767,6 +1789,46 @@ costs one definition and no second request.
 
 The GitHub mark and the RSS mark are not redrawn. A brand mark is not the
 site's to redraw.
+
+## The name on a post (2026-11-23)
+
+### A byline that says "admin" is a bug in the data, not in the template
+
+`resolve_author()` prefers the post's assigned user. A user with an empty
+`display_name` resolves to their username, so every post assigned to the
+local administrator was published under the byline "admin" while the posts
+that fall back to the config author said "David Bowman". The template was
+right; the profile was empty.
+
+`scripts/dev_ensure_admin.py` now gives the local administrator the site's
+author name (`AUTHOR_NAME`) when the profile carries no display name, so the
+byline survives a fresh database. The `users` table is dev-time state and the
+database is git-ignored, so the fix lives in the script that rebuilds it.
+
+### The username stays in the URL
+
+`/author/admin` keeps its slug. A display name is a label; the slug is the
+identifier the database stores, and renaming the label does not move the
+profile.
+
+## The About page is written once (2026-11-23)
+
+The About page used to seed as `# About\n\nThis is the about page.` while
+`page.html` already prints `<h1>{{ page.title }}</h1>`, so a seeded database
+rendered the title twice. The body now carries the site's own copy and no
+heading of its own, and `app/cli.py` holds that copy in `ABOUT_PAGE_BODY` so a
+seeded database and a hand-written one say the same thing.
+
+The copy counts the projects in prose — thirty-five of them, thirty in Rust
+and five in Python — so that number has to be corrected when the inventory
+changes.
+
+### The seed leaves the sample posts as drafts
+
+`flask seed` writes the "Sample Post N" rows as drafts unless `--published`
+is passed. The published copies that had accumulated on the site were
+unpublished rather than deleted: the rows stay, the site stops showing them,
+and the decision is reversible.
 
 ---
 

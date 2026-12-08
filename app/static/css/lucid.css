@@ -1,0 +1,1986 @@
+/* The Lucid skin.
+
+   Lucid is the shell dressed in the cybrcore design system
+   (https://github.com/cybrcore/cybrcore): a near-black ground lit from
+   behind, one monospaced typeface, hairline frames instead of shadows, and
+   corners cut at forty-five degrees rather than rounded.
+
+   What this sheet takes from that system, and why:
+
+   **The palette.** Eleven base colours, each with three tiers, on a ground
+   that is nearly black but never pure black. The accents carry meaning
+   rather than decoration. Red asks for attention and is the only colour
+   that marks the active state; cyan is the second voice, green the third,
+   and blue is held back for hover so that it never competes with the three.
+
+   **The tiers are translucent.** This is the part that decides whether the
+   skin reads as glass or as paint. A tier is not a darker colour, it is the
+   colour laid over the light behind it: the middle tier is the base colour
+   at forty per cent and the dark tier at twenty. The opaque hex values
+   published in cybrcolors are the same colours read against the ground,
+   and that is exactly what these mix to when they sit on it. Over the
+   wallpaper they let it through, which is the whole point.
+
+   The chrome is the same story one step further. A pane of the shell is a
+   film of near-black over the light behind it, and the film is thin —
+   what is behind a panel is what you see through it. A panel drawn as a
+   slab of colour is a panel that has stopped being glass.
+
+   **The notch.** The corner is cut, not rounded. Four sizes, chosen by the
+   scale of the thing being cut: large for the frame and the overlays,
+   medium for the controls — the buttons, the tabs, the nav items — small
+   for the rows and the icon-only buttons, extra small for the tags. A
+   content element is cut at the top-left and the bottom-right, and the
+   directional variants cut one side only, so that a row of elements
+   carries one continuous cut down its edge. The frame is the exception:
+   every one of its corners is cut, because every one of them is cut in the
+   reference, and the cut is drawn as a line rather than merely left out.
+
+   **The frame.** Depth comes from a transparent stack over a lit ground,
+   never from a shadow. The chrome is drawn in hairlines, and the whole
+   window is enclosed in one frame with every corner cut, the way a console
+   panel is drawn. The frame is the primary colour at full strength: in the
+   reference builds it is one unbroken line of the primary colour, and it
+   is the loudest line on the page.
+
+   **The type.** One typeface for everything. The system has no second
+   voice, and a page that mixes faces is a page that has stopped reading as
+   one thing.
+
+   **The motion.** Little, and never eased. A state changes; it does not
+   perform.
+
+   Two things this sheet does not do. It is not a desktop: there are no
+   fake terminals, no fake file managers, no widgets that do nothing.
+   And it does not touch the classic layout — every rule here is scoped to
+   `.public-shell.lucid-skin`, because the skin dresses the shell and the
+   classic chrome keeps the chrome it has always had.
+
+   The sheet is render-blocking, for the same reason the pixel sheet is:
+   every other sheet is deferred, and a deferred sheet is not in force at
+   the first paint. The reader would see the glass chrome, and then the
+   chrome would change under them.
+
+   The palette here is the system's, so the skin brings its own colours
+   rather than reading them from the active theme — the same arrangement
+   Pixel Horizon uses. The `Lucid` and `Lucid Light` themes carry the
+   same palette for the pages the shell does not dress. */
+
+/* --- The palette -------------------------------------------------------- */
+
+.public-shell.lucid-skin {
+    /* The base colours. `no` is no-signal, `me` is metal. */
+    --cybr-no0: #030408;
+    --cybr-re0: #F24848;
+    --cybr-gr0: #30F291;
+    --cybr-ye0: #F2D230;
+    --cybr-bl0: #3061F2;
+    --cybr-vi0: #A130F2;
+    --cybr-cy0: #29BECC;
+    --cybr-og0: #F26118;
+    --cybr-pi0: #F230B2;
+    --cybr-wh0: #898D99;
+    --cybr-me0: #4D5A80;
+
+    /* The middle and dark tiers of every colour are the colour itself at
+       forty and twenty per cent. Over the ground they mix to the published
+       values; over the wallpaper they let it through. */
+    --cybr-re1: color-mix(in srgb, var(--cybr-re0) 40%, transparent);
+    --cybr-re2: color-mix(in srgb, var(--cybr-re0) 20%, transparent);
+    --cybr-gr1: color-mix(in srgb, var(--cybr-gr0) 40%, transparent);
+    --cybr-gr2: color-mix(in srgb, var(--cybr-gr0) 20%, transparent);
+    --cybr-ye1: color-mix(in srgb, var(--cybr-ye0) 40%, transparent);
+    --cybr-ye2: color-mix(in srgb, var(--cybr-ye0) 20%, transparent);
+    --cybr-bl1: color-mix(in srgb, var(--cybr-bl0) 40%, transparent);
+    --cybr-bl2: color-mix(in srgb, var(--cybr-bl0) 20%, transparent);
+    --cybr-vi1: color-mix(in srgb, var(--cybr-vi0) 40%, transparent);
+    --cybr-vi2: color-mix(in srgb, var(--cybr-vi0) 20%, transparent);
+    --cybr-cy1: color-mix(in srgb, var(--cybr-cy0) 40%, transparent);
+    --cybr-cy2: color-mix(in srgb, var(--cybr-cy0) 20%, transparent);
+    --cybr-og1: color-mix(in srgb, var(--cybr-og0) 40%, transparent);
+    --cybr-og2: color-mix(in srgb, var(--cybr-og0) 20%, transparent);
+    --cybr-pi1: color-mix(in srgb, var(--cybr-pi0) 40%, transparent);
+    --cybr-pi2: color-mix(in srgb, var(--cybr-pi0) 20%, transparent);
+    --cybr-wh1: color-mix(in srgb, var(--cybr-wh0) 40%, transparent);
+    --cybr-wh2: color-mix(in srgb, var(--cybr-wh0) 20%, transparent);
+    --cybr-me1: color-mix(in srgb, var(--cybr-me0) 40%, transparent);
+    --cybr-me2: color-mix(in srgb, var(--cybr-me0) 20%, transparent);
+
+    /* The ground's own tiers are the published ones. Black does not darken
+       by being mixed with itself, so these are the values cybrcolors
+       publishes rather than a mix. */
+    --cybr-no1: #05070D;
+    --cybr-no2: #0A0E1A;
+
+    /* The published tiers, opaque.
+
+       The tiers above are the same colours seen through the wallpaper:
+       the base colour laid over the light behind it. These are the same
+       colours on a ground that is not the wallpaper, and they are the
+       palette's own values — the middle tier is the base at forty per
+       cent over the black and the dark tier is the base at twenty, so
+       these mix to exactly what cybrcolors publishes. The paper needs
+       them: a translucent red on paper is a pink, and the palette's red
+       is not a pink. */
+    --cybr-re1-opaque: color-mix(in srgb, var(--cybr-re0) 40%, var(--cybr-no0));
+    --cybr-re2-opaque: color-mix(in srgb, var(--cybr-re0) 20%, var(--cybr-no0));
+    --cybr-gr1-opaque: color-mix(in srgb, var(--cybr-gr0) 40%, var(--cybr-no0));
+    --cybr-gr2-opaque: color-mix(in srgb, var(--cybr-gr0) 20%, var(--cybr-no0));
+    --cybr-ye1-opaque: color-mix(in srgb, var(--cybr-ye0) 40%, var(--cybr-no0));
+    --cybr-bl1-opaque: color-mix(in srgb, var(--cybr-bl0) 40%, var(--cybr-no0));
+    --cybr-vi1-opaque: color-mix(in srgb, var(--cybr-vi0) 40%, var(--cybr-no0));
+    --cybr-cy1-opaque: color-mix(in srgb, var(--cybr-cy0) 40%, var(--cybr-no0));
+    --cybr-og1-opaque: color-mix(in srgb, var(--cybr-og0) 40%, var(--cybr-no0));
+    --cybr-wh1-opaque: color-mix(in srgb, var(--cybr-wh0) 40%, var(--cybr-no0));
+    --cybr-wh2-opaque: color-mix(in srgb, var(--cybr-wh0) 20%, var(--cybr-no0));
+    --cybr-me1-opaque: color-mix(in srgb, var(--cybr-me0) 40%, var(--cybr-no0));
+    --cybr-me2-opaque: color-mix(in srgb, var(--cybr-me0) 20%, var(--cybr-no0));
+
+    /* The roles. Primary asks for attention, secondary answers, tertiary
+       supports, and hover is blue because it is distinct from all three. */
+    --lucid-p0: var(--cybr-re0);
+    --lucid-p2: var(--cybr-re2);
+    --lucid-s0: var(--cybr-cy0);
+    --lucid-s2: var(--cybr-cy2);
+    --lucid-t0: var(--cybr-gr0);
+    --lucid-t2: var(--cybr-gr2);
+    --lucid-h0: var(--cybr-bl0);
+    --lucid-h2: var(--cybr-bl2);
+    --lucid-l0: var(--cybr-gr0);
+    --lucid-c0: var(--cybr-gr0);
+
+    /* A role is used two ways: as ink on the ground, and as a block with
+       the ground's ink on it. The two cannot be one value on paper — a red
+       that reads as ink on a dark ground is too bright to read as ink on a
+       light one — so the blocks keep the published palette, and the ink is
+       deepened where the ground demands it. */
+    --lucid-p-fill: var(--cybr-re0);
+    --lucid-s-fill: var(--cybr-cy0);
+    --lucid-h-fill: var(--cybr-bl0);
+
+    /* The lines. Three kinds, and they are not interchangeable.
+
+       The frame is the primary colour at full strength: in the reference
+       builds it is one unbroken line of the primary, and it is the loudest
+       line on the page.
+
+       The edge is the same line held back. It is the outline of a control
+       — a chip, a button, a field — and a row of them has to stay legible
+       without becoming a row of shouting.
+
+       The rule is a seam inside a panel: present, quiet, and never a mark.
+
+       A neutral seam — a panel's edge against its neighbour — is none of
+       these. It is `var(--border)`, and it stays a seam. */
+    --lucid-frame: var(--cybr-re0);
+    --lucid-edge: color-mix(in srgb, var(--cybr-re0) 58%, transparent);
+    --lucid-rule: color-mix(in srgb, var(--cybr-re0) 36%, transparent);
+
+    /* The notch, by the scale of the thing being cut. */
+    --lucid-notch-l: 15px;
+    --lucid-notch-m: 10px;
+    --lucid-notch-s: 5px;
+    --lucid-notch-xs: 3px;
+
+    --lucid-clip-l: polygon(
+        var(--lucid-notch-l) 0,
+        100% 0,
+        100% calc(100% - var(--lucid-notch-l)),
+        calc(100% - var(--lucid-notch-l)) 100%,
+        0 100%,
+        0 var(--lucid-notch-l)
+    );
+    --lucid-clip-m: polygon(
+        var(--lucid-notch-m) 0,
+        100% 0,
+        100% calc(100% - var(--lucid-notch-m)),
+        calc(100% - var(--lucid-notch-m)) 100%,
+        0 100%,
+        0 var(--lucid-notch-m)
+    );
+    --lucid-clip-s: polygon(
+        var(--lucid-notch-s) 0,
+        100% 0,
+        100% calc(100% - var(--lucid-notch-s)),
+        calc(100% - var(--lucid-notch-s)) 100%,
+        0 100%,
+        0 var(--lucid-notch-s)
+    );
+    --lucid-clip-xs: polygon(
+        var(--lucid-notch-xs) 0,
+        100% 0,
+        100% calc(100% - var(--lucid-notch-xs)),
+        calc(100% - var(--lucid-notch-xs)) 100%,
+        0 100%,
+        0 var(--lucid-notch-xs)
+    );
+
+    /* The directional variants. The cut on one side only, so that a row of
+       elements carries one continuous cut down its edge — the top element
+       takes the top notch and the bottom one takes the bottom notch, and
+       the two cuts meet in the middle of the group. */
+    /* The four-corner cut.
+
+       The content elements keep the system's own convention — the top left
+       and the bottom right. The frame does not: the reference cuts every
+       corner, and a frame with two square corners is a different shape
+       from the one it is copied from. The measured builds show a
+       forty-five degree chamfer at all four corners of the outer frame,
+       each of them thirteen or fourteen pixels across.
+
+       The panel outlines take the same cut, so a panel and the frame
+       around it are cut by the same hand. */
+    --lucid-clip-l-box: polygon(
+        var(--lucid-notch-l) 0,
+        calc(100% - var(--lucid-notch-l)) 0,
+        100% var(--lucid-notch-l),
+        100% calc(100% - var(--lucid-notch-l)),
+        calc(100% - var(--lucid-notch-l)) 100%,
+        var(--lucid-notch-l) 100%,
+        0 calc(100% - var(--lucid-notch-l)),
+        0 var(--lucid-notch-l)
+    );
+    --lucid-clip-m-box: polygon(
+        var(--lucid-notch-m) 0,
+        calc(100% - var(--lucid-notch-m)) 0,
+        100% var(--lucid-notch-m),
+        100% calc(100% - var(--lucid-notch-m)),
+        calc(100% - var(--lucid-notch-m)) 100%,
+        var(--lucid-notch-m) 100%,
+        0 calc(100% - var(--lucid-notch-m)),
+        0 var(--lucid-notch-m)
+    );
+    --lucid-clip-s-box: polygon(
+        var(--lucid-notch-s) 0,
+        calc(100% - var(--lucid-notch-s)) 0,
+        100% var(--lucid-notch-s),
+        100% calc(100% - var(--lucid-notch-s)),
+        calc(100% - var(--lucid-notch-s)) 100%,
+        var(--lucid-notch-s) 100%,
+        0 calc(100% - var(--lucid-notch-s)),
+        0 var(--lucid-notch-s)
+    );
+    --lucid-clip-xs-box: polygon(
+        var(--lucid-notch-xs) 0,
+        calc(100% - var(--lucid-notch-xs)) 0,
+        100% var(--lucid-notch-xs),
+        100% calc(100% - var(--lucid-notch-xs)),
+        calc(100% - var(--lucid-notch-xs)) 100%,
+        var(--lucid-notch-xs) 100%,
+        0 calc(100% - var(--lucid-notch-xs)),
+        0 var(--lucid-notch-xs)
+    );
+
+    /* The chamfer.
+
+       A cut corner is a line at forty-five degrees, and the line is drawn
+       rather than merely left out: the reference's frame carries its cut
+       as a line of the primary colour, and a corner that is merely absent
+       reads as a corner that was dropped.
+
+       The stops are the two ends of that line, measured along the
+       gradient of the corner square. The line falls on the square's
+       diagonal, and the middle of the diagonal is at the square's centre
+       measured along the gradient, so the band's middle is a notch and a
+       half across. */
+    --lucid-chamfer-l: calc(var(--lucid-notch-l) / 1.4142);
+    --lucid-chamfer-l-lo: calc(var(--lucid-chamfer-l) - 1px);
+    --lucid-chamfer-l-hi: calc(var(--lucid-chamfer-l) + 1px);
+    --lucid-chamfer-m: calc(var(--lucid-notch-m) / 1.4142);
+    --lucid-chamfer-m-lo: calc(var(--lucid-chamfer-m) - 1px);
+    --lucid-chamfer-m-hi: calc(var(--lucid-chamfer-m) + 1px);
+
+    --lucid-clip-l-t: polygon(var(--lucid-notch-l) 0, 100% 0, 100% 100%, 0 100%, 0 var(--lucid-notch-l));
+    --lucid-clip-l-b: polygon(0 0, 100% 0, 100% calc(100% - var(--lucid-notch-l)), calc(100% - var(--lucid-notch-l)) 100%, 0 100%);
+    --lucid-clip-m-t: polygon(var(--lucid-notch-m) 0, 100% 0, 100% 100%, 0 100%, 0 var(--lucid-notch-m));
+    --lucid-clip-m-b: polygon(0 0, 100% 0, 100% calc(100% - var(--lucid-notch-m)), calc(100% - var(--lucid-notch-m)) 100%, 0 100%);
+    --lucid-clip-s-t: polygon(var(--lucid-notch-s) 0, 100% 0, 100% 100%, 0 100%, 0 var(--lucid-notch-s));
+    --lucid-clip-s-b: polygon(0 0, 100% 0, 100% calc(100% - var(--lucid-notch-s)), calc(100% - var(--lucid-notch-s)) 100%, 0 100%);
+    --lucid-clip-xs-t: polygon(var(--lucid-notch-xs) 0, 100% 0, 100% 100%, 0 100%, 0 var(--lucid-notch-xs));
+    --lucid-clip-xs-b: polygon(0 0, 100% 0, 100% calc(100% - var(--lucid-notch-xs)), calc(100% - var(--lucid-notch-xs)) 100%, 0 100%);
+
+    /* The grain. A flat wash of light bands; the noise keeps the band
+       from reading as a flat plate. */
+    --lucid-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* The dark ground. The wallpaper is the light in the room: a night city,
+   nearly black, with a cold blue glow off the top left and a red one low
+   down on the right. Nothing is painted over it that does not have to be.
+
+   The wallpaper is the ground rather than a picture behind one, so it is
+   scaled to cover the window and centred on it — the composition is the
+   point of it, and the chrome is arranged around that composition. The
+   grain over the top is the system's own, and it is there to keep the flat
+   of the image from banding. */
+.public-shell.lucid-skin::before {
+    background-color: var(--cybr-no0);
+    background-image:
+        url("../img/lucid-shinjuku.jpg"),
+        var(--lucid-grain);
+    background-size: cover, 140px 140px;
+    background-repeat: no-repeat, repeat;
+    background-position: center, 0 0;
+}
+
+/* The light ground. The same palette read on paper, and the same city
+   behind it — a night city read through a sheet of paper is a ghost of one,
+   and the ghost is what the light theme keeps. The paper is laid over the
+   wallpaper rather than the other way round, so the two grounds are the same
+   picture at two strengths. */
+[data-color-scheme="light"] .public-shell.lucid-skin::before {
+    background-color: #EDEEF3;
+    background-image:
+        var(--lucid-grain),
+        radial-gradient(1200px 820px at 6% -14%, color-mix(in srgb, #C42B28 16%, transparent), transparent 62%),
+        radial-gradient(1050px 720px at 94% -4%, color-mix(in srgb, #6C3FB0 13%, transparent), transparent 60%),
+        radial-gradient(900px 620px at 56% 2%, color-mix(in srgb, #0F6E80 11%, transparent), transparent 58%),
+        radial-gradient(1200px 900px at 44% 116%, color-mix(in srgb, #1F4FB8 10%, transparent), transparent 64%),
+        linear-gradient(color-mix(in srgb, #EDEEF3 92%, transparent), color-mix(in srgb, #EDEEF3 92%, transparent)),
+        url("../img/lucid-shinjuku.jpg");
+    background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, cover;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;
+}
+
+/* --- The dark ground's ink ---------------------------------------------- */
+
+.public-shell.lucid-skin {
+    --bg: var(--cybr-no0);
+    --bg-surface: color-mix(in srgb, var(--cybr-no0) 50%, transparent);
+    --bg-elevated: color-mix(in srgb, var(--cybr-no0) 66%, transparent);
+    --bg-hover: var(--cybr-bl2);
+    --border: color-mix(in srgb, var(--cybr-me0) 55%, transparent);
+
+    /* The ink ladder, and every step of it is the palette's.
+
+       The palette names three inks: the primary, the white for subdued
+       text, and the metal for metadata and chrome. The white is the
+       brightest ink the system has — "white" here is #898D99 and never
+       #FFFFFF — and it clears six to one against the ground, so the
+       prose reads on it. The two steps between the white and the metal
+       are mixes of those two published values, because the palette has
+       no third value between them that a reader could read.
+
+       So the prose is the palette's white, the metadata is the metal,
+       and the ladder between them is the two mixed. */
+    --text: var(--cybr-wh0);
+    --text-secondary: color-mix(in srgb, var(--cybr-wh0) 70%, var(--cybr-me0));
+    --text-muted: color-mix(in srgb, var(--cybr-wh0) 40%, var(--cybr-me0));
+    --text-dim: var(--cybr-me0);
+    --text-caption: var(--cybr-wh0);
+    --text-on-accent: var(--cybr-no0);
+    --accent: var(--cybr-re0);
+    --accent-hover: var(--cybr-bl0);
+    --accent-text: var(--cybr-re0);
+    --accent-dim: var(--cybr-re2);
+    --red: var(--cybr-re0);
+    --red-dim: var(--cybr-re2);
+    --green: var(--cybr-gr0);
+    --yellow: var(--cybr-ye0);
+    --code-bg: color-mix(in srgb, var(--cybr-no0) 44%, transparent);
+    --navbar-bg: color-mix(in srgb, var(--cybr-no1) 48%, transparent);
+    --overlay-bg: color-mix(in srgb, var(--cybr-no0) 74%, transparent);
+    --shadow-color: transparent;
+
+    /* The categorical palette, brought from the system the skin is drawn
+       in. The site keeps GitHub's colours for its categories because
+       they are the site's identity, and a GitHub blue sitting in a
+       cybrcore skin is the one thing on the page that comes from
+       somewhere else. So the skin brings its own: the same seven
+       identities on the palette's base tier, and the same four states.
+
+       A category is a mark before it is a word — a small square beside a
+       name, a dot on a card — so the base tier is what it needs on both
+       grounds. Where a category is read as text the light scheme
+       deepens it to the palette's middle tier, which is the base at
+       forty per cent over the black and is exactly what the palette
+       publishes. */
+    --cat-agents: var(--cybr-bl0);
+    --cat-security: var(--cybr-re0);
+    --cat-network: var(--cybr-gr0);
+    --cat-tooling: var(--cybr-ye0);
+    --cat-platform: var(--cybr-vi0);
+    --cat-web: var(--cybr-og0);
+    --cat-core: var(--cybr-wh0);
+    --status-stable: var(--cybr-gr0);
+    --status-beta: var(--cybr-ye0);
+    --status-alpha: var(--cybr-vi0);
+    --status-experimental: var(--cybr-og0);
+
+    /* The ink on a block that carries a category's own colour. On the
+       dark ground the block is a bright base colour and the ink is the
+       ground's; on paper the block is the deep tier and the ink is the
+       palette's white. */
+    --lucid-on-cat: var(--cybr-no0);
+}
+
+/* The light ground. The same palette read on paper: the accents are
+   deepened where the dark ground can carry them at full strength. */
+[data-color-scheme="light"] .public-shell.lucid-skin {
+    /* The ground.
+
+       The palette's own white is #898D99 and nothing in it is lighter,
+       so a near-white ground is the one surface the skin cannot take
+       from the palette: a reading surface has to be paper. What the
+       palette does say is how the paper is lit, and every ink on it is
+       the palette's. */
+    --bg: #EDEEF3;
+    --bg-surface: color-mix(in srgb, #F6F7FA 62%, transparent);
+    --bg-elevated: color-mix(in srgb, #FAFBFC 78%, transparent);
+    --bg-hover: color-mix(in srgb, var(--cybr-bl1-opaque) 12%, transparent);
+    --border: color-mix(in srgb, var(--cybr-me0) 55%, transparent);
+
+    /* The ink on paper is the palette's black and the metal's greys. The
+       accents deepen to the palette's middle tier — the base colour at
+       forty per cent over the black, which is exactly what the palette
+       publishes for each hue — because the base tier is a mark and not
+       an ink on a ground this light. */
+    --text: var(--cybr-no0);
+    --text-secondary: var(--cybr-me1-opaque);
+    --text-muted: var(--cybr-me1-opaque);
+    --text-dim: var(--cybr-me2-opaque);
+    --text-caption: var(--cybr-me1-opaque);
+    --text-on-accent: var(--cybr-no0);
+    --accent: var(--cybr-re1-opaque);
+    --accent-hover: var(--cybr-bl1-opaque);
+    --accent-text: var(--cybr-re1-opaque);
+    --accent-dim: color-mix(in srgb, var(--cybr-re1-opaque) 14%, transparent);
+    --red: var(--cybr-re1-opaque);
+    --red-dim: color-mix(in srgb, var(--cybr-re1-opaque) 14%, transparent);
+    --green: var(--cybr-gr1-opaque);
+    --yellow: var(--cybr-ye1-opaque);
+    --code-bg: color-mix(in srgb, #F6F7FA 62%, transparent);
+    --navbar-bg: color-mix(in srgb, #F4F5F9 58%, transparent);
+    --overlay-bg: color-mix(in srgb, #EDEEF3 78%, transparent);
+    --lucid-frame: var(--cybr-re1-opaque);
+    --lucid-edge: color-mix(in srgb, var(--cybr-re1-opaque) 58%, transparent);
+    --lucid-rule: color-mix(in srgb, var(--cybr-re1-opaque) 36%, transparent);
+
+    /* The ink on paper is the palette's middle tier. The blocks keep the
+       published palette, because a block carries the ground's ink on it
+       and carries its own contrast with it. */
+    --lucid-p0: var(--cybr-re1-opaque);
+    --lucid-s0: var(--cybr-cy1-opaque);
+    --lucid-t0: var(--cybr-gr1-opaque);
+    --lucid-h0: var(--cybr-bl1-opaque);
+
+    /* The block that carries a category's colour is the base tier on
+       both grounds, and a bright block carries the ground's ink on it. */
+    --lucid-on-cat: var(--cybr-no0);
+}
+
+/* Where a category is read as text rather than worn as a mark, the paper
+   takes the palette's middle tier: the base colour at forty per cent
+   over the black, which is exactly the value the palette publishes for
+   the hue. A bright green on a near-white ground does not carry small
+   text. */
+[data-color-scheme="light"] .public-shell.lucid-skin .portfolio-bom-chip.is-category {
+    color: color-mix(in srgb, var(--cat, var(--text-caption)) 40%, var(--cybr-no0));
+}
+
+[data-color-scheme="light"] .public-shell.lucid-skin .portfolio-bom-state {
+    color: color-mix(in srgb, var(--status) 40%, var(--cybr-no0));
+}
+
+/* --- Geometry ----------------------------------------------------------- */
+
+/* No corner in this system is rounded. The radius tokens are the site's
+   only source of rounded corners, so zeroing them is the whole of it. */
+.public-shell.lucid-skin {
+    --radius: 0px;
+    --radius-lg: 0px;
+    --radius-sm: 0px;
+}
+
+/* --- The transparency stack --------------------------------------------- */
+
+/* A pane is a film over the light, not a colour: the wallpaper behind the
+   chrome is the wallpaper you see.
+
+   The film's weight is the whole question of whether the skin reads as
+   glass or as paint. The reference's panels are barely there — what is
+   behind a panel is what you see through it, and the panel is a boundary
+   drawn on the light rather than a sheet laid over it. A film of seven
+   tenths is a sheet: it hides the light it is supposed to be showing.
+
+   So the film is thin. A little under half of the film's own colour, and
+   the strong film — the one behind a card that has to hold its own ground
+   against the text on it — a little over half. The blur is six pixels for
+   a surface and ten to fifteen for a modal that has to hide what is behind
+   it. */
+.public-shell.lucid-skin {
+    --lucid-veil: color-mix(in srgb, var(--cybr-no0) 42%, transparent);
+    --lucid-veil-strong: color-mix(in srgb, var(--cybr-no0) 62%, transparent);
+    --glass-fill: 42%;
+    --glass-surface: var(--lucid-veil);
+    --glass-blur: blur(6px) saturate(125%);
+    --glass-edge: color-mix(in srgb, var(--cybr-me0) 62%, transparent);
+    --glass-lip: transparent;
+    --glass-tile: var(--lucid-veil-strong);
+}
+
+[data-color-scheme="light"] .public-shell.lucid-skin {
+    --lucid-veil: color-mix(in srgb, #F6F7FA 46%, transparent);
+    --lucid-veil-strong: color-mix(in srgb, #FAFBFC 70%, transparent);
+}
+
+/* --- Type --------------------------------------------------------------- */
+
+/* One typeface. The system has no second voice, so the skin brings its
+   own and the site's font choice does not reach inside it. */
+.public-shell.lucid-skin {
+    --lucid-font: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'IBM Plex Mono', ui-monospace, monospace;
+    --font-sans: var(--lucid-font);
+    --font-mono: var(--lucid-font);
+}
+
+/* --- The scrollbar ------------------------------------------------------ */
+
+/* Thin, coloured to the primary, and out of the way when it is not being
+   used. The reference draws it the same way.
+
+   The colour has to be set on the elements rather than on the shell: the
+   base sheet hands every element its own scrollbar colour, and a value set
+   on an element beats one inherited from its parent however much more
+   specific the parent's rule is. */
+.public-shell.lucid-skin,
+.public-shell.lucid-skin * {
+    scrollbar-color: var(--lucid-p0) transparent;
+    scrollbar-width: thin;
+}
+
+.public-shell.lucid-skin ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+
+.public-shell.lucid-skin ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* The base sheet draws its thumb with a transparent border and a rounded
+   clip. A circle is a shape this system does not use, and the thumb is a
+   line of the primary colour. */
+.public-shell.lucid-skin ::-webkit-scrollbar-thumb {
+    background: var(--lucid-p-fill);
+    border: none;
+    border-radius: 0;
+    background-clip: border-box;
+}
+
+.public-shell.lucid-skin ::-webkit-scrollbar-thumb:hover {
+    background: var(--lucid-h-fill);
+}
+
+/* --- The frame ---------------------------------------------------------- */
+
+/* The whole window is enclosed in one frame, and every corner of it is
+   cut. It is the line that says which system this is, so it is drawn in the
+   primary role at full strength, and it is the loudest thing on the page.
+
+   All four corners are cut, because all four are cut in the reference: the
+   measured builds show a forty-five degree chamfer at the top left, the top
+   right, the bottom left and the bottom right. A frame with two square
+   corners is a different shape from the one the system draws.
+
+   And the cut is drawn, not merely left out. The reference's frame carries
+   its chamfer as a line of the primary colour, so the four corners here
+   each carry a gradient whose band falls on the square's diagonal, and the
+   clip takes away the half of the band that falls outside the frame. The
+   top left and the bottom right are cut along the square's antidiagonal
+   and the other two along its diagonal, which is why there are two
+   directions of gradient and not one. */
+.public-shell.lucid-skin::after {
+    content: '';
+    display: block;
+    position: fixed;
+    inset: 0;
+    /* Above the chrome and below the things that float over it: the topbar
+       sits at a hundred, the navigator drawer at a hundred and ten, and the
+       command palette at two hundred. */
+    z-index: 105;
+    pointer-events: none;
+    /* The four straight edges of the frame. */
+    border: 1px solid var(--lucid-frame);
+    /* And the four cuts out of its corners. */
+    clip-path: var(--lucid-clip-l-box);
+    /* The element that carries the frame is the same one the page's
+       backdrop is painted on. The backdrop is a masked tint that belongs
+       to the classic layout; here the ground is drawn by hand, so the
+       tint and its mask are cleared and only the frame is left. */
+    background-color: transparent;
+    background-image:
+        linear-gradient(to bottom right, transparent var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-hi), transparent var(--lucid-chamfer-l-hi)),
+        linear-gradient(to top right, transparent var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-hi), transparent var(--lucid-chamfer-l-hi)),
+        linear-gradient(to top right, transparent var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-hi), transparent var(--lucid-chamfer-l-hi)),
+        linear-gradient(to bottom right, transparent var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-lo), var(--lucid-frame) var(--lucid-chamfer-l-hi), transparent var(--lucid-chamfer-l-hi));
+    background-size:
+        var(--lucid-notch-l) var(--lucid-notch-l),
+        var(--lucid-notch-l) var(--lucid-notch-l),
+        var(--lucid-notch-l) var(--lucid-notch-l),
+        var(--lucid-notch-l) var(--lucid-notch-l);
+    background-position: 0 0, 100% 0, 0 100%, 100% 100%;
+    background-repeat: no-repeat;
+    /* The corner squares are placed against the frame's own box, so that
+       the cut and the line that draws it are the same cut. */
+    background-origin: border-box;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+/* The console stands on the ground rather than filling it. The margin is
+   what lets the light behind the chrome be seen, and it is what turns the
+   frame from a hairline at the edge of the window into a panel with a
+   corner cut out of it.
+
+   It is a wide-viewport idea. Below the breakpoint the navigator comes out
+   over the page, and a console with a margin around it would be a console
+   that is half off the screen. */
+@media (min-width: 901px) {
+    .public-shell.lucid-skin {
+        padding: var(--lucid-frame-inset);
+    }
+
+    .public-shell.lucid-skin::after {
+        inset: var(--lucid-frame-inset);
+    }
+}
+
+/* --- The clearance ----------------------------------------------------- */
+
+/* The frame cuts its corners, and the chrome inside it has to keep clear
+   of the cut.
+
+   The frame stands ten pixels in from the edge of the window and its
+   corner is cut fifteen pixels across, so the cut reaches fifteen pixels
+   in from the frame's own corner. The brand mark sat at twelve, and the
+   chamfer ran straight through the corner of it: the mark was sliced by
+   the frame that was supposed to be holding it.
+
+   So the clearance is the cut plus a margin - the corner the frame takes
+   and eight pixels of nothing behind it - and every row of the chrome
+   starts and ends inside it. The frame then reads as a frame rather than
+   as a line drawn over the top of the page. */
+.public-shell.lucid-skin {
+    --lucid-frame-inset: 10px;
+    --lucid-clearance: calc(var(--lucid-notch-l) + 8px);
+}
+
+.public-shell.lucid-skin .nav-container {
+    padding-inline: var(--lucid-clearance);
+}
+
+.public-shell.lucid-skin .shell-toolbar {
+    padding-inline: var(--lucid-clearance);
+}
+
+.public-shell.lucid-skin .shell-statusbar {
+    padding-inline: var(--lucid-clearance);
+}
+
+/* --- The icons ---------------------------------------------------------- */
+
+/* The skin draws its own glyphs, and they are drawn to the same rule as
+   everything else here: one weight, square corners, and the
+   forty-five degree cut the chrome carries. A rounded envelope or a
+   circular lens in a system whose one rule about geometry is that
+   nothing is rounded is a shape that came from somewhere else.
+
+   The glyph takes the colour of the thing it belongs to, which is the
+   system's three-state pattern: the secondary voice by default, the
+   hover role under the pointer, and the ground's ink on the row that is
+   chosen. */
+.public-shell.lucid-skin .lc-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+}
+
+/* The navigator's marks are the secondary voice. The row's own text is
+   the quieter one, so the glyph is what the eye finds first. */
+.public-shell.lucid-skin .shell-tree-icon,
+.public-shell.lucid-skin .shell-tree-group-icon,
+.public-shell.lucid-skin .shell-tree-filter-icon {
+    color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .shell-tree-item:hover .shell-tree-icon,
+.public-shell.lucid-skin .shell-tree-group:hover .shell-tree-group-icon {
+    color: var(--lucid-h0);
+}
+
+/* --- The topbar --------------------------------------------------------- */
+
+.public-shell.lucid-skin .navbar {
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--lucid-frame);
+    box-shadow: none;
+}
+
+/* The brand is a mark and a name. The mark is a cut block in the primary
+   role, the way the system marks the thing you are in, and it takes the
+   bottom-right cut that the reference gives the leftmost block of its
+   topbar. */
+.public-shell.lucid-skin .shell-brand-mark {
+    background: var(--lucid-p-fill);
+    color: var(--cybr-no0);
+    clip-path: var(--lucid-clip-s-b);
+    border-radius: 0;
+    font-weight: 700;
+}
+
+.public-shell.lucid-skin .shell-brand-doc {
+    color: var(--lucid-t0);
+}
+
+.public-shell.lucid-skin .nav-links a {
+    font-family: var(--lucid-font);
+    border-radius: 0;
+    background: transparent;
+    color: var(--lucid-p0);
+}
+
+.public-shell.lucid-skin .nav-link-text {
+    font-family: var(--lucid-font);
+}
+
+/* The current place is picked out by inversion: black on the role colour.
+   That is the system's one selected state, and it is used everywhere. */
+.public-shell.lucid-skin .nav-links a:hover {
+    color: var(--lucid-h0);
+    background: var(--lucid-h2);
+    border-radius: 0;
+}
+
+.public-shell.lucid-skin .nav-links a.active,
+.public-shell.lucid-skin .nav-links a[aria-current="page"] {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border-radius: 0;
+}
+
+.public-shell.lucid-skin .nav-links a.active:hover,
+.public-shell.lucid-skin .nav-links a[aria-current="page"]:hover {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+}
+
+/* The icon buttons are small and square: the cut is the small one, the one
+   the system gives an icon-only control. */
+.public-shell.lucid-skin .shell-icon-btn,
+.public-shell.lucid-skin .theme-toggle,
+.public-shell.lucid-skin .shell-palette-trigger {
+    border-radius: 0;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .shell-icon-btn:hover,
+.public-shell.lucid-skin .theme-toggle:hover,
+.public-shell.lucid-skin .shell-palette-trigger:hover {
+    color: var(--lucid-h0);
+    border-color: color-mix(in srgb, var(--lucid-h0) 45%, transparent);
+    background: var(--lucid-h2);
+}
+
+.public-shell.lucid-skin .shell-palette-trigger {
+    clip-path: var(--lucid-clip-m);
+    border-color: var(--lucid-edge);
+}
+
+.public-shell.lucid-skin .shell-palette-trigger kbd,
+.public-shell.lucid-skin .shell-statusbar kbd {
+    font-family: var(--lucid-font);
+    color: var(--lucid-s0);
+    border: 1px solid color-mix(in srgb, var(--lucid-s0) 40%, transparent);
+    background: transparent;
+    border-radius: 0;
+}
+
+/* --- The toolbar -------------------------------------------------------- */
+
+/* The toolbar does not draw the rule under it: the columns below it do,
+   and a rule drawn twice is twice as thick as one drawn once. */
+.public-shell.lucid-skin .shell-toolbar {
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: none;
+    box-shadow: none;
+}
+
+/* The section name is a tab: a corner, the name, and a rule running off to
+   the side. The corner is the system's bracket, and in the reference it is
+   the primary colour at full strength. */
+.public-shell.lucid-skin .shell-toolbar-label {
+    position: relative;
+    padding-left: 14px;
+    color: var(--lucid-s0);
+    letter-spacing: 0.16em;
+}
+
+.public-shell.lucid-skin .shell-toolbar-label::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin-top: -6px;
+    /* The corner is drawn with two gradients rather than with a border,
+       because the site's rule is that no left edge carries a colour. */
+    background:
+        linear-gradient(var(--lucid-frame), var(--lucid-frame)) left top / 100% 1px no-repeat,
+        linear-gradient(var(--lucid-frame), var(--lucid-frame)) left top / 1px 100% no-repeat;
+}
+
+/* A chip that goes somewhere is a tab, and a tab takes the medium cut. */
+.public-shell.lucid-skin .shell-chip {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-m);
+    border-color: var(--lucid-edge);
+    background: transparent;
+    color: var(--lucid-s0);
+    transition: border-color 0.06s linear, color 0.06s linear, background 0.06s linear;
+}
+
+.public-shell.lucid-skin .shell-chip:hover {
+    color: var(--lucid-h0);
+    border-color: color-mix(in srgb, var(--lucid-h0) 55%, transparent);
+    background: var(--lucid-h2);
+}
+
+/* A chip that filters rather than goes somewhere is bare.
+
+   The reference draws its filter row as a line of labels with a small mark
+   in front of each one and no box around it — the mark is a filled square
+   in the colour of the category the filter stands for, and the label is
+   the secondary voice. Seven outlined chips are seven little frames, and
+   that is nothing like the reference.
+
+   The mark is the affordance. The label turns to the hover role on hover,
+   and a chosen filter inverts onto its own colour — black on the category
+   — which is the reference's filled chip; the square goes dark with the
+   text so that the mark and the word read as one thing. */
+.public-shell.lucid-skin .shell-chip.is-filter {
+    border: none;
+    background: transparent;
+    clip-path: none;
+    color: var(--lucid-s0);
+    padding: 4px 10px 4px 6px;
+    transition: color 0.06s linear, background 0.06s linear;
+}
+
+/* The mark in front of a filter is the category's own glyph, drawn in
+   the colour of the category. A square said the same thing and said it
+   worse: it said what the category was called and not what it was. */
+.public-shell.lucid-skin .shell-chip.is-filter::before {
+    display: none;
+}
+
+.public-shell.lucid-skin .shell-chip.is-filter .shell-chip-icon {
+    color: var(--focus);
+    transition: color 0.06s linear;
+}
+
+.public-shell.lucid-skin .shell-chip.is-filter:hover {
+    color: var(--lucid-h0);
+    border-color: transparent;
+    background: transparent;
+}
+
+.public-shell.lucid-skin .shell-chip.is-filter:hover .shell-chip-icon {
+    color: var(--lucid-h0);
+}
+
+.public-shell.lucid-skin .shell-chip.is-active {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border-color: var(--lucid-p-fill);
+}
+
+.public-shell.lucid-skin .shell-chip.is-filter.is-active {
+    color: var(--cybr-no0);
+    background: var(--focus);
+    border-color: var(--focus);
+    clip-path: var(--lucid-clip-m);
+    padding: 4px 10px 4px 6px;
+}
+
+.public-shell.lucid-skin .shell-chip.is-filter.is-active .shell-chip-icon {
+    color: var(--cybr-no0);
+}
+
+.public-shell.lucid-skin .shell-toolbar-count {
+    color: var(--lucid-t0);
+}
+
+/* A button is a control, and a control takes the medium cut. */
+.public-shell.lucid-skin .shell-button {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-m);
+    border-color: var(--lucid-edge);
+    background: transparent;
+    color: var(--lucid-s0);
+    transition: border-color 0.06s linear, color 0.06s linear, background 0.06s linear;
+}
+
+.public-shell.lucid-skin .shell-button:hover {
+    color: var(--lucid-h0);
+    border-color: color-mix(in srgb, var(--lucid-h0) 55%, transparent);
+    background: var(--lucid-h2);
+}
+
+.public-shell.lucid-skin .shell-button.is-primary {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border-color: var(--lucid-p-fill);
+}
+
+.public-shell.lucid-skin .shell-button.is-primary:hover {
+    color: var(--cybr-no0);
+    background: var(--lucid-h-fill);
+    border-color: var(--lucid-h-fill);
+}
+
+/* --- The navigator ------------------------------------------------------ */
+
+.public-shell.lucid-skin .shell-tree,
+.public-shell.lucid-skin .shell-properties {
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* The panels are outlined.
+
+   A panel with no outline is not a panel — it is a region of the page. The
+   reference draws its panels in the primary colour at full strength, and
+   the measured builds bear that out: the panel's outline is #F24848, and
+   the panel's interior is the wallpaper rather than a fill.
+
+   So the outline goes all the way round, corners and all, and the corners
+   are square — the reference's panels are square, and it is the window
+   frame around them that is cut. A left edge that carries a colour is
+   allowed here because this is a frame and not a mark: the site's rule
+   forbids the one-sided edge that says "look at me", and a box that is
+   outlined on every side is not that.
+
+   The panels draw their own top and bottom edges, so the rules that close
+   the frame are drawn once by the panels and once by the article column
+   between them, and the line runs the whole width of the window. */
+.public-shell.lucid-skin .shell-tree,
+.public-shell.lucid-skin .shell-properties {
+    border: 1px solid var(--lucid-frame);
+}
+
+/* The article column carries the two rules that close the frame — the one
+   under the toolbar and the one above the status bar — so that the line
+   is unbroken whether the panels beside it are there or not. */
+.public-shell.lucid-skin .shell-main {
+    border-top: 1px solid var(--lucid-frame);
+    border-bottom: 1px solid var(--lucid-frame);
+}
+
+/* The panel head is the same tab the toolbar carries: a corner, the name,
+   and a rule. */
+.public-shell.lucid-skin .shell-tree-head,
+.public-shell.lucid-skin .shell-properties-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 0 9px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--lucid-rule);
+    color: var(--lucid-s0);
+    letter-spacing: 0.16em;
+}
+
+.public-shell.lucid-skin .shell-tree-head,
+.public-shell.lucid-skin .shell-properties-head {
+    gap: 7px;
+}
+
+.public-shell.lucid-skin .shell-tree-head::before,
+.public-shell.lucid-skin .shell-properties-head::before {
+    content: '';
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    margin-right: 1px;
+    background:
+        linear-gradient(var(--lucid-frame), var(--lucid-frame)) left top / 100% 1px no-repeat,
+        linear-gradient(var(--lucid-frame), var(--lucid-frame)) left top / 1px 100% no-repeat;
+}
+
+.public-shell.lucid-skin .shell-tree-head::after,
+.public-shell.lucid-skin .shell-properties-head::after {
+    content: '';
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--lucid-rule);
+}
+
+/* The groups inside the panel are quieter: a name and a rule. */
+.public-shell.lucid-skin .shell-tree-group {
+    color: var(--text-caption);
+}
+
+.public-shell.lucid-skin .shell-tree-group::after {
+    background: var(--glass-edge);
+}
+
+/* Rows. Default they say what they are on a transparent ground, on hover
+   they turn blue, and the current one inverts. */
+.public-shell.lucid-skin .shell-tree-item {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-s);
+    background: transparent;
+    transition: background 0.06s linear, color 0.06s linear;
+}
+
+.public-shell.lucid-skin .shell-tree-item:hover {
+    color: var(--lucid-h0);
+    background: var(--lucid-h2);
+}
+
+.public-shell.lucid-skin .shell-tree-item:hover .shell-tree-icon {
+    color: var(--lucid-h0);
+}
+
+.public-shell.lucid-skin .shell-tree-item.is-active {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border-color: var(--lucid-p-fill);
+}
+
+.public-shell.lucid-skin .shell-tree-item.is-active .shell-tree-icon,
+.public-shell.lucid-skin .shell-tree-item.is-active .shell-tree-meta {
+    color: var(--cybr-no0);
+}
+
+.public-shell.lucid-skin .shell-tree-item.is-tag:hover {
+    color: var(--lucid-h0);
+    background: var(--lucid-h2);
+}
+
+.public-shell.lucid-skin .shell-tree-item.is-tag.is-active {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border-color: var(--lucid-p-fill);
+}
+
+.public-shell.lucid-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
+    color: var(--cybr-no0);
+}
+
+.public-shell.lucid-skin .shell-tree-dot {
+    border-radius: 0;
+    background: var(--lucid-t0);
+}
+
+/* The lamps and the dots are squares too. A circle is a shape this system
+   does not use. */
+.public-shell.lucid-skin .shell-tree-head .shell-tree-dot,
+.public-shell.lucid-skin .shell-properties-dot,
+.public-shell.lucid-skin .shell-led {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* The small marks — a tag, a key, an escape hint — are cut like everything
+   else, and they take the smallest cut: a tag is a tag. */
+.public-shell.lucid-skin .shell-property-tag,
+.public-shell.lucid-skin .shell-palette-esc,
+.public-shell.lucid-skin .shell-palette-kind,
+.public-shell.lucid-skin .shell-palette-foot kbd {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-xs);
+}
+
+.public-shell.lucid-skin .shell-tree-children {
+    border-left: 1px solid var(--border);
+}
+
+.public-shell.lucid-skin .shell-tree-head + .shell-tree-item,
+.public-shell.lucid-skin #shell-tree-filter {
+    font-family: var(--lucid-font);
+}
+
+/* The filter field is a field: a hairline box, and the caret is the
+   tertiary green.
+
+   The shell's own filter is a flat row with no border and no inset, and
+   its text sits flush on the baseline of the row beside it. The skin
+   draws a box around that row, and a box needs the text inside it: the
+   placeholder was resting against the border it was supposed to be
+   inside of. */
+.public-shell.lucid-skin #shell-tree-filter {
+    border-radius: 0;
+    border: 1px solid var(--lucid-edge);
+    background: transparent;
+    color: var(--text);
+    clip-path: var(--lucid-clip-xs);
+    padding: 4px 8px;
+}
+
+/* The glyph is the shell's thirteen pixels wide; the skin's are
+   sixteen, and the flex basis has to say so or the mark is squeezed. */
+.public-shell.lucid-skin .shell-tree-filter-icon {
+    flex: 0 0 16px;
+}
+
+.public-shell.lucid-skin #shell-tree-filter:focus {
+    border-color: var(--lucid-s0);
+    box-shadow: none;
+}
+
+.public-shell.lucid-skin #shell-tree-filter::placeholder {
+    color: var(--text-dim);
+}
+
+/* --- The properties panel ----------------------------------------------- */
+
+.public-shell.lucid-skin .shell-properties-section-title {
+    position: relative;
+    padding-left: 14px;
+    color: var(--lucid-s0);
+    letter-spacing: 0.16em;
+}
+
+.public-shell.lucid-skin .shell-properties-section-title::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin-top: -6px;
+    background:
+        linear-gradient(var(--lucid-frame), var(--lucid-frame)) left top / 100% 1px no-repeat,
+        linear-gradient(var(--lucid-frame), var(--lucid-frame)) left top / 1px 100% no-repeat;
+}
+
+.public-shell.lucid-skin .shell-property {
+    border-bottom: 1px solid var(--lucid-rule);
+}
+
+.public-shell.lucid-skin .shell-property dt {
+    color: var(--text-dim);
+}
+
+.public-shell.lucid-skin .shell-properties-links a:hover,
+.public-shell.lucid-skin .shell-properties-links a:focus-visible {
+    color: var(--lucid-t0);
+}
+
+/* The shortlist cards are boxes with a cut corner. */
+.public-shell.lucid-skin .shell-featured-card {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-m);
+    border-color: var(--lucid-edge);
+    background: var(--glass-tile);
+    box-shadow: none;
+    transition: border-color 0.06s linear, background 0.06s linear;
+}
+
+.public-shell.lucid-skin .shell-featured-card:hover,
+.public-shell.lucid-skin .shell-featured-card:focus-visible {
+    border-color: var(--lucid-h-fill);
+    background: var(--bg-surface);
+    transform: none;
+}
+
+.public-shell.lucid-skin .shell-featured-code {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-xs);
+    border-color: var(--lucid-edge);
+}
+
+.public-shell.lucid-skin .shell-featured-code::before {
+    border-radius: 0;
+}
+
+/* --- The status bar ----------------------------------------------------- */
+
+/* The status bar does not draw the rule above it either. The columns do. */
+.public-shell.lucid-skin .shell-statusbar {
+    background: var(--glass-surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-top: none;
+    box-shadow: none;
+}
+
+/* The lamp on the left is the system's one piece of state that is allowed
+   to be lit. */
+.public-shell.lucid-skin .shell-led {
+    border-radius: 0;
+    background: var(--lucid-t0);
+    box-shadow: none;
+}
+
+.public-shell.lucid-skin .shell-status-item.is-end {
+    color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .shell-subscribe-input {
+    border-radius: 0;
+    border: 1px solid var(--lucid-edge);
+    background: transparent;
+}
+
+.public-shell.lucid-skin .shell-subscribe-input:focus {
+    border-color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .shell-subscribe-btn {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-xs);
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border: 1px solid var(--lucid-p-fill);
+}
+
+/* --- The overlays ------------------------------------------------------- */
+
+/* A modal has to obscure what is behind it, so it is the one surface
+   that carries a heavier blur. */
+.public-shell.lucid-skin .shell-palette,
+.public-shell.lucid-skin .shell-palette-box {
+    backdrop-filter: blur(14px) saturate(125%);
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+}
+
+.public-shell.lucid-skin .shell-palette-box {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-l);
+    border: 1px solid var(--lucid-frame);
+    background: var(--overlay-bg);
+    box-shadow: none;
+}
+
+.public-shell.lucid-skin .shell-palette-item {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-xs);
+}
+
+.public-shell.lucid-skin .shell-palette-item.is-selected {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+}
+
+/* --- The overlays that float ------------------------------------------ */
+
+/* The system has no shadows: depth comes from the transparency stack, and
+   a thing that floats over the page is separated by a hairline and a blur
+   rather than by a glow. */
+.public-shell.lucid-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--cybr-no0) 68%, transparent);
+}
+
+.public-shell.lucid-skin .flash,
+.public-shell.lucid-skin .toast,
+.public-shell.lucid-skin .search-suggestions {
+    border: 1px solid var(--lucid-edge);
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.public-shell.lucid-skin a.tag:hover,
+.public-shell.lucid-skin .share-btn:hover {
+    box-shadow: none;
+}
+
+.public-shell.lucid-skin a.tag {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-xs);
+}
+
+/* --- The page ----------------------------------------------------------- */
+
+/* The column the article is read in is bare: the ground runs the whole
+   width of the window underneath it. */
+.public-shell.lucid-skin .shell-main {
+    background: transparent;
+}
+
+/* Headings cycle through the three roles: red, cyan, green, and round
+   again. The column the article is read in is the only place the triad is
+   used, so a red heading is never competing with a red frame. */
+.public-shell.lucid-skin .shell-main h1 {
+    color: var(--lucid-p0);
+    letter-spacing: -0.01em;
+}
+
+.public-shell.lucid-skin .shell-main h2 {
+    color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .shell-main h3 {
+    color: var(--lucid-t0);
+}
+
+.public-shell.lucid-skin .shell-main h4 {
+    color: var(--lucid-p0);
+}
+
+.public-shell.lucid-skin .shell-main h5 {
+    color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .shell-main h6 {
+    color: var(--lucid-t0);
+}
+
+/* A link is green, and it says so by carrying a rule of its own. */
+.public-shell.lucid-skin .post-content a,
+.public-shell.lucid-skin .page-content a {
+    color: var(--lucid-t0);
+    text-decoration-color: color-mix(in srgb, var(--lucid-t0) 55%, transparent);
+}
+
+.public-shell.lucid-skin .post-content a:hover,
+.public-shell.lucid-skin .page-content a:hover {
+    color: var(--lucid-h0);
+    text-decoration-color: var(--lucid-h0);
+}
+
+/* Code sits in a box with a hairline, and the box is cut like everything
+   else. */
+.public-shell.lucid-skin .post-content pre,
+.public-shell.lucid-skin .page-content pre,
+.public-shell.lucid-skin .post-content blockquote,
+.public-shell.lucid-skin .page-content blockquote {
+    border-radius: 0;
+}
+
+.public-shell.lucid-skin .post-content pre,
+.public-shell.lucid-skin .page-content pre {
+    border: 1px solid var(--lucid-edge);
+    border-top-color: var(--lucid-frame);
+    background: var(--code-bg);
+    clip-path: var(--lucid-clip-s);
+    box-shadow: none;
+}
+
+/* A post with no picture gets no picture band. The placeholder is a
+   decorative drawing, and the reference's entries carry none of it: the
+   panel opens with its title, and the title is the first thing said. */
+.public-shell.lucid-skin .post-hero:has(.post-hero-img.img-placeholder) {
+    height: auto;
+    overflow: visible;
+}
+
+.public-shell.lucid-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-img.img-placeholder,
+.public-shell.lucid-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-overlay {
+    display: none;
+}
+
+/* The head of the panel is a row: the name on the left, the facts at the
+   end of it, and a hairline under the row. */
+.public-shell.lucid-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 24px 32px 14px;
+    border-bottom: 1px solid var(--lucid-rule);
+}
+
+/* A post that does have a picture keeps a band for it, cut like everything
+   else and shorter than the classic band: it is a header, not a poster. */
+.public-shell.lucid-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) {
+    height: 260px;
+    clip-path: var(--lucid-clip-m);
+}
+
+/* The cover is a picture and the title is drawn on top of it, so the band
+   under the title is a scrim and not a decoration. It has to be dark
+   enough on the dark ground and light enough on paper for the name and
+   the facts to read over whatever picture happens to be behind them, and
+   the veil tokens are the two scheme-aware values for that. */
+.public-shell.lucid-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg) 78%, transparent) 0%,
+        color-mix(in srgb, var(--bg) 46%, transparent) 46%,
+        transparent 88%
+    );
+}
+
+/* The name is drawn over the picture, so the picture is not allowed to
+   argue with it. The band under the name is the page's own ground, held
+   opaque under the text and let go above it, so the name and the facts
+   read on the ground whatever the cover behind them happens to be. On
+   paper the ground is paper and the name is the deep accent; on the dark
+   ground it is near-black and the name is the bright one. */
+.public-shell.lucid-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-content {
+    background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        var(--bg) 78%,
+        transparent 100%
+    );
+}
+
+.public-shell.lucid-skin .post-content pre code,
+.public-shell.lucid-skin .page-content pre code {
+    background: transparent;
+}
+
+.public-shell.lucid-skin .post-content :not(pre) > code,
+.public-shell.lucid-skin .page-content :not(pre) > code {
+    border: 1px solid var(--lucid-edge);
+    border-radius: 0;
+    background: var(--code-bg);
+    color: var(--lucid-s0);
+}
+
+/* A quote is a frame all the way round, which is what the base sheet
+   already says it is; here the frame is cut and its head rule is the
+   secondary voice. */
+.public-shell.lucid-skin .post-content blockquote,
+.public-shell.lucid-skin .page-content blockquote {
+    border: 1px solid var(--lucid-edge);
+    border-top-color: var(--lucid-s0);
+    border-radius: 0;
+    background: var(--glass-tile);
+    clip-path: var(--lucid-clip-s);
+    color: var(--text-secondary);
+}
+
+/* A table is a grid of hairlines with a red rule under the head. */
+.public-shell.lucid-skin .post-content table,
+.public-shell.lucid-skin .page-content table,
+.public-shell.lucid-skin .portfolio-bom {
+    border-collapse: collapse;
+    border: 1px solid var(--lucid-edge);
+}
+
+.public-shell.lucid-skin .post-content th,
+.public-shell.lucid-skin .page-content th,
+.public-shell.lucid-skin .portfolio-bom th {
+    color: var(--lucid-s0);
+    border-bottom: 1px solid var(--lucid-frame);
+}
+
+.public-shell.lucid-skin .post-content td,
+.public-shell.lucid-skin .page-content td,
+.public-shell.lucid-skin .portfolio-bom td {
+    border-bottom: 1px solid var(--lucid-rule);
+}
+
+/* The cards on the index are boxes with a cut corner and no shadow. */
+.public-shell.lucid-skin .post-card {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-m);
+    border: 1px solid var(--lucid-edge);
+    background: var(--glass-tile);
+    box-shadow: none;
+    transition: border-color 0.06s linear, background 0.06s linear;
+}
+
+.public-shell.lucid-skin .post-card:hover,
+.public-shell.lucid-skin .post-card:focus-visible {
+    border-color: var(--lucid-h-fill);
+    background: var(--bg-surface);
+    transform: none;
+}
+
+/* The buttons in the page are cut like everything else, and the primary
+   one inverts. */
+.public-shell.lucid-skin .btn {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-m);
+    border-color: var(--lucid-edge);
+    transition: border-color 0.06s linear, color 0.06s linear, background 0.06s linear;
+}
+
+.public-shell.lucid-skin .btn-primary {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border-color: var(--lucid-p-fill);
+}
+
+.public-shell.lucid-skin .btn-primary:hover {
+    color: var(--cybr-no0);
+    background: var(--lucid-h-fill);
+    border-color: var(--lucid-h-fill);
+}
+
+.public-shell.lucid-skin .btn:active {
+    transform: none;
+}
+
+/* --- The pages the skin dresses ------------------------------------------ */
+
+/* The shell's chrome is the skin's already. The pages are not: a project,
+   a post and the contact form are drawn by the shared sheets, and they
+   arrive with a rounded box and a neutral hairline. What follows brings
+   them into the same picture — the same square corner, the same cut, and
+   the same edge in the primary colour. */
+
+/* The boxes that are still boxes. */
+.public-shell.lucid-skin .related-card,
+.public-shell.lucid-skin .related-posts,
+.public-shell.lucid-skin .contact-form,
+.public-shell.lucid-skin .portfolio-bom {
+    border-radius: 0;
+    border-color: var(--lucid-edge);
+    box-shadow: none;
+}
+
+/* --- The one thing on the page ----------------------------------------- */
+
+/* An article is a panel, and a project is a panel, and the panel is drawn
+   all the way round.
+
+   The reference draws each of its posts as a box in the primary colour
+   with a corner cut out of it, and the box is what says "this is one
+   thing" rather than a stretch of page. The measured builds draw that
+   outline at full strength — the panel's edge in the showcase is
+   #F24848, and the panel's interior is the wallpaper rather than a fill —
+   so this does too.
+
+   The cut is drawn as well, in the same way the frame's is: a gradient in
+   each cut corner whose band falls on the diagonal, with the clip taking
+   away the half of the band that falls outside the panel. The top left
+   and the bottom right are the two the system cuts, and both are cut
+   along the square's antidiagonal. */
+.public-shell.lucid-skin .post-full,
+.public-shell.lucid-skin .project-doc {
+    border: 1px solid var(--lucid-frame);
+    border-radius: 0;
+    clip-path: var(--lucid-clip-m);
+    box-shadow: none;
+    /* The interior is the ground. The reference draws its posts as boxes
+       with the wallpaper showing through them, and a box filled with paint
+       is a lid rather than a window. */
+    background-color: transparent;
+    background-image:
+        linear-gradient(to bottom right, transparent var(--lucid-chamfer-m-lo), var(--lucid-frame) var(--lucid-chamfer-m-lo), var(--lucid-frame) var(--lucid-chamfer-m-hi), transparent var(--lucid-chamfer-m-hi)),
+        linear-gradient(to bottom right, transparent var(--lucid-chamfer-m-lo), var(--lucid-frame) var(--lucid-chamfer-m-lo), var(--lucid-frame) var(--lucid-chamfer-m-hi), transparent var(--lucid-chamfer-m-hi));
+    background-size:
+        var(--lucid-notch-m) var(--lucid-notch-m),
+        var(--lucid-notch-m) var(--lucid-notch-m);
+    background-position: 0 0, 100% 100%;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+}
+
+/* A box inside a panel is quieter than the panel itself: it is held
+   back to the edge colour, because the panel is already saying what it
+   is. The project's title block and its repository row are not boxes at
+   all — they are rows, and they are drawn further down. */
+.public-shell.lucid-skin .project-feature {
+    border-radius: 0;
+    border-color: var(--lucid-edge);
+    box-shadow: none;
+}
+
+/* --- The head of a panel ------------------------------------------------ */
+
+/* A panel's header carries the identity in the primary voice, the
+   metadata in the dim one, and the count in the secondary. That is the
+   reference's own arrangement, and it is what makes a line of small text
+   readable: the eye is told what to look at first, and the rest of the
+   line is allowed to be quiet. */
+/* The metadata keeps the caption role: small, but read. The count
+   beside it is the secondary voice, because a count is the one number on
+   the line that is worth looking at. */
+.public-shell.lucid-skin .reading-time-badge {
+    color: var(--lucid-s0);
+}
+
+/* The trail of the panel's own path is quiet, and where it has arrived the
+   name is in the secondary voice. */
+.public-shell.lucid-skin .breadcrumb-current {
+    color: var(--lucid-s0);
+}
+
+/* A post names itself on the head of its panel, so the trail above it says
+   where the panel sits and not what it is called. The name is said once. */
+body.public-shell.lucid-skin:has(.post-full) .breadcrumb-current {
+    display: none;
+}
+
+/* The separator that stood in front of the name goes with it. */
+body.public-shell.lucid-skin:has(.post-full) .breadcrumb-sep:has(+ .breadcrumb-current) {
+    display: none;
+}
+
+/* --- The chips of a panel ----------------------------------------------- */
+
+/* A tag is a chip, and the reference's chips are filled: a small block of
+   colour with the name in the ground's colour on it, cut at the corner
+   like everything else. A tint is a chip that has not been chosen yet. */
+.public-shell.lucid-skin .post-tags a.tag {
+    background: var(--lucid-s-fill);
+    color: var(--cybr-no0);
+    border: 1px solid var(--lucid-s-fill);
+    clip-path: var(--lucid-clip-xs);
+
+    /* The chip carries a name, and a name is not a target. The 44px
+       minimum belongs to a finger, and it was being paid on a desktop,
+       where a row of them became the loudest thing on the page and the
+       titles they sit beside stopped being the first thing read. The
+       target comes back on a phone, where it is the target that counts. */
+    min-height: 26px;
+    min-width: 0;
+}
+
+@media (pointer: coarse) {
+    .public-shell.lucid-skin .post-tags a.tag {
+        /* A finger gets the house target. The desktop keeps the smaller
+           chip because the row of them is read, not tapped. */
+        min-height: 44px;
+    }
+}
+
+.public-shell.lucid-skin .post-tags a.tag:hover {
+    background: var(--lucid-h-fill);
+    border-color: var(--lucid-h-fill);
+    color: var(--cybr-no0);
+    box-shadow: none;
+    transform: none;
+}
+
+.public-shell.lucid-skin .tag.tag-more {
+    background: transparent;
+    color: var(--text-dim);
+    border-color: var(--lucid-edge);
+    clip-path: var(--lucid-clip-xs);
+}
+
+/* --- The page of one thing ---------------------------------------------- */
+
+/* A panel says what it is in three voices, and the reference's arrangement
+   is the model: the name in the primary colour, the facts in the caption
+   one, the count in the secondary. The eye is told what to look at first,
+   and the rest of the line is allowed to be quiet. */
+
+/* The name of a panel is the one line that is allowed to be loud. */
+.public-shell.lucid-skin .post-hero-title {
+    font-size: clamp(1.35rem, 2.1vw, 1.8rem);
+    letter-spacing: -0.015em;
+}
+
+.public-shell.lucid-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+    margin-bottom: 0;
+}
+
+/* The facts are small and set in the mono face, because they are dates and
+   counts rather than sentences. */
+.public-shell.lucid-skin .post-meta {
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 0;
+}
+
+/* The summary is a lead, not a box. The reference has no boxes inside its
+   entries, and a red outline here would be saying "panel" a second time. */
+.public-shell.lucid-skin .tldr {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    margin: 0 0 24px;
+    padding: 0;
+    color: var(--text-secondary);
+}
+
+.public-shell.lucid-skin .tldr strong {
+    color: var(--lucid-s0);
+    margin-right: 10px;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+}
+
+/* The actions of a panel are the reference's chips: small filled blocks in
+   the secondary colour, with the mark on them in the ground's colour. */
+.public-shell.lucid-skin .share-bar {
+    border: 0;
+    border-top: 1px solid var(--lucid-rule);
+    border-radius: 0;
+    background: transparent;
+    margin-top: 28px;
+    padding: 14px 0 0;
+    gap: 6px;
+}
+
+.public-shell.lucid-skin .share-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    margin-right: 8px;
+}
+
+.public-shell.lucid-skin .share-bar .share-btn {
+    min-height: 28px;
+    min-width: 28px;
+    padding: 4px 5px;
+    border: 1px solid var(--lucid-s-fill);
+    border-radius: 0;
+    clip-path: var(--lucid-clip-xs);
+    background: var(--lucid-s-fill);
+    color: var(--cybr-no0);
+}
+
+.public-shell.lucid-skin .share-bar .share-btn:hover {
+    background: var(--lucid-h-fill);
+    border-color: var(--lucid-h-fill);
+    color: var(--cybr-no0);
+    transform: none;
+    box-shadow: none;
+}
+
+.public-shell.lucid-skin .share-bar .share-btn:active {
+    transform: none;
+}
+
+.public-shell.lucid-skin .share-bar .share-btn:focus-visible {
+    outline: 2px solid var(--lucid-s0);
+    outline-offset: 2px;
+}
+
+/* The chrome's focus ring is the second voice, the way the share
+   button's is: a red ring on a red frame would be saying panel a
+   second time. The inputs that drew their own ring by hand lost it when
+   they took the outline away, so the ring is given back here in one
+   place, for the whole chrome. */
+.public-shell.lucid-skin .shell-icon-btn:focus-visible,
+.public-shell.lucid-skin .shell-chip:focus-visible,
+.public-shell.lucid-skin .shell-button:focus-visible,
+.public-shell.lucid-skin .shell-palette-trigger:focus-visible,
+.public-shell.lucid-skin .shell-subscribe-btn:focus-visible,
+.public-shell.lucid-skin .shell-subscribe-input:focus-visible,
+.public-shell.lucid-skin #shell-tree-filter:focus-visible {
+    outline: 2px solid var(--lucid-s0);
+    outline-offset: 2px;
+}
+
+/* The author is a row, not a card. The reference has no boxes inside its
+   entries, and the panel has already said that it is a panel. */
+.public-shell.lucid-skin .author-card {
+    border: 0;
+    border-top: 1px solid var(--lucid-rule);
+    border-radius: 0;
+    background: transparent;
+    margin: 32px 0;
+    padding: 16px 0 0;
+}
+
+.public-shell.lucid-skin .author-card .author-name {
+    color: var(--text);
+}
+
+.public-shell.lucid-skin .author-card .author-avatar {
+    border: 1px solid var(--lucid-edge);
+}
+
+/* The end of a panel: the tags, and the way back. */
+.public-shell.lucid-skin .post-footer {
+    border: 0;
+    border-top: 1px solid var(--lucid-rule);
+    margin-top: 32px;
+    padding-top: 16px;
+}
+
+.public-shell.lucid-skin .back-link:hover {
+    color: var(--lucid-s0);
+}
+
+/* --- The project page ---------------------------------------------------- */
+
+/* A project is a panel too, and its title block is a header rather than a
+   table. The reference draws a project's facts as one dim line, and a grid
+   of cells turns a title block into a spreadsheet. */
+.public-shell.lucid-skin .project-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: start;
+    gap: 6px 32px;
+    border: 0;
+    border-bottom: 1px solid var(--lucid-rule);
+    border-radius: 0;
+    background: transparent;
+    padding: 0 0 16px;
+    overflow: visible;
+}
+
+.public-shell.lucid-skin .project-sheet-title {
+    padding: 0;
+    background: transparent;
+}
+
+.public-shell.lucid-skin .project-sheet-name {
+    color: var(--lucid-p0);
+}
+
+.public-shell.lucid-skin .project-sheet-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 18px;
+    background: transparent;
+}
+
+.public-shell.lucid-skin .project-sheet-fact {
+    display: inline-flex;
+    /* The facts are one dim line, so the label and its value sit on the
+       same line. The shared rule stacks them, and a stacked fact in a
+       line of facts reads as a broken table. */
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.public-shell.lucid-skin .project-sheet-fact dd {
+    color: var(--text-secondary);
+}
+
+/* On one column the facts are given the whole of the line. The sheet keeps
+   two columns at every width in the shared rules, and the facts are left
+   with the smaller share of a phone, where they wrap into a ragged column
+   beside the name. */
+@media (max-width: 720px) {
+    .public-shell.lucid-skin .project-sheet {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px 0;
+    }
+}
+
+/* The repository is a row, not a box. */
+.public-shell.lucid-skin .project-repo-band {
+    border: 0;
+    border-top: 1px solid var(--lucid-rule);
+    border-bottom: 1px solid var(--lucid-rule);
+    border-radius: 0;
+    background: transparent;
+    margin-top: 20px;
+    padding: 12px 0;
+}
+
+.public-shell.lucid-skin .project-repo {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+}
+
+.public-shell.lucid-skin .project-repo-icon {
+    border: 1px solid var(--lucid-edge);
+    border-radius: 0;
+    background: transparent;
+    color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .project-repo-text strong {
+    color: var(--text);
+}
+
+.public-shell.lucid-skin .project-repo-go {
+    color: var(--lucid-s0);
+}
+
+/* The little marks — a tag, a badge, a state, an avatar — are cut like
+   everything else, and they take the smallest cut. */
+.public-shell.lucid-skin .portfolio-bom-chip,
+.public-shell.lucid-skin .portfolio-bom-state,
+.public-shell.lucid-skin .copy-code-btn,
+.public-shell.lucid-skin .author-avatar,
+.public-shell.lucid-skin .lightbox-close,
+.public-shell.lucid-skin .lightbox-nav {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-xs);
+    border-color: var(--lucid-edge);
+}
+
+/* A chip that carries a category keeps the colour of that category. The
+   colour is the meaning, and the skin does not take it over — it only
+   takes the corner away. */
+.public-shell.lucid-skin .portfolio-bom-chip.is-category {
+    border-color: color-mix(in srgb, var(--cat, var(--text-caption)) 45%, transparent);
+}
+
+.public-shell.lucid-skin .portfolio-bom-chip.is-stars {
+    border-color: color-mix(in srgb, var(--cat-tooling) 40%, transparent);
+}
+
+/* The chips are tabs, and a tab takes the medium cut. */
+.public-shell.lucid-skin .portfolio-chip {
+    border-radius: 0;
+    clip-path: var(--lucid-clip-m);
+    border-color: var(--lucid-edge);
+    background: transparent;
+    color: var(--lucid-s0);
+}
+
+.public-shell.lucid-skin .portfolio-chip:hover {
+    color: var(--lucid-h0);
+    border-color: color-mix(in srgb, var(--lucid-h0) 55%, transparent);
+    background: var(--lucid-h2);
+}
+
+.public-shell.lucid-skin .portfolio-chip.is-active {
+    color: var(--cybr-no0);
+    background: var(--lucid-p-fill);
+    border-color: var(--lucid-p-fill);
+}
+
+/* The fields. */
+.public-shell.lucid-skin input,
+.public-shell.lucid-skin textarea,
+.public-shell.lucid-skin select {
+    border-radius: 0;
+    border-color: var(--lucid-edge);
+    background: transparent;
+}
+
+/* The code in a block is the block's own text, so it carries no corner of
+   its own. */
+.public-shell.lucid-skin .post-content code,
+.public-shell.lucid-skin .page-content code {
+    border-radius: 0;
+}
+
+/* The rows of the inventory are hairlines, and the head of it is a rule in
+   the primary colour. */
+.public-shell.lucid-skin .portfolio-bom-row {
+    border-bottom: 1px solid var(--lucid-rule);
+}
+
+.public-shell.lucid-skin .portfolio-bom-row:hover {
+    background: var(--lucid-h2);
+}
+
+/* --- Motion ------------------------------------------------------------- */
+
+/* A state changes; it does not perform. Nothing in this system eases. */
+.public-shell.lucid-skin *,
+.public-shell.lucid-skin *::before,
+.public-shell.lucid-skin *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.06s !important;
+    transition-timing-function: linear !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.lucid-skin *,
+    .public-shell.lucid-skin *::before,
+    .public-shell.lucid-skin *::after {
+        animation-duration: 0.001s !important;
+        transition-duration: 0.001s !important;
+    }
+}

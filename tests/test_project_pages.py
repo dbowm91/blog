@@ -2763,6 +2763,69 @@ class TestTheNavigatorHasNoPagesGroup:
         assert "Log in" in tree
 
 
+class TestTheNavigatorAndTheProjects:
+    """The navigator carries the projects where they belong.
+
+    The projects are the whole of the pages about them, so the navigator
+    lists all of them there. On any other page the list is shown only when
+    the reader has narrowed it to a focus area, and the page says which of
+    the two it is.
+    """
+
+    def _enable_shell(self, db):
+        row = _settings_row()
+        row.site_layout = "shell"
+        db.session.commit()
+
+    def _tree(self, client, path="/") -> str:
+        html = client.get(path).get_data(as_text=True)
+        return html.split('class="shell-tree"', 1)[1].split("</aside>", 1)[0]
+
+    def test_the_projects_page_carries_the_whole_list(self, app, client, db):
+        _require_public_shell(app)
+        _make_project(title="Alpha", slug="alpha")
+        self._enable_shell(db)
+
+        tree = self._tree(client, "/projects")
+
+        assert 'data-shell-projects="all"' in tree
+        assert "data-shell-project-list" in tree
+
+    def test_a_project_page_carries_the_whole_list(self, app, client, db):
+        _require_public_shell(app)
+        _make_project(title="Alpha", slug="alpha")
+        self._enable_shell(db)
+
+        tree = self._tree(client, "/projects/alpha")
+
+        assert 'data-shell-projects="all"' in tree
+
+    def test_a_page_that_is_not_about_the_projects_says_so(self, app, client, db):
+        """The page publishes the scope, and the browser reads it."""
+        _require_public_shell(app)
+        _make_project(title="Alpha", slug="alpha")
+        self._enable_shell(db)
+
+        tree = self._tree(client)
+
+        assert 'data-shell-projects="context"' in tree
+        # The filter stays: it is how the projects are asked for.
+        assert "Filter projects" in tree
+
+    def test_the_projects_have_no_heading_of_their_own(self, app, client, db):
+        """The filter line names the list; a heading would say it twice."""
+        _require_public_shell(app)
+        _make_project(title="Alpha", slug="alpha")
+        self._enable_shell(db)
+
+        tree = self._tree(client, "/projects")
+
+        # Only the Navigate group is headed.
+        assert tree.count('<div class="shell-tree-group') == 1
+        assert tree.count("shell-tree-group-icon") == 1
+        assert "Filter projects" in tree
+
+
 class TestTheTopbar:
     """The bar is two groups: the places on the left, the controls on the right."""
 
@@ -2952,10 +3015,12 @@ class TestTheProjectStatus:
 
 
 class TestTheShellSiteSkin:
-    """The shell keeps Glass by default and offers opt-in pixel alternatives.
+    """The shell keeps Glass by default and offers opt-in alternatives.
 
     Pixel Horizon shares the pixel chrome and adds its own illustrated
-    backdrop. The existing column carries both choices without a migration.
+    backdrop; Lucid is the cybrcore design system, a system of its own
+    rather than a variation on the pixel chrome. The existing column
+    carries every choice without a migration.
     """
 
     def test_the_skin_is_stored(self, authenticated_client, db):
@@ -2984,6 +3049,19 @@ class TestTheShellSiteSkin:
         assert response.status_code == 302
         assert _settings_row().site_skin == "pixel-horizon"
 
+    def test_the_lucid_skin_is_stored(self, authenticated_client, db):
+        response = authenticated_client.post(
+            "/admin/settings/site",
+            data={
+                "homepage_kind": "blog",
+                "site_skin": "lucid",
+                "projects_menu_label": "Projects",
+            },
+        )
+
+        assert response.status_code == 302
+        assert _settings_row().site_skin == "lucid"
+
     def test_an_unknown_skin_is_refused(self, authenticated_client, db):
         authenticated_client.post(
             "/admin/settings/site",
@@ -2995,5 +3073,48 @@ class TestTheShellSiteSkin:
     def test_the_default_is_the_glass_skin(self, db):
         row = _settings_row()
 
-        assert row.site_skin in ("glass", "pixel", "pixel-horizon")
+        assert row.site_skin in ("glass", "pixel", "pixel-horizon", "lucid")
         assert row.site_skin == "glass", "the site does not wear the skin it has always worn"
+
+    def test_the_horizon_project_page_wears_the_bars_own_github_button(self, app, client, db):
+        """The repository mark is the bar's button, not a mark of its own.
+
+        The bar at the top of the page carries the shell's icon button with
+        the pixel glyph in it. The project page carries the same button, so
+        the two are the same control and cannot drift apart.
+        """
+        _require_public_shell(app)
+        _make_project(
+            title="Alpha",
+            slug="alpha",
+            repo_url="https://github.com/dbowm91/alpha",
+        )
+        _enable_shell(db)
+        row = _settings_row()
+        row.site_skin = "pixel-horizon"
+        db.session.commit()
+
+        html = client.get("/projects/alpha").get_data(as_text=True)
+
+        band = html.split('class="project-repo-band"', 1)[1].split("</div>", 1)[0]
+        assert 'class="shell-icon-btn"' in band
+        assert 'href="#pxh-github"' in band
+        # The classic's own box belongs to the other skin, and the two
+        # marks are never on the page together.
+        assert "project-repo-icon" not in band
+
+    def test_the_classic_project_page_keeps_its_own_mark(self, app, client, db):
+        """The pixel skin is opt-in, and the classic chrome is untouched."""
+        _require_public_shell(app)
+        _make_project(
+            title="Alpha",
+            slug="alpha",
+            repo_url="https://github.com/dbowm91/alpha",
+        )
+        _enable_shell(db)
+
+        html = client.get("/projects/alpha").get_data(as_text=True)
+
+        band = html.split('class="project-repo-band"', 1)[1].split("</div>", 1)[0]
+        assert "project-repo-icon" in band
+        assert "shell-icon-btn" not in band

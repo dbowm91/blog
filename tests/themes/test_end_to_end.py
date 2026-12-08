@@ -574,7 +574,7 @@ class TestPackageResourceAbstraction:
     def test_default_registry_lists_bundled_themes(self) -> None:
         registry = ThemeRegistry()
         themes = registry.list_themes()
-        assert len(themes) == 54
+        assert len(themes) == 56
 
     def test_default_registry_loads_dark_theme(self) -> None:
         registry = ThemeRegistry()

@@ -10,6 +10,181 @@ from app.models import Project, SiteSettings
 pytestmark = pytest.mark.e2e
 
 
+def test_a_focus_area_survives_the_page_it_opens(app, app_server, page):
+    """A focus area the reader chose is still chosen on the next page.
+
+    The reader picks an area on the toolbar and opens a project from the
+    narrowed list. The narrowing has to still be there when the project
+    opens, or the choice is lost the moment it is acted on.
+    """
+    slug = f"filtered-project-{uuid4().hex[:10]}"
+    other_slug = f"other-project-{uuid4().hex[:10]}"
+
+    with app.app_context():
+        settings = SiteSettings.get_instance()
+        previous_layout = settings.site_layout
+        settings.site_layout = "shell"
+        db.session.add_all(
+            [
+                Project(
+                    title="Filtered Project",
+                    slug=slug,
+                    summary="A project in one area",
+                    body="Readable project content.",
+                    published=True,
+                    category="network",
+                ),
+                Project(
+                    title="Other Project",
+                    slug=other_slug,
+                    body="A project in another area",
+                    published=True,
+                    category="platform",
+                ),
+            ]
+        )
+        db.session.commit()
+        project_ids = [
+            project.id
+            for project in db.session.execute(
+                db.select(Project).where(Project.slug.in_([slug, other_slug]))
+            ).scalars()
+        ]
+
+    try:
+        page.goto(f"{app_server}/projects/{slug}")
+        chip = page.locator('[data-portfolio-filter="Networking"]')
+        chip.wait_for()
+        chip.click()
+
+        filter_box = page.locator("#shell-tree-filter")
+        assert filter_box.input_value() == "Networking"
+        assert chip.get_attribute("aria-pressed") == "true"
+
+        # The narrowing is in force: the project in the other area is gone
+        # from the navigator.
+        assert page.locator(".shell-tree-children .shell-tree-item:not([hidden])").count() == 1
+
+        # Open the project the way a reader does — from the narrowed list.
+        page.locator(".shell-tree-children .shell-tree-item:not([hidden])").first.click()
+        page.wait_for_load_state("networkidle")
+
+        assert filter_box.input_value() == "Networking", (
+            "the focus area was dropped when the project opened"
+        )
+        assert (
+            page.locator('[data-portfolio-filter="Networking"]').get_attribute("aria-pressed")
+            == "true"
+        )
+        assert page.locator(".shell-tree-children .shell-tree-item:not([hidden])").count() == 1
+
+        # Choosing the area again clears it, and it stays cleared.
+        page.locator('[data-portfolio-filter="Networking"]').click()
+        assert filter_box.input_value() == ""
+        page.reload(wait_until="networkidle")
+        assert filter_box.input_value() == ""
+    finally:
+        with app.app_context():
+            for project_id in project_ids:
+                project = db.session.get(Project, project_id)
+                if project is not None:
+                    db.session.delete(project)
+            settings = SiteSettings.get_instance()
+            settings.site_layout = previous_layout
+            db.session.commit()
+
+
+def test_the_projects_are_in_the_navigator_only_where_they_belong(app, app_server, page):
+    """The navigator carries the projects where the page is about them.
+
+    The projects are the whole of the pages about them, so the navigator
+    lists all of them there. On any other page the list is shown only when
+    the reader has narrowed it to a focus area — a choice that survives the
+    page — and a page loaded with nothing chosen carries none of them.
+    """
+    slug = f"scoped-project-{uuid4().hex[:10]}"
+    other_slug = f"scoped-other-{uuid4().hex[:10]}"
+
+    with app.app_context():
+        settings = SiteSettings.get_instance()
+        previous_layout = settings.site_layout
+        settings.site_layout = "shell"
+        db.session.add_all(
+            [
+                Project(
+                    title="Scoped Project",
+                    slug=slug,
+                    summary="A project in one area",
+                    body="Readable project content.",
+                    published=True,
+                    category="network",
+                ),
+                Project(
+                    title="Scoped Other",
+                    slug=other_slug,
+                    body="A project in another area",
+                    published=True,
+                    category="platform",
+                ),
+            ]
+        )
+        db.session.commit()
+        project_ids = [
+            project.id
+            for project in db.session.execute(
+                db.select(Project).where(Project.slug.in_([slug, other_slug]))
+            ).scalars()
+        ]
+
+    def in_the_navigator():
+        """Return the projects the navigator is showing."""
+        return page.locator(".shell-tree-children .shell-tree-item:visible").count()
+
+    def listed():
+        """Return every project the navigator carries."""
+        return page.locator(".shell-tree-children .shell-tree-item").count()
+
+    try:
+        page.goto(f"{app_server}/posts", wait_until="networkidle")
+
+        # Nothing is chosen, so the navigator carries no projects at all.
+        assert page.locator("[data-shell-project-list]").is_hidden()
+        assert in_the_navigator() == 0
+
+        # A focus area the reader holds brings the projects it names.
+        page.locator('[data-portfolio-filter="Networking"]').click()
+        page.wait_for_timeout(200)
+        assert in_the_navigator() == 1
+
+        # The choice survives the page it was made on.
+        page.goto(f"{app_server}/posts", wait_until="networkidle")
+        assert page.locator("#shell-tree-filter").input_value() == "Networking"
+        assert in_the_navigator() == 1
+
+        # Choosing the area again brings the whole list back.
+        page.locator('[data-portfolio-filter="Networking"]').click()
+        page.wait_for_timeout(200)
+        assert in_the_navigator() == listed()
+
+        # A page loaded with nothing chosen carries no projects at all.
+        page.reload(wait_until="networkidle")
+        assert page.locator("[data-shell-project-list]").is_hidden()
+        assert in_the_navigator() == 0
+
+        # The pages about the projects carry all of them.
+        page.goto(f"{app_server}/projects", wait_until="networkidle")
+        assert in_the_navigator() == listed()
+    finally:
+        with app.app_context():
+            for project_id in project_ids:
+                project = db.session.get(Project, project_id)
+                if project is not None:
+                    db.session.delete(project)
+            settings = SiteSettings.get_instance()
+            settings.site_layout = previous_layout
+            db.session.commit()
+
+
 def test_project_page_responsive_and_projects_disclosure_keyboard(app, app_server, page):
     slug = f"responsive-project-{uuid4().hex[:10]}"
     child_slug = f"dropdown-project-{uuid4().hex[:10]}"

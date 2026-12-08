@@ -75,6 +75,10 @@ STATUS_COLORS: dict[str, str] = {key: color for key, _label, color in STATUSES}
 # The status a project carries when none has been set.
 DEFAULT_STATUS = "beta"
 
+# How many of a repository's own topics a row of the inventory counts.
+# The row says how many there are rather than laying them out.
+MAX_SHOWN_TOPICS = 3
+
 # How many featured projects the shortlist shows. The reference puts six on
 # the page; four is what the panel it now lives in has room for, and a
 # shortlist that fills the panel is not a shortlist.
@@ -209,6 +213,7 @@ class PortfolioProject:
     topics: tuple[str, ...] = ()
     archived: bool = False
     tags: tuple[str, ...] = ()
+    topic_count: int = 0
     status: str = DEFAULT_STATUS
     status_label: str = ""
     status_color: str = ""
@@ -261,6 +266,20 @@ def build_portfolio_model(
 
         topics = tuple(getattr(project, "topics", None) or ())
 
+        # A repository carries its own topics, and some of them carry a
+        # dozen. The row of the inventory counts them rather than laying
+        # them out: a dozen chips in one cell turns the row into a wall.
+        # They are listed on the project's own page, and the filter still
+        # matches on every one of them.
+        shown_topics: list[str] = []
+        for topic in topics:
+            topic = str(topic).strip()
+            if not topic or topic in shown_topics:
+                continue
+            if topic == (category or "") or topic == (language or ""):
+                continue
+            shown_topics.append(topic)
+
         status = status_key(getattr(project, "status", "") or "")
 
         cards.append(
@@ -283,6 +302,7 @@ def build_portfolio_model(
                 topics=topics,
                 archived=bool(getattr(project, "archived", False)),
                 tags=project_tags(project),
+                topic_count=len(shown_topics),
                 status=status,
                 status_label=STATUS_LABELS[status],
                 status_color=STATUS_COLORS[status],

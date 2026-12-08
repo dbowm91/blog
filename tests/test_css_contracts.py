@@ -54,6 +54,51 @@ NON_AA_TEXT_ON_BACKGROUND: dict[str, str] = {
     "Rose Pine Dawn": "text-primary 2.45:1 against bg-page (documented exception)",
 }
 
+# The cybrcore palette (https://github.com/cybrcore/cybrcolors), v2.0.0.
+# Eleven base colours, each published in three tiers: the base, the base at
+# forty per cent over the black, and the base at twenty per cent over it.
+# A skin that draws from this system may use a published value or a mix of
+# published values, and nothing else.
+PUBLISHED_PALETTE: frozenset[str] = frozenset(
+    {
+        # no — the ground
+        "#030408", "#05070D", "#0A0E1A",
+        # re — primary
+        "#F24848", "#631F21", "#331215",
+        # gr — tertiary
+        "#30F291", "#15633F", "#0C3423",
+        # ye — warning
+        "#F2D230", "#635618", "#332D10",
+        # bl — hover
+        "#3061F2", "#152966", "#0C1737",
+        # vi — selected
+        "#A130F2", "#421666", "#230D37",
+        # cy — secondary
+        "#29BECC", "#124E56", "#0B292F",
+        # wh — the system's white
+        "#898D99", "#393B42", "#1E2025",
+        # me — the system's metal
+        "#4D5A80", "#212638", "#0D1120",
+        # og — experimental
+        "#F26118", "#63290E", "#33170B",
+        # pi — the system's pink
+        "#F230B2", "#63164C", "#330D2A",
+    }
+)
+
+# The palette publishes nothing lighter than its white, which is a mid grey,
+# so a reading surface has to be paper. These are the paper surfaces the
+# Lucid themes are allowed to name; each is a documented exception rather
+# than a palette value.
+PAPER_SURFACES: frozenset[str] = frozenset(
+    {
+        "#EDEEF3", "#E4E7EE", "#F6F7FA",
+        "#D9DDE6", "#D8DCE6", "#C9DCE4",
+        "#C7CDDA", "#C3C9D8", "#C3CEE6",
+        "#BFC5D4", "#B9C2D4", "#AFCBD6",
+    }
+)
+
 
 @dataclass(frozen=True)
 class StyleRule:
@@ -1476,14 +1521,24 @@ class TestTheCutCorners:
 class TestTheLeftEdge:
     """Nothing on this site is marked by a coloured edge down one side.
 
-    A left border that is the only thing carrying a colour is the way a
-    callout says "look at me", and a page that says it everywhere says it
-    nowhere. It is also the shape a template says it in. The neutral divider
-    down a panel's edge is not a mark — it is a seam.
+    A left border that stands on its own is the way a callout says "look
+    at me", and a page that says it everywhere says it nowhere. It is also
+    the shape a template says it in.
+
+    A left edge that carries a colour as one side of a *complete* outline
+    is a different thing: that is a card, a panel or a frame, and a frame
+    is not a callout. The rule is therefore about the one-sided edge, not
+    about the colour.
+
+    The neutral divider down a panel's edge is not a mark either — it is a
+    seam, and a seam may fall on the left of anything.
     """
 
     # The two neutral seams the shell and the panels are divided by.
     SEAMS = ("var(--border)", "var(--glass-edge)")
+
+    # The values that put nothing on an edge.
+    NEUTRAL = ("none", "transparent", "currentcolor", ": 0")
 
     def _border_left(self) -> list[tuple[str, str, str]]:
         found = []
@@ -1496,15 +1551,40 @@ class TestTheLeftEdge:
                     found.append((path.name, rule.selector, f"{prop}: {value}"))
         return found
 
-    def test_no_coloured_left_border(self) -> None:
+    def _carries_a_colour(self, declaration: str) -> bool:
+        """Whether an edge puts a colour on it, as opposed to a seam."""
+        value = declaration.strip().lower()
+        if value in ("none", "transparent", "currentcolor", "0", "0px"):
+            return False
+        if any(seam in value for seam in self.SEAMS):
+            return False
+        return True
+
+    def _outlines_the_element(self, declarations: dict[str, str]) -> bool:
+        """Whether a rule draws the whole outline of what it styles."""
+        if "border" in declarations:
+            return self._carries_a_colour(declarations["border"])
+        sides = ("border-top", "border-right", "border-bottom", "border-left")
+        return all(
+            side in declarations and self._carries_a_colour(declarations[side]) for side in sides
+        )
+
+    def test_a_coloured_left_edge_is_always_part_of_a_frame(self) -> None:
+        """A coloured edge down the left of a thing is allowed only where
+        it is one side of a complete outline.
+        """
         offenders = []
-        for sheet, selector, declaration in self._border_left():
-            if any(seam in declaration for seam in self.SEAMS):
-                continue
-            if "none" in declaration or ": 0" in declaration:
-                continue
-            offenders.append(f"{sheet}: {selector} -> {declaration}")
-        assert offenders == [], f"a left border carries a colour: {offenders}"
+        for path in _stylesheet_files():
+            for rule in _parse_rules(path.read_text()):
+                declarations = rule.declarations()
+                for prop in ("border-left", "border-left-color"):
+                    value = declarations.get(prop)
+                    if not value or not self._carries_a_colour(value):
+                        continue
+                    if self._outlines_the_element(declarations):
+                        continue
+                    offenders.append(f"{path.name}: {rule.selector} -> {prop}: {value}")
+        assert offenders == [], f"a coloured left edge is not a frame: {offenders}"
 
     def test_no_left_border_is_thicker_than_a_seam(self) -> None:
         offenders = []
@@ -1712,13 +1792,15 @@ class TestTheThumb:
         assert any(r.declarations().get("display") == "none" for r in toggle)
 
 
-class TestTheArticleRunsToTheEdge:
-    """In the shell, the article takes the whole width of its column.
+class TestTheArticleKeepsItsMargin:
+    """In the shell, the article keeps a margin of its own.
 
-    The window already has two side panels, and the article does not take a
-    third share: a gutter inside a gutter is space the reader never sees.
-    The classic layout is untouched — there the column is the page, and the
-    blog's own reading measure still holds.
+    The tile reaches the panels on either side of it, so the margin that
+    used to be the column's gutter is now the article's own: the words
+    inside the box keep their distance from its edge, and the tile's edge
+    is the one that meets the panels. The classic layout is untouched —
+    there the column is the page, and the blog's own reading measure still
+    holds.
     """
 
     def _rules(self, sheet: str, needle: str) -> list[StyleRule]:
@@ -1734,17 +1816,19 @@ class TestTheArticleRunsToTheEdge:
             return parts[1], parts[1]
         return parts[1], parts[3]
 
-    def test_the_article_has_no_side_padding_in_the_shell(self) -> None:
+    def test_the_article_keeps_a_margin_in_the_shell(self) -> None:
         rules = [
             r
             for r in self._rules("shell.css", ".public-shell .post-content")
             if any("min-width: 901px" in q for q in r.media_queries)
         ]
-        assert rules, "the shell's article keeps a gutter of its own"
+        assert rules, "the shell's article says nothing about its padding"
         padding = rules[0].declarations().get("padding", "")
         assert padding, "the shell's article says nothing about its padding"
         left, right = self._sides(padding)
-        assert left == "0" and right == "0", padding
+        assert left != "0" and right != "0", (
+            f"the words in the post run to the edge of the tile: {padding}"
+        )
 
     def test_the_article_keeps_its_gutter_on_a_narrow_window(self) -> None:
         """Below 900px the column is the whole window and has no panel beside
@@ -1766,6 +1850,108 @@ class TestTheArticleRunsToTheEdge:
         rules = self._rules("public.css", ".contact-form-wrap")
         assert rules
         assert "max-width" not in rules[0].declarations()
+
+
+class TestTheShellPostTile:
+    """The post tile is the page's own surface, and it reaches the panels.
+
+    The column between the two panels carries a gutter of its own. The
+    tile cancels exactly that gutter, so the hero band and the body of the
+    post meet the panels on either side of them — while the text inside
+    keeps a margin of its own, and the rest of the column, the breadcrumb
+    and the dates above the tile, keeps the gutter.
+    """
+
+    SHEET = "shell.css"
+
+    def _rule(self, selector: str) -> StyleRule | None:
+        for rule in _parse_rules(_read(self.SHEET)):
+            parts = [part.strip() for part in rule.selector.split(",")]
+            if selector in parts:
+                return rule
+        return None
+
+    def test_the_column_names_its_gutter(self) -> None:
+        rule = self._rule(".public-shell .shell-frame > .container")
+        assert rule is not None, "the column has no rule of its own"
+        declarations = rule.declarations()
+        assert declarations.get("--shell-gutter"), "the column's gutter is not named"
+        assert "var(--shell-gutter)" in declarations.get("padding", ""), (
+            f"the column's gutter is written out by hand: {declarations.get('padding')}"
+        )
+
+    def test_the_tile_cancels_the_column_gutter(self) -> None:
+        rule = self._rule(".public-shell .shell-frame > .shell-main:has(.post-full) .post-full")
+        assert rule is not None, "the tile does not reach the panels"
+        declarations = rule.declarations()
+        assert declarations.get("margin-inline") == "calc(-1 * var(--shell-gutter))"
+        assert declarations.get("width") == "auto", (
+            "the tile keeps the width it was given, so the gutter is not taken back"
+        )
+
+    def test_the_tile_reaches_the_panels_only_when_both_are_there(self) -> None:
+        rule = self._rule(".public-shell .shell-frame > .shell-main:has(.post-full) .post-full")
+        assert rule is not None
+        assert any("min-width: 1181px" in media for media in rule.media_queries), (
+            "the tile reaches the panels even where the properties panel is not shown"
+        )
+
+    def test_the_tile_lets_the_page_through(self) -> None:
+        rule = self._rule(".public-shell .post-full")
+        assert rule is not None
+        background = rule.declarations().get("background", "")
+        assert "color-mix" in background, f"the tile is painted opaquely: {background}"
+        percentage = int(re.search(r"var\(--bg-surface\)\s*(\d+)%", background).group(1))
+        assert percentage < 94, f"the tile is as opaque as it was: {background}"
+
+    def test_the_hero_is_drawn_from_the_same_recipe(self) -> None:
+        overlay = self._rule(".public-shell .post-hero-overlay")
+        tile = self._rule(".public-shell .post-full")
+        assert overlay is not None and tile is not None
+        mixes = re.findall(
+            r"var\(--bg-surface\)\s*(\d+)%", overlay.declarations().get("background", "")
+        )
+        tile_mixes = re.findall(
+            r"var\(--bg-surface\)\s*(\d+)%", tile.declarations().get("background", "")
+        )
+        assert mixes, "the hero band is painted opaquely"
+        assert mixes == tile_mixes, (
+            "the hero band and the tile it sits in are painted from different recipes"
+        )
+
+
+class TestTheNavigatorIndent:
+    """A project hangs under its group by one level, and no more.
+
+    The spine that links a project to its group is already drawn to the
+    left of it. A deep indent on top of that strands the icon in the
+    middle of its row, with empty space on either side of it.
+    """
+
+    SHEET = "shell.css"
+
+    def _rule(self, selector: str) -> StyleRule | None:
+        for rule in _parse_rules(_read(self.SHEET)):
+            if rule.selector.strip() == selector:
+                return rule
+        return None
+
+    def test_a_project_icon_is_not_stranded_inside_its_own_row(self) -> None:
+        base = self._rule(".shell-tree-item")
+        child = self._rule(".shell-tree-item.is-child")
+        assert base is not None and child is not None
+        base_padding = int(base.declarations()["padding"].split()[1].rstrip("px"))
+        child_padding = int(child.declarations()["padding-left"].rstrip("px"))
+        assert child_padding <= base_padding, (
+            f"a project row indents its own icon further than any other row does: "
+            f"{child_padding}px against {base_padding}px"
+        )
+
+    def test_the_tree_keeps_one_level_of_indent(self) -> None:
+        rule = self._rule(".shell-tree-children")
+        assert rule is not None, "the tree has no group of children"
+        margin = int(rule.declarations()["margin-left"].rstrip("px"))
+        assert margin > 0, "a project no longer hangs under its group"
 
 
 class TestPixelHorizonSkin:
@@ -1802,10 +1988,19 @@ class TestPixelHorizonSkin:
         assert "background-size: 8px 8px;" in pixel_css
         assert "var(--pixel-dither)," in _read(self.SHEET)
 
-    def test_the_art_sheet_uses_theme_tokens_not_literal_colours(self) -> None:
-        css = _read(self.SHEET)
-        literals = re.findall(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", css)
-        assert literals == [], f"Pixel Horizon hard-codes colours: {literals}"
+    def test_the_dark_palette_is_scoped_to_horizon_and_uses_distinct_red_roles(self) -> None:
+        rules = _parse_rules(_read(self.SHEET))
+        selector = f':root:not([data-color-scheme="light"]) {self.SCOPE}'
+        palette = next(rule for rule in rules if rule.selector == selector)
+        declarations = palette.declarations()
+        assert declarations["--horizon-black"] == "#050608"
+        assert declarations["--horizon-oxblood"] == "#27060d"
+        assert declarations["--horizon-crimson"] == "#b51228"
+        assert declarations["--horizon-bright-red"] == "#ff4853"
+        assert declarations["--bg"] == "var(--horizon-black)"
+        assert declarations["--accent"] == "var(--horizon-crimson)"
+        assert declarations["--accent-text"] == "var(--horizon-bright-red)"
+        assert declarations["--glass-fill"] == "94%"
 
     def test_the_horizon_unifies_its_frame_surfaces(self) -> None:
         css = _read(self.SHEET)
@@ -1817,10 +2012,11 @@ class TestPixelHorizonSkin:
         assert "--glass-tile: color-mix(in srgb, var(--bg-elevated) 98%, transparent);" in css
         assert "--glass-edge: color-mix(in srgb, var(--border) 86%, var(--accent) 14%);" in css
 
-    def test_the_horizon_grades_the_art_for_readability(self) -> None:
+    def test_the_horizon_grades_the_art_with_black_and_red_overlays(self) -> None:
         css = _read(self.SHEET)
-        assert "color-mix(in srgb, var(--bg) 72%, transparent) 0%" in css
-        assert "color-mix(in srgb, var(--bg) 87%, transparent) 58%" in css
+        assert "color-mix(in srgb, var(--horizon-black) 78%, transparent) 0%" in css
+        assert "color-mix(in srgb, var(--horizon-oxblood) 34%, transparent) 58%" in css
+        assert "color-mix(in srgb, var(--horizon-deep-red) 18%, transparent) 50%" in css
         assert 'url("../img/pixel-horizon-background.jpg")' in css
 
     def test_the_light_scheme_washes_the_art_into_the_paper_palette(self) -> None:
@@ -1878,6 +2074,177 @@ class TestPixelHorizonSkin:
         assert "border-radius: 0;" in css
         assert "box-shadow: 2px 2px 0 var(--glass-edge);" in css
         assert "box-shadow: 3px 3px 0 var(--accent);" in css
+
+
+class TestPixelHorizonPages:
+    """The pages the skin dresses: a project, a post and the contact form.
+
+    The shell's chrome is the skin's already. The pages were not, and each
+    of the three had its own reason to be wrong: a smooth mark where the skin
+    draws sprite icons, a box that stopped short of its own column, and
+    labels in a face the shell does not use.
+    """
+
+    SHEET = "pixel-horizon.css"
+    SCOPE = ".public-shell.pixel-skin.pixel-horizon-skin"
+    ART = "pixel-horizon-post-default.svg"
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(_read(self.SHEET))
+
+    def _declarations(self, selector: str) -> dict[str, str]:
+        """Return the declarations of the skin's rule for one selector."""
+        target = f"{self.SCOPE} {selector}"
+        for rule in self._rules():
+            parts = [part.strip() for part in rule.selector.split(",")]
+            if target in parts:
+                return rule.declarations()
+        raise AssertionError(f"the skin has no rule for `{selector}`")
+
+    def _display_selectors(self) -> set[str]:
+        return {
+            selector.strip()
+            for rule in self._rules()
+            if "font-family: var(--font-display)" in rule.body
+            for selector in rule.selector.split(",")
+        }
+
+    def test_the_default_post_picture_exists_and_is_a_pixel_picture(self) -> None:
+        art = CSS_DIR.parent / "img" / self.ART
+        assert art.is_file(), f"the skin's default picture is missing: {art}"
+        markup = art.read_text()
+        # A pixel picture is drawn on a grid of whole squares and its edges
+        # are not smoothed: a smoothed edge is a curve, and a curve is a
+        # shape the eye reads as continuous.
+        assert 'shape-rendering="crispEdges"' in markup
+        assert 'viewBox="0 0 160 90"' in markup
+
+    def test_the_default_post_picture_carries_no_colour_of_its_own(self) -> None:
+        """A mark that carries a colour belongs to one theme.
+
+        The mark is drawn as black with an opacity, and the browser reads
+        only the opacity, so the ink that fills it is the theme's own. A
+        coloured mark would be right in the theme it was drawn for and
+        wrong in every other one.
+        """
+        markup = (CSS_DIR.parent / "img" / self.ART).read_text()
+        assert set(re.findall(r'fill="([^"]+)"', markup)) <= {"#000"}
+        assert not re.search(r'stroke="[^"]+"', markup)
+        assert set(re.findall(r"#[0-9a-fA-F]{3,8}", markup)) <= {"#000"}
+
+    def test_the_placeholder_is_masked_by_the_picture_and_takes_the_themes_ink(
+        self,
+    ) -> None:
+        """The mark is a mask, so the theme paints it.
+
+        An SVG loaded through <img> cannot read the page's colour, so the
+        mark is applied as a CSS mask: the browser reads only its alpha and
+        fills it with the element's own ink. A picture that carried a
+        colour of its own would belong to one theme, and this mark has to
+        belong to all of them.
+        """
+        declarations = self._declarations(".img-placeholder")
+        assert f'url("../img/{self.ART}")' in declarations["mask-image"]
+        assert f'url("../img/{self.ART}")' in declarations["-webkit-mask-image"]
+        assert declarations["background-color"] == "var(--text-dim)"
+        # The mark is contained rather than stretched: it keeps its
+        # proportions, and it stays small and centred on the band instead
+        # of filling it and shouting over the words on the card.
+        assert declarations["mask-size"] == "contain"
+        assert declarations["mask-repeat"] == "no-repeat"
+        assert declarations["mask-position"] == "center"
+        assert "background-image" not in declarations
+        assert f'url("../img/{self.ART}")' in _read(self.SHEET)
+
+    def test_the_project_page_draws_the_pixel_github_mark(self) -> None:
+        template = (
+            REPO_ROOT / "app" / "templates" / "projects" / "_layout_document.html"
+        ).read_text()
+        assert "is_pixel_horizon_skin" in template
+        assert 'href="#pxh-github"' in template
+        # The mark it points at is the one the bar at the top of the page
+        # uses, so the two are the same glyph on the same grid.
+        icons = (REPO_ROOT / "app" / "templates" / "shell" / "_pixel_icons.html").read_text()
+        assert 'id="pxh-github"' in icons
+        bar = (REPO_ROOT / "app" / "templates" / "base.html").read_text()
+        assert 'href="#pxh-github"' in bar
+
+    def test_the_project_mark_is_the_bars_own_button(self) -> None:
+        """The mark is the widget, not a mark drawn beside it.
+
+        A mark of its own drifts from the bar's: it is drawn at another
+        size with another edge, and the two stop looking like the same
+        control. So the project page wears the bar's own button class, and
+        the two cannot come apart.
+        """
+        template = (
+            REPO_ROOT / "app" / "templates" / "projects" / "_layout_document.html"
+        ).read_text()
+        band = template.split('class="project-repo-band"', 1)[1]
+        horizon = band.split("{% if is_pixel_horizon_skin %}")[1].split("{% else %}")[0]
+        assert 'class="shell-icon-btn"' in horizon
+        assert 'href="#pxh-github"' in horizon
+        # The classic's own box belongs to the other branch, and the two
+        # marks are never on the page together.
+        assert "project-repo-icon" not in horizon
+
+        # The button itself is the shell's, and the skin does not draw a
+        # second one. The project sheet loads after the skin's sheet, so a
+        # rule of its own there would win over the shell's widget.
+        assert ".shell-icon-btn {" in _read("shell.css")
+        assert f"{self.SCOPE} .project-repo-icon" not in _read(self.SHEET)
+
+    def test_the_pages_fill_the_column_they_are_in(self) -> None:
+        for page in (".contact", ".post-full", ".project-doc"):
+            declarations = self._declarations(page)
+            assert declarations.get("max-width") == "none", page
+            assert declarations.get("width") == "100%", page
+
+    def test_the_contact_box_is_the_width_of_the_column(self) -> None:
+        declarations = self._declarations(".contact-form")
+        assert "var(--glass-edge)" in declarations["border"]
+        assert declarations["border-radius"] == "0"
+
+    def test_the_page_labels_wear_the_display_face(self) -> None:
+        assert {
+            f"{self.SCOPE} .project-sheet-label",
+            f"{self.SCOPE} .project-sheet-fact dt",
+            f"{self.SCOPE} .contact-eyebrow",
+            f"{self.SCOPE} .contact-field label",
+            f"{self.SCOPE} .post-meta",
+        } <= self._display_selectors()
+
+    def test_the_page_headlines_wear_the_display_face(self) -> None:
+        assert {
+            f"{self.SCOPE} .contact-lead h1",
+            f"{self.SCOPE} .post-card-title",
+            f"{self.SCOPE} .prose h2",
+        } <= self._display_selectors()
+
+    def test_the_page_panels_take_the_skins_edge(self) -> None:
+        css = _read(self.SHEET)
+        for panel in (
+            ".contact-form",
+            ".project-repo",
+            ".project-feature",
+            ".tldr",
+            ".share-bar",
+            ".author-card",
+            ".related-card",
+            ".post-card",
+        ):
+            assert f"{self.SCOPE} {panel}" in css, panel
+        assert "border: var(--pixel-edge) solid var(--glass-edge);" in css
+        assert "border-color: var(--glass-edge);" in css
+
+    def test_the_pages_step_rather_than_lift(self) -> None:
+        css = _read(self.SHEET)
+        # A card that lifts is a card that moves smoothly, and a card with a
+        # soft shadow under it has a blur in it. Both are things this skin
+        # cannot draw.
+        assert "transform: translate(-1px, -1px);" in css
+        assert "transform: translate(1px, 1px);" in css
+        assert "box-shadow: 3px 3px 0 var(--glass-edge);" in css
 
 
 class TestThePixelSkin:
@@ -2013,3 +2380,537 @@ class TestThePixelSkin:
         for rule in arrivals:
             timing = rule.declarations()["animation-timing-function"]
             assert "steps(" in timing, f"the skin's arrival eases: {rule.selector} -> {timing}"
+
+
+class TestLucidSkin:
+    """The cybrcore skin: a design system the shell wears.
+
+    Where the pixel skin is a *rendering* of the shell's chrome in whole
+    pixels, Lucid is a system with a palette of its own, a geometry of its
+    own, and a set of rules it does not break. These contracts hold those
+    things, and the scope the sheet has to keep.
+    """
+
+    SHEET = "lucid.css"
+    SCOPE = ".public-shell.lucid-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def _rules_for(self, needle: str) -> list[StyleRule]:
+        return [rule for rule in self._rules() if needle in rule.selector]
+
+    def _declaration_for(self, selector: str, prop: str) -> str | None:
+        """The first value a rule gives a property, for a selector named
+        exactly."""
+        for rule in self._rules():
+            if rule.selector != selector:
+                continue
+            value = rule.declarations().get(prop)
+            if value is not None:
+                return value
+        return None
+
+    def test_the_skin_has_a_sheet(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+
+    def test_every_rule_is_scoped_to_the_shell(self) -> None:
+        """A rule that could reach the classic layout is a rule that could
+        break it. The scope is stated on every rule rather than on the
+        sheet.
+        """
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Lucid skin has rules outside the shell: {unscoped}"
+
+    def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
+        template = self.BASE_TEMPLATE.read_text()
+        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/lucid.css" in link]
+        assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
+        assert template.index("css/shell.css") < template.index("css/lucid.css")
+
+    def test_the_skin_carries_the_published_palette(self) -> None:
+        """The palette is the system's, and the system names its colours.
+
+        The sheet owns the palette rather than reading it from the theme —
+        the arrangement Pixel Horizon uses — so the colours are literals
+        here and they are the published ones.
+        """
+        css = self._css()
+        for token, value in (
+            ("--cybr-no0", "#030408"),
+            ("--cybr-re0", "#F24848"),
+            ("--cybr-gr0", "#30F291"),
+            ("--cybr-cy0", "#29BECC"),
+            ("--cybr-bl0", "#3061F2"),
+            ("--cybr-wh0", "#898D99"),
+            ("--cybr-me0", "#4D5A80"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the published colour"
+
+    def test_the_palette_is_the_whole_palette(self) -> None:
+        """The skin carries the system's eleven base colours, not the
+        seven the first draft named.
+        """
+        css = self._css()
+        for token, value in (
+            ("--cybr-no0", "#030408"),
+            ("--cybr-re0", "#F24848"),
+            ("--cybr-gr0", "#30F291"),
+            ("--cybr-ye0", "#F2D230"),
+            ("--cybr-bl0", "#3061F2"),
+            ("--cybr-vi0", "#A130F2"),
+            ("--cybr-cy0", "#29BECC"),
+            ("--cybr-og0", "#F26118"),
+            ("--cybr-pi0", "#F230B2"),
+            ("--cybr-wh0", "#898D99"),
+            ("--cybr-me0", "#4D5A80"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the published colour"
+
+    def test_the_ink_is_the_palette_s_own(self) -> None:
+        """The prose is the palette's white and the metadata is its metal.
+
+        The white in this system is #898D99 and never #FFFFFF, and the
+        ladder between the white and the metal is a mix of those two
+        published values rather than a colour of its own.
+        """
+        css = self._css()
+        assert "--text: var(--cybr-wh0);" in css, "the prose is not the palette's white"
+        assert "--text-dim: var(--cybr-me0);" in css, "the quiet end is not the palette's metal"
+        assert "color-mix(in srgb, var(--cybr-wh0) 70%, var(--cybr-me0))" in css
+        assert "#D6DAE4" not in css, "the skin still carries an invented ink"
+
+    def test_the_paper_takes_the_published_tiers(self) -> None:
+        """A translucent tier is a colour over the wallpaper. On paper the
+        same tier has to be the published value, because a translucent
+        red on paper is a pink and the palette's red is not a pink.
+        """
+        css = self._css()
+        for token, base in (
+            ("--cybr-re1-opaque", "--cybr-re0"),
+            ("--cybr-cy1-opaque", "--cybr-cy0"),
+            ("--cybr-gr1-opaque", "--cybr-gr0"),
+            ("--cybr-bl1-opaque", "--cybr-bl0"),
+            ("--cybr-vi1-opaque", "--cybr-vi0"),
+            ("--cybr-og1-opaque", "--cybr-og0"),
+            ("--cybr-ye1-opaque", "--cybr-ye0"),
+        ):
+            expected = f"{token}: color-mix(in srgb, var({base}) 40%, var(--cybr-no0));"
+            assert expected in css, f"{token} is not the palette's published tier"
+
+    def test_the_categories_are_the_palette_s_own(self) -> None:
+        """A category is an identity, and the identities belong to the
+        system the skin is drawn in rather than to the host.
+        """
+        css = self._css()
+        for token, value in (
+            ("--cat-agents", "var(--cybr-bl0)"),
+            ("--cat-security", "var(--cybr-re0)"),
+            ("--cat-network", "var(--cybr-gr0)"),
+            ("--cat-tooling", "var(--cybr-ye0)"),
+            ("--cat-platform", "var(--cybr-vi0)"),
+            ("--cat-web", "var(--cybr-og0)"),
+            ("--cat-core", "var(--cybr-wh0)"),
+            ("--status-stable", "var(--cybr-gr0)"),
+            ("--status-beta", "var(--cybr-ye0)"),
+            ("--status-alpha", "var(--cybr-vi0)"),
+            ("--status-experimental", "var(--cybr-og0)"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the palette's colour"
+
+    def test_the_chrome_clears_the_frame_s_corners(self) -> None:
+        """The frame cuts its corners, and the chrome inside it has to keep
+        clear of the cut.
+        """
+        css = self._css()
+        assert "--lucid-clearance: calc(var(--lucid-notch-l) + 8px);" in css
+        for selector in (".nav-container", ".shell-toolbar", ".shell-statusbar"):
+            declaration = self._declaration_for(
+                f".public-shell.lucid-skin {selector}", "padding-inline"
+            )
+            assert declaration == "var(--lucid-clearance)", (
+                f"{selector} does not clear the frame's cut corners: {declaration}"
+            )
+
+    def test_the_skin_draws_its_own_glyphs(self) -> None:
+        """The icons are drawn by the skin, to the skin's geometry.
+
+        A rounded envelope or a circular lens is a shape that came from
+        somewhere else, and this system has no rounded corners.
+        """
+        sprite = REPO_ROOT / "app" / "templates" / "shell" / "_lucid_icons.html"
+        assert sprite.is_file(), "the skin has no sprite"
+        markup = sprite.read_text()
+        for name in (
+            "home",
+            "posts",
+            "repo",
+            "user",
+            "mail",
+            "folder",
+            "compass",
+            "doc",
+            "search",
+            "github",
+            "rss",
+            "star",
+        ):
+            assert f'id="lc-{name}"' in markup, f"the skin has no {name} glyph"
+        for category in ("agents", "security", "network", "tooling", "platform", "web", "core"):
+            assert f'id="lc-cat-{category}"' in markup, f"the skin has no {category} mark"
+        assert 'stroke-linecap="square"' in markup, "a glyph is not square-capped"
+        assert 'stroke-linejoin="miter"' in markup, "a glyph is not mitred"
+        assert " rx=" not in markup, "a glyph carries a rounded corner"
+
+    def test_the_chrome_uses_the_skin_s_glyphs(self) -> None:
+        """The chrome draws its marks out of the skin's sprite.
+        """
+        template = self.BASE_TEMPLATE.read_text()
+        assert '{% include "shell/_lucid_icons.html" %}' in template
+        for name in (
+            "shell/_tree_nav.html",
+            "shell/_toolbar.html",
+            "shell/_statusbar.html",
+            "shell/_properties.html",
+            "shell/_command_palette.html",
+        ):
+            markup = (REPO_ROOT / "app" / "templates" / name).read_text()
+            assert "#lc-" in markup, f"{name} does not use the skin's glyphs"
+
+    def test_the_themes_carry_the_palette(self) -> None:
+        """The themes are the palette for the pages the skin does not
+        dress, so they carry the same values.
+        """
+        for name in ("Lucid.toml", "Lucid Light.toml"):
+            markup = (REPO_ROOT / "app" / "themes" / "bundled" / name).read_text()
+            # A comment names the palette's code for a value, and may name a
+            # value the theme does not use; only the values themselves count.
+            values = re.sub(r"(^|\s)#.*$", r"\1", markup, flags=re.MULTILINE)
+            for value in re.findall(r"#[0-9A-Fa-f]{6}", values):
+                assert value.upper() in PUBLISHED_PALETTE | PAPER_SURFACES, (
+                    f"{name} carries {value}, which is not the palette"
+                )
+
+    def test_the_roles_are_the_meaningful_three(self) -> None:
+        css = self._css()
+        assert "--lucid-p0: var(--cybr-re0);" in css, "red asks for attention"
+        assert "--lucid-s0: var(--cybr-cy0);" in css, "cyan is the second voice"
+        assert "--lucid-t0: var(--cybr-gr0);" in css, "green is the third"
+        assert "--lucid-h0: var(--cybr-bl0);" in css, "hover must not share a role's colour"
+
+    def test_the_frame_is_the_primary_role(self) -> None:
+        """The reference draws the frame as one unbroken line of the primary
+        colour, at full strength. A frame held back is a frame the reader
+        has to look for.
+        """
+        assert "--lucid-frame: var(--cybr-re0);" in self._css()
+
+    def test_the_tiers_are_translucent(self) -> None:
+        """A tier is the colour laid over the light behind it, not a darker
+        colour. This is what decides whether the skin reads as glass or as
+        paint: over the ground the mix lands on the published value, and
+        over the wallpaper it lets the wallpaper through.
+        """
+        css = self._css()
+        assert "--cybr-re1: color-mix(in srgb, var(--cybr-re0) 40%, transparent);" in css
+        assert "--cybr-re2: color-mix(in srgb, var(--cybr-re0) 20%, transparent);" in css
+
+    def test_the_chrome_is_a_film_and_not_a_colour(self) -> None:
+        """The panes of the chrome are thin black films over the wallpaper,
+        and the wallpaper is the wallpaper you see.
+        """
+        css = self._css()
+        assert "--lucid-veil: color-mix(in srgb, var(--cybr-no0) 42%, transparent);" in css
+        assert "--glass-surface: var(--lucid-veil);" in css
+
+    def test_the_film_is_thin(self) -> None:
+        """A pane drawn as a slab of colour is a pane that has stopped being
+        glass.
+
+        The reference's panels are barely there: what stands behind a panel
+        is what you see through it, and the panel is a boundary drawn on the
+        light rather than a sheet laid over it. The film is a little under
+        half of its own colour, and the strong film — the one behind a card
+        that has to hold its own ground against the text on it — a little
+        over half.
+        """
+        css = self._css()
+        veil = re.search(r"--lucid-veil:\s*color-mix\(in srgb, var\(--cybr-no0\) (\d+)%", css)
+        assert veil, "the film names no weight"
+        assert int(veil.group(1)) <= 50, f"the film is a slab, not a film: {veil.group(1)}%"
+
+        strong = re.search(
+            r"--lucid-veil-strong:\s*color-mix\(in srgb, var\(--cybr-no0\) (\d+)%", css
+        )
+        assert strong, "the strong film names no weight"
+        assert int(strong.group(1)) <= 70, f"the strong film is a slab: {strong.group(1)}%"
+
+    def test_the_frame_cuts_every_corner(self) -> None:
+        """All four of the frame's corners are cut, the way the reference cuts
+        them, and the cut is drawn as a line rather than merely left out.
+
+        The measured builds show a forty-five degree chamfer at the top left,
+        the top right, the bottom left and the bottom right, each of them
+        thirteen or fourteen pixels across. A frame with two square corners
+        is a different shape from the one the system draws.
+        """
+        css = self._css()
+        cut = re.search(r"--lucid-clip-l-box:\s*polygon\((.*?)\);", css, re.DOTALL)
+        assert cut, "the four-corner cut is missing"
+        points = [point for point in cut.group(1).split(",") if point.strip()]
+        assert len(points) == 8, f"the cut has {len(points)} corners, not eight"
+
+        frames = [
+            rule
+            for rule in self._rules_for(".public-shell.lucid-skin::after")
+            if not rule.media_queries
+        ]
+        assert len(frames) == 1, "the frame is drawn by more than one rule"
+        declarations = frames[0].declarations()
+        assert declarations["clip-path"] == "var(--lucid-clip-l-box)", (
+            f"the frame is not cut on every corner: {declarations.get('clip-path')}"
+        )
+        assert declarations["background-image"].count("linear-gradient") == 4, (
+            "the frame does not draw four chamfers"
+        )
+        assert declarations["background-position"] == "0 0, 100% 0, 0 100%, 100% 100%", (
+            "the chamfers are not placed in the four corners"
+        )
+
+    def test_the_panels_are_outlined(self) -> None:
+        """A panel with no outline is not a panel — it is a region of the
+        page.
+
+        The reference draws its inner panels as boxes with square corners,
+        outlined all the way round in the primary colour: the navigator on
+        the left and the properties on the right. A coloured edge is
+        allowed there because a box that is outlined on every side is a
+        frame and not a mark.
+        """
+        panels = [
+            rule.declarations()
+            for rule in self._rules()
+            if ".public-shell.lucid-skin .shell-tree" in rule.selector
+            and ".public-shell.lucid-skin .shell-properties" in rule.selector
+            and rule.declarations().get("border")
+        ]
+        assert panels, "the panels carry no outline"
+        for declarations in panels:
+            assert declarations["border"] == "1px solid var(--lucid-frame)", (
+                f"the panels are not outlined in the frame colour: {declarations['border']}"
+            )
+
+    def test_the_article_column_carries_no_side_of_its_own(self) -> None:
+        """The line between the article and a panel is the panel's edge.
+
+        The column closes the frame at the top and the bottom, and nothing
+        else: a rule down either side of it would be the one-sided edge the
+        site's rule forbids.
+        """
+        for rule in self._rules():
+            if ".public-shell.lucid-skin .shell-main" not in rule.selector:
+                continue
+            declarations = rule.declarations()
+            for side in ("border-left", "border-right"):
+                assert declarations.get(side) in (None, "none", "0"), (
+                    f"the article column carries a {side}: {declarations}"
+                )
+
+    def test_a_panel_lets_the_ground_through(self) -> None:
+        """The interior of a panel is the wallpaper, not a fill.
+
+        The reference draws its posts as boxes with the ground showing
+        through them, and a box filled with paint is a lid rather than a
+        window.
+        """
+        panels = [
+            rule.declarations()
+            for rule in self._rules()
+            if ".public-shell.lucid-skin .post-full" in rule.selector
+            and ".public-shell.lucid-skin .project-doc" in rule.selector
+            and rule.declarations().get("background-color")
+        ]
+        assert panels, "the article and the project are not drawn as panels"
+        for declarations in panels:
+            assert declarations["background-color"] == "transparent", (
+                f"a panel is filled rather than open: {declarations['background-color']}"
+            )
+            assert declarations.get("border") == "1px solid var(--lucid-frame)", (
+                f"a panel is not outlined in the frame colour: {declarations.get('border')}"
+            )
+
+    def test_the_chips_are_filled(self) -> None:
+        """The reference's chips are filled blocks with the ground's ink on
+        them, and the skin's are too.
+        """
+        for selector in (
+            ".public-shell.lucid-skin .post-tags a.tag",
+            ".public-shell.lucid-skin .share-bar .share-btn",
+        ):
+            rule = next((r for r in self._rules() if r.selector.strip() == selector), None)
+            assert rule, f"{selector} is not drawn by the skin"
+            declarations = rule.declarations()
+            assert declarations.get("background") == "var(--lucid-s-fill)", (
+                f"{selector} is not a filled chip: {declarations.get('background')}"
+            )
+            assert declarations.get("color") == "var(--cybr-no0)", (
+                f"{selector} does not carry the ground's ink: {declarations.get('color')}"
+            )
+
+    def test_the_filters_are_bare_labels(self) -> None:
+        """The reference's filter row is a line of labels with a mark in
+        front of each one, and not a row of little frames.
+        """
+        rule = next(
+            (
+                r
+                for r in self._rules()
+                if r.selector.strip() == ".public-shell.lucid-skin .shell-chip.is-filter"
+            ),
+            None,
+        )
+        assert rule, "the filter chip is not drawn by the skin"
+        declarations = rule.declarations()
+        assert declarations.get("border") == "none", (
+            f"the filter chip is a box: {declarations.get('border')}"
+        )
+        assert declarations.get("background") == "transparent", (
+            f"the filter chip is filled: {declarations.get('background')}"
+        )
+
+    def test_the_outline_of_a_control_is_a_line_the_reader_can_see(self) -> None:
+        """The outline of a control is the primary colour held back. It is
+        not the neutral seam that divides one panel from another.
+        """
+        assert "--lucid-edge: color-mix(in srgb, var(--cybr-re0) 58%, transparent);" in self._css()
+
+    def test_the_notch_has_a_direction(self) -> None:
+        """The system cuts one side only as well as both, so that a row of
+        elements carries one continuous cut down its edge.
+        """
+        css = self._css()
+        for size in ("l", "m", "s", "xs"):
+            assert f"--lucid-clip-{size}-t:" in css, f"the {size} top cut is missing"
+            assert f"--lucid-clip-{size}-b:" in css, f"the {size} bottom cut is missing"
+
+    def test_the_notch_follows_the_scale_of_the_thing_it_cuts(self) -> None:
+        """Buttons and tabs take the medium cut, the rows and the icon-only
+        controls the small one, the tags the smallest.
+        """
+        for needle, expected in (
+            (".shell-chip", "var(--lucid-clip-m)"),
+            (".shell-button", "var(--lucid-clip-m)"),
+            (".shell-tree-item", "var(--lucid-clip-s)"),
+            (".shell-property-tag", "var(--lucid-clip-xs)"),
+        ):
+            clip = next(
+                (
+                    rule.declarations()["clip-path"]
+                    for rule in self._rules()
+                    if needle in rule.selector and "clip-path" in rule.declarations()
+                ),
+                None,
+            )
+            assert clip == expected, f"{needle} is cut wrong: {clip}"
+
+    def test_a_seam_stays_a_seam(self) -> None:
+        """The rule the site holds to: nothing is marked by a coloured edge
+        down one side.
+
+        A seam between two panels is neutral. A coloured left edge is
+        allowed only where it is one side of a complete outline, which is a
+        frame rather than a mark, so the rule the skin keeps is the rule the
+        house holds.
+        """
+        for rule in self._rules():
+            declarations = rule.declarations()
+            for prop in ("border-left", "border-left-color"):
+                value = declarations.get(prop, "")
+                if not value or value in ("none", "0"):
+                    continue
+                if "var(--border)" in value or "var(--glass-edge)" in value:
+                    continue
+                sides = ("border-top", "border-right", "border-bottom", "border-left")
+                if all(side in declarations for side in sides):
+                    continue
+                raise AssertionError(
+                    f"a left edge carries a colour and is not a frame: {rule.selector} -> {value}"
+                )
+
+    def test_nothing_in_the_skin_is_round(self) -> None:
+        css = self._css()
+        assert "--radius: 0px;" in css
+        radii = set(re.findall(r"border-radius:\s*([^;]+);", css))
+        assert radii <= {"0"}, f"the skin rounds something: {radii}"
+
+    def test_the_corner_is_cut_and_not_rounded(self) -> None:
+        css = self._css()
+        for size in ("l", "m", "s", "xs"):
+            assert f"--lucid-notch-{size}:" in css, f"the {size} notch is missing"
+        clips = re.findall(r"clip-path:\s*var\(--lucid-clip-[a-z]+\);", css)
+        assert clips, "nothing in the skin is cut"
+
+    def test_the_selected_state_is_inverted(self) -> None:
+        """Black on the role colour, everywhere a thing is selected."""
+        inverted = [
+            rule.selector
+            for rule in self._rules()
+            if rule.declarations().get("color") == "var(--cybr-no0)"
+        ]
+        assert any(".shell-chip.is-filter.is-active" in s for s in inverted)
+        assert any(".shell-tree-item.is-active" in s for s in inverted)
+        assert any(".nav-links a.active" in s for s in inverted)
+
+    def test_the_headings_cycle_the_triad(self) -> None:
+        rules = {rule.selector: rule.declarations() for rule in self._rules()}
+        assert rules[".public-shell.lucid-skin .shell-main h1"]["color"] == "var(--lucid-p0)"
+        assert rules[".public-shell.lucid-skin .shell-main h2"]["color"] == "var(--lucid-s0)"
+        assert rules[".public-shell.lucid-skin .shell-main h3"]["color"] == "var(--lucid-t0)"
+
+    def test_there_is_one_typeface(self) -> None:
+        css = self._css()
+        assert "--font-sans: var(--lucid-font);" in css
+        assert "--font-mono: var(--lucid-font);" in css
+
+    def test_depth_comes_from_the_ground_and_not_from_a_shadow(self) -> None:
+        css = self._css()
+        assert "--shadow-color: transparent;" in css
+        shadows = set(re.findall(r"box-shadow:\s*([^;]+);", css))
+        assert shadows <= {"none"}, f"the skin casts a shadow: {shadows}"
+
+    def test_nothing_eases(self) -> None:
+        assert "transition-timing-function: linear !important;" in self._css()
+
+    def test_the_console_stands_on_the_ground(self) -> None:
+        """The frame needs a margin to be a frame rather than a hairline at
+        the edge of the window.
+        """
+        css = self._css()
+        margins = [
+            rule
+            for rule in self._rules()
+            if rule.declarations().get("padding") in {"10px", "var(--lucid-frame-inset)"}
+        ]
+        assert margins, "the console fills the window; the frame has nothing to cut"
+        assert any(rule.media_queries for rule in margins), "the margin is not a wide-viewport one"
+        assert "--lucid-frame-inset: 10px;" in css, "the frame's margin is not ten pixels"
+
+    def test_the_frame_clears_the_backdrop_it_shares(self) -> None:
+        """The element that carries the frame is the one the page's backdrop
+        is painted on, so the skin has to take the backdrop off it.
+        """
+        frames = [
+            rule
+            for rule in self._rules_for(".public-shell.lucid-skin::after")
+            if not rule.media_queries
+        ]
+        assert len(frames) == 1, "the frame is drawn by more than one rule"
+        declarations = frames[0].declarations()
+        assert declarations["background-color"] == "transparent"
+        assert declarations["mask-image"] == "none"

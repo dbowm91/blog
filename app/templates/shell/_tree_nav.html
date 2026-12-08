@@ -9,6 +9,13 @@
                       'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
                       'doc': 'doc'}.get(name, 'doc') -%}
     <svg class="px-icon" width="16" height="16" aria-hidden="true"><use href="#pxh-{{ sprite }}"/></svg>
+    {%- elif is_lucid_skin -%}
+    {#- The Lucid skin draws its own glyphs: one weight, square corners,
+        and the forty-five degree cut the chrome carries. -#}
+    {%- set sprite = {'home': 'home', 'posts': 'posts', 'repo': 'repo', 'user': 'user',
+                      'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
+                      'doc': 'doc'}.get(name, 'doc') -%}
+    <svg class="lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-{{ sprite }}"/></svg>
     {%- elif is_pixel_skin -%}
     {#- The classic pixel skin keeps its established sprite mapping. Horizon
         has a distinct navigator set above, drawn on the same 16px grid. -#}
@@ -94,16 +101,21 @@
         </div>
 
         {% for node in shell_model.nodes if node.children %}
-        <div class="shell-tree-section" data-shell-tree-group="{{ node.label }}">
-            <div class="shell-tree-group animate-in">
-                <span class="shell-tree-group-icon" aria-hidden="true">{{ shell_icon('folder') }}</span>
-                {{ node.label }}
-            </div>
+        <div class="shell-tree-section shell-tree-projects"
+             data-shell-tree-group="{{ node.label }}"
+             data-shell-projects="{{ 'all' if shell_model.is_projects_page else 'context' }}">
+            {# The filter line is the heading of the list: it names what
+               hangs below it, and it is how the list is narrowed. The
+               projects themselves are shown on the pages that are about
+               them, and on any other page only when a focus area is held —
+               so the scope is published here and the browser reads it. #}
             <div class="shell-tree-filter animate-in">
                 {% if is_pixel_horizon_skin %}
                 <svg class="shell-tree-filter-icon px-icon" width="16" height="16" aria-hidden="true"><use href="#pxh-search"/></svg>
                 {% elif is_pixel_skin %}
                 <svg class="shell-tree-filter-icon px-icon" width="16" height="16" aria-hidden="true"><use href="#px-search"/></svg>
+                {% elif is_lucid_skin %}
+                <svg class="shell-tree-filter-icon lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-search"/></svg>
                 {% else %}
                 <svg class="shell-tree-filter-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                     <circle cx="7" cy="7" r="4.5"></circle>
@@ -114,7 +126,7 @@
                        placeholder="Filter projects" aria-label="Filter the projects and the inventory"
                        autocomplete="off" spellcheck="false">
             </div>
-            <div class="shell-tree-children">
+            <div class="shell-tree-children" data-shell-project-list>
                 {% for child in node.children %}
                 <a class="shell-tree-item is-child animate-in{% if child.is_active %} is-active{% endif %}"
                    href="{{ child.url }}"

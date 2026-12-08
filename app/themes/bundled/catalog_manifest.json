@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Bundled Halloy-compatible theme catalog for DevLog",
-  "theme_count": 54,
+  "theme_count": 56,
   "themes": [
     {
       "filename": "Booberry.toml",
@@ -128,6 +128,20 @@
       "bundled": true,
       "source": "halloy",
       "attribution": "Halloy community theme"
+    },
+    {
+      "filename": "Lucid.toml",
+      "canonical_name": "Lucid",
+      "bundled": true,
+      "source": "halloy",
+      "attribution": "Original theme authored for DevLog"
+    },
+    {
+      "filename": "Lucid Light.toml",
+      "canonical_name": "Lucid Light",
+      "bundled": true,
+      "source": "halloy",
+      "attribution": "Original theme authored for DevLog"
     },
     {
       "filename": "Macaw Dark.toml",

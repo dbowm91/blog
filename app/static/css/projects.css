@@ -1702,6 +1702,13 @@
     border-color: color-mix(in srgb, var(--cat, var(--border)) 45%, transparent);
 }
 
+/* The count of the topics a row did not show. It is a label and not a
+   link, so it is quieter than the chips around it and it says what the
+   number means rather than announcing a bare count. */
+.portfolio-bom-chip.is-more {
+    color: var(--text-dim);
+}
+
 .portfolio-bom-chip.is-stars {
     display: inline-flex;
     align-items: center;

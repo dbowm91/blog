@@ -1,0 +1,219 @@
+{# The Lucid sprite.
+
+   Every glyph in the Lucid skin is drawn by hand on a twenty-four by
+   twenty-four grid: one weight, one colour, and no curves where a corner
+   will do. The sprite is defined once, inline, and referred to by
+   `<use href="#lc-…">`.
+
+   It is inline rather than a file for the reason the pixel sprite is: the
+   navigator draws eight glyphs on every page, and an inline sprite costs
+   one definition and no second request.
+
+   **The shapes are the skin's shapes.** A rounded rectangle in an icon is
+   a rounded rectangle in a system whose one rule about geometry is that
+   nothing is rounded, so the envelope is a square-cornered box, the
+   folder is a square-cornered tab, and the page is a square with one
+   corner cut out of it — the same forty-five degree cut the chrome
+   carries. The lens of the search glyph is a square for the same reason.
+
+   The strokes are square-capped and mitre-joined rather than round: a
+   blunt end reads as machined, and a round one reads as soft.
+
+   The category marks at the end are the marks the filter row uses. They
+   are shapes rather than letters because the row is a set of identities,
+   and a mark is how the system says what something is. #}
+
+<svg class="lc-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The navigator ------------------------------------------------- #}
+
+    {# A house is a roof and a body, and in this system a roof is two
+       straight lines meeting at a point. #}
+    <symbol id="lc-home" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 10.5 12 3l8.5 7.5"/>
+        <path d="M6.5 9v11.5h11V9"/>
+    </symbol>
+
+    {# A page of writing, with the corner cut the system cuts everything
+       with, and three rules on it. #}
+    <symbol id="lc-posts" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M5 2.5h10l4 4v15H5z"/>
+        <path d="M15 2.5v4h4"/>
+        <path d="M8.5 11.5h7M8.5 15h7M8.5 18.5h4"/>
+    </symbol>
+
+    {# A repository is a box with a spine and two rules inside it. #}
+    <symbol id="lc-repo" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 3.5h17v17h-17z"/>
+        <path d="M8 3.5v17"/>
+        <path d="M11.5 9h5.5M11.5 13h5.5"/>
+    </symbol>
+
+    {# A person is a head and a pair of shoulders, and the head is a
+       hexagon because a circle is a shape this system does not use. #}
+    <symbol id="lc-user" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M12 2.5 16.5 5.2v5.6L12 13.5 7.5 10.8V5.2z"/>
+        <path d="M4 21v-2.8L12 13.8l8 4.4V21"/>
+    </symbol>
+
+    {# An envelope is a rectangle and the fold across it. #}
+    <symbol id="lc-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3 5.5h18v13H3z"/>
+        <path d="M3 5.5 12 13l9-7.5"/>
+    </symbol>
+
+    {# A folder is a tab and a body, and the tab is a step rather than a
+       curve. #}
+    <symbol id="lc-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3 4.5h6.5L11.5 7H21v12.5H3z"/>
+    </symbol>
+
+    {# A compass is a frame and a needle. The frame is the square the
+       shell draws its panels in, and the needle is the diamond the
+       system cuts its corners into. #}
+    <symbol id="lc-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 3.5h17v17h-17z"/>
+        <path d="M15.5 8.5 13 13l-4.5 2.5L11 11z"/>
+    </symbol>
+
+    {# A plain sheet, for the things the tree has no better name for. #}
+    <symbol id="lc-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M6 2.5h9l4 4v15H6z"/>
+        <path d="M15 2.5v4h4"/>
+    </symbol>
+
+    {# --- The controls -------------------------------------------------- #}
+
+    {# A lens is a square and a handle, because a circle is a shape this
+       system does not use. #}
+    <symbol id="lc-search" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 3.5h11v11h-11z"/>
+        <path d="M14.5 14.5 21 21"/>
+    </symbol>
+
+    <symbol id="lc-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 6h17M3.5 12h17M3.5 18h17"/>
+    </symbol>
+
+    <symbol id="lc-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 4.5h17v15h-17z"/>
+        <path d="M9 4.5v15"/>
+    </symbol>
+
+    <symbol id="lc-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 4.5h17v15h-17z"/>
+        <path d="M15 4.5v15"/>
+    </symbol>
+
+    <symbol id="lc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M9 4.5 16.5 12 9 19.5"/>
+    </symbol>
+
+    {# A link out of the window: the arrow leaves, the box stays. #}
+    <symbol id="lc-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M14 3.5h6.5V10"/>
+        <path d="M20.5 3.5 12 12"/>
+        <path d="M19 14v6.5H4.5V6H11"/>
+    </symbol>
+
+    {# A star is five points and five hollows, and the points are sharp
+       enough to count. #}
+    <symbol id="lc-star" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M12 2.5 14.35 8.76 21.04 9.06 15.8 13.24 17.58 19.69 12 16 6.42 19.69 8.2 13.24 2.96 9.06 9.65 8.76z"/>
+    </symbol>
+
+    {# A feed is a dot and two waves. The waves stay curved: a feed that
+       is not a wave is not a feed. #}
+    <symbol id="lc-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M4 11.5a8.5 8.5 0 0 1 8.5 8.5"/>
+        <path d="M4 5a15 15 0 0 1 15 15"/>
+        <rect x="3.5" y="17" width="3.5" height="3.5" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    {# The GitHub mark, at the size it is read at rather than the size it
+       is usually shipped at. #}
+    <symbol id="lc-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M12 .3a12 12 0 0 0-3.79 23.4c.6.1.82-.26.82-.58v-2.2c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.1-.75.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.08 1.85 2.83 1.31 3.52 1 .11-.79.42-1.31.76-1.62-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3"/>
+    </symbol>
+
+    {# --- The marks of the filter row ------------------------------------ #}
+
+    {# Agents are a hub and its satellites. #}
+    <symbol id="lc-cat-agents" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M9.5 9.5h5v5h-5z"/>
+        <path d="M3 3.5h4v4H3zM17 3.5h4v4h-4zM3 16.5h4v4H3zM17 16.5h4v4h-4z"/>
+        <path d="M7 5.5h2.5v4M15 5.5h-2.5v4M7 18.5h2.5v-4M15 18.5h-2.5v-4"/>
+    </symbol>
+
+    {# A shield is a pentagon, and the pentagon is the only shield this
+       system needs. #}
+    <symbol id="lc-cat-security" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M12 2.5 20 5.5v6c0 5-3.4 8.8-8 10-4.6-1.2-8-5-8-10v-6z"/>
+    </symbol>
+
+    {# A network is three nodes and the wire between them. #}
+    <symbol id="lc-cat-network" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 3.5h4v4h-4zM16.5 3.5h4v4h-4zM10 16.5h4v4h-4z"/>
+        <path d="M5.5 7.5v3h13v-3M12 10.5v6"/>
+    </symbol>
+
+    {# A tool is a prompt: a window with a chevron in it. #}
+    <symbol id="lc-cat-tooling" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 4.5h17v15h-17z"/>
+        <path d="M3.5 9h17"/>
+        <path d="M7 12.5 10.5 15 7 17.5"/>
+        <path d="M13 17.5h4"/>
+    </symbol>
+
+    {# A platform is what the system calls a stack: three layers, each a
+       flat rhombus. #}
+    <symbol id="lc-cat-platform" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M12 2.5 21 7.5 12 12.5 3 7.5z"/>
+        <path d="M3 12 12 17l9-5"/>
+        <path d="M3 16.5 12 21.5l9-5"/>
+    </symbol>
+
+    {# The web is a window with a bar across the top. #}
+    <symbol id="lc-cat-web" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M3.5 4.5h17v15h-17z"/>
+        <path d="M3.5 9h17"/>
+        <path d="M6 6.5h1.5M9 6.5h1.5M12 6.5h1.5"/>
+    </symbol>
+
+    {# The core is a chip: a square and the pins on it. #}
+    <symbol id="lc-cat-core" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M7 7h10v10H7z"/>
+        <path d="M9.5 3.5V7M14.5 3.5V7M9.5 17v3.5M14.5 17v3.5M3.5 9.5H7M3.5 14.5H7M17 9.5h3.5M17 14.5h3.5"/>
+    </symbol>
+
+    {# A project is a box: a cube seen from the corner. #}
+    <symbol id="lc-cat-project" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M12 2.5 21.5 7v10L12 21.5 2.5 17V7z"/>
+        <path d="M2.5 7 12 11.5 21.5 7M12 11.5v10"/>
+    </symbol>
+</svg>

@@ -88,6 +88,7 @@ STOPWORDS = set(
     web page pages tool tools feature features package packages version versions
     release releases code default defaults stable beta language topics stack
     license details status
+    still lets puts becomes
     """.split()
 )
 
@@ -180,6 +181,24 @@ ALLOWED_PARAPHRASE: dict[str, str] = {
     "unsuitable": "the README says 'not suitable'",
     "workloads": "the README says 'workload'",
     "combining": "the README says 'combines'",
+    "ai-assisted": "the README says 'AI-powered'",
+    "reads": "the README says 'discovers, summarizes, and curates'",
+    "sends": "the README says 'newsletter platform'",
+    "understands": "the README says 'accepting natural language'",
+    "mathematical": "the README lists 'math' among its functions",
+    "aiming": "the README says 'with practical compatibility'",
+    "needs": "the README says 'no API keys are required'",
+    "choose": "the README says 'a caller selects one node'",
+    "send": "the README says 'submits a bounded execution request'",
+    "safer": "the README says 'safe defaults'",
+    "nmap-style": "the README says 'Nmap Scripting Engine' and 'NSE-style'",
+    "lan-connected": "the README says 'across multiple machines over LAN'",
+    "pop3/smtp": "the README says 'POP3 receipt, SMTP submission'",
+    "scope": "the README says 'product boundary'",
+    "titled": "the README's own title is eggcalc",
+    "anthropic-compatible": "the README says 'Anthropic Messages-compatible'",
+    "different": "the README says 'multiple accounts'",
+    "service": "connective tissue",
 }
 
 
@@ -227,6 +246,74 @@ def _content_words(text: str) -> list[str]:
             continue
         words.append(EXPANSIONS.get(word, word))
     return words
+
+
+# Endings that change the shape of a word without changing its claim. A
+# summary says "reads" where the README says "read", and "published" where
+# the README says "publish"; both are the same claim, so the check compares
+# stems rather than spellings. Only endings that leave a usable stem count,
+# so short words are not matched by accident.
+INFLECTION_SUFFIXES = (
+    "s",
+    "es",
+    "ies",
+    "ing",
+    "ed",
+    "e",
+    "able",
+    "ible",
+    "al",
+    "ally",
+    "ly",
+    "ment",
+    "ments",
+    "ness",
+)
+
+
+def _stems(word: str) -> set[str]:
+    """The spellings of one word that carry the same claim."""
+    stems = {word}
+    for suffix in INFLECTION_SUFFIXES:
+        if not word.endswith(suffix):
+            continue
+        base = word[: -len(suffix)]
+        if len(base) < 3:
+            continue
+        stems.add(base)
+        if suffix == "ies":
+            stems.add(base + "y")
+    return stems
+
+
+def _readme_forms(readme: str) -> tuple[set[str], dict[str, set[str]]]:
+    """Every stem the README contains, and its words bucketed by their first
+    five characters, so a claim is checked once and a near miss can be found."""
+    stems: set[str] = set()
+    buckets: dict[str, set[str]] = {}
+    for word in re.findall(r"[a-z0-9+#/-]+", readme):
+        stems |= _stems(word)
+        buckets.setdefault(word[:5], set()).add(word)
+    return stems, buckets
+
+
+def _near_match(word: str, buckets: dict[str, set[str]]) -> bool:
+    """True when the README says the same word in another inflection.
+
+    A summary says "reproducible" where the README says "reproducibly". The
+    two share every letter but the ending, so the pair carries one claim and
+    is treated as one. The shared run must be at least five letters and most
+    of the shorter word, so a word is not matched by a coincidence.
+    """
+    for other in buckets.get(word[:5], ()):
+        common = 0
+        for left, right in zip(word, other):
+            if left != right:
+                break
+            common += 1
+        if common >= 5 and common >= min(len(word), len(other)) * 0.8:
+            return True
+    return False
 
 
 def main() -> int:
@@ -291,8 +378,18 @@ def main() -> int:
         if not readme:
             continue
         checked += 1
+        stems, buckets = _readme_forms(readme)
+        # A README need not name the language of the repository; the
+        # repository's own metadata does, and the site publishes it.
+        language = ((facts.get(repository.lower()) or {}).get("language") or "").lower()
         for word in _content_words(project.summary or ""):
             if word in readme or word in ALLOWED_PARAPHRASE:
+                continue
+            if word == language:
+                continue
+            if _stems(word) & stems:
+                continue
+            if _near_match(word, buckets):
                 continue
             failures.append(f"{slug}: the README does not support {word!r}")
     print(f"  {checked} READMEs checked")

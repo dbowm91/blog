@@ -1,6 +1,7 @@
-/* Pixel Horizon is the illustrated variation of the pixel skin. The image is
-   deliberately quiet; near-opaque frame surfaces keep the nav, rails, content
-   and footer readable while the same red night ground ties them together. */
+/* Pixel Horizon is the illustrated variation of the pixel skin. Its dark
+   palette is near-black first, with an oxblood-to-signal-red scale for edges,
+   fills and highlights. The dark override is local to this skin: Pixel Noir
+   and the classic Pixel skin keep their own palette. */
 .public-shell.pixel-skin.pixel-horizon-skin {
     --glass-fill: 97%;
     --glass-surface: color-mix(in srgb, var(--bg-surface) var(--glass-fill), transparent);
@@ -15,23 +16,61 @@
     );
 }
 
-.public-shell.pixel-skin.pixel-horizon-skin::before {
+:root:not([data-color-scheme="light"]) .public-shell.pixel-skin.pixel-horizon-skin {
+    --horizon-black: #050608;
+    --horizon-black-red: #10080b;
+    --horizon-oxblood: #27060d;
+    --horizon-deep-red: #65101d;
+    --horizon-crimson: #b51228;
+    --horizon-signal-red: #d91f34;
+    --horizon-bright-red: #ff4853;
+
+    --bg: var(--horizon-black);
+    --bg-surface: var(--horizon-black-red);
+    --bg-elevated: #1b0c10;
+    --bg-hover: #281015;
+    --border: #511720;
+    --text: #f5f0ee;
+    --text-secondary: #d7c9c6;
+    --text-muted: #b8a8a5;
+    --text-dim: #8d7778;
+    --text-caption: #c5b7b4;
+    --text-on-accent: #ffffff;
+    --accent: var(--horizon-crimson);
+    --accent-hover: var(--horizon-signal-red);
+    --accent-text: var(--horizon-bright-red);
+    --accent-dim: color-mix(in srgb, var(--horizon-crimson) 18%, transparent);
+    --red: var(--horizon-signal-red);
+    --red-dim: color-mix(in srgb, var(--horizon-signal-red) 16%, transparent);
+    --navbar-bg: color-mix(in srgb, var(--horizon-black) 88%, var(--horizon-oxblood) 12%);
+    --overlay-bg: color-mix(in srgb, var(--horizon-black) 84%, transparent);
+    --code-bg: #0a080a;
+    --shadow-color: color-mix(in srgb, var(--horizon-black) 78%, transparent);
+
+    /* Let a little more of the artwork through the dark frame surfaces. */
+    --glass-fill: 94%;
+    --glass-tile: color-mix(in srgb, var(--bg-elevated) 95%, transparent);
+    --glass-edge: color-mix(in srgb, var(--horizon-deep-red) 72%, var(--horizon-crimson) 28%);
+}
+
+:root:not([data-color-scheme="light"]) .public-shell.pixel-skin.pixel-horizon-skin::before {
     background-color: var(--bg);
     background-image:
         linear-gradient(
             180deg,
-            color-mix(in srgb, var(--bg) 72%, transparent) 0%,
-            color-mix(in srgb, var(--bg) 79%, transparent) 32%,
-            color-mix(in srgb, var(--bg) 87%, transparent) 58%,
-            color-mix(in srgb, var(--bg) 95%, transparent) 82%,
-            var(--bg) 100%
+            color-mix(in srgb, var(--horizon-black) 78%, transparent) 0%,
+            color-mix(in srgb, var(--horizon-black-red) 58%, transparent) 30%,
+            color-mix(in srgb, var(--horizon-oxblood) 34%, transparent) 58%,
+            color-mix(in srgb, var(--horizon-black) 74%, transparent) 82%,
+            color-mix(in srgb, var(--horizon-black) 82%, transparent) 100%
         ),
         linear-gradient(
             90deg,
-            color-mix(in srgb, var(--bg) 40%, transparent) 0%,
-            transparent 24%,
-            transparent 76%,
-            color-mix(in srgb, var(--bg) 40%, transparent) 100%
+            color-mix(in srgb, var(--horizon-black) 42%, transparent) 0%,
+            color-mix(in srgb, var(--horizon-oxblood) 16%, transparent) 24%,
+            color-mix(in srgb, var(--horizon-deep-red) 18%, transparent) 50%,
+            color-mix(in srgb, var(--horizon-oxblood) 16%, transparent) 76%,
+            color-mix(in srgb, var(--horizon-black) 42%, transparent) 100%
         ),
         var(--pixel-dither),
         url("../img/pixel-horizon-background.jpg");
@@ -209,3 +248,188 @@
 .public-shell.pixel-skin.pixel-horizon-skin .portfolio-bom-chip.is-category {
     color: var(--accent-text);
 }
+
+/* --- The pages the skin dresses ------------------------------------------
+
+   The shell's chrome is the skin's already: hard edges, sprite icons, the
+   display face. The pages are not. A project, a post and the contact form
+   are drawn by the shared sheets, and they arrive with a hairline border, a
+   label in the mono face, and a box that stops short of its own column.
+
+   What follows brings them into the same picture: the same red edge, the
+   same square corner, the same display face on the labels, and the same
+   width the shell's column already has. */
+
+/* --- The width -----------------------------------------------------------
+
+   The shell frames the page with a navigator down the left and a properties
+   panel down the right, and the column between them is the window. The
+   pages in it take the whole of that column: a page that stops short of its
+   own column reads as a box that did not fill.
+
+   The shell's own sheet already opens the post and the project up. The
+   contact page is the one the shared sheet caps at a width of its own, and
+   the cap is what leaves the box short when the reader has the properties
+   panel folded away. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .contact,
+.public-shell.pixel-skin.pixel-horizon-skin .post-full,
+.public-shell.pixel-skin.pixel-horizon-skin .project-doc {
+    max-width: none;
+    width: 100%;
+}
+
+/* --- The edges -----------------------------------------------------------
+
+   A panel in this skin is a block of pixels with a red edge: the same edge
+   the shell's panels have, in the same two-pixel weight where the panel
+   stands on its own in the column and in one pixel where it is nested
+   inside another panel. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .contact-form,
+.public-shell.pixel-skin.pixel-horizon-skin .project-repo,
+.public-shell.pixel-skin.pixel-horizon-skin .project-repo-link,
+.public-shell.pixel-skin.pixel-horizon-skin .project-feature,
+.public-shell.pixel-skin.pixel-horizon-skin .project-feature-btn {
+    border: var(--pixel-edge) solid var(--glass-edge);
+    border-radius: 0;
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .tldr,
+.public-shell.pixel-skin.pixel-horizon-skin .share-bar,
+.public-shell.pixel-skin.pixel-horizon-skin .author-card,
+.public-shell.pixel-skin.pixel-horizon-skin .related-card,
+.public-shell.pixel-skin.pixel-horizon-skin .post-card,
+.public-shell.pixel-skin.pixel-horizon-skin .contact-field input,
+.public-shell.pixel-skin.pixel-horizon-skin .contact-field select,
+.public-shell.pixel-skin.pixel-horizon-skin .contact-field textarea {
+    border-color: var(--glass-edge);
+    border-radius: 0;
+}
+
+/* The title block is a grid whose gaps are its dividers, so the dividers
+   are painted by the block's own ground rather than by borders on the
+   cells. The ground is the same red the rest of the skin's edges are. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .project-sheet {
+    border-color: var(--glass-edge);
+    background: var(--glass-edge);
+}
+
+/* --- The labels ----------------------------------------------------------
+
+   The shell's labels — the tree's heads, the panel's section titles, the
+   inventory's column heads — wear the display face at a small size and a
+   wide letter-spacing. The pages label their parts in the mono face, and
+   the two do not sit together well: a page of the shell that reads like a
+   different program. The pages take the shell's voice. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .project-sheet-label,
+.public-shell.pixel-skin.pixel-horizon-skin .project-sheet-fact dt,
+.public-shell.pixel-skin.pixel-horizon-skin .project-repo-go,
+.public-shell.pixel-skin.pixel-horizon-skin .project-repo-link,
+.public-shell.pixel-skin.pixel-horizon-skin .contact-eyebrow,
+.public-shell.pixel-skin.pixel-horizon-skin .contact-field label,
+.public-shell.pixel-skin.pixel-horizon-skin .contact-detail-key,
+.public-shell.pixel-skin.pixel-horizon-skin .share-label,
+.public-shell.pixel-skin.pixel-horizon-skin .post-meta,
+.public-shell.pixel-skin.pixel-horizon-skin .last-updated,
+.public-shell.pixel-skin.pixel-horizon-skin .breadcrumb {
+    font-family: var(--font-display);
+}
+
+/* The headings inside a document are headlines, and a headline is the one
+   piece of type a pixel face is meant to carry. The writing does not
+   change face: a blog whose body is a bitmap face is a screenshot of a
+   blog. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .contact-lead h1,
+.public-shell.pixel-skin.pixel-horizon-skin .project-feature-title,
+.public-shell.pixel-skin.pixel-horizon-skin .post-card-title,
+.public-shell.pixel-skin.pixel-horizon-skin .related-card-body h3,
+.public-shell.pixel-skin.pixel-horizon-skin .prose h1,
+.public-shell.pixel-skin.pixel-horizon-skin .prose h2,
+.public-shell.pixel-skin.pixel-horizon-skin .prose h3,
+.public-shell.pixel-skin.pixel-horizon-skin .prose h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+}
+
+/* --- The buttons ---------------------------------------------------------
+
+   A button in this skin is a block with a shadow that moves by whole pixels
+   and a press that pushes it down and across. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .btn {
+    border-radius: 0;
+    font-family: var(--font-display);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .btn-primary {
+    box-shadow: 2px 2px 0 var(--glass-edge);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .btn-primary:hover {
+    box-shadow: 3px 3px 0 var(--accent);
+    transform: translate(-1px, -1px);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+}
+
+/* --- The hover -----------------------------------------------------------
+
+   The shared sheets lift a card up on hover and throw a soft shadow under
+   it. A lift is a smooth movement and a soft shadow is a blur, and this
+   skin has neither. The card steps instead: it moves one pixel across and
+   one pixel up, and its shadow is a block. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .post-card:hover,
+.public-shell.pixel-skin.pixel-horizon-skin .related-card:hover,
+.public-shell.pixel-skin.pixel-horizon-skin .project-repo:hover {
+    border-color: var(--accent);
+    box-shadow: 3px 3px 0 var(--glass-edge);
+    transform: translate(-1px, -1px);
+}
+
+.public-shell.pixel-skin.pixel-horizon-skin .project-repo-link:hover,
+.public-shell.pixel-skin.pixel-horizon-skin .project-feature-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-text);
+}
+
+/* --- The default mark ----------------------------------------------------
+
+   A post with no picture of its own is given the classic site's mark: a
+   smooth rounded window, drawn in the theme's dim ink. A smooth mark on a
+   pixel page reads as a foreign object, so the skin draws a mark of its own
+   — a pixel horizon, on a grid of whole squares.
+
+   The mark is a mask and not a picture. It carries no colour: every shape in
+   it is black with an opacity, and the browser reads only the opacity, so the
+   ink that fills the mark is the theme's own dim ink. A mark that carries
+   its own colour belongs to one theme; a mark that borrows the theme's ink
+   belongs to every one of them. The same file then reads as a drawing in a
+   red theme and in a blue one, in the dark and in the light, without being
+   redrawn.
+
+   It is the same everywhere it is used: the card on the posts page, the card
+   under a related post, and the band across the top of the post itself. */
+
+.public-shell.pixel-skin.pixel-horizon-skin .img-placeholder {
+    -webkit-mask-image: url("../img/pixel-horizon-post-default.svg");
+    mask-image: url("../img/pixel-horizon-post-default.svg");
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    background-color: var(--text-dim);
+}
+
+/* The mark is contained rather than stretched, so it keeps its proportions
+   on a band that is wider than it is tall, and it is the same size on the
+   card and on the band across the top of a post. */
