@@ -315,7 +315,7 @@ def settings_site() -> ResponseReturnValue:
         homepage_kind: blog, portfolio, page or project
         homepage_target_id: Id of the selected page or project
         site_layout: classic or shell
-        site_skin: glass, pixel, pixel-horizon, lucid, aurora or ember — the skin
+        site_skin: glass, pixel, pixel-horizon, lucid, aurora, ember or cobalt — the skin
             the shell wears
     """
     try:

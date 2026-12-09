@@ -20,6 +20,35 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Cobalt skin**
+- A seventh shell skin, `cobalt`, that dresses the same engineering-shell
+  layout as a drafting table: azure and cobalt blue on a midnight-navy
+  ground, panes of tinted laminate laid over that ground, a fine blueprint
+  grid ruled under the whole window, and three voices of type — Atkinson
+  Hyperlegible for the interface, Cascadia Code for the display headings,
+  Fira Code for the code. The Glass default, the two pixel choices, Lucid,
+  Aurora, Ember and the classic layout are all unchanged
+- `app/static/css/cobalt.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.cobalt-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The chrome is **tinted**: `--glass-surface` is the panel colour held
+  back to seventy-eight per cent and `--glass-blur` saturates as well as
+  blurs, so every pane built out of the glass tokens becomes a laminate of
+  the site's own azure. This is the site's fourth pane material, after
+  glass, Aurora's glass and Ember's matte plate
+- The skin carries **both** of its schemes in the sheet — the midnight-navy
+  ground and a pale blue paper — so it follows the site's colour-scheme
+  toggle rather than fighting it
+- A hand-drawn icon sprite of its own at
+  `app/templates/shell/_cobalt_icons.html`: twenty-five glyphs on a
+  twenty-four pixel grid, drawn as solid filled silhouettes with no
+  strokes and no primitives beyond paths
+- The categories take Cobalt's own hues rather than the site's GitHub
+  colours, and the ground is ruled rather than washed — a fine blueprint
+  grid under the whole window, with an azure wash above it and a teal
+  counter-glow below
+
 **The Ember skin**
 - A sixth shell skin, `ember`, that dresses the same engineering-shell
   layout as a warm instrument panel: a deep espresso ground lit by one

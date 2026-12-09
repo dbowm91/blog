@@ -318,7 +318,7 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers six skins. `glass` is the default chrome: panes of frosted
+The shell offers seven skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
@@ -327,7 +327,9 @@ cybrcore design system — one monospaced face, cut corners, hairline frames,
 a lit ground. `aurora` is the modern one: a deep indigo ground lit by three
 washes, glass panes, soft corners and three voices of type. `ember` is the
 warm one: a deep espresso ground lit by a copper glow, matte plates, tight
-corners, drafting marks and three voices of type.
+corners, drafting marks and three voices of type. `cobalt` is the blue one: an
+azure ground on midnight navy, tinted laminate panes, a blueprint grid ruled
+under the window and three voices of type.
 
 The skin is a **sheet**, not a theme. A theme is a palette; it cannot turn a
 4px radius into a 0px one, cannot remove a blur filter, cannot swap a stroked
@@ -336,28 +338,28 @@ its own layer, and it has to be switchable, because the glass look is the
 look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
-single background override in `pixel-horizon.css`. Lucid, Aurora and Ember
-are sheets in their own right — `lucid.css`, `aurora.css` and `ember.css` —
-and each brings its own palette rather than reading its colours from the
-active theme.
+single background override in `pixel-horizon.css`. Lucid, Aurora, Ember and
+Cobalt are sheets in their own right — `lucid.css`, `aurora.css`, `ember.css`
+and `cobalt.css` — and each brings its own palette rather than reading its
+colours from the active theme.
 
 **Every active skin sheet is render-blocking.** Every other public sheet is
 loaded deferred (`media="print"`, switched to `all` when the file arrives),
 and a deferred sheet is not in force at the first paint. The shared pixel
-sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet and
-Ember's sheet all use `media="screen"` when active.
+sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet,
+Ember's sheet and Cobalt's sheet all use `media="screen"` when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
 `shell.css`; the Pixel Horizon override is linked immediately after it;
-`lucid.css`, `aurora.css` and `ember.css` follow `shell.css` in their own
-right.
+`lucid.css`, `aurora.css`, `ember.css` and `cobalt.css` follow `shell.css` in
+their own right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
 `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's sheet uses
-`.public-shell.lucid-skin`, Aurora's `.public-shell.aurora-skin` and Ember's
-`.public-shell.ember-skin`. The classic layout is the blog's own chrome and
-stays outside every sheet.
+`.public-shell.lucid-skin`, Aurora's `.public-shell.aurora-skin`, Ember's
+`.public-shell.ember-skin` and Cobalt's `.public-shell.cobalt-skin`. The
+classic layout is the blog's own chrome and stays outside every sheet.
 
 The skin changes the chrome's *materials*, not its rules, wherever it can:
 the glass tokens (`--glass-surface`, `--glass-blur`, `--glass-edge`) and the
@@ -411,6 +413,25 @@ five-pixel chamfer.
 Spline Sans Mono for the display headings and JetBrains Mono for the code
 — all three already self-hosted in `app/static/fonts/` and already declared
 in `base.css`, so the skin costs no extra font request.
+
+**Cobalt's panes are tinted, not neutral.** `--glass-surface` is the panel
+colour held back to seventy-eight per cent and `--glass-blur` saturates as
+well as blurs, so a pane built out of the glass tokens comes out as a
+laminate of the site's own azure rather than a neutral frost. The seam
+between two panes is a hairline of azure rather than a frozen one.
+
+**Cobalt's ground is ruled, not washed.** A fine blueprint grid runs under
+the whole window with an azure wash above it and a teal counter-glow below.
+The grid is light — never a picture, and never behind a paragraph of text.
+
+**Cobalt's faces are the site's faces.** Atkinson Hyperlegible for the
+interface, Cascadia Code for the display headings and Fira Code for the
+code — all three already self-hosted in `app/static/fonts/` and already
+declared in `base.css`, so the skin costs no extra font request.
+
+**Cobalt's marks are filled.** The sprite is solid silhouettes on a
+twenty-four pixel grid: no strokes, no round caps and no primitives beyond
+paths.
 
 
 **The prose is not the skin's.** The prose's typography is owned by one

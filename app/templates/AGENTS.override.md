@@ -187,16 +187,16 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn five ways beyond the glass it was built
-with: `pixel`, `pixel-horizon`, `lucid`, `aurora` and `ember`. The skin is a
-site setting (`site_skin`), and it reaches the templates as `is_pixel_skin`,
-`is_pixel_horizon_skin`, `is_lucid_skin`, `is_aurora_skin` and
-`is_ember_skin` from `app/context_processors.py`.
+The shell's chrome can be worn six ways beyond the glass it was built
+with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember` and `cobalt`. The
+skin is a site setting (`site_skin`), and it reaches the templates as
+`is_pixel_skin`, `is_pixel_horizon_skin`, `is_lucid_skin`, `is_aurora_skin`,
+`is_ember_skin` and `is_cobalt_skin` from `app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
-otherwise; Lucid, Aurora and Ember each draw a sprite of their own and use
-that, so their marks carry their geometry. The favicon follows the pixel skins,
+otherwise; Lucid, Aurora, Ember and Cobalt each draw a sprite of their own
+and use that, so their marks carry their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
 
 A skin never reaches the classic layout. The context processor returns the
@@ -281,6 +281,24 @@ is touched:
   `--glass-blur` is `none`, so a panel built out of the glass tokens comes
   out matte without a rule of its own. The seam between two plates is a
   hairline of bronze rather than a frozen one.
+
+Cobalt is the blue one, and it brings a ground of its own and a material
+of its own. Three decisions are worth knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the midnight ground, the azure accent, the teal counter-glow and its own
+  category hues — and both schemes are in the sheet, so the skin is a
+  complete design system rather than a recolouring of the active theme. Its
+  categories take Cobalt's hues, not the site's GitHub colours.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_cobalt_icons.html` — solid filled silhouettes on a twenty-four
+  pixel grid, no strokes and no primitives beyond paths — and the chrome
+  takes its marks from that sprite.
+- **Its panes are tinted, not neutral.** `--glass-surface` is the panel
+  colour held back to seventy-eight per cent and `--glass-blur` saturates
+  as well as blurs, so a panel built out of the glass tokens comes out as a
+  laminate of the site's own azure. The seam between two panes is a
+  hairline of azure rather than a frozen one.
 
 ## The Shell's Project Pages
 

@@ -653,6 +653,13 @@ in `app/static/css/ember.css` itself. Its three faces — IBM Plex Sans,
 Spline Sans Mono and JetBrains Mono — are already self-hosted and already
 declared in `base.css`, so the skin adds no font request.
 
+The Cobalt skin paints no picture either: its ground is a fine blueprint grid
+ruled over a midnight navy, with an azure wash above it and a teal
+counter-glow below, all declared in `app/static/css/cobalt.css` itself. Its
+three faces — Atkinson Hyperlegible, Cascadia Code and Fira Code — are
+already self-hosted and already declared in `base.css`, so the skin adds no
+font request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

@@ -23,6 +23,13 @@
                       'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
                       'doc': 'doc'}.get(name, 'doc') -%}
     <svg class="em-icon" width="16" height="16" aria-hidden="true"><use href="#em-{{ sprite }}"/></svg>
+    {%- elif is_cobalt_skin -%}
+    {#- The Cobalt skin draws its own glyphs: filled silhouettes with
+        their detail cut out of them. -#}
+    {%- set sprite = {'home': 'home', 'posts': 'posts', 'repo': 'repo', 'user': 'user',
+                      'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
+                      'doc': 'doc'}.get(name, 'doc') -%}
+    <svg class="cb-icon" width="16" height="16" aria-hidden="true"><use href="#cb-{{ sprite }}"/></svg>
     {%- elif is_lucid_skin -%}
     {#- The Lucid skin draws its own glyphs: one weight, square corners,
         and the forty-five degree cut the chrome carries. -#}
@@ -132,6 +139,8 @@
                 <svg class="shell-tree-filter-icon au-icon" width="16" height="16" aria-hidden="true"><use href="#au-search"/></svg>
                 {% elif is_ember_skin %}
                 <svg class="shell-tree-filter-icon em-icon" width="16" height="16" aria-hidden="true"><use href="#em-search"/></svg>
+                {% elif is_cobalt_skin %}
+                <svg class="shell-tree-filter-icon cb-icon" width="16" height="16" aria-hidden="true"><use href="#cb-search"/></svg>
                 {% elif is_lucid_skin %}
                 <svg class="shell-tree-filter-icon lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-search"/></svg>
                 {% else %}

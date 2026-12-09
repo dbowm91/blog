@@ -1903,6 +1903,80 @@ is the squared end of the site's skins: Aurora's are round, the pixel
 set's are whole blocks on a sixteen pixel grid. A mark borrowed from
 another skin brings another system's geometry with it.
 
+## The Cobalt skin (2026-12-09)
+
+### The chrome is tinted, and that is the whole difference
+
+Glass frosts what is behind it, Pixel paints a backdrop, Lucid hangs a
+photograph behind a frame, Aurora carries light through a neutral film,
+Ember has no film at all. Cobalt's film is *tinted*: `--glass-surface` is
+the panel colour held back to seventy-eight per cent, and `--glass-blur`
+is `blur(24px) saturate(150%)`, so a pane built out of the glass tokens
+comes out as a laminate of the site's own azure rather than as a neutral
+frost.
+
+The saturation in the blur is the part worth remembering. A pane that only
+blurs is a pane of frosted glass; a pane that blurs *and* saturates
+carries the colour of what is behind it more strongly, and that is what
+makes the chrome read as one blue system rather than as glass laid over a
+coloured page. The seam between two panes is a hairline of azure rather
+than a frozen one.
+
+This is the site's fourth pane material, after glass, Aurora's glass and
+Ember's matte plate, and it is the only one whose film carries a colour of
+its own.
+
+### One blue light, ruled like a drafting table
+
+The other skins paint their grounds with light alone — Aurora's three
+washes, Ember's one ember and a brass counter-glow. Cobalt's ground is
+*ruled*: a fine blueprint grid runs under the whole window, with an azure
+wash above it and a teal counter-glow below.
+
+The grid is the skin's signature and its one risk. A grid that is too
+strong turns the page into graph paper. It sits at six per cent of the
+azure on the dark ground and seven per cent on the paper one, which is
+the point at which it reads as a drafting table rather than as a texture
+competing with the text. It is light, it sits behind the chrome, and it is
+never behind a paragraph of prose.
+
+### The marks are filled
+
+The sprite in `shell/_cobalt_icons.html` is drawn on a twenty-four pixel
+grid as solid filled silhouettes: no strokes, no round caps, no
+primitives beyond paths, and the holes are cut with `fill-rule="evenodd"`
+rather than with a second shape. A filled mass at sixteen pixels reads
+more surely than a stroked one, and that is the whole reason the set does
+not look like Lucid's or Aurora's.
+
+One flaw was caught in review and is worth recording: `cb-cat-web` was
+drawn evenodd-inverted, so its bars came out as slots rather than as
+bars. It was redrawn as a frame with three solid bars.
+
+### The film is dense enough to hold its contrast
+
+A tinted film is a tint over a ground, so the contrast of the ink on it
+is the contrast of the ink over the *composite*, not over the panel
+colour. The film was measured rather than assumed: the darkest ink on it
+measures 5.59:1 on the dark ground and 5.88:1 on the light one, and the
+accent's text clears 8.14:1 and 6.37:1. The category hues were checked
+against both grounds, and the chip tint was held at twelve per cent — a
+point higher and the darker categories fall under the AA floor.
+
+The light scheme's drawer scrim is lighter than the dark one's, at forty
+per cent rather than sixty-six. The drawer pane is translucent, so the
+scrim comes through the pane itself, and a heavy veil behind a pale film
+turns the drawer grey.
+
+Two decisions came out of the same measuring. A filled control paints
+`var(--accent)` rather than a raw colour, because the accent is stepped
+in each ground — the bright azure on the navy, the deep azure on the
+paper — and a rule that filled with the bright azure in both grounds put
+white ink on it in the light one, at 3.88:1. And the breadcrumb is the
+house's: the house gives the trail the caption role, and a skin that
+lowered it to the dim role would have put it under the floor wherever the
+azure wash is strongest.
+
 ---
 
 ## See Also

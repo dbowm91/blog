@@ -3251,3 +3251,285 @@ class TestEmberSkin:
             if rule.declarations().get("color") in ("var(--accent)", "var(--accent-hover)")
         ]
         assert offenders == [], offenders
+
+class TestCobaltSkin:
+    """Cobalt is the instrumentation panel: azure on a midnight navy
+    ground ruled like a drafting table, chrome in tinted laminate, and
+    marks that are filled silhouettes rather than strokes.
+
+    Where the pixel skin is a *rendering* of the shell's chrome in whole
+    pixels, Lucid is a system with a palette and a geometry of its own,
+    Aurora is a system with a ground of its own, and Ember is a system
+    whose chrome is solid, Cobalt is the system's whose chrome is
+    *tinted* — a coloured film laid over the ground, with a saturating
+    blur and a coloured seam. These contracts hold those things, and the
+    scope the sheet has to keep.
+    """
+
+    SHEET = "cobalt.css"
+    SCOPE = ".public-shell.cobalt-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_cobalt_icons.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def test_the_skin_has_a_sheet(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+
+    def test_every_rule_is_scoped_to_the_shell(self) -> None:
+        """A rule that could reach the classic layout is a rule that could
+        break it. The scope is stated on every rule rather than on the
+        sheet.
+        """
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Cobalt skin has rules outside the shell: {unscoped}"
+
+    def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
+        template = self.BASE_TEMPLATE.read_text()
+        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/cobalt.css" in link]
+        assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
+        assert template.index("css/shell.css") < template.index("css/cobalt.css")
+
+    def test_the_chrome_is_a_tinted_laminate(self) -> None:
+        """Cobalt's pane is a coloured film over the ground, not a plate
+        and not a neutral frost.
+
+        A skin whose panes are opaque is Ember's; a skin whose panes are
+        a neutral grey film is the original glass. Cobalt's film is
+        tinted with its own panel colour and its blur saturates, so the
+        blue in the wash bleeds into the glass.
+        """
+        css = self._css()
+        assert "--glass-surface: color-mix(in srgb, var(--cb-panel) 78%, transparent);" in css, (
+            "the pane is not a tinted film"
+        )
+        assert "--glass-blur: blur(24px) saturate(150%);" in css, "the pane does not saturate"
+        assert "--cb-panel: #0C1830;" in css, "the film is not the skin's own colour"
+        assert "--glass-blur: none;" not in css, "the pane does not blur what is behind it"
+
+    def test_the_skin_carries_its_own_palette(self) -> None:
+        """The palette is the skin's, so the skin brings its own colours
+        rather than reading them from the active theme.
+        """
+        css = self._css()
+        for token, value in (
+            ("--cb-ground", "#071022"),
+            ("--cb-azure", "#3E7BFA"),
+            ("--cb-teal", "#2FD4C4"),
+            ("--cb-rose", "#FF6B85"),
+            ("--cb-amber", "#F5B942"),
+            ("--cb-violet", "#A98BFF"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the Cobalt colour"
+
+    def test_the_skin_carries_two_grounds(self) -> None:
+        """The skin is a complete system in two grounds rather than a
+        recolouring of the active theme, so the light scheme is the
+        skin's own and not the theme's.
+        """
+        css = self._css()
+        assert '[data-color-scheme="light"] .public-shell.cobalt-skin' in css
+        assert "--cb-paper: #E9EFF7;" in css, "the paper ground is not the skin's"
+        assert "--text: #EAF1FF;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #0B1729;" in css, "the paper's ink is not the skin's"
+
+    def test_the_ground_is_ruled_and_washed(self) -> None:
+        """The colour is behind the chrome rather than on it, and the
+        ground is ruled like a drafting table.
+        """
+        grounds = [
+            rule
+            for rule in self._rules()
+            if "::before" in rule.selector and self.SCOPE in rule.selector
+        ]
+        assert grounds, "the skin has no ground"
+        washes = grounds[0].declarations().get("background-image", "")
+        assert washes.count("radial-gradient") >= 2, f"the ground is not washed: {washes}"
+        assert washes.count("linear-gradient") >= 2, f"the ground is not ruled: {washes}"
+        assert "var(--cb-grid)" in washes, f"the ruling is not the skin's grid: {washes}"
+
+    def test_the_skin_has_three_voices(self) -> None:
+        """The interface, the headings and the code each want a different
+        voice, so the skin brings three.
+        """
+        css = self._css()
+        assert "--font-sans: 'Atkinson Hyperlegible'" in css
+        assert "--font-mono: 'Fira Code'" in css
+        assert "--cb-display: 'Cascadia Code'" in css
+
+    def test_the_voices_are_the_skins_own(self) -> None:
+        """No face the last skin wears, and none the one before it.
+        """
+        css = self._css()
+        for family in ("IBM Plex Sans", "Spline Sans Mono", "JetBrains Mono", "Inter", "Space Grotesk"):
+            assert family not in css, f"Cobalt reuses another skin's face: {family}"
+
+    def test_the_skin_draws_its_own_glyphs(self) -> None:
+        assert self.SPRITE.is_file(), "the skin has no sprite"
+        sprite = self.SPRITE.read_text()
+        for symbol in (
+            "cb-home", "cb-posts", "cb-repo", "cb-user", "cb-mail",
+            "cb-folder", "cb-compass", "cb-doc", "cb-search", "cb-menu",
+            "cb-panel-left", "cb-panel-right", "cb-star", "cb-rss",
+            "cb-github", "cb-cat-agents", "cb-cat-security", "cb-cat-network",
+            "cb-cat-tooling", "cb-cat-platform", "cb-cat-web", "cb-cat-core",
+        ):
+            assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
+
+    def test_the_glyphs_are_filled_silhouettes(self) -> None:
+        """Cobalt's marks are masses with their detail cut out of them,
+        and not one of them is a stroked line: a stroke in a system of
+        silhouettes is a shape that came from somewhere else.
+        """
+        sprite = self.SPRITE.read_text()
+        assert 'fill="currentColor"' in sprite
+        assert "stroke-width" not in sprite, "a glyph is stroked rather than filled"
+        assert ' stroke-linecap=' not in sprite, "a glyph carries a line cap"
+        assert " rx=" not in sprite, "a glyph carries a rounded corner"
+        assert "<circle" not in sprite, "a glyph is drawn with a primitive rather than a mass"
+        assert "<rect" not in sprite, "a glyph is drawn with a primitive rather than a mass"
+        assert "<polygon" not in sprite, "a glyph is drawn with a primitive rather than a mass"
+
+    def test_the_corners_stay_on_the_scale(self) -> None:
+        """Six pixels for a panel, four for a control, three for a tag."""
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if prop != "border-radius":
+                    continue
+                for part in value.split():
+                    if part.endswith("%") or part.startswith("var("):
+                        continue
+                    pixels = int(part.removesuffix("px"))
+                    if pixels > 6:
+                        offenders.append(f"{rule.selector} -> {value}")
+        assert offenders == [], f"a corner is larger than the scale: {offenders}"
+
+    def test_the_categories_are_the_skin_s_own(self) -> None:
+        css = self._css()
+        for token, value in (
+            ("--cat-agents", "var(--cb-sky)"),
+            ("--cat-security", "var(--cb-rose)"),
+            ("--cat-network", "var(--cb-teal)"),
+            ("--cat-tooling", "var(--cb-amber)"),
+            ("--cat-platform", "var(--cb-violet)"),
+            ("--cat-web", "var(--cb-azure-bright)"),
+            ("--cat-core", "var(--cb-steel)"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the skin's colour"
+
+    def test_the_accent_is_never_painted_as_text(self) -> None:
+        """The accent token is a fill; the readable form is the accent
+        text token.
+        """
+        offenders = [
+            rule.selector
+            for rule in self._rules()
+            if rule.declarations().get("color") in ("var(--accent)", "var(--accent-hover)")
+        ]
+        assert offenders == [], offenders
+
+    def test_the_house_keeps_the_structural_voice(self) -> None:
+        """The share label and the section titles are the house's: a skin
+        that re-declares them is a skin arguing with the house.
+        """
+        for selector in (".share-label", ".post-toc-title", ".sidebar-title"):
+            for rule in self._rules():
+                for part in rule.selector.split(","):
+                    if part.strip().endswith(selector):
+                        raise AssertionError(f"the skin re-declares {selector}: {rule.selector}")
+
+    def test_the_skin_leaves_the_prose_to_the_house(self) -> None:
+        """The prose typography belongs to base.css, because the admin
+        live preview renders it too.
+        """
+        for rule in self._rules():
+            for part in rule.selector.split(","):
+                if part.strip().startswith(".prose"):
+                    raise AssertionError(f"the skin declares a prose rule: {rule.selector}")
+
+    def _tokens(self, scheme: str) -> dict[str, str]:
+        """The skin's own custom properties for one scheme, resolved
+        through the var() chains the sheet declares.
+
+        The light ground overrides the dark one; everything the light block
+        does not restate is inherited from it, the way the cascade does it.
+        """
+        raw: dict[str, str] = {}
+        for rule in self._rules():
+            is_light = '[data-color-scheme="light"]' in rule.selector
+            if scheme == "light" and is_light:
+                raw.update(
+                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
+                )
+            elif scheme == "dark" and not is_light:
+                raw.update(
+                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
+                )
+
+        resolved: dict[str, str] = {}
+
+        def resolve(name: str, seen: frozenset[str] = frozenset()) -> str:
+            if name in resolved:
+                return resolved[name]
+            value = raw.get(name, "")
+            match = re.fullmatch(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)", value)
+            if match and match.group(1) not in seen:
+                value = resolve(match.group(1), seen | {name})
+            resolved[name] = value
+            return value
+
+        for name in list(raw):
+            resolve(name)
+        return resolved
+
+    def test_the_accent_fills_take_the_scheme_aware_accent(self) -> None:
+        """A filled control paints the accent token, not a raw colour.
+
+        The skin carries two grounds and the accent is stepped in each of
+        them: the bright azure on the navy, the deep azure on the paper. A
+        rule that filled with the bright azure in both grounds put white
+        ink on it in the light one, and that measured 3.88:1.
+        """
+        offenders = []
+        for rule in self._rules():
+            declarations = rule.declarations()
+            if declarations.get("color") != "var(--text-on-accent)":
+                continue
+            background = declarations.get("background", "")
+            if background not in ("var(--accent)", "var(--accent-hover)"):
+                offenders.append(f"{rule.selector} -> {background}")
+        assert offenders == [], offenders
+
+    def test_the_ink_on_the_accent_clears_the_floor_in_both_grounds(self) -> None:
+        """The ink on a filled control has to clear the floor on the fill
+        it is actually painted on, in both of the grounds.
+        """
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            ink = _parse_color(tokens["--text-on-accent"])
+            fill = _parse_color(tokens["--accent"])
+            ratio = contrast_ratio(ink, fill)
+            assert ratio >= MIN_TEXT_CONTRAST, (
+                f"{scheme} scheme: the ink on the accent measures {ratio:.2f}:1"
+            )
+
+    def test_the_breadcrumb_is_the_house_s(self) -> None:
+        """The trail above a post is content, and the house gives it the
+        caption role. A skin that lowered it to the dim role put it under
+        the floor wherever the ground's azure wash is strongest.
+        """
+        for selector in (".breadcrumb", ".breadcrumb-current"):
+            for rule in self._rules():
+                for part in rule.selector.split(","):
+                    if part.strip().endswith(selector):
+                        raise AssertionError(
+                            f"the skin re-declares {selector}: {rule.selector}"
+                        )
+

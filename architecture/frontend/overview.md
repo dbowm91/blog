@@ -689,7 +689,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers six skins, chosen by the `site_skin` column on
+The shell offers seven skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -700,12 +700,13 @@ The shell offers six skins, chosen by the `site_skin` column on
 | `lucid` | the cybrcore design system: one monospaced face, cut corners, hairline frames, a lit ground |
 | `aurora` | a deep indigo ground lit by three washes, glass panes, soft corners, three voices |
 | `ember` | a warm copper ground on deep espresso, matte plates, straight-edged drafting marks |
+| `cobalt` | azure on midnight navy, tinted laminate panes, a blueprint grid ruled under the window |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other five are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other six are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
-Aurora and Ember are systems of their own rather than variations on the
-pixel chrome.
+Aurora, Ember and Cobalt are systems of their own rather than variations on
+the pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -721,22 +722,23 @@ additional background sheet follows the same first-paint rule.
 (`media="print"`, switched to `all` when it arrives), and a deferred sheet
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
-`media="screen"`, and Lucid's, Aurora's and Ember's sheets are loaded the
-same way, so no style flashes in after the page paints.
+`media="screen"`, and Lucid's, Aurora's, Ember's and Cobalt's sheets are
+loaded the same way, so no style flashes in after the page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
 in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
-`lucid.css`, `aurora.css` and `ember.css` follow `shell.css` in their own
-right.
+`lucid.css`, `aurora.css`, `ember.css` and `cobalt.css` follow `shell.css` in
+their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
 rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's
 sheet is scoped under `.public-shell.lucid-skin`, Aurora's under
-`.public-shell.aurora-skin` and Ember's under `.public-shell.ember-skin`.
-The classic layout is the blog's own chrome and is not the skin's business.
+`.public-shell.aurora-skin`, Ember's under `.public-shell.ember-skin` and
+Cobalt's under `.public-shell.cobalt-skin`. The classic layout is the blog's
+own chrome and is not the skin's business.
 
 The skin changes the chrome's materials rather than restyling it rule by
 rule, wherever it can. The glass tokens and the radius tokens are given hard
@@ -1035,6 +1037,58 @@ drawn by hand on a twenty-four pixel grid with butt caps and mitred joins —
 the squared end of the site's skins, where Aurora's are round and the pixel
 set's are whole blocks. A compass for the navigator's group heading, a
 folder for a collection, a drafting chevron for the tree.
+
+## The Cobalt Skin
+
+`cobalt` dresses the shell as a drafting table: azure and cobalt blue on a
+midnight-navy ground, panes of tinted laminate laid over that ground, and a
+fine blueprint grid ruled under the whole window. It is the skin for a tech
+blog that wants to read as instrumentation, and for a product demo that
+wants to look like the product being measured.
+
+It is the site's blue skin, and the blue is the point. Glass is blue frost,
+Aurora is violet light, Ember is copper — Cobalt is the one that takes a
+single hue and carries it through the whole chrome. The ground is midnight
+navy, the accent is azure, and the panes are tinted rather than neutral, so
+the chrome reads as one blue system rather than as glass laid over a
+coloured page.
+
+**The skin carries its own palette.** Every colour it paints is one of its
+own — the midnight ground, the azure that leads, the teal counter-glow and
+a set of category hues — and both schemes are in the sheet, so the skin is a
+complete design system in two grounds rather than a recolouring of the
+active theme. The categories take Cobalt's own hues, not the site's GitHub
+colours.
+
+**The grid is the signature.** The other skins paint their grounds with
+light alone — washes, glows, grain, a wallpaper. Cobalt rules the navy
+like a drafting table: a fine blueprint grid runs under the whole window,
+with an azure wash above it and a teal counter-glow below. The grid is
+light, never a picture, and never behind a paragraph of text.
+
+**Tinted, not neutral.** This is the sheet's material. `--glass-surface` is
+the panel colour held back to seventy-eight per cent, and `--glass-blur` is
+a blur that also saturates, so the pane keeps a film of the site's own
+azure rather than frosting whatever is behind it. The seam between two
+panes is a hairline of azure rather than a frozen one. Glass and Aurora
+carry light through a neutral film and Ember has no film at all; Cobalt's
+film is tinted.
+
+**Three voices.** The interface is set in Atkinson Hyperlegible, the display
+headings in Cascadia Code, and the code in Fira Code. All three are
+already self-hosted in `app/static/fonts/` and already declared in
+`base.css`, so the skin costs no extra font request.
+
+**Tight corners, on the site's scale.** Every radius is held to the site's
+reference scale — three, four and six pixels, and one for a mark. The brand
+mark is a flat plate of azure with the ground's ink on it, and it is the
+only place in the chrome where the accent is at full strength.
+
+**The marks are the skin's own.** `shell/_cobalt_icons.html` holds a
+sprite drawn by hand on a twenty-four pixel grid as solid filled
+silhouettes: no strokes, no round caps, no primitives beyond paths. A
+compass for the navigator's group heading, a folder for a collection, a
+chevron for the tree.
 
 ## The Glass
 
