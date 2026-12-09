@@ -33,6 +33,19 @@
     'Web & Data': 'cat-web',
     'Core & Utilities': 'cat-core'
 } %}
+{#- The Ember marks: one glyph per category, each drawn the way a
+    draughtsman draws it — straight lines, mitred corners, and a different
+    idea for every category: a flame, a padlock, a router, a spanner, a
+    drum, a window, a die. -#}
+{% set ember_filter_icons = {
+    'AI & Agents': 'cat-agents',
+    'Security': 'cat-security',
+    'Networking': 'cat-network',
+    'Tooling & CLI': 'cat-tooling',
+    'Platform': 'cat-platform',
+    'Web & Data': 'cat-web',
+    'Core & Utilities': 'cat-core'
+} %}
 {% set lucid_filter_icons = {
     'AI & Agents': 'cat-agents',
     'Security': 'cat-security',
@@ -56,6 +69,9 @@
             {% elif is_aurora_skin %}
             {% set filter_icon = aurora_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="au-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#au-{{ filter_icon }}"/></svg>
+            {% elif is_ember_skin %}
+            {% set filter_icon = ember_filter_icons.get(chip.label, 'cat-project') %}
+            <svg class="em-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#em-{{ filter_icon }}"/></svg>
             {% elif is_lucid_skin %}
             {% set filter_icon = lucid_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="lc-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#lc-{{ filter_icon }}"/></svg>

@@ -3063,3 +3063,191 @@ class TestAuroraSkin:
                 continue
             assert "prose" not in rule.selector, rule.selector
             assert "post-content" not in rule.selector, rule.selector
+
+
+class TestEmberSkin:
+    """Ember is the warm instrument panel: one ember glow over a deep
+    espresso ground, matte plates cut against it, and marks drawn the way
+    a draughtsman draws them.
+
+    Where the pixel skin is a *rendering* of the shell's chrome in whole
+    pixels, Lucid is a system with a palette and a geometry of its own, and
+    Aurora is a system with a ground of its own, Ember is a system whose
+    chrome is solid — the third material the house has, after glass and
+    Aurora's glass. These contracts hold those things, and the scope the
+    sheet has to keep.
+    """
+
+    SHEET = "ember.css"
+    SCOPE = ".public-shell.ember-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_ember_icons.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def test_the_skin_has_a_sheet(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+
+    def test_every_rule_is_scoped_to_the_shell(self) -> None:
+        """A rule that could reach the classic layout is a rule that could
+        break it. The scope is stated on every rule rather than on the
+        sheet.
+        """
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Ember skin has rules outside the shell: {unscoped}"
+
+    def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
+        template = self.BASE_TEMPLATE.read_text()
+        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/ember.css" in link]
+        assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
+        assert template.index("css/shell.css") < template.index("css/ember.css")
+
+    def test_the_chrome_is_matte_and_not_glass(self) -> None:
+        """Ember's pane is a plate, not a film.
+
+        A skin whose panes are glass is another glass skin, however warm
+        its colours are. The pane is solid, and the blur is switched off
+        rather than softened.
+        """
+        css = self._css()
+        assert "--glass-surface: var(--em-panel);" in css, "the pane is not a solid plate"
+        assert "--glass-blur: none;" in css, "the pane still blurs what is behind it"
+        assert "--em-panel: #1E1611;" in css, "the plate is not the skin's own colour"
+
+    def test_the_skin_carries_its_own_palette(self) -> None:
+        """The palette is the skin's, so the skin brings its own colours
+        rather than reading them from the active theme.
+        """
+        css = self._css()
+        for token, value in (
+            ("--em-ground", "#150E0A"),
+            ("--em-ember", "#E8783C"),
+            ("--em-brass", "#D9A441"),
+            ("--em-verdigris", "#4FB3A0"),
+            ("--em-steel", "#7FB3D5"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the Ember colour"
+
+    def test_the_skin_carries_two_grounds(self) -> None:
+        """The skin is a complete system in two grounds rather than a
+        recolouring of the active theme, so the light scheme is the
+        skin's own and not the theme's.
+        """
+        css = self._css()
+        assert '[data-color-scheme="light"] .public-shell.ember-skin' in css
+        assert "--em-paper: #F7F1E7;" in css, "the paper ground is not the skin's"
+        assert "--text: #F5EDE4;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #241710;" in css, "the paper's ink is not the skin's"
+
+    def test_the_ground_is_washed(self) -> None:
+        """The colour is behind the chrome rather than on it, so the
+        ground is painted with a wash.
+        """
+        grounds = [
+            rule
+            for rule in self._rules()
+            if "::before" in rule.selector and self.SCOPE in rule.selector
+        ]
+        assert grounds, "the skin has no ground"
+        washes = grounds[0].declarations().get("background-image", "")
+        assert washes.count("radial-gradient") >= 2, f"the ground is not washed: {washes}"
+
+    def test_the_skin_has_three_voices(self) -> None:
+        """The interface, the headings and the code each want a different
+        voice, so the skin brings three.
+        """
+        css = self._css()
+        assert "--font-sans: 'IBM Plex Sans'" in css
+        assert "--font-mono: 'JetBrains Mono'" in css
+        assert "--em-display: 'Spline Sans Mono'" in css
+
+    def test_the_skin_draws_its_own_glyphs(self) -> None:
+        assert self.SPRITE.is_file(), "the skin has no sprite"
+        sprite = self.SPRITE.read_text()
+        for symbol in (
+            "em-home", "em-posts", "em-repo", "em-user", "em-mail",
+            "em-folder", "em-compass", "em-doc", "em-search", "em-menu",
+            "em-panel-left", "em-panel-right", "em-star", "em-rss",
+            "em-github", "em-cat-agents", "em-cat-security", "em-cat-network",
+            "em-cat-tooling", "em-cat-platform", "em-cat-web", "em-cat-core",
+        ):
+            assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
+
+    def test_the_glyphs_are_straight_edged(self) -> None:
+        """Ember's shapes are drawn with mitred corners and butt ends, and
+        not one of them is rounded: a round cap in a drafting system is a
+        shape that came from somewhere else.
+        """
+        sprite = self.SPRITE.read_text()
+        assert 'stroke-linecap="butt"' in sprite
+        assert 'stroke-linejoin="miter"' in sprite
+        assert 'stroke-linecap="round"' not in sprite
+        assert 'stroke-linecap="square"' not in sprite
+        assert " rx=" not in sprite, "a glyph carries a rounded corner"
+
+    def test_the_corners_stay_on_the_scale(self) -> None:
+        """Six pixels for a panel, four for a control, three for a tag."""
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if prop != "border-radius":
+                    continue
+                for part in value.split():
+                    if part.endswith("%") or part.startswith("var("):
+                        continue
+                    pixels = int(part.removesuffix("px"))
+                    if pixels > 6:
+                        offenders.append(f"{rule.selector} -> {value}")
+        assert offenders == [], f"a corner is larger than the scale: {offenders}"
+
+    def test_the_categories_are_the_skin_s_own(self) -> None:
+        css = self._css()
+        for token, value in (
+            ("--cat-agents", "var(--em-ember)"),
+            ("--cat-security", "var(--em-garnet)"),
+            ("--cat-network", "var(--em-verdigris)"),
+            ("--cat-tooling", "var(--em-brass)"),
+            ("--cat-platform", "var(--em-rust)"),
+            ("--cat-web", "var(--em-steel)"),
+            ("--cat-core", "var(--em-stone)"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the skin's colour"
+
+    def test_the_accent_is_a_flat_fill_and_not_a_gradient(self) -> None:
+        """The accent is one colour. A gradient would be another skin's
+        idea, and the ground's single glow is the only soft thing here.
+
+        The one gradient the skin has is the scrim that fades a cover
+        photograph into the ground. It is a shadow over a picture, and not
+        a fill behind anything a reader reads.
+        """
+        css = self._css()
+        assert "--au-grad" not in css and "--em-grad" not in css
+
+        gradients = [
+            rule
+            for rule in self._rules()
+            if "linear-gradient" in rule.declarations().get("background", "")
+        ]
+        assert gradients, "the sheet declares no gradient at all"
+        for rule in gradients:
+            assert "post-hero" in rule.selector, (
+                f"a gradient is used as a fill: {rule.selector}"
+            )
+
+    def test_the_accent_is_never_painted_as_text(self) -> None:
+        """The accent token is a fill; the readable form is the accent
+        text token.
+        """
+        offenders = [
+            rule.selector
+            for rule in self._rules()
+            if rule.declarations().get("color") in ("var(--accent)", "var(--accent-hover)")
+        ]
+        assert offenders == [], offenders

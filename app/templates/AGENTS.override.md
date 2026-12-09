@@ -187,16 +187,16 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn four ways beyond the glass it was built
-with: `pixel`, `pixel-horizon`, `lucid` and `aurora`. The skin is a site
-setting (`site_skin`), and it reaches the templates as `is_pixel_skin`,
-`is_pixel_horizon_skin`, `is_lucid_skin` and `is_aurora_skin` from
-`app/context_processors.py`.
+The shell's chrome can be worn five ways beyond the glass it was built
+with: `pixel`, `pixel-horizon`, `lucid`, `aurora` and `ember`. The skin is a
+site setting (`site_skin`), and it reaches the templates as `is_pixel_skin`,
+`is_pixel_horizon_skin`, `is_lucid_skin`, `is_aurora_skin` and
+`is_ember_skin` from `app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
-otherwise; Lucid and Aurora each draw a sprite of their own and use that,
-so their marks carry their geometry. The favicon follows the pixel skins,
+otherwise; Lucid, Aurora and Ember each draw a sprite of their own and use
+that, so their marks carry their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
 
 A skin never reaches the classic layout. The context processor returns the
@@ -264,6 +264,23 @@ Three decisions are worth knowing before a template is touched:
 - **A post with no picture has a head, not a band.** The placeholder is
   hidden and the hero becomes a row of the name and the facts, so a
   missing cover is said with type rather than with a grey shape.
+
+Ember is the warm one, and it brings a ground of its own and a
+material of its own. Three decisions are worth knowing before a template
+is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the espresso ground, the copper accent, the brass and gold around it —
+  and both schemes are in the sheet, so the skin is a complete design
+  system rather than a recolouring of the active theme. Its categories
+  take Ember's hues, not the site's GitHub colours.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_ember_icons.html` — butt caps, mitred joins, no rounded corner
+  anywhere — and the chrome takes its marks from that sprite.
+- **Its panes are opaque.** `--glass-surface` is the plate colour and
+  `--glass-blur` is `none`, so a panel built out of the glass tokens comes
+  out matte without a rule of its own. The seam between two plates is a
+  hairline of bronze rather than a frozen one.
 
 ## The Shell's Project Pages
 

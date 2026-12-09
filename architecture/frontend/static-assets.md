@@ -647,6 +647,12 @@ Its three faces — Inter, Space Grotesk and JetBrains Mono — are already
 self-hosted and already declared in `base.css`, so the skin adds no font
 request.
 
+The Ember skin paints no picture either: its ground is one warm ember glow
+over a deep espresso and a brass counter-glow, with a grain, all declared
+in `app/static/css/ember.css` itself. Its three faces — IBM Plex Sans,
+Spline Sans Mono and JetBrains Mono — are already self-hosted and already
+declared in `base.css`, so the skin adds no font request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

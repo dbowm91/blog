@@ -1,0 +1,1410 @@
+/* The Ember skin.
+
+   Ember is the shell dressed as a warm instrument panel: a deep espresso
+   ground with one ember glow behind it, matte plates cut against that
+   ground rather than laid over it, a copper accent used as a flat fill,
+   and a set of marks drawn the way a draughtsman draws them — straight
+   lines, mitred corners, nothing rounded.
+
+   What makes it its own thing rather than a variation on the skins that
+   are already here:
+
+   **The chrome is matte.** Glass frosts what is behind it; Pixel paints
+   a backdrop; Lucid hangs a photograph behind a frame; Aurora carries
+   light through a film. Ember has no film at all. The panes are solid
+   plates of warm dark, and the seam between two panes is a hairline of
+   bronze rather than a frozen one. The reading column is the one place
+   the ground shows through, and the ground is where the light is.
+
+   **One light, and it is warm.** Aurora lays three washes of violet and
+   rose over its ground. Ember lays one glow — an ember at the top
+   right — and a low brass counter-glow to the left. There is no
+   gradient anywhere else in the skin: the accent is a flat fill, the
+   plates are flat fills, and the only soft thing on the page is the
+   grain.
+
+   **A single accent.** Copper. The categorical colours are warm too —
+   ember, garnet, brass, rust — with two cool counterpoints, a verdigris
+   and a steel, so that the eye has somewhere to rest.
+
+   **Three voices, and none of them the last skin's.** The interface is
+   set in IBM Plex Sans, the display headings in Spline Sans Mono, and
+   the code in JetBrains Mono. A monospaced heading is a drafting voice,
+   and it is what keeps Ember from reading as another Aurora.
+
+   **Straight lines.** Every mark in the sprite is drawn with mitred
+   corners and butt ends. There is not one rounded corner in it, and the
+   brand mark is cut at a single corner so that the whole skin reads as
+   drafted rather than moulded.
+
+   Two things this sheet does not do. It is not a terminal: there are no
+   fake consoles and no widgets that do nothing. And it does not touch
+   the classic layout — every rule here is scoped to
+   `.public-shell.ember-skin`, because the skin dresses the shell and
+   the classic chrome keeps the chrome it has always had.
+
+   The sheet is render-blocking, for the same reason the pixel, Lucid
+   and Aurora sheets are: every other sheet is deferred, and a deferred
+   sheet is not in force at the first paint. The reader would see the
+   glass chrome, and then the chrome would change under them.
+
+   The palette here is the skin's own, so the skin brings its own
+   colours rather than reading them from the active theme. The sheet
+   carries both schemes, so the skin is a complete design system in two
+   grounds rather than a recolouring of someone else's. */
+
+/* --- The palette -------------------------------------------------------- */
+
+/* The dark ground. A deep espresso rather than a black: the glow is laid
+   over it, and a glow over a black reads as a stain while the same glow
+   over an espresso reads as light. */
+.public-shell.ember-skin {
+    --em-ground: #150E0A;
+    --em-ground-deep: #0B0705;
+
+    /* The accent and the metals around it. */
+    --em-ember: #E8783C;
+    --em-ember-bright: #F2A572;
+    --em-brass: #D9A441;
+    --em-gold: #EFCB7B;
+    --em-garnet: #E2574C;
+    --em-rust: #C96A3C;
+    --em-verdigris: #4FB3A0;
+    --em-steel: #7FB3D5;
+    --em-stone: #9E8C77;
+
+    /* The plates. These are opaque: a plate of matte is a plate, and a
+       plate that frosts what is behind it is glass. */
+    --em-panel: #1E1611;
+    --em-panel-raised: #271D16;
+    --em-panel-sunk: #120C09;
+
+    /* The seam between two plates is a hairline of bronze, and the lit
+       edge along the top of a plate is the same bronze, fainter. */
+    --em-seam: color-mix(in srgb, var(--em-brass) 20%, transparent);
+    --em-lip: color-mix(in srgb, var(--em-brass) 11%, transparent);
+
+    /* The grain. A matte plate wants a tooth, and a flat wash of light
+       bands on a wide screen bands. */
+    --em-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+
+    /* The geometry. Machined, not moulded: two pixels for a control, four
+       for a plate, two for a mark. */
+    --radius: 2px;
+    --radius-lg: 4px;
+    --radius-sm: 2px;
+
+    /* The brand mark is cut at one corner, the way a plate is cut. */
+    --em-chamfer: polygon(0 5px, 5px 0, 100% 0, 100% 100%, 0 100%);
+
+    /* The ground's ink. */
+    --bg: var(--em-ground);
+    --bg-surface: var(--em-panel);
+    --bg-elevated: var(--em-panel-raised);
+    --bg-hover: color-mix(in srgb, var(--em-ember) 11%, var(--em-panel));
+    --border: var(--em-seam);
+
+    --text: #F5EDE4;
+    --text-secondary: #DCCBB8;
+    --text-caption: #BBA894;
+    --text-dim: #9C8D79;
+    --text-on-accent: #150E0A;
+
+    /* The accent is a fill; the readable form of it is a step lighter, so
+       that a link on the dark ground clears the AA floor. */
+    --accent: var(--em-ember);
+    --accent-hover: var(--em-ember-bright);
+    --accent-text: var(--em-ember-bright);
+    --accent-dim: color-mix(in srgb, var(--em-ember) 20%, transparent);
+
+    --red: var(--em-garnet);
+    --red-dim: color-mix(in srgb, var(--em-garnet) 20%, transparent);
+    --green: var(--em-verdigris);
+    --yellow: var(--em-brass);
+    --code-bg: var(--em-panel-sunk);
+    --navbar-bg: var(--em-panel);
+    --overlay-bg: var(--em-panel-raised);
+    --shadow-color: color-mix(in srgb, #000000 55%, transparent);
+
+    /* The categorical palette, brought by the skin. The site keeps
+       GitHub's colours for its categories on the classic layout, and a
+       GitHub green in an espresso is the one colour on the page that
+       came from somewhere else — so the skin brings its own.
+
+       A category is a mark before it is a word: a small shape beside a
+       name, a dot on a card, a tint on a chip. So the base tier is what
+       it needs on both grounds, and the light scheme deepens the tier
+       only where the colour is read as text. */
+    --cat-agents: var(--em-ember);
+    --cat-security: var(--em-garnet);
+    --cat-network: var(--em-verdigris);
+    --cat-tooling: var(--em-brass);
+    --cat-platform: var(--em-rust);
+    --cat-web: var(--em-steel);
+    --cat-core: var(--em-stone);
+    --status-stable: var(--em-verdigris);
+    --status-beta: var(--em-brass);
+    --status-alpha: var(--em-ember);
+    --status-experimental: var(--em-garnet);
+
+    /* A star is gold in both grounds, because a star is a mark and not
+       a piece of text. */
+    --em-star: var(--em-gold);
+}
+
+/* The light ground. The same metals, deepened, on a warm bone paper. */
+[data-color-scheme="light"] .public-shell.ember-skin {
+    --em-paper: #F7F1E7;
+    --em-paper-panel: #FFFDF9;
+    --em-paper-raised: #FFFFFF;
+    --em-paper-sunk: #EDE5D8;
+
+    --em-copper-deep: #963F16;
+    --em-brass-deep: #74520F;
+    --em-gold-deep: #7D5F1A;
+    --em-garnet-deep: #A32A22;
+    --em-rust-deep: #7A3A1E;
+    --em-verdigris-deep: #14655A;
+    --em-steel-deep: #2A5C80;
+    --em-stone-deep: #5F5344;
+
+    --em-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+
+    --bg: var(--em-paper);
+    --bg-surface: var(--em-paper-panel);
+    --bg-elevated: var(--em-paper-raised);
+    --bg-hover: color-mix(in srgb, var(--em-copper-deep) 8%, var(--em-paper-panel));
+    --border: color-mix(in srgb, #3A2A1C 16%, transparent);
+
+    --text: #241710;
+    --text-secondary: #5A4739;
+    --text-caption: #6B5646;
+    --text-dim: #78634F;
+    --text-on-accent: #FFFFFF;
+
+    --accent: var(--em-copper-deep);
+    --accent-hover: #8C3A15;
+    --accent-text: var(--em-copper-deep);
+    --accent-dim: color-mix(in srgb, var(--em-copper-deep) 14%, transparent);
+
+    --red: var(--em-garnet-deep);
+    --red-dim: color-mix(in srgb, var(--em-garnet-deep) 14%, transparent);
+    --green: var(--em-verdigris-deep);
+    --yellow: var(--em-brass-deep);
+    --code-bg: var(--em-paper-sunk);
+    --navbar-bg: var(--em-paper-panel);
+    --overlay-bg: var(--em-paper-raised);
+    --shadow-color: color-mix(in srgb, #3A2A1C 22%, transparent);
+
+    /* On paper a category is read as text more often than it is worn as
+       a mark, so the tier deepens. */
+    --cat-agents: var(--em-copper-deep);
+    --cat-security: var(--em-garnet-deep);
+    --cat-network: var(--em-verdigris-deep);
+    --cat-tooling: var(--em-brass-deep);
+    --cat-platform: var(--em-rust-deep);
+    --cat-web: var(--em-steel-deep);
+    --cat-core: var(--em-stone-deep);
+    --status-stable: var(--em-verdigris-deep);
+    --status-beta: var(--em-brass-deep);
+    --status-alpha: var(--em-copper-deep);
+    --status-experimental: var(--em-garnet-deep);
+
+    --em-star: var(--em-gold-deep);
+}
+
+/* --- The ground --------------------------------------------------------- */
+
+/* The dark ground: one ember glow at the top right, a low brass
+   counter-glow to the left, and the grain over the top of them. There is
+   no picture — the composition is the light and the plates around it. */
+.public-shell.ember-skin::before {
+    background-color: var(--em-ground);
+    background-image:
+        radial-gradient(1250px 900px at 78% -12%, color-mix(in srgb, var(--em-ember) 27%, transparent), transparent 64%),
+        radial-gradient(980px 740px at 2% 106%, color-mix(in srgb, var(--em-brass) 14%, transparent), transparent 62%),
+        var(--em-grain);
+    background-size: 100% 100%, 100% 100%, 160px 160px;
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0;
+}
+
+/* The light ground: the same glow, thinned onto paper. */
+[data-color-scheme="light"] .public-shell.ember-skin::before {
+    background-color: var(--em-paper);
+    background-image:
+        radial-gradient(1150px 860px at 80% -10%, color-mix(in srgb, var(--em-copper-deep) 19%, transparent), transparent 64%),
+        radial-gradient(920px 720px at 0% 104%, color-mix(in srgb, var(--em-brass-deep) 12%, transparent), transparent 62%),
+        var(--em-grain);
+    background-size: 100% 100%, 100% 100%, 160px 160px;
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0;
+}
+
+/* --- The plates --------------------------------------------------------- */
+
+/* A plate is a plate. There is no film over it and nothing behind it to
+   blur, so the pane is solid and the seam between two panes is a
+   hairline of bronze.
+
+   The blur is switched off rather than softened: a matte plate that
+   still pays for a backdrop filter is a plate pretending. */
+.public-shell.ember-skin {
+    --glass-fill: 100%;
+    --glass-surface: var(--em-panel);
+    --glass-blur: none;
+    --glass-edge: var(--em-seam);
+    --glass-lip: var(--em-lip);
+    --glass-tile: var(--em-panel-raised);
+}
+
+[data-color-scheme="light"] .public-shell.ember-skin {
+    --glass-fill: 100%;
+    --glass-surface: var(--em-paper-panel);
+    --glass-blur: none;
+    --glass-edge: color-mix(in srgb, #3A2A1C 15%, transparent);
+    --glass-lip: color-mix(in srgb, #FFFFFF 70%, transparent);
+    --glass-tile: var(--em-paper-raised);
+}
+
+/* --- The type ----------------------------------------------------------- */
+
+/* Three voices: the interface, the display headings and the code. */
+.public-shell.ember-skin {
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --em-display: 'Spline Sans Mono', 'IBM Plex Sans', ui-monospace, monospace;
+}
+
+/* --- The scrollbar ------------------------------------------------------ */
+
+/* Thin, and coloured to the accent. The colour has to be set on the
+   elements rather than on the shell: the base sheet hands every element
+   its own scrollbar colour, and a value set on an element beats one
+   inherited from its parent. */
+.public-shell.ember-skin,
+.public-shell.ember-skin * {
+    scrollbar-color: color-mix(in srgb, var(--em-ember) 45%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.public-shell.ember-skin ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.public-shell.ember-skin ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.public-shell.ember-skin ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--em-brass) 34%, transparent);
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background-clip: padding-box;
+}
+
+.public-shell.ember-skin ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--em-ember) 62%, transparent);
+    background-clip: padding-box;
+}
+
+/* --- The top bar -------------------------------------------------------- */
+
+/* The top bar is a plate, and the hairline under it is the one bright
+   line in the chrome. */
+.public-shell.ember-skin .navbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+/* The brand mark is a copper plate cut at one corner, and it is the only
+   place in the chrome where the accent is at full strength. */
+.public-shell.ember-skin .shell-brand-mark {
+    background: var(--em-ember);
+    color: var(--em-ground);
+    border-radius: 0;
+    clip-path: var(--em-chamfer);
+    box-shadow: none;
+    font-family: var(--em-display);
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.public-shell.ember-skin .shell-brand-name {
+    font-family: var(--em-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.public-shell.ember-skin .shell-brand-doc {
+    color: var(--text-caption);
+    letter-spacing: 0.02em;
+}
+
+.public-shell.ember-skin .nav-links a {
+    color: var(--text-secondary);
+    transition: color 160ms ease;
+}
+
+.public-shell.ember-skin .nav-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .nav-link-text {
+    letter-spacing: 0.01em;
+}
+
+/* The search trigger is a control with an edge a reader can see. */
+.public-shell.ember-skin .shell-palette-trigger {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-caption);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.ember-skin .shell-palette-trigger:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 46%, transparent);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-palette-trigger kbd,
+.public-shell.ember-skin .shell-statusbar kbd {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    box-shadow: none;
+}
+
+/* An icon button is a square of light on hover and nothing at rest. */
+.public-shell.ember-skin .shell-icon-btn {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.ember-skin .shell-icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-icon-btn[aria-pressed="false"] {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .theme-toggle {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.ember-skin .theme-toggle:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+/* --- The toolbar -------------------------------------------------------- */
+
+/* The toolbar is a plate, and the label at its head is a small uppercase
+   word with a copper dash in front of it. */
+.public-shell.ember-skin .shell-toolbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.ember-skin .shell-toolbar-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The rule that sits beside the label is a flat dash of the accent. */
+.public-shell.ember-skin .shell-toolbar-label::before {
+    background: var(--em-ember);
+    border-radius: 0;
+}
+
+/* A chip is a control with an edge. */
+.public-shell.ember-skin .shell-chip {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.ember-skin .shell-chip:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 42%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* The chosen chip is filled, and the fill is the flat accent. */
+.public-shell.ember-skin .shell-chip.is-active {
+    background: var(--em-ember);
+    border-color: transparent;
+    color: var(--em-ground);
+    box-shadow: none;
+}
+
+.public-shell.ember-skin .shell-chip.is-active:hover {
+    background: var(--em-ember-bright);
+    color: var(--em-ground);
+}
+
+/* A filter is a bare label with its category's mark on it. The mark takes
+   the category's own colour, which is what the inline focus carries. */
+.public-shell.ember-skin .shell-chip.is-filter {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-inline: 0.5rem;
+    border-bottom: 2px solid transparent;
+}
+
+.public-shell.ember-skin .shell-chip.is-filter:hover {
+    background: var(--bg-hover);
+    border-color: transparent;
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-chip.is-filter .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 0.9;
+    transition:
+        opacity 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.ember-skin .shell-chip.is-filter:hover .shell-chip-icon {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+/* A held filter is marked with a rule under the line — a mark that sits
+   in the line of the text rather than a block around it. */
+.public-shell.ember-skin .shell-chip.is-filter.is-active {
+    background: transparent;
+    border-color: transparent;
+    border-bottom: 2px solid var(--focus, var(--em-ember));
+    color: var(--text);
+    box-shadow: none;
+}
+
+.public-shell.ember-skin .shell-chip.is-filter.is-active .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 1;
+}
+
+.public-shell.ember-skin .shell-toolbar-count {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-toolbar-note {
+    color: var(--text-dim);
+}
+
+/* The primary button is the flat accent. */
+.public-shell.ember-skin .shell-button {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.ember-skin .shell-button:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 46%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+.public-shell.ember-skin .shell-button.is-primary {
+    background: var(--em-ember);
+    border-color: transparent;
+    color: var(--em-ground);
+    box-shadow: none;
+}
+
+.public-shell.ember-skin .shell-button.is-primary:hover {
+    background: var(--em-ember-bright);
+    color: var(--em-ground);
+    transform: translateY(-1px);
+}
+
+/* --- The navigator ------------------------------------------------------ */
+
+.public-shell.ember-skin .shell-tree {
+    border-right: 1px solid var(--glass-edge);
+    box-shadow: inset -1px 0 0 var(--glass-lip);
+}
+
+.public-shell.ember-skin .shell-tree-head {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The mark at the head of the navigator is a small square of the accent:
+   a light in a frame, rather than a lamp. */
+.public-shell.ember-skin .shell-tree-dot {
+    background: var(--em-ember);
+    border-radius: 1px;
+    box-shadow: none;
+}
+
+.public-shell.ember-skin .shell-tree-group {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .shell-tree-group::after {
+    background: var(--glass-edge);
+}
+
+.public-shell.ember-skin .shell-tree-group-icon {
+    color: var(--text-dim);
+}
+
+/* A row is a row: quiet at rest, lit under the pointer. */
+.public-shell.ember-skin .shell-tree-item {
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.public-shell.ember-skin .shell-tree-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-tree-item:hover .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+/* The chosen row is a block of the accent's own light, with the label on
+   the accent's readable form. */
+.public-shell.ember-skin .shell-tree-item.is-active {
+    background: color-mix(in srgb, var(--em-ember) 16%, transparent);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-tree-item.is-active .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+.public-shell.ember-skin .shell-tree-item.is-active .shell-tree-meta {
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-tree-label {
+    letter-spacing: 0.005em;
+}
+
+.public-shell.ember-skin .shell-tree-meta {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .shell-tree-item.is-tag {
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.ember-skin .shell-tree-item.is-tag:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.ember-skin .shell-tree-item.is-tag.is-active {
+    background: color-mix(in srgb, var(--em-ember) 16%, transparent);
+}
+
+.public-shell.ember-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
+    color: var(--accent-text);
+}
+
+/* The filter above the project list is a field with an edge. */
+.public-shell.ember-skin .shell-tree-filter {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.ember-skin .shell-tree-filter:focus-within {
+    border-color: color-mix(in srgb, var(--em-ember) 55%, transparent);
+    background: var(--bg-elevated);
+}
+
+.public-shell.ember-skin #shell-tree-filter {
+    color: var(--text);
+}
+
+.public-shell.ember-skin #shell-tree-filter::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .shell-tree-filter-icon {
+    color: var(--text-dim);
+}
+
+/* --- The properties panel ----------------------------------------------- */
+
+.public-shell.ember-skin .shell-properties {
+    border-left: 1px solid var(--glass-edge);
+    box-shadow: inset 1px 0 0 var(--glass-lip);
+}
+
+.public-shell.ember-skin .shell-properties-head {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-properties-dot {
+    background: var(--em-ember);
+    border-radius: 1px;
+    box-shadow: none;
+}
+
+.public-shell.ember-skin .shell-properties-heading {
+    font-family: var(--em-display);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-properties-sub,
+.public-shell.ember-skin .shell-properties-note {
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-properties-title {
+    color: var(--text);
+    font-family: var(--em-display);
+}
+
+/* A section title is a small uppercase word with a short copper rule
+   beside it. The rule is a mark and not a spine: it is a dash that sits
+   in the line of the text. */
+.public-shell.ember-skin .shell-properties-section-title {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-properties-section-title::before {
+    background: var(--em-ember);
+    border-radius: 0;
+}
+
+.public-shell.ember-skin .shell-property {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.ember-skin .shell-property dt {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+}
+
+.public-shell.ember-skin .shell-property dd {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-properties-links a {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.ember-skin .shell-properties-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-property-tag {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-featured-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.public-shell.ember-skin .shell-featured-card:hover,
+.public-shell.ember-skin .shell-featured-card:focus-visible {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 46%, transparent);
+    transform: translateY(-2px);
+}
+
+/* The code mark on a featured card wears the category's own colour. */
+.public-shell.ember-skin .shell-featured-code {
+    color: var(--cat, var(--accent-text));
+    font-family: var(--font-mono);
+}
+
+.public-shell.ember-skin .shell-featured-code::before {
+    background: var(--cat, var(--em-ember));
+    border-radius: 1px;
+}
+
+.public-shell.ember-skin .shell-featured-name {
+    font-family: var(--em-display);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-featured-stars {
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-featured-stars svg {
+    color: var(--em-star);
+}
+
+.public-shell.ember-skin .shell-featured-summary {
+    color: var(--text-secondary);
+}
+
+.public-shell.ember-skin .shell-featured-status {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .contact-detail-key {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .contact-fact dt {
+    color: var(--text-dim);
+}
+
+/* --- The status bar ----------------------------------------------------- */
+
+.public-shell.ember-skin .shell-statusbar {
+    border-top: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-status-item {
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-led {
+    background: var(--em-verdigris);
+    border-radius: 1px;
+    box-shadow: none;
+}
+
+.public-shell.ember-skin .shell-status-item.is-end {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .shell-subscribe-input {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.ember-skin .shell-subscribe-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .shell-subscribe-input:focus {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 55%, transparent);
+}
+
+.public-shell.ember-skin .shell-subscribe-btn {
+    background: var(--em-ember);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--em-ground);
+    transition:
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.ember-skin .shell-subscribe-btn:hover {
+    background: var(--em-ember-bright);
+    transform: translateY(-1px);
+}
+
+.public-shell.ember-skin .shell-status-feed {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.ember-skin .shell-status-feed:hover {
+    color: var(--text);
+}
+
+/* --- The overlays ------------------------------------------------------- */
+
+/* The scrim over the page when the navigator is out on a narrow window. */
+.public-shell.ember-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--em-ground-deep) 66%, transparent);
+    backdrop-filter: blur(3px);
+}
+
+/* The command palette is the one surface that has to hide what is behind
+   it, so it is solid and it carries a shadow. */
+.public-shell.ember-skin .shell-palette-box {
+    background: var(--overlay-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 40px 80px -40px var(--shadow-color);
+    backdrop-filter: none;
+}
+
+.public-shell.ember-skin .shell-palette-input-wrap {
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.ember-skin .shell-palette-input {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-palette-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .shell-palette-icon {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .shell-palette-esc {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-palette-item {
+    border-radius: var(--radius-sm);
+    transition: background-color 140ms ease;
+}
+
+.public-shell.ember-skin .shell-palette-item:hover,
+.public-shell.ember-skin .shell-palette-item.is-selected {
+    background: var(--bg-hover);
+}
+
+.public-shell.ember-skin .shell-palette-kind {
+    background: var(--bg-elevated);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .shell-palette-label {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .shell-palette-meta,
+.public-shell.ember-skin .shell-palette-empty {
+    color: var(--text-dim);
+}
+
+/* --- The page ----------------------------------------------------------- */
+
+.public-shell.ember-skin .shell-main {
+    background: transparent;
+}
+
+/* The headings are the drafting voice. */
+.public-shell.ember-skin .shell-main h1,
+.public-shell.ember-skin .shell-main h2,
+.public-shell.ember-skin .shell-main h3,
+.public-shell.ember-skin .shell-main h4,
+.public-shell.ember-skin .shell-main h5,
+.public-shell.ember-skin .shell-main h6 {
+    font-family: var(--em-display);
+    color: var(--text);
+    letter-spacing: -0.02em;
+}
+
+/* A card is a plate with an edge a reader can see. */
+.public-shell.ember-skin .post-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.public-shell.ember-skin .post-card:hover,
+.public-shell.ember-skin .post-card:focus-visible {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 44%, transparent);
+    transform: translateY(-2px);
+}
+
+/* The hero is two different objects, and the difference is whether the
+   post has a cover.
+
+   A post that has one keeps a band for it. The name is drawn on the
+   page's own ground — the espresso on the dark scheme and the paper on
+   the light one — so that it reads over whatever photograph is behind
+   it, whichever scheme the reader is in.
+
+   A post that has no picture is not given an empty band with a grey
+   placeholder standing in it. Its head becomes a plate of its own: the
+   name, the facts, and a rule of copper along the top. A missing cover
+   is a fact about the post, and the page says it with type rather than
+   with a grey shape. */
+.public-shell.ember-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+}
+
+.public-shell.ember-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg) 44%, transparent) 0%,
+        transparent 74%
+    );
+}
+
+.public-shell.ember-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-content {
+    background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        var(--bg) 82%,
+        transparent 100%
+    );
+}
+
+.public-shell.ember-skin .post-hero:has(.post-hero-img.img-placeholder) {
+    height: auto;
+    overflow: visible;
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.ember-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-img.img-placeholder,
+.public-shell.ember-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-overlay {
+    display: none;
+}
+
+.public-shell.ember-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 30px 32px 18px;
+}
+
+.public-shell.ember-skin .post-hero-title {
+    font-family: var(--em-display);
+    font-size: clamp(1.5rem, 2.3vw, 2rem);
+    letter-spacing: -0.03em;
+}
+
+.public-shell.ember-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+    margin-bottom: 0;
+}
+
+.public-shell.ember-skin .post-meta,
+.public-shell.ember-skin .reading-time-badge {
+    color: var(--text-caption);
+}
+
+/* A link in the prose is the accent's readable form, and it keeps its
+   underline: an underline is what says the text is a link. */
+.public-shell.ember-skin .page-content a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
+}
+
+.public-shell.ember-skin .page-content a:hover {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 80%, transparent);
+}
+
+/* A quote is a framed block. The frame is complete on every side, which
+   is what makes a callout a card rather than a mark down one edge. */
+.public-shell.ember-skin .page-content blockquote {
+    background: color-mix(in srgb, var(--em-ember) 7%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+}
+
+.public-shell.ember-skin .page-content pre {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.ember-skin .page-content :not(pre) > code {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+/* The short summary at the head of a post is a plate of its own. */
+.public-shell.ember-skin .tldr {
+    background: color-mix(in srgb, var(--em-ember) 8%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.ember-skin .tldr strong {
+    color: var(--text);
+}
+
+/* The share bar is a row of small controls. */
+.public-shell.ember-skin .share-bar {
+    border-top: 1px solid var(--glass-edge);
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.ember-skin .share-label {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.public-shell.ember-skin .share-bar .share-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.ember-skin .share-bar .share-btn:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 46%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* A tag is a small chip that wears the accent's readable form. */
+.public-shell.ember-skin a.tag {
+    background: color-mix(in srgb, var(--em-ember) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--em-ember) 30%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--accent-text);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease;
+}
+
+.public-shell.ember-skin a.tag:hover {
+    background: color-mix(in srgb, var(--em-ember) 20%, transparent);
+    border-color: color-mix(in srgb, var(--em-ember) 52%, transparent);
+}
+
+.public-shell.ember-skin .tag.tag-more {
+    background: transparent;
+    border-color: var(--glass-edge);
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .author-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.ember-skin .author-card .author-name {
+    font-family: var(--em-display);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .author-card .author-avatar {
+    border: 1px solid var(--glass-edge);
+    border-radius: 2px;
+}
+
+.public-shell.ember-skin .post-footer {
+    border-top: 1px solid var(--glass-edge);
+}
+
+.public-shell.ember-skin .back-link {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.ember-skin .back-link:hover {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .breadcrumb {
+    color: var(--text-dim);
+}
+
+.public-shell.ember-skin .breadcrumb-current {
+    color: var(--text-caption);
+}
+
+/* --- The inventory ------------------------------------------------------ */
+
+/* A category chip wears its own colour as a block, with the ground's ink
+   on it. */
+.public-shell.ember-skin .portfolio-bom-chip.is-category {
+    background: color-mix(in srgb, var(--cat, var(--em-ember)) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cat, var(--em-ember)) 46%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+[data-color-scheme="light"] .public-shell.ember-skin .portfolio-bom-chip.is-category {
+    background: color-mix(in srgb, var(--cat, var(--accent)) 16%, transparent);
+    color: var(--cat, var(--accent-text));
+}
+
+.public-shell.ember-skin .portfolio-bom-chip.is-stars {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.ember-skin .portfolio-bom {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.ember-skin .portfolio-bom th {
+    background: var(--bg-elevated);
+    border-color: var(--glass-edge);
+    color: var(--text-caption);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.public-shell.ember-skin .portfolio-bom td {
+    border-color: var(--glass-edge);
+    color: var(--text-secondary);
+}
+
+.public-shell.ember-skin .portfolio-bom-row:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.ember-skin .portfolio-bom-state {
+    color: var(--status, var(--text-caption));
+}
+
+.public-shell.ember-skin .portfolio-chip {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.ember-skin .portfolio-chip:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--em-ember) 46%, transparent);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .portfolio-chip.is-active {
+    background: var(--em-ember);
+    border-color: transparent;
+    color: var(--em-ground);
+}
+
+/* --- The project page --------------------------------------------------- */
+
+.public-shell.ember-skin .project-sheet {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.ember-skin .project-sheet-title {
+    font-family: var(--em-display);
+    color: var(--text);
+}
+
+.public-shell.ember-skin .project-sheet-name {
+    font-family: var(--font-mono);
+    color: var(--accent-text);
+    letter-spacing: 0.04em;
+}
+
+.public-shell.ember-skin .project-sheet-facts {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.ember-skin .project-sheet-fact dt {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.public-shell.ember-skin .project-sheet-fact dd {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .project-repo-band {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.ember-skin .project-repo {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .project-repo-icon {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .project-repo-text strong {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .project-repo-go {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.ember-skin .project-repo-go:hover {
+    color: var(--text);
+}
+
+.public-shell.ember-skin .lightbox-nav {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+.public-shell.ember-skin select {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+/* --- The icons ---------------------------------------------------------- */
+
+/* The glyph takes the colour of the thing it belongs to, and it is never
+   larger than the row that holds it. */
+.public-shell.ember-skin .em-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+}
+
+/* --- The motion --------------------------------------------------------- */
+
+/* Small, eased, and never on anything that moves the layout. */
+.public-shell.ember-skin .shell-tree-item,
+.public-shell.ember-skin .shell-chip,
+.public-shell.ember-skin .shell-button,
+.public-shell.ember-skin .post-card,
+.public-shell.ember-skin .shell-featured-card {
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.ember-skin .shell-tree-item,
+    .public-shell.ember-skin .shell-chip,
+    .public-shell.ember-skin .shell-button,
+    .public-shell.ember-skin .post-card,
+    .public-shell.ember-skin .shell-featured-card,
+    .public-shell.ember-skin .share-bar .share-btn,
+    .public-shell.ember-skin .shell-subscribe-btn,
+    .public-shell.ember-skin .shell-chip.is-filter .shell-chip-icon {
+        transition-duration: 0.01ms;
+    }
+
+    .public-shell.ember-skin .shell-chip:hover,
+    .public-shell.ember-skin .shell-button:hover,
+    .public-shell.ember-skin .post-card:hover,
+    .public-shell.ember-skin .shell-featured-card:hover,
+    .public-shell.ember-skin .share-bar .share-btn:hover,
+    .public-shell.ember-skin .shell-subscribe-btn:hover {
+        transform: none;
+    }
+}

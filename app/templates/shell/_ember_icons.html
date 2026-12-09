@@ -1,0 +1,210 @@
+{# The Ember sprite.
+
+   Every glyph in the Ember skin is drawn by hand on a twenty-four by
+   twenty-four grid. Ember is the drafting end of the site's skins: the
+   strokes are straight, the corners are mitred, and nothing in the set
+   is rounded. Pixel blocks its squares, Lucid squares off its corners,
+   and Aurora rounds them; Ember draws the way a draughtsman draws, with
+   the join doing the work.
+
+   The marks are shapes rather than letters, because a filter row is a
+   set of identities and a mark is how a system says what something is.
+   Each category mark is a different thing rather than a variation on
+   the others: a flame, a padlock, a router, a spanner, a drum, a
+   browser window, a die.
+
+   It is inline rather than a file for the reason the pixel, Lucid and
+   Aurora sprites are: the navigator draws eight glyphs on every page,
+   and an inline sprite costs one definition and no second request. #}
+
+<svg class="em-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The navigator ------------------------------------------------- #}
+
+    {# A house is a roof over a body. The apex is a point and the doorway
+       is a rectangle, because a draughtsman draws a house that way. #}
+    <symbol id="em-home" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M3.4 11.2 12 3.6l8.6 7.6"/>
+        <path d="M5.8 10.2v10.2h12.4V10.2"/>
+        <path d="M9.8 20.4v-5.4h4.4v5.4"/>
+    </symbol>
+
+    {# A page of writing with the corner folded over, and rules on it. #}
+    <symbol id="em-posts" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M5.6 3.4h8l5 5v12.2H5.6z"/>
+        <path d="M13.6 3.4v5h5"/>
+        <path d="M8.6 12.6h6.8M8.6 15.8h4.4"/>
+    </symbol>
+
+    {# A repository is a box with its corners cut off and a spine down it. #}
+    <symbol id="em-repo" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M6.6 4.6h10.8l2 2v10.8l-2 2H6.6l-2-2V6.6z"/>
+        <path d="M9.4 5v14"/>
+        <path d="M12.4 9.4h4.4M12.4 13.2h3"/>
+    </symbol>
+
+    {# A person is a head and a pair of shoulders drawn as a flat drafting
+       line rather than a curve. #}
+    <symbol id="em-user" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <circle cx="12" cy="7.6" r="3.9"/>
+        <path d="M4.8 20.6 7 15.4h10l2.2 5.2"/>
+    </symbol>
+
+    {# An envelope is a rectangle and a fold across it, with a sharp point
+       where the fold meets the edge. #}
+    <symbol id="em-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M3.2 5.6h17.6v12.8H3.2z"/>
+        <path d="m3.6 6.2 8.4 6.2 8.4-6.2"/>
+    </symbol>
+
+    {# A folder is a tab and a body, and the tab is a step. #}
+    <symbol id="em-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M3.4 6.8 5.6 4.6H10l2 2.2h6.4v12.6H3.4z"/>
+    </symbol>
+
+    {# A compass is a ring and a needle drawn as a turned square. #}
+    <symbol id="em-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <circle cx="12" cy="12" r="8.4"/>
+        <path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/>
+    </symbol>
+
+    {# A plain sheet, for the things the tree has no better name for. #}
+    <symbol id="em-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M6 3.6h7.2l4.8 4.8v12H6z"/>
+        <path d="M13.2 3.6v4.8h4.8"/>
+        <path d="M8.8 13.4h6.4M8.8 16.4h4"/>
+    </symbol>
+
+    {# --- The controls -------------------------------------------------- #}
+
+    {# A lens is a hexagon and a handle: the glass is drawn with six
+       sides, the way a draughtsman draws a lens. #}
+    <symbol id="em-search" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="m10.6 3.6 5.8 3.4v6.8l-5.8 3.4-5.8-3.4V7z"/>
+        <path d="m15.2 15.2 4.6 4.6"/>
+    </symbol>
+
+    <symbol id="em-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M4.2 7.2h15.6M4.2 12h15.6M4.2 16.8h15.6"/>
+    </symbol>
+
+    <symbol id="em-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M3.4 4.8h17.2v14.4H3.4z"/>
+        <path d="M9.4 4.8v14.4"/>
+    </symbol>
+
+    <symbol id="em-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M3.4 4.8h17.2v14.4H3.4z"/>
+        <path d="M14.6 4.8v14.4"/>
+    </symbol>
+
+    <symbol id="em-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="m9.8 5.6 6.4 6.4-6.4 6.4"/>
+    </symbol>
+
+    {# A link out of the window: the arrow leaves, the box stays. #}
+    <symbol id="em-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M13.4 4.4h6.2v6.2"/>
+        <path d="M19.6 4.4 10.8 13.2"/>
+        <path d="M17.6 13.6v4.8a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6V7.6a1.6 1.6 0 0 1 1.6-1.6h4.8"/>
+    </symbol>
+
+    {# A star is five points and five hollows, filled rather than outlined:
+       a star that is only an outline reads as a dent. #}
+    <symbol id="em-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="m12 3 2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.8l-5.3 2.7 1.1-6L3.4 9.3l6-.8z"/>
+    </symbol>
+
+    {# A feed is a dot and two waves. #}
+    <symbol id="em-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M5 11.6a7.4 7.4 0 0 1 7.4 7.4"/>
+        <path d="M5 5.6a13.4 13.4 0 0 1 13.4 13.4"/>
+        <circle cx="5.4" cy="18.6" r="1.8" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    {# The GitHub mark, filled. #}
+    <symbol id="em-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M12 .3a12 12 0 0 0-3.79 23.4c.6.1.82-.26.82-.58v-2.2c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.1-.75.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.08 1.85 2.83 1.31 3.52 1 .11-.79.42-1.31.76-1.62-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3"/>
+    </symbol>
+
+    {# --- The marks of the filter row ------------------------------------ #}
+
+    {# Agents are an ember: the flame at the heart of the name. #}
+    <symbol id="em-cat-agents" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M12 3.4c0 2.8-1.4 4-2.8 5.6-1.2 1.4-1.8 2.6-1.8 4a4.6 4.6 0 0 0 9.2 0c0-1.6-.7-2.9-1.9-4.1-.2 1-.7 1.7-1.4 2 .3-2.4-.1-4.6-1.3-7.5z"/>
+        <path d="M10.6 20.4a2.8 2.8 0 0 0 2.8-2.8c0-1.2-.6-2-1.3-2.7-.2.7-.6 1.2-1.1 1.5.2-1.4.1-2.4-.4-3.4"/>
+    </symbol>
+
+    {# Security is a padlock. #}
+    <symbol id="em-cat-security" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M7.4 10.6V8a4.6 4.6 0 0 1 9.2 0v2.6"/>
+        <path d="M5.6 10.6h12.8v9.8H5.6z"/>
+        <path d="M12 14v2.8"/>
+    </symbol>
+
+    {# Networking is a router: a box with two aerials and two lights. #}
+    <symbol id="em-cat-network" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M4.4 14.6h15.2v5.4H4.4z"/>
+        <path d="M7.8 10.6 6 4.8M16.2 10.6 18 4.8"/>
+        <circle cx="9.4" cy="17.3" r="0.8" fill="currentColor" stroke="none"/>
+        <circle cx="12.2" cy="17.3" r="0.8" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    {# Tooling is a spanner. #}
+    <symbol id="em-cat-tooling" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M20.4 5.4a5.6 5.6 0 0 1-6.9 6.9l-6.9 6.9a2 2 0 0 1-2.8-2.8l6.9-6.9a5.6 5.6 0 0 1 6.9-6.9l-3.2 3.2 1.4 4.6 4.6 1.4z"/>
+    </symbol>
+
+    {# A platform is a drum: the store everything else stands on. #}
+    <symbol id="em-cat-platform" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M12 3.6c4.2 0 7.6 1.4 7.6 3.2v10.4c0 1.8-3.4 3.2-7.6 3.2s-7.6-1.4-7.6-3.2V6.8c0-1.8 3.4-3.2 7.6-3.2z"/>
+        <path d="M4.4 6.8c0 1.8 3.4 3.2 7.6 3.2s7.6-1.4 7.6-3.2"/>
+        <path d="M4.4 12c0 1.8 3.4 3.2 7.6 3.2s7.6-1.4 7.6-3.2"/>
+    </symbol>
+
+    {# The web is a browser window: a frame with a bar across the top. #}
+    <symbol id="em-cat-web" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M3.4 4.8h17.2v14.4H3.4z"/>
+        <path d="M3.4 8.8h17.2"/>
+        <circle cx="6.1" cy="6.8" r="0.7" fill="currentColor" stroke="none"/>
+        <circle cx="8.5" cy="6.8" r="0.7" fill="currentColor" stroke="none"/>
+        <circle cx="10.9" cy="6.8" r="0.7" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    {# Core is the die at the centre of everything: a square with pins. #}
+    <symbol id="em-cat-core" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M6.4 6.4h11.2v11.2H6.4z"/>
+        <path d="M9.6 9.6h4.8v4.8H9.6z"/>
+        <path d="M9.2 3.4v3M12 3.4v3M14.8 3.4v3M9.2 17.6v3M12 17.6v3M14.8 17.6v3M3.4 9.2h3M3.4 12h3M3.4 14.8h3M17.6 9.2h3M17.6 12h3M17.6 14.8h3"/>
+    </symbol>
+
+    {# The mark of a project: a square set on its corner. #}
+    <symbol id="em-cat-project" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M12 4 20 12l-8 8-8-8z"/>
+        <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
+</svg>

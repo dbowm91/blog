@@ -20,6 +20,34 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Ember skin**
+- A sixth shell skin, `ember`, that dresses the same engineering-shell
+  layout as a warm instrument panel: a deep espresso ground lit by one
+  copper glow, matte plates cut against that ground rather than laid over
+  it, corners machined to four pixels and less, and three voices of type —
+  IBM Plex Sans for the interface, Spline Sans Mono for the display
+  headings, JetBrains Mono for the code. The Glass default, the two pixel
+  choices, Lucid, Aurora and the classic layout are all unchanged
+- `app/static/css/ember.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.ember-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The chrome is **matte**: `--glass-surface` is the plate colour and
+  `--glass-blur` is `none`, so every pane built out of the glass tokens
+  becomes an opaque plate without a rule of its own. This is the site's
+  third pane material, after glass and Aurora's glass
+- The skin carries **both** of its schemes in the sheet — the espresso
+  ground and a warm bone paper — so it follows the site's colour-scheme
+  toggle rather than fighting it
+- A hand-drawn icon sprite of its own at
+  `app/templates/shell/_ember_icons.html`: twenty-five glyphs on a
+  twenty-four pixel grid, with butt caps and mitred joins — the squared
+  end of the site's skins, where Aurora's are round and the pixel set's
+  are whole blocks
+- The categories take Ember's own hues rather than the site's GitHub
+  colours, and the accent is a flat fill: the one gradient in the sheet is
+  the scrim that fades a post's cover photograph into the ground
+
 **The Aurora skin**
 - A fifth shell skin, `aurora`, that dresses the same engineering-shell
   layout as a piece of modern software: a deep indigo ground lit by three

@@ -47,7 +47,9 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # backdrop, Lucid: the cybrcore design system, which brings one
 # monospaced typeface, cut corners, hairline frames and a lit ground,
 # and Aurora: the modern design system, which lays soft washes of violet,
-# magenta and rose over a deep ground and dresses the chrome in glass.
+# magenta and rose over a deep ground and dresses the chrome in glass,
+# and Ember: the warm instrument panel, which lays one ember glow over a
+# deep espresso ground and dresses the chrome in matte plates.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -55,12 +57,14 @@ SITE_SKIN_PIXEL = "pixel"
 SITE_SKIN_PIXEL_HORIZON = "pixel-horizon"
 SITE_SKIN_LUCID = "lucid"
 SITE_SKIN_AURORA = "aurora"
+SITE_SKIN_EMBER = "ember"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
     SITE_SKIN_PIXEL_HORIZON,
     SITE_SKIN_LUCID,
     SITE_SKIN_AURORA,
+    SITE_SKIN_EMBER,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

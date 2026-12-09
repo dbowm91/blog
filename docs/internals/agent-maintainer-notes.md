@@ -1870,6 +1870,39 @@ square with mitred joins, the pixel set's are whole blocks on a sixteen
 pixel grid. A mark borrowed from another skin brings another system's
 geometry with it.
 
+## The Ember skin (2026-12-09)
+
+### The chrome is matte, and that is the whole difference
+
+Glass frosts what is behind it, Pixel paints a backdrop, Lucid hangs a
+photograph behind a frame, Aurora carries light through a film. Ember has
+no film at all. The panes are solid warm darks, and the seam between two
+of them is a hairline of bronze rather than a frozen one. One declaration
+does the work: `--glass-surface` is given the plate colour and
+`--glass-blur` is `none`, so every pane built out of those tokens comes
+out matte without a rule of its own.
+
+That is the site's third pane material, after glass and Aurora's glass,
+and it is worth knowing that the house test on the glass tokens passes
+with an opaque value: `TestTheGlass` asserts the declaration, not the
+transparency.
+
+### One warm light
+
+Aurora lays three washes of violet and rose over its ground. Ember lays
+one — an ember at the top right — and a low brass counter-glow to the
+left. The accent is a flat fill and the plates are flat fills; the only
+gradient in the sheet is the scrim that fades a post's cover photograph
+into the ground.
+
+### The marks are drawn, not moulded
+
+Every mark in the sprite is drawn with butt caps and mitred joins, and the
+brand mark is cut at a single corner with a five-pixel chamfer. The sprite
+is the squared end of the site's skins: Aurora's are round, the pixel
+set's are whole blocks on a sixteen pixel grid. A mark borrowed from
+another skin brings another system's geometry with it.
+
 ---
 
 ## See Also

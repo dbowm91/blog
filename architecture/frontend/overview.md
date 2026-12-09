@@ -689,7 +689,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers five skins, chosen by the `site_skin` column on
+The shell offers six skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -699,12 +699,13 @@ The shell offers five skins, chosen by the `site_skin` column on
 | `pixel-horizon` | the pixel chrome plus an illustrated twilight game-world backdrop |
 | `lucid` | the cybrcore design system: one monospaced face, cut corners, hairline frames, a lit ground |
 | `aurora` | a deep indigo ground lit by three washes, glass panes, soft corners, three voices |
+| `ember` | a warm copper ground on deep espresso, matte plates, straight-edged drafting marks |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other four are opt-in; Pixel Horizon reuses the pixel
-skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid
-and Aurora are systems of their own rather than variations on the pixel
-chrome.
+shell was built. The other five are opt-in; Pixel Horizon reuses the pixel
+skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
+Aurora and Ember are systems of their own rather than variations on the
+pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -720,21 +721,22 @@ additional background sheet follows the same first-paint rule.
 (`media="print"`, switched to `all` when it arrives), and a deferred sheet
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
-`media="screen"`, and Lucid's and Aurora's sheets are loaded the same way,
-so no style flashes in after the page paints.
+`media="screen"`, and Lucid's, Aurora's and Ember's sheets are loaded the
+same way, so no style flashes in after the page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
 in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
-`lucid.css` and `aurora.css` follow `shell.css` in their own right.
+`lucid.css`, `aurora.css` and `ember.css` follow `shell.css` in their own
+right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
 rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's
-sheet is scoped under `.public-shell.lucid-skin` and Aurora's under
-`.public-shell.aurora-skin`. The classic layout is the blog's own chrome and
-is not the skin's business.
+sheet is scoped under `.public-shell.lucid-skin`, Aurora's under
+`.public-shell.aurora-skin` and Ember's under `.public-shell.ember-skin`.
+The classic layout is the blog's own chrome and is not the skin's business.
 
 The skin changes the chrome's materials rather than restyling it rule by
 rule, wherever it can. The glass tokens and the radius tokens are given hard
@@ -985,6 +987,54 @@ keeps a band, and the title sits on the page's own ground so that it reads
 over the photograph in either scheme. A post with no picture is not given
 an empty band with a grey placeholder standing in it: its head becomes a
 panel of its own — the name, the facts, and a rule of light along the top.
+
+## The Ember Skin
+
+`ember` dresses the shell as an instrument: warm copper and brass on a deep
+espresso ground, matte plates cut against that ground rather than laid over
+it, and marks drawn the way a draughtsman draws them. It is the skin for a
+tech blog that wants to look expensive, and for a product demo that wants to
+look like the product.
+
+It is the warmest of the skins, and the warmth is the point. Glass is blue
+frost, Pixel is green phosphor, Lucid is cyan circuitry, Aurora is violet
+light — Ember is a fire seen through a window. The ground is espresso, the
+accent is copper, and the panes are opaque, so the chrome reads as a set of
+milled plates on that ground rather than as glass laid over it.
+
+**The skin carries its own palette.** Every colour it paints is one of its
+own — the espresso ground, the ember that leads, the brass and gold of the
+accents, a garnet, a rust, a verdigris and a steel for the categories — and
+both schemes are in the sheet, so the skin is a complete design system in
+two grounds rather than a recolouring of the active theme. The categories
+take Ember's own hues, not the site's GitHub colours.
+
+**Matte, not glass.** This is the sheet's largest departure from the site's
+other skins: `--glass-surface` is given the plate colour and `--glass-blur`
+is `none`, so every pane built out of those tokens becomes an opaque plate
+without a rule of its own. The plates still have their edges and their
+shadows — a hairline of bronze and a soft drop — but no light comes through
+them.
+
+**Flat, not gradient.** The accent is a flat fill, the plates are flat
+fills, and the one gradient in the sheet is the scrim that fades a post's
+cover photograph into the ground.
+
+**Three voices.** The interface is set in IBM Plex Sans, the display
+headings in Spline Sans Mono, and the code in JetBrains Mono. All three are
+already self-hosted in `app/static/fonts/` and already declared in
+`base.css`, so the skin costs no extra font request.
+
+**Tight corners, on the site's scale.** Every radius is held to four pixels
+or less — four for a plate, two for a control and two for a mark — and the
+brand mark is cut at a single corner with a five-pixel chamfer, the way a
+plate of metal is cut.
+
+**The marks are the skin's own.** `shell/_ember_icons.html` holds a sprite
+drawn by hand on a twenty-four pixel grid with butt caps and mitred joins —
+the squared end of the site's skins, where Aurora's are round and the pixel
+set's are whole blocks. A compass for the navigator's group heading, a
+folder for a collection, a drafting chevron for the tree.
 
 ## The Glass
 

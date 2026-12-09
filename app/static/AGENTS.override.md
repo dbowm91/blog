@@ -318,14 +318,16 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers five skins. `glass` is the default chrome: panes of frosted
+The shell offers six skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
 shares that chrome and adds a full-colour illustrated backdrop. `lucid` is the
 cybrcore design system — one monospaced face, cut corners, hairline frames,
 a lit ground. `aurora` is the modern one: a deep indigo ground lit by three
-washes, glass panes, soft corners and three voices of type.
+washes, glass panes, soft corners and three voices of type. `ember` is the
+warm one: a deep espresso ground lit by a copper glow, matte plates, tight
+corners, drafting marks and three voices of type.
 
 The skin is a **sheet**, not a theme. A theme is a palette; it cannot turn a
 4px radius into a 0px one, cannot remove a blur filter, cannot swap a stroked
@@ -334,25 +336,28 @@ its own layer, and it has to be switchable, because the glass look is the
 look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
-single background override in `pixel-horizon.css`. Lucid and Aurora are
-sheets in their own right — `lucid.css` and `aurora.css` — and each brings
-its own palette rather than reading its colours from the active theme.
+single background override in `pixel-horizon.css`. Lucid, Aurora and Ember
+are sheets in their own right — `lucid.css`, `aurora.css` and `ember.css` —
+and each brings its own palette rather than reading its colours from the
+active theme.
 
 **Every active skin sheet is render-blocking.** Every other public sheet is
 loaded deferred (`media="print"`, switched to `all` when the file arrives),
 and a deferred sheet is not in force at the first paint. The shared pixel
-sheet, Pixel Horizon's background sheet, Lucid's sheet and Aurora's sheet
-all use `media="screen"` when active.
+sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet and
+Ember's sheet all use `media="screen"` when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
 `shell.css`; the Pixel Horizon override is linked immediately after it;
-`lucid.css` and `aurora.css` follow `shell.css` in their own right.
+`lucid.css`, `aurora.css` and `ember.css` follow `shell.css` in their own
+right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
 `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's sheet uses
-`.public-shell.lucid-skin` and Aurora's `.public-shell.aurora-skin`. The
-classic layout is the blog's own chrome and stays outside every sheet.
+`.public-shell.lucid-skin`, Aurora's `.public-shell.aurora-skin` and Ember's
+`.public-shell.ember-skin`. The classic layout is the blog's own chrome and
+stays outside every sheet.
 
 The skin changes the chrome's *materials*, not its rules, wherever it can:
 the glass tokens (`--glass-surface`, `--glass-blur`, `--glass-edge`) and the
@@ -386,6 +391,27 @@ it does not ask the site's font choice to be anything in particular.
 the brand mark, the primary button, the chosen chip and the rule under a
 heading; it is never behind a paragraph of text, and the ink over it is the
 plain ink of the ground.
+
+**Ember's chrome is matte.** Glass frosts what is behind it, Pixel paints
+a backdrop, Lucid hangs a photograph behind a frame, Aurora carries light
+through a film. Ember has no film: `--glass-surface` is given the plate
+colour and `--glass-blur` is `none`, so every pane built out of those
+tokens becomes an opaque plate without a rule of its own. The seam between
+two plates is a hairline of bronze rather than a frozen one.
+
+**Ember's accent is a flat fill.** The copper accent is the brand mark, the
+primary button and the chosen chip, and there is no gradient in the skin
+but the scrim that fades a post's cover photograph into the ground.
+
+**Ember's corners are machined.** Two pixels for a control, four for a
+plate, two for a mark, and the brand mark is cut at a single corner with a
+five-pixel chamfer.
+
+**Ember's faces are the site's faces.** IBM Plex Sans for the interface,
+Spline Sans Mono for the display headings and JetBrains Mono for the code
+— all three already self-hosted in `app/static/fonts/` and already declared
+in `base.css`, so the skin costs no extra font request.
+
 
 **The prose is not the skin's.** The prose's typography is owned by one
 sheet — `base.css`, so that the admin's live preview and the published page

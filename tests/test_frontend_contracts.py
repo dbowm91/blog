@@ -1819,3 +1819,124 @@ class TestTheAuroraSkin:
         assert "aurora-skin" not in html, "the Aurora skin reached the classic layout"
         assert "aurora.css" not in html, "the skin's sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"
+
+
+class TestTheEmberSkin:
+    """Glass remains the default; Ember is the warm instrument panel,
+    opt-in.
+
+    The skin is a site setting and reaches the page as a body class, a
+    stylesheet link and a sprite. It dresses the shell and nothing else.
+    """
+
+    @staticmethod
+    def _settings(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        return row
+
+    @pytest.fixture
+    def ember(self, app, client, db):
+        from app.models import Page, Project
+
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "ember"
+        db.session.commit()
+        db.session.add(Page(title="About", slug="about", body="About this site.", published=True))
+        db.session.add(
+            Project(
+                title="DevLog",
+                slug="devlog",
+                body="Project body.",
+                published=True,
+                sort_order=0,
+            )
+        )
+        db.session.commit()
+        return client
+
+    def test_the_default_is_the_chrome_the_site_has_always_worn(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "ember-skin" not in html, "the site is wearing the Ember skin unasked"
+        assert "ember.css" not in html, "the skin's sheet is loaded on a site not wearing it"
+
+    def test_the_skin_is_worn_when_it_is_asked_for(self, ember):
+        html = ember.get("/").get_data(as_text=True)
+
+        assert "ember-skin" in html, "the site was asked for the Ember skin and did not wear it"
+        assert "css/ember.css" in html, "the skin's sheet is not loaded"
+
+    def test_the_skin_is_the_last_skin_sheet_in_the_document(self, ember):
+        html = ember.get("/").get_data(as_text=True)
+
+        sheets = re.findall(r"css/([a-z-]+\.css)", html)
+        assert sheets, "the page links no stylesheets"
+        skins = [
+            sheet
+            for sheet in sheets
+            if sheet in ("pixel.css", "pixel-horizon.css", "lucid.css", "aurora.css", "ember.css")
+        ]
+        assert skins, "the page links no skin sheet"
+        assert set(skins) == {"ember.css"}, f"another skin's sheet is on the page: {sheets}"
+        assert skins[-1] == "ember.css", f"the skin's sheet is not last: {sheets}"
+
+    def test_the_skin_is_render_blocking(self, ember):
+        """A deferred sheet is not in force at the first paint, and a skin
+        the reader sees change is not a skin.
+        """
+        html = ember.get("/").get_data(as_text=True)
+
+        blocking = [
+            link
+            for link in re.findall(r"<link\b[^>]*>", html)
+            if "ember.css" in link and 'media="screen"' in link
+        ]
+        assert blocking, "the skin's sheet is deferred"
+
+    def test_the_sprite_is_on_the_page(self, ember):
+        """Ember draws its own glyphs, and the sprite is inline with the
+        page so that the navigator's eight marks cost no second request.
+        """
+        html = ember.get("/").get_data(as_text=True)
+
+        assert 'id="em-home"' in html, "the Ember sprite is not on the page"
+        assert 'href="#em-' in html, "the chrome is not using the Ember glyphs"
+
+    def test_the_skin_draws_no_other_sprite(self, ember):
+        """Ember is a design system of its own, not a variation on the
+        chrome that is already here.
+        """
+        html = ember.get("/").get_data(as_text=True)
+
+        assert 'id="px-home"' not in html, "the pixel sprite reached the Ember skin"
+        assert 'id="lc-home"' not in html, "the Lucid sprite reached the Ember skin"
+        assert 'id="au-home"' not in html, "the Aurora sprite reached the Ember skin"
+        assert "pixel-skin" not in html
+        assert "lucid-skin" not in html
+        assert "aurora-skin" not in html
+
+    def test_the_classic_layout_is_untouched(self, app, client, db):
+        """The shell skins keep their rules out of the classic layout."""
+        row = self._settings(db)
+        row.site_layout = "classic"
+        row.site_skin = "ember"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "ember-skin" not in html, "the Ember skin reached the classic layout"
+        assert "ember.css" not in html, "the skin's sheet reached the classic layout"
+        assert "public-shell" not in html, "the classic layout is not the classic layout"
