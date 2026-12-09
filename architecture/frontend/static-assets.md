@@ -641,6 +641,12 @@ Pixel Horizon uses a separate full-colour illustration at
 `app/static/css/pixel-horizon.css`. It is part of that opt-in skin, not a
 selectable mask-based page backdrop.
 
+The Aurora skin paints no picture at all: its ground is three radial washes
+and a noise grain, both declared in `app/static/css/aurora.css` itself.
+Its three faces — Inter, Space Grotesk and JetBrains Mono — are already
+self-hosted and already declared in `base.css`, so the skin adds no font
+request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

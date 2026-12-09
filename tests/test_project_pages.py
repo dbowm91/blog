@@ -3073,7 +3073,7 @@ class TestTheShellSiteSkin:
     def test_the_default_is_the_glass_skin(self, db):
         row = _settings_row()
 
-        assert row.site_skin in ("glass", "pixel", "pixel-horizon", "lucid")
+        assert row.site_skin in ("glass", "pixel", "pixel-horizon", "lucid", "aurora")
         assert row.site_skin == "glass", "the site does not wear the skin it has always worn"
 
     def test_the_horizon_project_page_wears_the_bars_own_github_button(self, app, client, db):

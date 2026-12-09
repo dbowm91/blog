@@ -21,6 +21,18 @@
     thing the category stands for. A mark is how the system says what
     something is, and the row is a set of identities rather than a set of
     labels. -#}
+{#- The Aurora marks: one glyph per category, each drawn as the idea the
+    category stands for — a constellation, a shield, a mesh, a nut, a
+    stack, a globe, a cube. -#}
+{% set aurora_filter_icons = {
+    'AI & Agents': 'cat-agents',
+    'Security': 'cat-security',
+    'Networking': 'cat-network',
+    'Tooling & CLI': 'cat-tooling',
+    'Platform': 'cat-platform',
+    'Web & Data': 'cat-web',
+    'Core & Utilities': 'cat-core'
+} %}
 {% set lucid_filter_icons = {
     'AI & Agents': 'cat-agents',
     'Security': 'cat-security',
@@ -41,6 +53,9 @@
             {% if is_pixel_horizon_skin %}
             {% set filter_icon = horizon_filter_icons.get(chip.label, 'filter-project') %}
             <svg class="px-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#pxh-{{ filter_icon }}"/></svg>
+            {% elif is_aurora_skin %}
+            {% set filter_icon = aurora_filter_icons.get(chip.label, 'cat-project') %}
+            <svg class="au-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#au-{{ filter_icon }}"/></svg>
             {% elif is_lucid_skin %}
             {% set filter_icon = lucid_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="lc-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#lc-{{ filter_icon }}"/></svg>

@@ -1830,6 +1830,46 @@ is passed. The published copies that had accumulated on the site were
 unpublished rather than deleted: the rows stay, the site stops showing them,
 and the decision is reversible.
 
+## The Aurora skin (2026-12-09)
+
+### The colour is in the room, not on the furniture
+
+Glass frosts a picture behind it, Pixel paints a backdrop, Lucid hangs a
+photograph behind the chrome. Aurora paints no picture at all: three soft
+washes — violet, magenta, rose — over a deep indigo ground, drawn on the
+shell's own pseudo-element so that the ground runs the whole width of the
+window and the panes are glass laid over it. The colour is therefore in
+the room rather than on the furniture, and it shifts across the window
+the way a real one does.
+
+### One sheet, two grounds
+
+A theme is a palette; a skin is a sheet. Aurora's sheet carries both of
+its schemes — the deep indigo ground and the paper ground — so the skin
+is a complete design system rather than a recolouring of the active
+theme. The light variant is declared under
+`[data-color-scheme="light"]`, the same pattern `lucid.css` uses, so the
+skin follows the site's colour-scheme toggle rather than fighting it.
+
+### A missing cover is said with type
+
+A post with no picture was given an empty band with a grey placeholder
+standing in it, and in the light scheme that band faded to a dark grey
+because the ground behind it was dark-only. A post that has a picture
+keeps a band, and the title sits on the page's own ground so that it
+reads over the photograph in either scheme. A post with no picture is now
+given a head panel instead: the name, the facts, and a rule of light
+along the top.
+
+### The marks are the skin's own
+
+The chrome's glyphs come from `shell/_aurora_icons.html` — a sprite drawn
+by hand on a twenty-four pixel grid with round caps and round joins,
+twenty-five glyphs. It is the soft end of the site's skins: Lucid's are
+square with mitred joins, the pixel set's are whole blocks on a sixteen
+pixel grid. A mark borrowed from another skin brings another system's
+geometry with it.
+
 ---
 
 ## See Also

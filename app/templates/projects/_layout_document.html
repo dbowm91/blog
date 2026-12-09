@@ -109,6 +109,12 @@
             <span class="shell-icon-btn" aria-hidden="true">
                 <svg class="px-icon" width="16" height="16" aria-hidden="true"><use href="#pxh-github"/></svg>
             </span>
+            {% elif is_aurora_skin %}
+            {# The Aurora skin draws its own GitHub mark, and it wears it
+               the way the bar at the top of the page does. #}
+            <span class="shell-icon-btn" aria-hidden="true">
+                <svg class="au-icon" width="16" height="16" aria-hidden="true"><use href="#au-github"/></svg>
+            </span>
             {% else %}
             <span class="project-repo-icon" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">

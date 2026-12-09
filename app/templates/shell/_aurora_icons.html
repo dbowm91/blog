@@ -1,0 +1,209 @@
+{# The Aurora sprite.
+
+   Every glyph in the Aurora skin is drawn by hand on a twenty-four by
+   twenty-four grid. Aurora is the soft end of the site's skins: the strokes
+   are round-capped and round-joined, the envelopes are rounded, and the
+   curves are kept where a curve is the better answer. Where Lucid cuts its
+   corners and Pixel blocks its squares, Aurora rounds them and lets the
+   weight of the line do the work.
+
+   The marks are drawn as shapes rather than as letters, because a filter
+   row is a set of identities and a mark is how a system says what something
+   is. Each category mark is a different idea rather than a variation on the
+   others: a constellation, a shield, a mesh, a nut, a stack, a globe, a
+   cube.
+
+   It is inline rather than a file for the reason the pixel and Lucid
+   sprites are: the navigator draws eight glyphs on every page, and an
+   inline sprite costs one definition and no second request. #}
+
+<svg class="au-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The navigator ------------------------------------------------- #}
+
+    {# A house is a roof over a body. The roof is a soft chevron and the
+       body is a rounded room with a doorway in it. #}
+    <symbol id="au-home" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.6 11.4 12 4.2l8.4 7.2"/>
+        <path d="M6.3 10.1v8.6a1.5 1.5 0 0 0 1.5 1.5h8.4a1.5 1.5 0 0 0 1.5-1.5v-8.6"/>
+        <path d="M9.8 20.2v-4.4a2.2 2.2 0 0 1 4.4 0v4.4"/>
+    </symbol>
+
+    {# A page of writing with the corner turned over, and rules on it. #}
+    <symbol id="au-posts" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.4 3.4h7.4l4.8 4.8v11.3a1.7 1.7 0 0 1-1.7 1.7H6.4a1.7 1.7 0 0 1-1.7-1.7V5.1a1.7 1.7 0 0 1 1.7-1.7z"/>
+        <path d="M13.6 3.5v4.9h4.9"/>
+        <path d="M8.4 12.6h7.2M8.4 16h4.8"/>
+    </symbol>
+
+    {# A repository is a box with a spine down it and two rules inside. #}
+    <symbol id="au-repo" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.4" y="3.4" width="17.2" height="17.2" rx="2.8"/>
+        <path d="M8.6 3.6v16.8"/>
+        <path d="M11.8 9.4h5.4M11.8 13.4h3.6"/>
+    </symbol>
+
+    {# A person is a head and a pair of shoulders. #}
+    <symbol id="au-user" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="7.8" r="4.1"/>
+        <path d="M4.3 20.4a7.7 7.7 0 0 1 15.4 0"/>
+    </symbol>
+
+    {# An envelope is a rounded rectangle and the fold across it. #}
+    <symbol id="au-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2.7" y="5.1" width="18.6" height="13.8" rx="2.5"/>
+        <path d="M3.6 7.6 12 13.1l8.4-5.5"/>
+    </symbol>
+
+    {# A folder is a tab and a body, and the tab is a step. #}
+    <symbol id="au-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.4 6.7a2.1 2.1 0 0 1 2.1-2.1h4.1a2.1 2.1 0 0 1 1.6.7l1.5 1.7h5.8a2.1 2.1 0 0 1 2.1 2.1v9.3a2.1 2.1 0 0 1-2.1 2.1H5.5a2.1 2.1 0 0 1-2.1-2.1z"/>
+    </symbol>
+
+    {# A compass is a ring and a needle. #}
+    <symbol id="au-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.6"/>
+        <path d="M15.7 8.3 13.3 13.3 8.3 15.7l2.4-5z"/>
+    </symbol>
+
+    {# A plain sheet, for the things the tree has no better name for. #}
+    <symbol id="au-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.6 3.5h6.6l4.7 4.7v11.6a1.3 1.3 0 0 1-1.3 1.3H6.6a1.3 1.3 0 0 1-1.3-1.3V4.8a1.3 1.3 0 0 1 1.3-1.3z"/>
+        <path d="M13.1 3.6v4.7h4.7"/>
+    </symbol>
+
+    {# --- The controls -------------------------------------------------- #}
+
+    {# A lens is a circle and a handle. #}
+    <symbol id="au-search" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10.7" cy="10.7" r="6.4"/>
+        <path d="m15.5 15.5 4.9 4.9"/>
+    </symbol>
+
+    <symbol id="au-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.2 7.6h15.6M4.2 12h15.6M4.2 16.4h15.6"/>
+    </symbol>
+
+    <symbol id="au-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.3"/>
+        <path d="M9.4 4.8v14.4"/>
+    </symbol>
+
+    <symbol id="au-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.3"/>
+        <path d="M14.6 4.8v14.4"/>
+    </symbol>
+
+    <symbol id="au-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m9.6 5.6 6.4 6.4-6.4 6.4"/>
+    </symbol>
+
+    {# A link out of the window: the arrow leaves, the box stays. #}
+    <symbol id="au-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.2 4.2h5.6v5.6"/>
+        <path d="M19.6 4.4 11.4 12.6"/>
+        <path d="M18.2 14.4v4a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 18.4V7.2a1.4 1.4 0 0 1 1.4-1.4h4"/>
+    </symbol>
+
+    {# A star is five points and five hollows, filled rather than outlined:
+       a star that is only an outline reads as a dent. #}
+    <symbol id="au-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="m12 2.9 2.75 5.72 6.15.9-4.45 4.35 1.06 6.13L12 17.07l-5.51 2.93 1.06-6.13L3.1 9.52l6.15-.9z"/>
+    </symbol>
+
+    {# A feed is a dot and two waves. #}
+    <symbol id="au-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 11.4a7.6 7.6 0 0 1 7.6 7.6"/>
+        <path d="M5 5.4a13.6 13.6 0 0 1 13.6 13.6"/>
+        <circle cx="5.5" cy="18.5" r="1.9" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    {# The GitHub mark, filled. #}
+    <symbol id="au-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M12 .3a12 12 0 0 0-3.79 23.4c.6.1.82-.26.82-.58v-2.2c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.1-.75.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.08 1.85 2.83 1.31 3.52 1 .11-.79.42-1.31.76-1.62-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3"/>
+    </symbol>
+
+    {# --- The marks of the filter row ------------------------------------ #}
+
+    {# Agents are a constellation: a core with three satellites, joined by
+       the lines between them. #}
+    <symbol id="au-cat-agents" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="2.6"/>
+        <circle cx="4.8" cy="5.6" r="1.9"/>
+        <circle cx="19.2" cy="5.6" r="1.9"/>
+        <circle cx="12" cy="19.6" r="1.9"/>
+        <path d="m6.5 7.2 4 3.4M17.5 7.2l-4 3.4M12 14.6v3.1"/>
+    </symbol>
+
+    {# Security is a shield with a keyhole in it. #}
+    <symbol id="au-cat-security" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.9c2.6 1.4 4.8 2 7.2 2.3v6c0 5-2.9 8.6-7.2 10.1-4.3-1.5-7.2-5.1-7.2-10.1v-6c2.4-.3 4.6-.9 7.2-2.3z"/>
+        <circle cx="12" cy="10.6" r="2.1"/>
+        <path d="M12 12.7v3.6"/>
+    </symbol>
+
+    {# Networking is a mesh: three nodes joined to each other. #}
+    <symbol id="au-cat-network" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="4.9" r="2.4"/>
+        <circle cx="4.9" cy="16.8" r="2.4"/>
+        <circle cx="19.1" cy="16.8" r="2.4"/>
+        <path d="m10.8 7-4.5 7.8M13.2 7l4.5 7.8M7.4 16.8h9.2"/>
+    </symbol>
+
+    {# Tooling is a nut: a hexagon with the hole in the middle of it. #}
+    <symbol id="au-cat-tooling" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8.7 3.4h6.6l3.3 5.7-3.3 5.7H8.7L5.4 9.1z"/>
+        <circle cx="12" cy="9.1" r="2.2"/>
+        <path d="M9.6 14.8v3.4a2.4 2.4 0 0 0 4.8 0v-3.4"/>
+    </symbol>
+
+    {# A platform is a stack: three slabs, each one narrower than the last. #}
+    <symbol id="au-cat-platform" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.4" y="4.1" width="17.2" height="4.2" rx="1.9"/>
+        <rect x="5.9" y="9.9" width="12.2" height="4.2" rx="1.9"/>
+        <rect x="8.4" y="15.7" width="7.2" height="4.2" rx="1.9"/>
+    </symbol>
+
+    {# The web is a globe: a sphere with its meridians on it. #}
+    <symbol id="au-cat-web" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.6"/>
+        <path d="M3.4 12h17.2"/>
+        <path d="M12 3.4c2.4 2.4 3.6 5.4 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.4-3.6-8.6S9.6 5.8 12 3.4z"/>
+    </symbol>
+
+    {# Core is the block everything else is built on: a cube. #}
+    <symbol id="au-cat-core" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.9 20.4 7.2v9.6L12 21.1 3.6 16.8V7.2z"/>
+        <path d="M3.6 7.2 12 11.6l8.4-4.4M12 11.6v9.5"/>
+    </symbol>
+
+    {# The mark of a project: a spark. #}
+    <symbol id="au-cat-project" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3.2v3.4M12 17.4v3.4M3.2 12h3.4M17.4 12h3.4M5.9 5.9l2.4 2.4M15.7 15.7l2.4 2.4M18.1 5.9l-2.4 2.4M8.3 15.7l-2.4 2.4"/>
+        <circle cx="12" cy="12" r="2.6"/>
+    </symbol>
+</svg>

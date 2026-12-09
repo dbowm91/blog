@@ -67,6 +67,13 @@
        chrome and then the chrome would change under them. #}
     <link rel="stylesheet" href="{{ vite_asset('css/lucid.css') }}" media="screen">
     {% endif %}
+    {% if is_aurora_skin %}
+    {# The Aurora skin is render-blocking for the same reason: a deferred
+       sheet is not in force at the first paint, and a skin the reader sees
+       change under them is not a skin. It follows the Lucid sheet, and
+       both follow the shell. #}
+    <link rel="stylesheet" href="{{ vite_asset('css/aurora.css') }}" media="screen">
+    {% endif %}
     {% block extra_styles %}{% endblock %}
     <noscript>
         <link rel="stylesheet" href="{{ vite_asset('css/base.css') }}">
@@ -86,6 +93,9 @@
         {% endif %}
         {% if is_lucid_skin %}
         <link rel="stylesheet" href="{{ vite_asset('css/lucid.css') }}">
+        {% endif %}
+        {% if is_aurora_skin %}
+        <link rel="stylesheet" href="{{ vite_asset('css/aurora.css') }}">
         {% endif %}
         {% block extra_styles_noscript %}{% endblock %}
     </noscript>
@@ -125,9 +135,10 @@
         </style>
     </noscript>
 </head>
-<body class="public-body{% if is_shell_layout %} public-shell{% endif %}{% if is_pixel_skin %} pixel-skin{% endif %}{% if is_pixel_horizon_skin %} pixel-horizon-skin{% endif %}{% if is_lucid_skin %} lucid-skin{% endif %}">
+<body class="public-body{% if is_shell_layout %} public-shell{% endif %}{% if is_pixel_skin %} pixel-skin{% endif %}{% if is_pixel_horizon_skin %} pixel-horizon-skin{% endif %}{% if is_lucid_skin %} lucid-skin{% endif %}{% if is_aurora_skin %} aurora-skin{% endif %}">
     {% if is_pixel_skin %}{% include "shell/_pixel_icons.html" %}{% endif %}
     {% if is_lucid_skin %}{% include "shell/_lucid_icons.html" %}{% endif %}
+    {% if is_aurora_skin %}{% include "shell/_aurora_icons.html" %}{% endif %}
     <noscript>
         <div class="noscript-warning">
             JavaScript is disabled. Some features (theme toggle, draft autosave, live preview) require JavaScript.
@@ -146,6 +157,8 @@
             <svg class="px-icon" width="16" height="16" aria-hidden="true"><use href="#px-menu"/></svg>
             {% elif is_lucid_skin %}
             <svg class="lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-menu"/></svg>
+            {% elif is_aurora_skin %}
+            <svg class="au-icon" width="16" height="16" aria-hidden="true"><use href="#au-menu"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                 <path d="M2.5 4h11M2.5 8h11M2.5 12h11"></path>
@@ -226,6 +239,8 @@
             <svg class="px-icon shell-palette-icon" width="16" height="16" aria-hidden="true"><use href="#px-search"/></svg>
             {% elif is_lucid_skin %}
             <svg class="lc-icon shell-palette-icon" width="16" height="16" aria-hidden="true"><use href="#lc-search"/></svg>
+            {% elif is_aurora_skin %}
+            <svg class="au-icon shell-palette-icon" width="16" height="16" aria-hidden="true"><use href="#au-search"/></svg>
             {% else %}
             <svg class="shell-palette-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                 <circle cx="7" cy="7" r="4.5"></circle>
@@ -240,6 +255,8 @@
             <svg class="px-icon" width="16" height="16" aria-hidden="true"><use href="#pxh-github"/></svg>
             {% elif is_lucid_skin %}
             <svg class="lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-github"/></svg>
+            {% elif is_aurora_skin %}
+            <svg class="au-icon" width="16" height="16" aria-hidden="true"><use href="#au-github"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6 13.5c-3 .9-3-1.5-4.2-1.8m8.4 3.3v-2.3c0-.7.1-1.2-.3-1.6 1.9-.2 3.9-.9 3.9-4.2 0-.9-.3-1.7-.9-2.3.1-.3.4-1.1-.1-2.3 0 0-.7-.2-2.3.9a8 8 0 0 0-4.1 0C4.7 2.1 4 2.3 4 2.3c-.5 1.2-.2 2-.1 2.3-.6.6-.9 1.4-.9 2.3 0 3.3 2 4 3.9 4.2-.4.4-.4.8-.3 1.6V15"></path>
@@ -253,6 +270,8 @@
             <svg class="px-icon" width="16" height="16" aria-hidden="true"><use href="#px-panel-left"/></svg>
             {% elif is_lucid_skin %}
             <svg class="lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-panel-left"/></svg>
+            {% elif is_aurora_skin %}
+            <svg class="au-icon" width="16" height="16" aria-hidden="true"><use href="#au-panel-left"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="2.5" width="12" height="11" rx="1"></rect>
@@ -267,6 +286,8 @@
             <svg class="px-icon" width="16" height="16" aria-hidden="true"><use href="#px-panel-right"/></svg>
             {% elif is_lucid_skin %}
             <svg class="lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-panel-right"/></svg>
+            {% elif is_aurora_skin %}
+            <svg class="au-icon" width="16" height="16" aria-hidden="true"><use href="#au-panel-right"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="2.5" width="12" height="11" rx="1"></rect>

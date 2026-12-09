@@ -2914,3 +2914,152 @@ class TestLucidSkin:
         declarations = frames[0].declarations()
         assert declarations["background-color"] == "transparent"
         assert declarations["mask-image"] == "none"
+
+
+class TestAuroraSkin:
+    """Aurora is the modern design system: washes of colour over a deep
+    ground, glass that carries the light through it, and three voices.
+
+    Where the pixel skin is a *rendering* of the shell's chrome in whole
+    pixels, and Lucid is a system with a palette and a geometry of its
+    own, Aurora is a system with a ground of its own — the colour is in
+    the room rather than on the furniture. These contracts hold those
+    things, and the scope the sheet has to keep.
+    """
+
+    SHEET = "aurora.css"
+    SCOPE = ".public-shell.aurora-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_aurora_icons.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def test_the_skin_has_a_sheet(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+
+    def test_every_rule_is_scoped_to_the_shell(self) -> None:
+        """A rule that could reach the classic layout is a rule that could
+        break it. The scope is stated on every rule rather than on the
+        sheet.
+        """
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Aurora skin has rules outside the shell: {unscoped}"
+
+    def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
+        template = self.BASE_TEMPLATE.read_text()
+        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/aurora.css" in link]
+        assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
+        assert template.index("css/shell.css") < template.index("css/aurora.css")
+
+    def test_the_skin_carries_its_own_palette(self) -> None:
+        """The palette is the skin's, so the skin brings its own colours
+        rather than reading them from the active theme.
+        """
+        css = self._css()
+        for token, value in (
+            ("--au-ground", "#0A0818"),
+            ("--au-violet", "#8B7BFF"),
+            ("--au-magenta", "#E15BD1"),
+            ("--au-rose", "#FF7AA8"),
+            ("--au-jade", "#45D6A8"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the Aurora colour"
+
+    def test_the_skin_carries_two_grounds(self) -> None:
+        """The skin is a complete system in two grounds rather than a
+        recolouring of the active theme, so the light scheme is the
+        skin's own and not the theme's.
+        """
+        css = self._css()
+        assert '[data-color-scheme="light"] .public-shell.aurora-skin' in css
+        assert "--au-paper: #F7F5FC;" in css, "the paper ground is not the skin's"
+        assert "--text: #F3F1FB;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #14122A;" in css, "the paper's ink is not the skin's"
+
+    def test_the_colour_is_in_the_room(self) -> None:
+        """The ground is painted with washes, so the colour is behind the
+        chrome rather than on it.
+        """
+        grounds = [
+            rule
+            for rule in self._rules()
+            if "::before" in rule.selector and self.SCOPE in rule.selector
+        ]
+        assert grounds, "the skin has no ground"
+        washes = grounds[0].declarations().get("background-image", "")
+        assert washes.count("radial-gradient") >= 3, f"the ground is not washed: {washes}"
+
+    def test_the_skin_has_three_voices(self) -> None:
+        """The interface, the headings and the code each want a different
+        voice, so the skin brings three.
+        """
+        css = self._css()
+        assert "--font-sans: 'Inter'" in css
+        assert "--font-mono: 'JetBrains Mono'" in css
+        assert "--au-display: 'Space Grotesk'" in css
+
+    def test_the_skin_draws_its_own_glyphs(self) -> None:
+        assert self.SPRITE.is_file(), "the skin has no sprite"
+        sprite = self.SPRITE.read_text()
+        for symbol in (
+            "au-home", "au-posts", "au-repo", "au-user", "au-mail",
+            "au-folder", "au-compass", "au-doc", "au-search", "au-menu",
+            "au-panel-left", "au-panel-right", "au-star", "au-rss",
+            "au-github", "au-cat-agents", "au-cat-security", "au-cat-network",
+            "au-cat-tooling", "au-cat-platform", "au-cat-web", "au-cat-core",
+        ):
+            assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
+
+    def test_the_glyphs_are_soft_capped(self) -> None:
+        """Aurora's shapes are round-capped and round-joined, and they are
+        not the Lucid ones: a square cap in a soft system is a shape that
+        came from somewhere else.
+        """
+        sprite = self.SPRITE.read_text()
+        assert 'stroke-linecap="round"' in sprite
+        assert 'stroke-linejoin="round"' in sprite
+        assert 'stroke-linecap="square"' not in sprite
+
+    def test_the_corners_stay_on_the_scale(self) -> None:
+        """Six pixels for a panel, four for a control, three for a tag."""
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if prop != "border-radius":
+                    continue
+                for part in value.split():
+                    if part.endswith("%") or part.startswith("var("):
+                        continue
+                    pixels = int(part.removesuffix("px"))
+                    if pixels > 6:
+                        offenders.append(f"{rule.selector} -> {value}")
+        assert offenders == [], f"a corner is larger than the scale: {offenders}"
+
+    def test_the_categories_are_the_skin_s_own(self) -> None:
+        css = self._css()
+        for token, value in (
+            ("--cat-agents", "var(--au-violet)"),
+            ("--cat-security", "var(--au-rose)"),
+            ("--cat-network", "var(--au-jade)"),
+            ("--cat-tooling", "var(--au-amber)"),
+            ("--cat-platform", "var(--au-indigo)"),
+            ("--cat-web", "var(--au-magenta)"),
+            ("--cat-core", "var(--au-slate)"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the skin's colour"
+
+    def test_the_gradient_is_a_mark_and_not_a_paragraph(self) -> None:
+        """The gradient is the brand mark, the primary button, the chosen
+        chip and the rule beside a heading. It is never behind the prose.
+        """
+        for rule in self._rules():
+            if "var(--au-grad)" not in rule.body:
+                continue
+            assert "prose" not in rule.selector, rule.selector
+            assert "post-content" not in rule.selector, rule.selector

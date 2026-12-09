@@ -318,11 +318,14 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers three skins. `glass` is the default chrome: panes of frosted
+The shell offers five skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
-shares that chrome and adds a full-colour illustrated backdrop.
+shares that chrome and adds a full-colour illustrated backdrop. `lucid` is the
+cybrcore design system — one monospaced face, cut corners, hairline frames,
+a lit ground. `aurora` is the modern one: a deep indigo ground lit by three
+washes, glass panes, soft corners and three voices of type.
 
 The skin is a **sheet**, not a theme. A theme is a palette; it cannot turn a
 4px radius into a 0px one, cannot remove a blur filter, cannot swap a stroked
@@ -331,20 +334,25 @@ its own layer, and it has to be switchable, because the glass look is the
 look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
-single background override in `pixel-horizon.css`.
+single background override in `pixel-horizon.css`. Lucid and Aurora are
+sheets in their own right — `lucid.css` and `aurora.css` — and each brings
+its own palette rather than reading its colours from the active theme.
 
-**Both active sheets are render-blocking.** Every other public sheet is
+**Every active skin sheet is render-blocking.** Every other public sheet is
 loaded deferred (`media="print"`, switched to `all` when the file arrives),
 and a deferred sheet is not in force at the first paint. The shared pixel
-sheet and Pixel Horizon's background sheet use `media="screen"` when active.
+sheet, Pixel Horizon's background sheet, Lucid's sheet and Aurora's sheet
+all use `media="screen"` when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
-`shell.css`; the Pixel Horizon override is linked immediately after it.
+`shell.css`; the Pixel Horizon override is linked immediately after it;
+`lucid.css` and `aurora.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
-`.public-shell.pixel-skin.pixel-horizon-skin`. The classic layout is the
-blog's own chrome and stays outside both sheets.
+`.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's sheet uses
+`.public-shell.lucid-skin` and Aurora's `.public-shell.aurora-skin`. The
+classic layout is the blog's own chrome and stays outside every sheet.
 
 The skin changes the chrome's *materials*, not its rules, wherever it can:
 the glass tokens (`--glass-surface`, `--glass-blur`, `--glass-edge`) and the
@@ -366,6 +374,18 @@ display face (a pixel-styled sans that scales and reads at any size);
 Silkscreen is the bitmap face (drawn on an eight-pixel grid, set at its own
 sixteen-pixel step). They are not in the font registry either — they are
 part of the skin, not a choice about the body text.
+
+**Aurora's faces are the site's faces.** Where the pixel skin declares
+Pixelify Sans and Silkscreen in its own sheet, so that a reader who does
+not wear the skin never fetches them, Aurora uses Inter, Space Grotesk and
+JetBrains Mono — all three already self-hosted in `app/static/fonts/` and
+already declared in `base.css`. The skin costs no extra font request, and
+it does not ask the site's font choice to be anything in particular.
+
+**Aurora's gradient is a mark, not a fill.** The violet-to-rose gradient is
+the brand mark, the primary button, the chosen chip and the rule under a
+heading; it is never behind a paragraph of text, and the ink over it is the
+plain ink of the ground.
 
 **The prose is not the skin's.** The prose's typography is owned by one
 sheet — `base.css`, so that the admin's live preview and the published page

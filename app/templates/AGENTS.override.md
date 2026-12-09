@@ -187,17 +187,17 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn three ways beyond the glass it was built
-with: `pixel`, `pixel-horizon` and `lucid`. The skin is a site setting
-(`site_skin`), and it reaches the templates as `is_pixel_skin`,
-`is_pixel_horizon_skin` and `is_lucid_skin` from
+The shell's chrome can be worn four ways beyond the glass it was built
+with: `pixel`, `pixel-horizon`, `lucid` and `aurora`. The skin is a site
+setting (`site_skin`), and it reaches the templates as `is_pixel_skin`,
+`is_pixel_horizon_skin`, `is_lucid_skin` and `is_aurora_skin` from
 `app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
-otherwise; Lucid draws a sprite of its own and uses that, so its marks
-carry its geometry. The favicon follows the pixel skins, whose sprite has a
-mark of its own.
+otherwise; Lucid and Aurora each draw a sprite of their own and use that,
+so their marks carry their geometry. The favicon follows the pixel skins,
+whose sprite has a mark of its own.
 
 A skin never reaches the classic layout. The context processor returns the
 skin flags as false whenever `site_layout` is not `shell`, and each sheet
@@ -250,6 +250,20 @@ knowing before a template is touched:
   the cut: `--lucid-clearance` is the notch plus eight pixels, and the
   brand block, the toolbar and the status bar all begin there. A mark
   that sits under the chamfer has its corner sliced off by the frame.
+
+Aurora is the modern one, and it brings a ground rather than a picture.
+Three decisions are worth knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own,
+  and both schemes are in the sheet, so the skin is a complete design
+  system rather than a recolouring of the active theme. Its categories
+  take Aurora's hues, not the site's GitHub colours.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_aurora_icons.html` — round caps, round joins — and the chrome
+  takes its marks from that sprite.
+- **A post with no picture has a head, not a band.** The placeholder is
+  hidden and the hero becomes a row of the name and the facts, so a
+  missing cover is said with type rather than with a grey shape.
 
 ## The Shell's Project Pages
 

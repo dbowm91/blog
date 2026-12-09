@@ -689,7 +689,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers four skins, chosen by the `site_skin` column on
+The shell offers five skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -698,11 +698,13 @@ The shell offers four skins, chosen by the `site_skin` column on
 | `pixel` | opaque panes, two-pixel edges, cut corners, block shadows, sprite icons, stepped motion |
 | `pixel-horizon` | the pixel chrome plus an illustrated twilight game-world backdrop |
 | `lucid` | the cybrcore design system: one monospaced face, cut corners, hairline frames, a lit ground |
+| `aurora` | a deep indigo ground lit by three washes, glass panes, soft corners, three voices |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other three are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other four are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid
-is a system of its own rather than a variation on the pixel chrome.
+and Aurora are systems of their own rather than variations on the pixel
+chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -718,18 +720,21 @@ additional background sheet follows the same first-paint rule.
 (`media="print"`, switched to `all` when it arrives), and a deferred sheet
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
-`media="screen"`, so neither style flashes in after the page paints.
+`media="screen"`, and Lucid's and Aurora's sheets are loaded the same way,
+so no style flashes in after the page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
 in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
-optional background sheet is linked immediately after `pixel.css`.
+optional background sheet is linked immediately after `pixel.css`, and
+`lucid.css` and `aurora.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
 rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's
-sheet is scoped under `.public-shell.lucid-skin`. The classic layout is the
-blog's own chrome and is not the skin's business.
+sheet is scoped under `.public-shell.lucid-skin` and Aurora's under
+`.public-shell.aurora-skin`. The classic layout is the blog's own chrome and
+is not the skin's business.
 
 The skin changes the chrome's materials rather than restyling it rule by
 rule, wherever it can. The glass tokens and the radius tokens are given hard
@@ -929,6 +934,57 @@ The frame is one element drawn over the whole window rather than a border on
 the chrome, and that has a consequence worth recording: the element that
 carries it is the same element the page's backdrop is painted on, so the
 skin clears the backdrop's tint and its mask and leaves only the frame.
+
+## The Aurora Skin
+
+`aurora` dresses the shell as modern software: a deep ground lit from
+behind by an aurora, glass that carries the light through it, soft corners,
+and three voices of type. It is the skin for a blog that wants to look like
+a product.
+
+It is the most restrained of the skins, and the restraint is the point.
+Glass frosts a picture behind it, Pixel paints a backdrop, Lucid hangs a
+photograph behind the chrome — Aurora paints no picture at all. It lays
+three soft washes (violet, magenta, rose) over a deep indigo ground, and
+the chrome is glass laid over that. The colour is in the room rather than
+on the furniture, and it shifts across the window the way a real one does.
+
+**The skin carries its own palette.** Every colour it paints is one of its
+own — the deep indigo ground, the violet that leads, the magenta and the
+rose of the washes, and a jade, an amber and an indigo for the categories
+— and both schemes are in the sheet, so the skin is a complete design
+system in two grounds rather than a recolouring of the active theme. The
+categories take Aurora's own hues, not the site's GitHub colours, which
+stay on the classic layout.
+
+**One gradient, used sparingly.** The aurora gradient — violet to rose — is
+the brand mark, the primary button, the chosen chip and the rule under a
+heading. It is never a fill behind a paragraph of text, and the readable
+ink is always the plain ink of the ground.
+
+**Three voices.** The interface is set in Inter, the display headings in
+Space Grotesk, and the code in JetBrains Mono. All three are already
+self-hosted in `app/static/fonts/` and already declared in `base.css`, so
+the skin costs no extra font request. Lucid has one typeface because its
+system has one; a blog has a heading, a paragraph and a code block, and
+each of those wants a different voice.
+
+**Soft corners, on the site's scale.** Every radius is held to six pixels
+or less — six for a panel, four for a control, three for a tag. Aurora
+does not cut its corners and does not block them, and it never softens
+them past the scale the site has always used.
+
+**The marks are the skin's own.** `shell/_aurora_icons.html` holds a
+sprite drawn by hand on a twenty-four pixel grid with round caps and round
+joins — the soft end of the site's skins, where Lucid's are square and the
+pixel set's are whole blocks. A circular lens, a circle-based user, a
+globe for the web category, a hex nut for tooling.
+
+**A missing cover is a fact about the post.** A post that has a picture
+keeps a band, and the title sits on the page's own ground so that it reads
+over the photograph in either scheme. A post with no picture is not given
+an empty band with a grey placeholder standing in it: its head becomes a
+panel of its own — the name, the facts, and a rule of light along the top.
 
 ## The Glass
 

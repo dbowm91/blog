@@ -20,6 +20,31 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Aurora skin**
+- A fifth shell skin, `aurora`, that dresses the same engineering-shell
+  layout as a piece of modern software: a deep indigo ground lit by three
+  washes of light, glass panes that carry that light through them, soft
+  corners held to the site's scale, and three voices of type — Inter for
+  the interface, Space Grotesk for the display headings, JetBrains Mono for
+  the code. The Glass default, the two pixel choices, Lucid and the classic
+  layout are all unchanged
+- `app/static/css/aurora.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.aurora-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The skin carries **both** of its schemes in the sheet: a deep indigo
+  ground for the dark scheme and a paper ground for the light one, each
+  with the same three washes thinned to suit. It follows the site's
+  colour-scheme toggle rather than fighting it
+- A hand-drawn icon sprite of its own at
+  `app/templates/shell/_aurora_icons.html`: twenty-five glyphs on a
+  twenty-four pixel grid, with round caps and round joins — the soft end of
+  the site's skins, where Lucid's are square and the pixel set's are whole
+  blocks
+- The categories take Aurora's own hues rather than the site's GitHub
+  colours, and the gradient — violet to rose — is a mark, a button and a
+  rule, never a fill behind a paragraph of text
+
 **Pixel Horizon**
 - A third opt-in shell skin, `pixel-horizon`, that reuses the pixel skin's
   hard-edged chrome and sprite icons and adds an original twilight pixel-art
