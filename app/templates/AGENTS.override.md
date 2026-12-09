@@ -187,16 +187,17 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn six ways beyond the glass it was built
-with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember` and `cobalt`. The
-skin is a site setting (`site_skin`), and it reaches the templates as
-`is_pixel_skin`, `is_pixel_horizon_skin`, `is_lucid_skin`, `is_aurora_skin`,
-`is_ember_skin` and `is_cobalt_skin` from `app/context_processors.py`.
+The shell's chrome can be worn seven ways beyond the glass it was built
+with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember`, `cobalt` and
+`basalt`. The skin is a site setting (`site_skin`), and it reaches the
+templates as `is_pixel_skin`, `is_pixel_horizon_skin`, `is_lucid_skin`,
+`is_aurora_skin`, `is_ember_skin`, `is_cobalt_skin` and `is_basalt_skin` from
+`app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
-otherwise; Lucid, Aurora, Ember and Cobalt each draw a sprite of their own
-and use that, so their marks carry their geometry. The favicon follows the pixel skins,
+otherwise; Lucid, Aurora, Ember, Cobalt and Basalt each draw a sprite of
+their own and use that, so their marks carry their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
 
 A skin never reaches the classic layout. The context processor returns the
@@ -299,6 +300,23 @@ of its own. Three decisions are worth knowing before a template is touched:
   as well as blurs, so a panel built out of the glass tokens comes out as a
   laminate of the site's own azure. The seam between two panes is a
   hairline of azure rather than a frozen one.
+
+Basalt is the carbon one, and it brings a ground of its own, a material of
+its own and a vocabulary of marks of its own. Three decisions are worth
+knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the carbon ground, the machine-green signal and its own category hues — and
+  both schemes are in the sheet, so the skin is a complete design system
+  rather than a recolouring of the active theme.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_basalt_icons.html` — machine parts taken apart into two to five
+  solid straight-edged pieces, with air between them — and the chrome takes
+  its marks from that sprite.
+- **Its panes are smoked, not tinted.** `--glass-surface` is the graphite
+  plate colour held back to eighty per cent and `--glass-blur` saturates
+  *below* one hundred per cent, so a panel built out of the glass tokens
+  comes out as smoke over the carbon rather than as a tinted laminate.
 
 ## The Shell's Project Pages
 

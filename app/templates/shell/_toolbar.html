@@ -59,6 +59,17 @@
     'Web & Data': 'cat-web',
     'Core & Utilities': 'cat-core'
 } %}
+{#- The Basalt marks: one glyph per category, each a different piece of
+    hardware taken apart into solid straight-edged parts. -#}
+{% set basalt_filter_icons = {
+    'AI & Agents': 'cat-agents',
+    'Security': 'cat-security',
+    'Networking': 'cat-network',
+    'Tooling & CLI': 'cat-tooling',
+    'Platform': 'cat-platform',
+    'Web & Data': 'cat-web',
+    'Core & Utilities': 'cat-core'
+} %}
 {% set lucid_filter_icons = {
     'AI & Agents': 'cat-agents',
     'Security': 'cat-security',
@@ -88,6 +99,9 @@
             {% elif is_cobalt_skin %}
             {% set filter_icon = cobalt_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="cb-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#cb-{{ filter_icon }}"/></svg>
+            {% elif is_basalt_skin %}
+            {% set filter_icon = basalt_filter_icons.get(chip.label, 'cat-project') %}
+            <svg class="ba-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#ba-{{ filter_icon }}"/></svg>
             {% elif is_lucid_skin %}
             {% set filter_icon = lucid_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="lc-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#lc-{{ filter_icon }}"/></svg>

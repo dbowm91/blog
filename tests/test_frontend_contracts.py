@@ -2070,3 +2070,143 @@ class TestTheCobaltSkin:
         assert "cobalt.css" not in html, "the skin's sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"
 
+class TestTheBasaltSkin:
+    """Glass remains the default; Basalt is the carbon panel, opt-in.
+
+    The skin is a site setting and reaches the page as a body class, a
+    stylesheet link and a sprite. It dresses the shell and nothing else.
+    """
+
+    @staticmethod
+    def _settings(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        return row
+
+    @pytest.fixture
+    def basalt(self, app, client, db):
+        from app.models import Page, Project
+
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "basalt"
+        db.session.commit()
+        db.session.add(Page(title="About", slug="about", body="About this site.", published=True))
+        db.session.add(
+            Project(
+                title="DevLog",
+                slug="devlog",
+                body="Project body.",
+                published=True,
+                sort_order=0,
+            )
+        )
+        db.session.commit()
+        return client
+
+    def test_the_default_is_the_chrome_the_site_has_always_worn(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "basalt-skin" not in html, "the site is wearing the Basalt skin unasked"
+        assert "basalt.css" not in html, "the skin's sheet is loaded on a site not wearing it"
+
+    def test_the_skin_is_worn_when_it_is_asked_for(self, basalt):
+        html = basalt.get("/").get_data(as_text=True)
+
+        assert "basalt-skin" in html, "the site was asked for the Basalt skin and did not wear it"
+        assert "css/basalt.css" in html, "the skin's sheet is not loaded"
+
+    def test_the_skin_is_the_last_skin_sheet_in_the_document(self, basalt):
+        html = basalt.get("/").get_data(as_text=True)
+
+        sheets = re.findall(r"css/([a-z-]+\.css)", html)
+        assert sheets, "the page links no stylesheets"
+        skins = [
+            sheet
+            for sheet in sheets
+            if sheet in (
+                "pixel.css",
+                "pixel-horizon.css",
+                "lucid.css",
+                "aurora.css",
+                "ember.css",
+                "cobalt.css",
+                "basalt.css",
+            )
+        ]
+        assert skins, "the page links no skin sheet"
+        assert set(skins) == {"basalt.css"}, f"another skin's sheet is on the page: {sheets}"
+        assert skins[-1] == "basalt.css", f"the skin's sheet is not last: {sheets}"
+
+    def test_the_skin_is_render_blocking(self, basalt):
+        """A deferred sheet is not in force at the first paint, and a skin
+        the reader sees change is not a skin.
+        """
+        html = basalt.get("/").get_data(as_text=True)
+
+        blocking = [
+            link
+            for link in re.findall(r"<link\b[^>]*>", html)
+            if "basalt.css" in link and 'media="screen"' in link
+        ]
+        assert blocking, "the skin's sheet is deferred"
+
+    def test_the_sprite_is_on_the_page(self, basalt):
+        """Basalt draws its own glyphs, and the sprite is inline with the
+        page so that the navigator's eight marks cost no second request.
+        """
+        html = basalt.get("/").get_data(as_text=True)
+
+        assert 'id="ba-home"' in html, "the Basalt sprite is not on the page"
+        assert 'href="#ba-' in html, "the chrome is not using the Basalt glyphs"
+
+    def test_the_skin_draws_no_other_sprite(self, basalt):
+        """Basalt is a design system of its own, not a variation on the
+        chrome that is already here.
+        """
+        html = basalt.get("/").get_data(as_text=True)
+
+        assert 'id="px-home"' not in html, "the pixel sprite reached the Basalt skin"
+        assert 'id="lc-home"' not in html, "the Lucid sprite reached the Basalt skin"
+        assert 'id="au-home"' not in html, "the Aurora sprite reached the Basalt skin"
+        assert 'id="em-home"' not in html, "the Ember sprite reached the Basalt skin"
+        assert 'id="cb-home"' not in html, "the Cobalt sprite reached the Basalt skin"
+        assert "pixel-skin" not in html
+        assert "lucid-skin" not in html
+        assert "aurora-skin" not in html
+        assert "ember-skin" not in html
+        assert "cobalt-skin" not in html
+
+    def test_the_skin_is_registered(self):
+        """The skin is offered by the site settings service, so the admin
+        can put it on.
+        """
+        from app.services.site_settings import SITE_SKIN_BASALT, SITE_SKINS
+
+        assert SITE_SKIN_BASALT == "basalt"
+        assert SITE_SKIN_BASALT in SITE_SKINS
+
+    def test_the_classic_layout_is_untouched(self, app, client, db):
+        """The shell skins keep their rules out of the classic layout."""
+        row = self._settings(db)
+        row.site_layout = "classic"
+        row.site_skin = "basalt"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "basalt-skin" not in html, "the Basalt skin reached the classic layout"
+        assert "basalt.css" not in html, "the skin's sheet reached the classic layout"
+        assert "public-shell" not in html, "the classic layout is not the classic layout"
+

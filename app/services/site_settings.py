@@ -51,7 +51,10 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # and Ember: the warm instrument panel, which lays one ember glow over a
 # deep espresso ground and dresses the chrome in matte plates,
 # and Cobalt: the instrumentation panel, which rules a midnight navy
-# ground with a blueprint grid and dresses the chrome in tinted laminate.
+# ground with a blueprint grid and dresses the chrome in tinted laminate,
+# and Basalt: the carbon panel, which weaves a twill over a carbon-black
+# ground, smokes the chrome in graphite and lets one machine green signal
+# carry every action.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -61,6 +64,7 @@ SITE_SKIN_LUCID = "lucid"
 SITE_SKIN_AURORA = "aurora"
 SITE_SKIN_EMBER = "ember"
 SITE_SKIN_COBALT = "cobalt"
+SITE_SKIN_BASALT = "basalt"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
@@ -69,6 +73,7 @@ SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_AURORA,
     SITE_SKIN_EMBER,
     SITE_SKIN_COBALT,
+    SITE_SKIN_BASALT,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

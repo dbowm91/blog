@@ -660,6 +660,12 @@ three faces — Atkinson Hyperlegible, Cascadia Code and Fira Code — are
 already self-hosted and already declared in `base.css`, so the skin adds no
 font request.
 
+The Basalt skin paints no picture either: its ground is a carbon twill woven
+in CSS out of two crossing diagonal repeats, with a green bloom above it and a
+steel bloom below, all declared in `app/static/css/basalt.css` itself. Its
+one face — IBM Plex Mono — is already self-hosted and already declared in
+`base.css`, so the skin adds no font request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

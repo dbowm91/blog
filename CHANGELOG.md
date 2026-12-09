@@ -20,6 +20,43 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Basalt skin**
+- An eighth shell skin, `basalt`, that dresses the same engineering-shell
+  layout as a piece of basalt: a machine-green signal on a carbon-black ground
+  under a woven twill, chrome of smoked graphite laid over it, and marks
+  drawn as machine parts taken apart. The Glass default, the two pixel
+  choices, Lucid, Aurora, Ember, Cobalt and the classic layout are all
+  unchanged
+- `app/static/css/basalt.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.basalt-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The chrome is **smoked**: `--glass-surface` is the graphite plate colour
+  held back to eighty per cent and `--glass-blur` saturates *below* one
+  hundred per cent, so every pane built out of the glass tokens becomes
+  carbon seen through smoke. This is the site's fifth pane material, after
+  glass, Aurora's glass, Cobalt's tinted laminate and Ember's matte plate
+- The skin carries **both** of its schemes in the sheet — the carbon-black
+  ground and the pale concrete one — so it is a complete design system in
+  two grounds rather than a recolouring of the active theme, and it follows
+  the site's colour scheme rather than replacing it
+- The ground is a **twill woven in CSS** out of two crossing diagonal
+  repeats, cut like a carbon panel, with a green bloom above it and a steel
+  bloom below. It is the first skin whose ground is a material rather than
+  a light
+- The chrome speaks in **one voice**: IBM Plex Mono, set as a machine
+  stencil, for every label, heading and value in the properties panel. It is
+  the one face no other skin wears, and the reading column deliberately
+  keeps the house's own face
+- The sprite in `app/templates/shell/_basalt_icons.html` is drawn as
+  **exploded assemblies** — a machine part taken apart into two to five
+  solid straight-edged pieces, with air between them. No strokes, no
+  curves and no primitives beyond paths. The GitHub mark is the shared
+  brand silhouette the other skins already draw
+- The skin is registered additively: `SITE_SKIN_BASALT` joins
+  `SITE_SKINS`, the context processor grows an `is_basalt_skin` flag, and
+  the admin settings offer it beside the site layout
+
 **The Cobalt skin**
 - A seventh shell skin, `cobalt`, that dresses the same engineering-shell
   layout as a drafting table: azure and cobalt blue on a midnight-navy

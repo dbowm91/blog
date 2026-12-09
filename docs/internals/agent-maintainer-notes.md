@@ -1977,6 +1977,44 @@ house's: the house gives the trail the caption role, and a skin that
 lowered it to the dim role would have put it under the floor wherever the
 azure wash is strongest.
 
+## The Basalt skin (2026-12-09)
+
+The eighth skin, and the first one whose ground is a *material* rather
+than a light. Every skin before it painted its ground with washes, glows,
+a grain, a ruled grid or a wallpaper. Basalt weaves it: two crossing
+diagonal repeats, cut like a carbon panel, with a green bloom above and a
+steel bloom below.
+
+The material is the interesting decision. The house had four pane
+materials by then — glass frosts in a neutral grey, Aurora's glass carries
+violet and rose, Cobalt's laminate carries blue and *saturates* it, and
+Ember has no film at all. Basalt's film is graphite smoked over the weave,
+and its blur carries a `saturate(86%)`: it takes the colour *out*. So a
+pane built out of the glass tokens comes out as carbon seen through smoke.
+
+The chrome speaks in one voice. IBM Plex Mono is the one face no other skin
+wears — Lucid speaks in JetBrains Mono, Aurora in JetBrains Mono, Ember in
+IBM Plex Sans, Cobalt in Atkinson Hyperlegible — so the whole chrome is set
+as a machine stencil. The reading column keeps the house's own face, which
+is the point: a paragraph is the house's to set, and the skin dresses the
+shell rather than the prose. That is why the sheet does not declare
+`--font-sans` at all.
+
+The marks are **exploded assemblies**: a machine part taken apart into two
+to five solid straight-edged pieces, with air between them. No strokes, no
+curves, no primitives beyond paths. That grammar is the skin's own, and
+the contract enforces it: every symbol in the sprite but the GitHub mark
+must have at least two paths, and no path in them may carry a curve. The
+GitHub mark is the shared brand silhouette — a logo is not a skin's to
+reinvent — and it is the one documented exception.
+
+The accent follows the house rule without exception: a filled control
+paints `var(--accent)` and never a raw colour, because the accent is
+stepped in each ground — machine green on the carbon, deep green on the
+concrete. The light ground needed one correction during the build: the
+amber category hue sat at 4.53:1 on its own twelve-per-cent tint, so it
+was deepened until every category cleared the floor.
+
 ---
 
 ## See Also

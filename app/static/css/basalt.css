@@ -1,0 +1,1470 @@
+/* The Basalt skin.
+
+   Basalt is the shell dressed as a piece of basalt: a carbon-black ground
+   under a weave, chrome of smoked graphite laid over it, and one machine
+   green signal that the reader can act on.
+
+   What makes it its own thing rather than a variation on the skins that
+   are already here:
+
+   **The ground is woven.** The other skins paint their grounds with
+   light — washes, glows, a grain, a ruled grid. Basalt lays a twill over
+   the carbon: two fine diagonal weaves crossing, the way a carbon panel
+   is cut. The ground is a material, not a lighting.
+
+   **The chrome is smoked, not tinted.** Glass frosts what is behind it in
+   a neutral grey; Aurora carries violet and rose through a film; Cobalt
+   carries blue through a film that saturates it; Ember has no film at
+   all and lays down matte plates. Basalt's film is graphite smoked over
+   the weave, and its blur *takes the colour out* rather than adding it —
+   the pane is the one surface on the page where the carbon behind it
+   arrives greyed and cool.
+
+   **One accent, and it is a signal.** Machine green, and it is the very
+   green the settled work wears — the one the STABLE chips are drawn in —
+   so the skin speaks with a single colour. It is a fill and never a
+   word: the brand plate, the chosen chip, the primary button, the focus
+   halo, the lamp in the status bar. The categorical colours are the ones
+   a workshop floor is painted with — amber, rust, cyan, violet, steel,
+   zinc — and they sit apart from the signal.
+
+   **The chrome speaks in one voice.** IBM Plex Mono, set as a machine
+   stencil: small, uppercase, widely tracked, on every label, every
+   heading, every value in the properties panel. The reading column keeps
+   the house's own face, because a paragraph is the house's to set. No
+   other skin uses this face, and the whole chrome of Basalt is a single
+   monospaced voice — which is what makes it read as an instrument rather
+   than as another set of glass panes.
+
+   **Exploded marks.** Every glyph in the Basalt sprite is an assembly: a
+   machine part taken apart into two to five solid straight-edged pieces,
+   with air between them. The marks are pieces of hardware, not strokes
+   and not solid masses, so they are a different vocabulary from every
+   sprite the house already has.
+
+   Two things this sheet does not do. It is not a terminal: there are no
+   fake consoles and no widgets that do nothing. And it does not touch
+   the classic layout — every rule here is scoped to
+   `.public-shell.basalt-skin`, because the skin dresses the shell and
+   the classic chrome keeps the chrome it has always had.
+
+   The sheet is render-blocking, for the same reason the pixel, Lucid,
+   Aurora, Ember and Cobalt sheets are: every other sheet is deferred,
+   and a deferred sheet is not in force at the first paint. The reader
+   would see the glass chrome, and then the chrome would change under
+   them.
+
+   The palette here is the skin's own, so the skin brings its own
+   colours rather than reading them from the active theme. The sheet
+   carries both schemes, so the skin is a complete design system in two
+   grounds rather than a recolouring of someone else's. */
+
+/* --- The palette -------------------------------------------------------- */
+
+/* The dark ground. Carbon black rather than a true black: the weave and
+   the bloom both need something to sit on. */
+.public-shell.basalt-skin {
+    --ba-carbon: #0C0D0E;
+    --ba-plate: #15171A;
+    --ba-raised: #1E2126;
+    --ba-sunk: #070809;
+
+    /* The signal, and the colours around it. The green is the only thing
+       on the page that a reader can act on, and it is the very green the
+       settled work wears, so the skin speaks with one colour. */
+    --ba-jade: #43C08A;
+    --ba-jade-bright: #55D297;
+    --ba-jade-text: #3DB57E;
+
+    /* The colours a workshop floor is painted with. */
+    --ba-amber: #E8A33C;
+    --ba-rust: #E2593F;
+    --ba-cyan: #4FC3D9;
+    --ba-violet: #9B8CF0;
+    --ba-steel: #93A4B0;
+    --ba-zinc: #C9D2D8;
+    --ba-gold: #F0C24B;
+
+    /* The seam between two panes is a hairline of mill-finished steel,
+       and the lit edge along the top of a pane is the same steel, fainter.
+       Nothing in the chrome is coloured but the signal. */
+    --ba-seam: color-mix(in srgb, var(--ba-steel) 20%, transparent);
+    --ba-lip: color-mix(in srgb, #FFFFFF 9%, transparent);
+
+    /* The geometry. Held to the house scale: six pixels for a panel, four
+       for a control, three for a mark. */
+    --radius: 4px;
+    --radius-lg: 6px;
+    --radius-sm: 3px;
+
+    /* The ground's ink. */
+    --bg: var(--ba-carbon);
+    --bg-surface: var(--ba-plate);
+    --bg-elevated: var(--ba-raised);
+    --bg-hover: color-mix(in srgb, var(--ba-jade) 9%, var(--ba-plate));
+    --border: var(--ba-seam);
+
+    --text: #EDEFEF;
+    --text-secondary: #C0C4C8;
+    --text-caption: #A2A7AC;
+    --text-dim: #858A90;
+    --text-on-accent: #0A0B0C;
+
+    /* The accent is a fill; the readable form of it is a step softer, so
+       that a link on the carbon ground clears the AA floor without
+       glaring. */
+    --accent: var(--ba-jade);
+    --accent-hover: var(--ba-jade-bright);
+    --accent-text: var(--ba-jade-text);
+    --accent-dim: color-mix(in srgb, var(--ba-jade) 22%, transparent);
+
+    --red: var(--ba-rust);
+    --red-dim: color-mix(in srgb, var(--ba-rust) 22%, transparent);
+    --green: var(--ba-jade);
+    --yellow: var(--ba-amber);
+    --code-bg: var(--ba-sunk);
+    --navbar-bg: var(--ba-plate);
+    --overlay-bg: var(--ba-raised);
+    --shadow-color: color-mix(in srgb, #040506 70%, transparent);
+
+    /* The categorical palette, brought by the skin. A category is a mark
+       before it is a word: a small shape beside a name, a dot on a card, a
+       tint on a chip. So the base tier is what it needs on both grounds,
+       and the light scheme deepens the tier only where the colour is read
+       as text. */
+    --cat-agents: var(--ba-amber);
+    --cat-security: var(--ba-rust);
+    --cat-network: var(--ba-cyan);
+    --cat-tooling: var(--ba-violet);
+    --cat-platform: var(--ba-jade);
+    --cat-web: var(--ba-steel);
+    --cat-core: var(--ba-zinc);
+    --status-stable: var(--ba-jade);
+    --status-beta: var(--ba-amber);
+    --status-alpha: var(--ba-cyan);
+    --status-experimental: var(--ba-rust);
+
+    /* A star is gold in both grounds, because a star is a mark and not a
+       piece of text. */
+    --ba-star: var(--ba-gold);
+}
+
+/* The light ground. The same colours, deepened, on pale concrete. */
+[data-color-scheme="light"] .public-shell.basalt-skin {
+    --ba-paper: #E6E6E1;
+    --ba-paper-panel: #F3F3EF;
+    --ba-paper-raised: #FCFCFA;
+    --ba-paper-sunk: #DCDCD6;
+
+    --ba-jade-deep: #0B6B4A;
+    --ba-jade-hover-deep: #085237;
+    --ba-jade-text-deep: #0B6B4A;
+    --ba-amber-deep: #7A5006;
+    --ba-rust-deep: #A83A22;
+    --ba-cyan-deep: #0C6B7E;
+    --ba-violet-deep: #5B45B5;
+    --ba-steel-deep: #4A5A64;
+    --ba-zinc-deep: #3F4C55;
+    --ba-gold-deep: #7A5B10;
+
+    --ba-seam: color-mix(in srgb, #1A1D21 16%, transparent);
+    --ba-lip: color-mix(in srgb, #FFFFFF 74%, transparent);
+
+    --bg: var(--ba-paper);
+    --bg-surface: var(--ba-paper-panel);
+    --bg-elevated: var(--ba-paper-raised);
+    --bg-hover: color-mix(in srgb, var(--ba-jade-deep) 7%, var(--ba-paper-panel));
+    --border: color-mix(in srgb, #14161A 14%, transparent);
+
+    --text: #14161A;
+    --text-secondary: #3C4147;
+    --text-caption: #555B61;
+    --text-dim: #5F656C;
+    --text-on-accent: #FFFFFF;
+
+    --accent: var(--ba-jade-deep);
+    --accent-hover: var(--ba-jade-hover-deep);
+    --accent-text: var(--ba-jade-text-deep);
+    --accent-dim: color-mix(in srgb, var(--ba-jade-deep) 16%, transparent);
+
+    --red: var(--ba-rust-deep);
+    --red-dim: color-mix(in srgb, var(--ba-rust-deep) 16%, transparent);
+    --green: var(--ba-jade-deep);
+    --yellow: var(--ba-amber-deep);
+    --code-bg: var(--ba-paper-sunk);
+    --navbar-bg: var(--ba-paper-panel);
+    --overlay-bg: var(--ba-paper-raised);
+    --shadow-color: color-mix(in srgb, #14161A 20%, transparent);
+
+    /* On paper a category is read as text more often than it is worn as
+       a mark, so the tier deepens. */
+    --cat-agents: var(--ba-amber-deep);
+    --cat-security: var(--ba-rust-deep);
+    --cat-network: var(--ba-cyan-deep);
+    --cat-tooling: var(--ba-violet-deep);
+    --cat-platform: var(--ba-jade-deep);
+    --cat-web: var(--ba-steel-deep);
+    --cat-core: var(--ba-zinc-deep);
+    --status-stable: var(--ba-jade-deep);
+    --status-beta: var(--ba-amber-deep);
+    --status-alpha: var(--ba-cyan-deep);
+    --status-experimental: var(--ba-rust-deep);
+
+    --ba-star: var(--ba-gold-deep);
+}
+
+/* --- The ground --------------------------------------------------------- */
+
+/* The dark ground: a twill woven over the carbon, one broad bloom of the
+   signal from the upper left, and a cool bloom of steel to the right.
+
+   The weave is drawn as two crossing diagonal repeats. Each is a single
+   hairline of light or of shadow every few pixels, and where they cross
+   they make the diamond that a carbon panel is cut from. The blooms sit
+   over the weave, so the twill is a texture in the light rather than a
+   grid drawn on top of it. */
+.public-shell.basalt-skin::before {
+    background-color: var(--ba-carbon);
+    background-image:
+        repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, #FFFFFF 4%, transparent) 3px 4px),
+        repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, #000000 42%, transparent) 3px 4px),
+        radial-gradient(1240px 860px at 26% -8%, color-mix(in srgb, var(--ba-jade) 7%, transparent), transparent 62%),
+        radial-gradient(960px 720px at 84% 106%, color-mix(in srgb, var(--ba-steel) 9%, transparent), transparent 60%);
+    background-size: 8px 8px, 8px 8px, 100% 100%, 100% 100%;
+    background-repeat: repeat, repeat, no-repeat, no-repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0;
+}
+
+/* The light ground: the same weave, thinned onto concrete. */
+[data-color-scheme="light"] .public-shell.basalt-skin::before {
+    background-color: var(--ba-paper);
+    background-image:
+        repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, #000000 3%, transparent) 3px 4px),
+        repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, #000000 4%, transparent) 3px 4px),
+        radial-gradient(1140px 820px at 26% -8%, color-mix(in srgb, var(--ba-jade-deep) 7%, transparent), transparent 62%),
+        radial-gradient(880px 680px at 84% 104%, color-mix(in srgb, var(--ba-steel-deep) 8%, transparent), transparent 60%);
+    background-size: 8px 8px, 8px 8px, 100% 100%, 100% 100%;
+    background-repeat: repeat, repeat, no-repeat, no-repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0;
+}
+
+/* --- The smoked graphite ------------------------------------------------ */
+
+/* The panes are smoked graphite: a film of the skin's own plate colour
+   laid over the weave, with a blur that takes the colour *out* of what
+   it carries. Cobalt's pane saturates the blue behind it; Basalt's pane
+   greys it, which is what a film of smoke does, and it is why the
+   carbon reads as carbon and not as a coloured wash.
+
+   The seam between two panes is a hairline of mill-finished steel, and
+   the lit edge along the top of a pane is the same steel, fainter. */
+.public-shell.basalt-skin {
+    --glass-surface: color-mix(in srgb, var(--ba-plate) 80%, transparent);
+    --glass-blur: blur(22px) saturate(86%);
+    --glass-edge: var(--ba-seam);
+    --glass-lip: var(--ba-lip);
+    --glass-tile: color-mix(in srgb, var(--ba-raised) 88%, transparent);
+}
+
+[data-color-scheme="light"] .public-shell.basalt-skin {
+    --glass-surface: color-mix(in srgb, var(--ba-paper-panel) 76%, transparent);
+    --glass-blur: blur(22px) saturate(96%);
+    --glass-edge: color-mix(in srgb, #1A1D21 15%, transparent);
+    --glass-lip: color-mix(in srgb, #FFFFFF 76%, transparent);
+    --glass-tile: color-mix(in srgb, var(--ba-paper-raised) 90%, transparent);
+}
+
+/* --- The type ----------------------------------------------------------- */
+
+/* One voice. The chrome of Basalt is a single monospaced face, set as a
+   machine stencil: small caps, widely tracked, and used for every label,
+   every heading and every value in the properties panel. The reading
+   column is left to the house, because a paragraph is the house's to
+   set and the skin dresses the shell rather than the prose.
+
+   IBM Plex Mono is the face no other skin wears: Lucid speaks in Jet
+  Brains Mono, Aurora in JetBrains Mono, Ember in IBM Plex Sans, and
+   Cobalt in Atkinson Hyperlegible. */
+.public-shell.basalt-skin {
+    --ba-stencil: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --font-mono: var(--ba-stencil);
+}
+
+/* The chrome speaks in the stencil. */
+.public-shell.basalt-skin .navbar,
+.public-shell.basalt-skin .shell-toolbar,
+.public-shell.basalt-skin .shell-tree,
+.public-shell.basalt-skin .shell-properties,
+.public-shell.basalt-skin .shell-statusbar {
+    font-family: var(--ba-stencil);
+    letter-spacing: 0.01em;
+}
+
+/* --- The scrollbar ------------------------------------------------------ */
+
+/* Thin, and coloured to the signal. The colour has to be set on the
+   elements rather than on the shell: the base sheet hands every element
+   its own scrollbar colour, and a value set on an element beats one
+   inherited from its parent. */
+.public-shell.basalt-skin,
+.public-shell.basalt-skin * {
+    scrollbar-color: color-mix(in srgb, var(--ba-jade) 38%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.public-shell.basalt-skin ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.public-shell.basalt-skin ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.public-shell.basalt-skin ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--ba-steel) 30%, transparent);
+    border: 2px solid transparent;
+    border-radius: 3px;
+    background-clip: padding-box;
+}
+
+.public-shell.basalt-skin ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--ba-jade) 52%, transparent);
+    background-clip: padding-box;
+}
+
+/* --- The top bar -------------------------------------------------------- */
+
+/* The top bar is a pane, and the hairline under it is mill-finished
+   steel rather than a colour. */
+.public-shell.basalt-skin .navbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+/* The brand mark is a plate of the signal with the ground's ink on it,
+   and it is the only place in the chrome where the accent is at full
+   strength. It is milled rather than lit: a hard lower edge and no
+   bloom, because a machine part does not glow. */
+.public-shell.basalt-skin .shell-brand-mark {
+    background: var(--accent);
+    color: var(--text-on-accent);
+    border-radius: var(--radius-sm);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, #FFFFFF 26%, transparent),
+        0 1px 0 color-mix(in srgb, #000000 55%, transparent);
+    font-family: var(--ba-stencil);
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.public-shell.basalt-skin .shell-brand-name {
+    font-family: var(--ba-stencil);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.public-shell.basalt-skin .shell-brand-doc {
+    color: var(--text-caption);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+}
+
+.public-shell.basalt-skin .nav-links a {
+    color: var(--text-secondary);
+    transition: color 160ms ease;
+}
+
+.public-shell.basalt-skin .nav-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .nav-link-text {
+    letter-spacing: 0.04em;
+}
+
+/* The search trigger is a control with an edge a reader can see. */
+.public-shell.basalt-skin .shell-palette-trigger {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-palette-trigger:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ba-jade) 46%, transparent);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-palette-trigger kbd,
+.public-shell.basalt-skin .shell-statusbar kbd {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: 2px;
+    color: var(--text-caption);
+    box-shadow: none;
+}
+
+/* An icon button is a square of light on hover and nothing at rest. */
+.public-shell.basalt-skin .shell-icon-btn {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-icon-btn[aria-pressed="false"] {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .theme-toggle {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.basalt-skin .theme-toggle:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+/* --- The toolbar -------------------------------------------------------- */
+
+/* The toolbar is a pane. Its label is a small uppercase word in the
+   stencil, widely tracked, which is the way the chrome names things. */
+.public-shell.basalt-skin .shell-toolbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.basalt-skin .shell-toolbar-label {
+    font-family: var(--ba-stencil);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* A chip is a control with an edge. */
+.public-shell.basalt-skin .shell-chip {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-chip:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ba-jade) 42%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* The chosen chip is filled, and the fill is the flat signal. */
+.public-shell.basalt-skin .shell-chip.is-active {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--text-on-accent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, #FFFFFF 24%, transparent),
+        0 1px 0 color-mix(in srgb, #000000 45%, transparent);
+}
+
+.public-shell.basalt-skin .shell-chip.is-active:hover {
+    background: var(--accent-hover);
+    color: var(--text-on-accent);
+}
+
+/* A filter is a bare label with its category's mark on it. The mark takes
+   the category's own colour, which is what the inline focus carries. */
+.public-shell.basalt-skin .shell-chip.is-filter {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-inline: 0.5rem;
+}
+
+.public-shell.basalt-skin .shell-chip.is-filter:hover {
+    background: var(--bg-hover);
+    border-color: transparent;
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-chip.is-filter .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 0.9;
+    transition:
+        opacity 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-chip.is-filter:hover .shell-chip-icon {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+/* A held filter is a plate of the signal's own light, with the label on
+   the signal's readable form. It is a block around the word rather than
+   a rule under it, because the rule under it belongs to another skin. */
+.public-shell.basalt-skin .shell-chip.is-filter.is-active {
+    background: color-mix(in srgb, var(--ba-jade) 16%, transparent);
+    border-color: color-mix(in srgb, var(--ba-jade) 44%, transparent);
+    border-bottom-color: color-mix(in srgb, var(--ba-jade) 44%, transparent);
+    color: var(--accent-text);
+    box-shadow: none;
+}
+
+.public-shell.basalt-skin .shell-chip.is-filter.is-active .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 1;
+}
+
+.public-shell.basalt-skin .shell-toolbar-count {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: 2px;
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-toolbar-note {
+    color: var(--text-dim);
+}
+
+/* The primary button is the flat signal, and it carries the milled lower
+   edge that the brand mark carries. */
+.public-shell.basalt-skin .shell-button {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-button:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ba-jade) 46%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+.public-shell.basalt-skin .shell-button.is-primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--text-on-accent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, #FFFFFF 24%, transparent),
+        0 1px 0 color-mix(in srgb, #000000 45%, transparent);
+}
+
+.public-shell.basalt-skin .shell-button.is-primary:hover {
+    background: var(--accent-hover);
+    color: var(--text-on-accent);
+    transform: translateY(-1px);
+}
+
+/* --- The navigator ------------------------------------------------------ */
+
+.public-shell.basalt-skin .shell-tree {
+    border-right: 1px solid var(--glass-edge);
+    box-shadow: inset -1px 0 0 var(--glass-lip);
+}
+
+.public-shell.basalt-skin .shell-tree-head {
+    font-family: var(--ba-stencil);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The mark at the head of the navigator is a small square of the signal:
+   a lamp in a frame, rather than a glow. */
+.public-shell.basalt-skin .shell-tree-dot {
+    background: var(--ba-jade);
+    border-radius: 1px;
+    box-shadow: none;
+}
+
+.public-shell.basalt-skin .shell-tree-group {
+    font-family: var(--ba-stencil);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .shell-tree-group::after {
+    background: var(--glass-edge);
+}
+
+.public-shell.basalt-skin .shell-tree-group-icon {
+    color: var(--text-dim);
+}
+
+/* A row is a row: quiet at rest, lit under the pointer. */
+.public-shell.basalt-skin .shell-tree-item {
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.public-shell.basalt-skin .shell-tree-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-tree-item:hover .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+/* The chosen row is a block of the signal's own light, ringed by it. The
+   ring is a complete outline, which is what makes it a plate rather
+   than a mark down one edge. */
+.public-shell.basalt-skin .shell-tree-item.is-active {
+    background: color-mix(in srgb, var(--ba-jade) 13%, transparent);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ba-jade) 34%, transparent);
+}
+
+.public-shell.basalt-skin .shell-tree-item.is-active .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+.public-shell.basalt-skin .shell-tree-item.is-active .shell-tree-meta {
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-tree-label {
+    letter-spacing: 0.01em;
+}
+
+.public-shell.basalt-skin .shell-tree-meta {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .shell-tree-item.is-tag {
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.basalt-skin .shell-tree-item.is-tag:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.basalt-skin .shell-tree-item.is-tag.is-active {
+    background: color-mix(in srgb, var(--ba-jade) 13%, transparent);
+}
+
+.public-shell.basalt-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
+    color: var(--accent-text);
+}
+
+/* The filter above the project list is a field with an edge. */
+.public-shell.basalt-skin .shell-tree-filter {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-tree-filter:focus-within {
+    border-color: color-mix(in srgb, var(--ba-jade) 58%, transparent);
+    background: var(--bg-elevated);
+}
+
+.public-shell.basalt-skin #shell-tree-filter {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin #shell-tree-filter::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .shell-tree-filter-icon {
+    color: var(--text-dim);
+}
+
+/* --- The properties panel ----------------------------------------------- */
+
+.public-shell.basalt-skin .shell-properties {
+    border-left: 1px solid var(--glass-edge);
+    box-shadow: inset 1px 0 0 var(--glass-lip);
+}
+
+.public-shell.basalt-skin .shell-properties-head {
+    font-family: var(--ba-stencil);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-properties-dot {
+    background: var(--ba-jade);
+    border-radius: 1px;
+    box-shadow: none;
+}
+
+.public-shell.basalt-skin .shell-properties-heading {
+    font-family: var(--ba-stencil);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-properties-sub,
+.public-shell.basalt-skin .shell-properties-note {
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-properties-title {
+    color: var(--text);
+    font-family: var(--ba-stencil);
+}
+
+/* A section title is a small uppercase word in the stencil. */
+.public-shell.basalt-skin .shell-properties-section-title {
+    font-family: var(--ba-stencil);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-property {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.basalt-skin .shell-property dt {
+    color: var(--text-dim);
+    font-family: var(--ba-stencil);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.public-shell.basalt-skin .shell-property dd {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-properties-links a {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-properties-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-property-tag {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-featured-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.public-shell.basalt-skin .shell-featured-card:hover,
+.public-shell.basalt-skin .shell-featured-card:focus-visible {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ba-jade) 46%, transparent);
+    transform: translateY(-2px);
+}
+
+/* The code mark on a featured card wears the category's own colour. */
+.public-shell.basalt-skin .shell-featured-code {
+    color: var(--cat, var(--accent-text));
+    font-family: var(--ba-stencil);
+}
+
+.public-shell.basalt-skin .shell-featured-code::before {
+    background: var(--cat, var(--ba-jade));
+    border-radius: 1px;
+}
+
+.public-shell.basalt-skin .shell-featured-name {
+    font-family: var(--ba-stencil);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-featured-stars {
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-featured-stars svg {
+    color: var(--ba-star);
+}
+
+.public-shell.basalt-skin .shell-featured-summary {
+    color: var(--text-secondary);
+}
+
+.public-shell.basalt-skin .shell-featured-status {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .contact-detail-key {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .contact-fact dt {
+    color: var(--text-dim);
+}
+
+/* --- The status bar ----------------------------------------------------- */
+
+/* The status bar is a rail. The lamp in it is the signal, and it is the
+   only thing on the rail that is lit. */
+.public-shell.basalt-skin .shell-statusbar {
+    border-top: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-status-item {
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-led {
+    background: var(--ba-jade);
+    border-radius: 1px;
+    box-shadow: 0 0 6px color-mix(in srgb, var(--ba-jade) 55%, transparent);
+}
+
+.public-shell.basalt-skin .shell-status-item.is-end {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .shell-subscribe-input {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-subscribe-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .shell-subscribe-input:focus {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ba-jade) 58%, transparent);
+}
+
+.public-shell.basalt-skin .shell-subscribe-btn {
+    background: var(--accent);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-on-accent);
+    transition:
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-subscribe-btn:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+}
+
+.public-shell.basalt-skin .shell-status-feed {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.basalt-skin .shell-status-feed:hover {
+    color: var(--text);
+}
+
+/* --- The overlays ------------------------------------------------------- */
+
+/* The scrim over the page when the navigator is out on a narrow window.
+
+   On paper the veil is lighter than it is on the carbon ground. The
+   drawer is a translucent pane, so it takes the veil's colour through
+   itself: a heavy veil behind a pale film turns the drawer grey, and a
+   drawer that reads grey is not a pane of graphite. */
+.public-shell.basalt-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--ba-carbon) 66%, transparent);
+    backdrop-filter: blur(3px);
+}
+
+[data-color-scheme="light"] .public-shell.basalt-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--ba-paper) 40%, transparent);
+}
+
+/* The command palette is the one surface that has to hide what is behind
+   it, so it is solid and it carries a shadow. */
+.public-shell.basalt-skin .shell-palette-box {
+    background: var(--overlay-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 40px 80px -40px var(--shadow-color);
+    backdrop-filter: none;
+}
+
+.public-shell.basalt-skin .shell-palette-input-wrap {
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.basalt-skin .shell-palette-input {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-palette-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .shell-palette-icon {
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .shell-palette-esc {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: 2px;
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-palette-item {
+    border-radius: var(--radius-sm);
+    transition: background-color 140ms ease;
+}
+
+.public-shell.basalt-skin .shell-palette-item:hover,
+.public-shell.basalt-skin .shell-palette-item.is-selected {
+    background: var(--bg-hover);
+}
+
+.public-shell.basalt-skin .shell-palette-kind {
+    background: var(--bg-elevated);
+    border-radius: 2px;
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .shell-palette-label {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .shell-palette-meta,
+.public-shell.basalt-skin .shell-palette-empty {
+    color: var(--text-dim);
+}
+
+/* --- The page ----------------------------------------------------------- */
+
+.public-shell.basalt-skin .shell-main {
+    background: transparent;
+}
+
+/* The headings are the stencil: a monospaced face used as a display
+   face, which is what keeps Basalt from reading as another skin. */
+.public-shell.basalt-skin .shell-main h1,
+.public-shell.basalt-skin .shell-main h2,
+.public-shell.basalt-skin .shell-main h3,
+.public-shell.basalt-skin .shell-main h4,
+.public-shell.basalt-skin .shell-main h5,
+.public-shell.basalt-skin .shell-main h6 {
+    font-family: var(--ba-stencil);
+    color: var(--text);
+    letter-spacing: -0.01em;
+}
+
+/* A card is a plate of graphite with a steel edge a reader can see. */
+.public-shell.basalt-skin .post-card {
+    background: color-mix(in srgb, var(--ba-plate) 82%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.public-shell.basalt-skin .post-card:hover,
+.public-shell.basalt-skin .post-card:focus-visible {
+    background: color-mix(in srgb, var(--ba-raised) 88%, transparent);
+    border-color: color-mix(in srgb, var(--ba-jade) 42%, transparent);
+    transform: translateY(-2px);
+}
+
+[data-color-scheme="light"] .public-shell.basalt-skin .post-card {
+    background: color-mix(in srgb, var(--ba-paper-panel) 88%, transparent);
+}
+
+[data-color-scheme="light"] .public-shell.basalt-skin .post-card:hover,
+[data-color-scheme="light"] .public-shell.basalt-skin .post-card:focus-visible {
+    background: color-mix(in srgb, var(--ba-paper-raised) 94%, transparent);
+}
+
+/* The hero is two different objects, and the difference is whether the
+   post has a cover.
+
+   A post that has one keeps a band for it. The name is drawn on the
+   page's own ground — the carbon on the dark scheme and the concrete on
+   the light one — so that it reads over whatever photograph is behind
+   it, whichever scheme the reader is in.
+
+   A post that has no picture is not given an empty band with a grey
+   placeholder standing in it. Its head becomes a plate of its own: the
+   name, the facts, and a milled edge along the top. A missing cover is
+   a fact about the post, and the page says it with type rather than
+   with a grey shape. */
+.public-shell.basalt-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) {
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+}
+
+.public-shell.basalt-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg) 44%, transparent) 0%,
+        transparent 74%
+    );
+}
+
+.public-shell.basalt-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-content {
+    background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        var(--bg) 82%,
+        transparent 100%
+    );
+}
+
+.public-shell.basalt-skin .post-hero:has(.post-hero-img.img-placeholder) {
+    height: auto;
+    overflow: visible;
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.basalt-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-img.img-placeholder,
+.public-shell.basalt-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-overlay {
+    display: none;
+}
+
+.public-shell.basalt-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 30px 32px 18px;
+}
+
+.public-shell.basalt-skin .post-hero-title {
+    font-family: var(--ba-stencil);
+    font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.public-shell.basalt-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+    margin-bottom: 0;
+}
+
+.public-shell.basalt-skin .post-meta,
+.public-shell.basalt-skin .reading-time-badge {
+    color: var(--text-caption);
+}
+
+/* A link in the prose is the signal's readable form, and it keeps its
+   underline: an underline is what says the text is a link. */
+.public-shell.basalt-skin .post-content a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
+}
+
+.public-shell.basalt-skin .post-content a:hover {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 80%, transparent);
+}
+
+/* A quote is a framed block. The frame is complete on every side, which
+   is what makes a callout a card rather than a mark down one edge. */
+.public-shell.basalt-skin .post-content blockquote {
+    background: color-mix(in srgb, var(--ba-jade) 6%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+}
+
+.public-shell.basalt-skin .post-content pre {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.basalt-skin .post-content :not(pre) > code {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: 2px;
+    color: var(--text);
+}
+
+/* The short summary at the head of a post is a plate of its own. */
+.public-shell.basalt-skin .tldr {
+    background: color-mix(in srgb, var(--ba-jade) 7%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.basalt-skin .tldr strong {
+    color: var(--text);
+}
+
+/* The share bar is a row of small controls. */
+.public-shell.basalt-skin .share-bar {
+    border-top: 1px solid var(--glass-edge);
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.basalt-skin .share-bar .share-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.basalt-skin .share-bar .share-btn:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ba-jade) 46%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* A tag is a small chip that wears the signal's readable form. */
+.public-shell.basalt-skin a.tag {
+    background: color-mix(in srgb, var(--ba-jade) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ba-jade) 30%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--accent-text);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease;
+}
+
+.public-shell.basalt-skin a.tag:hover {
+    background: color-mix(in srgb, var(--ba-jade) 20%, transparent);
+    border-color: color-mix(in srgb, var(--ba-jade) 54%, transparent);
+}
+
+.public-shell.basalt-skin .tag.tag-more {
+    background: transparent;
+    border-color: var(--glass-edge);
+    color: var(--text-dim);
+}
+
+.public-shell.basalt-skin .author-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.basalt-skin .author-card .author-name {
+    font-family: var(--ba-stencil);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .author-card .author-avatar {
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.basalt-skin .post-footer {
+    border-top: 1px solid var(--glass-edge);
+}
+
+.public-shell.basalt-skin .back-link {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.basalt-skin .back-link:hover {
+    color: var(--text);
+}
+
+/* The breadcrumb is the house's, not the skin's. The house gives the
+   trail the caption role and the current crumb the primary ink, and both
+   clear the AA floor on the ground. A skin that lowered the trail to the
+   dim role would put it under the floor wherever the bloom is
+   strongest, and the breadcrumb is content, not chrome. */
+
+/* --- The inventory ------------------------------------------------------ */
+
+/* A category chip wears its own colour as a tint, with the ground's ink
+   on it. The tint is held at twelve per cent so that the colour still
+   reads as text on the chip in both grounds. */
+.public-shell.basalt-skin .portfolio-bom-chip.is-category {
+    background: color-mix(in srgb, var(--cat, var(--ba-jade)) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cat, var(--ba-jade)) 40%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+[data-color-scheme="light"] .public-shell.basalt-skin .portfolio-bom-chip.is-category {
+    background: color-mix(in srgb, var(--cat, var(--accent)) 12%, transparent);
+    color: var(--cat, var(--accent-text));
+}
+
+.public-shell.basalt-skin .portfolio-bom-chip.is-stars {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.basalt-skin .portfolio-bom {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.basalt-skin .portfolio-bom th {
+    background: var(--bg-elevated);
+    border-color: var(--glass-edge);
+    color: var(--text-caption);
+    font-family: var(--ba-stencil);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.public-shell.basalt-skin .portfolio-bom td {
+    border-color: var(--glass-edge);
+    color: var(--text-secondary);
+}
+
+.public-shell.basalt-skin .portfolio-bom-row:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.basalt-skin .portfolio-bom-state {
+    color: var(--status, var(--text-caption));
+}
+
+.public-shell.basalt-skin .portfolio-chip {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.basalt-skin .portfolio-chip:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ba-jade) 46%, transparent);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .portfolio-chip.is-active {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--text-on-accent);
+}
+
+/* --- The project page --------------------------------------------------- */
+
+.public-shell.basalt-skin .project-sheet {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.basalt-skin .project-sheet-title {
+    font-family: var(--ba-stencil);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .project-sheet-name {
+    font-family: var(--ba-stencil);
+    color: var(--accent-text);
+    letter-spacing: 0.04em;
+}
+
+.public-shell.basalt-skin .project-sheet-facts {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.basalt-skin .project-sheet-fact dt {
+    color: var(--text-dim);
+    font-family: var(--ba-stencil);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.public-shell.basalt-skin .project-sheet-fact dd {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .project-repo-band {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.basalt-skin .project-repo {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .project-repo-icon {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .project-repo-text strong {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .project-repo-go {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.basalt-skin .project-repo-go:hover {
+    color: var(--text);
+}
+
+.public-shell.basalt-skin .lightbox-nav {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+.public-shell.basalt-skin select {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+/* --- The focus ---------------------------------------------------------- */
+
+/* The focus ring is the signal, and it is a halo rather than a hard
+   outline, so that the control it belongs to is lit rather than boxed.
+   The house ring is an outline; Basalt keeps the outline but softens the
+   offset so that the halo can sit under it. */
+.public-shell.basalt-skin .shell-icon-btn:focus-visible,
+.public-shell.basalt-skin .shell-chip:focus-visible,
+.public-shell.basalt-skin .shell-button:focus-visible,
+.public-shell.basalt-skin .shell-palette-trigger:focus-visible,
+.public-shell.basalt-skin .shell-subscribe-btn:focus-visible,
+.public-shell.basalt-skin .shell-tree-item:focus-visible,
+.public-shell.basalt-skin .shell-nav-toggle:focus-visible {
+    outline: 2px solid var(--ba-jade-bright);
+    outline-offset: 1px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ba-jade) 24%, transparent);
+}
+
+/* --- The icons ---------------------------------------------------------- */
+
+/* The glyph takes the colour of the thing it belongs to, and it is never
+   larger than the row that holds it. The marks are exploded assemblies,
+   so they are drawn at the same sixteen pixels as every other skin's. */
+.public-shell.basalt-skin .ba-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+}
+
+/* --- The motion --------------------------------------------------------- */
+
+/* Small, eased, and never on anything that moves the layout. */
+.public-shell.basalt-skin .shell-tree-item,
+.public-shell.basalt-skin .shell-chip,
+.public-shell.basalt-skin .shell-button,
+.public-shell.basalt-skin .post-card,
+.public-shell.basalt-skin .shell-featured-card {
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.basalt-skin .shell-tree-item,
+    .public-shell.basalt-skin .shell-chip,
+    .public-shell.basalt-skin .shell-button,
+    .public-shell.basalt-skin .post-card,
+    .public-shell.basalt-skin .shell-featured-card,
+    .public-shell.basalt-skin .share-bar .share-btn,
+    .public-shell.basalt-skin .shell-subscribe-btn,
+    .public-shell.basalt-skin .shell-chip.is-filter .shell-chip-icon {
+        transition-duration: 0.01ms;
+    }
+
+    .public-shell.basalt-skin .shell-chip:hover,
+    .public-shell.basalt-skin .shell-button:hover,
+    .public-shell.basalt-skin .post-card:hover,
+    .public-shell.basalt-skin .shell-featured-card:hover,
+    .public-shell.basalt-skin .share-bar .share-btn:hover,
+    .public-shell.basalt-skin .shell-subscribe-btn:hover {
+        transform: none;
+    }
+}

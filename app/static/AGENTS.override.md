@@ -318,7 +318,7 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers seven skins. `glass` is the default chrome: panes of frosted
+The shell offers eight skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
@@ -329,7 +329,10 @@ washes, glass panes, soft corners and three voices of type. `ember` is the
 warm one: a deep espresso ground lit by a copper glow, matte plates, tight
 corners, drafting marks and three voices of type. `cobalt` is the blue one: an
 azure ground on midnight navy, tinted laminate panes, a blueprint grid ruled
-under the window and three voices of type.
+under the window and three voices of type. `basalt` is the carbon one: an
+machine-green signal on a carbon-black ground under a woven twill, smoked
+graphite panes, one machine-stencil voice and marks drawn as machine parts
+taken apart.
 
 The skin is a **sheet**, not a theme. A theme is a palette; it cannot turn a
 4px radius into a 0px one, cannot remove a blur filter, cannot swap a stroked
@@ -338,27 +341,29 @@ its own layer, and it has to be switchable, because the glass look is the
 look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
-single background override in `pixel-horizon.css`. Lucid, Aurora, Ember and
-Cobalt are sheets in their own right — `lucid.css`, `aurora.css`, `ember.css`
-and `cobalt.css` — and each brings its own palette rather than reading its
-colours from the active theme.
+single background override in `pixel-horizon.css`. Lucid, Aurora, Ember,
+Cobalt and Basalt are sheets in their own right — `lucid.css`, `aurora.css`,
+`ember.css`, `cobalt.css` and `basalt.css` — and each brings its own palette
+rather than reading its colours from the active theme.
 
 **Every active skin sheet is render-blocking.** Every other public sheet is
 loaded deferred (`media="print"`, switched to `all` when the file arrives),
 and a deferred sheet is not in force at the first paint. The shared pixel
 sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet,
-Ember's sheet and Cobalt's sheet all use `media="screen"` when active.
+Ember's sheet, Cobalt's sheet and Basalt's sheet all use `media="screen"`
+when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
 `shell.css`; the Pixel Horizon override is linked immediately after it;
-`lucid.css`, `aurora.css`, `ember.css` and `cobalt.css` follow `shell.css` in
-their own right.
+`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css` and `basalt.css` follow
+`shell.css` in their own right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
 `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's sheet uses
 `.public-shell.lucid-skin`, Aurora's `.public-shell.aurora-skin`, Ember's
-`.public-shell.ember-skin` and Cobalt's `.public-shell.cobalt-skin`. The
+`.public-shell.ember-skin`, Cobalt's `.public-shell.cobalt-skin` and Basalt's
+`.public-shell.basalt-skin`. The
 classic layout is the blog's own chrome and stays outside every sheet.
 
 The skin changes the chrome's *materials*, not its rules, wherever it can:
@@ -432,6 +437,26 @@ declared in `base.css`, so the skin costs no extra font request.
 **Cobalt's marks are filled.** The sprite is solid silhouettes on a
 twenty-four pixel grid: no strokes, no round caps and no primitives beyond
 paths.
+
+**Basalt's panes are smoked, not tinted.** `--glass-surface` is the
+graphite plate colour held back to eighty per cent and `--glass-blur`
+*saturates below one hundred per cent*, so a pane built out of the glass
+tokens comes out as smoke over the carbon rather than a neutral frost or a
+tinted laminate. The seam between two panes is a hairline of steel.
+
+**Basalt's ground is woven, not washed.** Two crossing diagonal repeats
+cut a carbon twill under the whole window, with a green bloom above it and a
+steel bloom below. The weave is a texture in the light — never a picture,
+and never behind a paragraph of text.
+
+**Basalt's chrome speaks in one voice.** IBM Plex Mono, set as a machine
+stencil, for every label, heading and value — already self-hosted in
+`app/static/fonts/` and already declared in `base.css`, so the skin costs no
+extra font request. The reading column keeps the house's own face.
+
+**Basalt's marks are exploded.** The sprite is a machine part taken apart
+into two to five solid straight-edged pieces, with air between them: no
+strokes, no curves and no primitives beyond paths.
 
 
 **The prose is not the skin's.** The prose's typography is owned by one

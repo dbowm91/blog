@@ -689,7 +689,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers seven skins, chosen by the `site_skin` column on
+The shell offers eight skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -701,11 +701,12 @@ The shell offers seven skins, chosen by the `site_skin` column on
 | `aurora` | a deep indigo ground lit by three washes, glass panes, soft corners, three voices |
 | `ember` | a warm copper ground on deep espresso, matte plates, straight-edged drafting marks |
 | `cobalt` | azure on midnight navy, tinted laminate panes, a blueprint grid ruled under the window |
+| `basalt` | machine green on carbon, smoked graphite panes, a woven twill ground, exploded marks |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other six are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other seven are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
-Aurora, Ember and Cobalt are systems of their own rather than variations on
+Aurora, Ember, Cobalt and Basalt are systems of their own rather than variations on
 the pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
@@ -722,22 +723,23 @@ additional background sheet follows the same first-paint rule.
 (`media="print"`, switched to `all` when it arrives), and a deferred sheet
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
-`media="screen"`, and Lucid's, Aurora's, Ember's and Cobalt's sheets are
+`media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's and Basalt's sheets are
 loaded the same way, so no style flashes in after the page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
 in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
-`lucid.css`, `aurora.css`, `ember.css` and `cobalt.css` follow `shell.css` in
-their own right.
+`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css` and `basalt.css` follow
+`shell.css` in their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
 rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's
 sheet is scoped under `.public-shell.lucid-skin`, Aurora's under
 `.public-shell.aurora-skin`, Ember's under `.public-shell.ember-skin` and
-Cobalt's under `.public-shell.cobalt-skin`. The classic layout is the blog's
+Cobalt's under `.public-shell.cobalt-skin` and Basalt's under
+`.public-shell.basalt-skin`. The classic layout is the blog's
 own chrome and is not the skin's business.
 
 The skin changes the chrome's materials rather than restyling it rule by
@@ -1089,6 +1091,62 @@ sprite drawn by hand on a twenty-four pixel grid as solid filled
 silhouettes: no strokes, no round caps, no primitives beyond paths. A
 compass for the navigator's group heading, a folder for a collection, a
 chevron for the tree.
+
+## The Basalt Skin
+
+`basalt` dresses the shell as a piece of basalt: a carbon-black ground under
+a woven twill, chrome of smoked graphite laid over it, and one machine-green
+signal that the reader can act on. It is the skin for a tech blog that
+wants to read as an instrument, and for a product demo that wants to look
+like the product being built.
+
+It is the site's darkest skin and the only one with a texture rather than a
+light. Glass is frost, Aurora is violet light, Ember is copper, Cobalt is
+blue — Basalt is the one whose ground is a *material*: two crossing diagonal
+repeats cut into a carbon panel, with a green bloom above it and a steel
+bloom below.
+
+**The skin carries its own palette.** Every colour it paints is one of its
+own — the carbon ground, the machine green that leads, the workshop-floor hues
+its categories take — and both schemes are in the sheet, so the skin is a
+complete design system in two grounds rather than a recolouring of the
+active theme.
+
+**The twill is the signature.** The other skins paint their grounds with
+light alone — washes, glows, grain, a ruled grid, a wallpaper. Basalt
+weaves the ground instead: a carbon twill built in CSS out of two crossing
+diagonal repeats. The weave is a texture in the light rather than a picture,
+and it is never behind a paragraph of text.
+
+**Smoked, not tinted.** This is the sheet's material, and it is the one
+the house did not have. Glass frosts what is behind it in a neutral grey;
+Aurora carries violet and rose through a film; Cobalt's film saturates the
+blue behind it; Ember has no film at all. Basalt's film is graphite smoked
+over the weave and its blur *takes the colour out* — `--glass-blur` carries
+a `saturate(86%)` — so the carbon behind a pane arrives greyed and cool.
+The seam between two panes is a hairline of mill-finished steel rather than
+a coloured one.
+
+**One voice.** The whole chrome is a single monospaced face — IBM Plex
+Mono, set as a machine stencil: small caps, widely tracked, on every label,
+every heading and every value in the properties panel. The reading column
+is left to the house, because a paragraph is the house's to set. No other
+skin wears this face, so Basalt cannot be mistaken for a variation on one
+that does.
+
+**Tight corners, on the site's scale.** Every radius is held to the site's
+reference scale — three, four and six pixels, and one for a mark. The brand
+mark is a milled plate of the signal with the ground's ink on it: a hard
+lower edge and no bloom, because a machine part does not glow.
+
+**The marks are the skin's own.** `shell/_basalt_icons.html` holds a
+sprite drawn by hand on a twenty-four pixel grid as **exploded
+assemblies**: a machine part taken apart into two to five solid
+straight-edged pieces, with air between them. No strokes, no round caps, no
+curves and no primitives beyond paths — so the marks are a different
+vocabulary from every sprite the house already has. The GitHub mark is the
+one exception: a brand's logo is not a skin's to reinvent, so Basalt carries
+the same filled Octocat the other skins draw.
 
 ## The Glass
 

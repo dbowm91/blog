@@ -1,0 +1,192 @@
+{#
+   The Basalt sprite.
+
+   Basalt draws its marks as *exploded assemblies*: a machine part taken
+   apart into two to five solid pieces, each piece a straight-edged
+   polygon, with a visible gap of air between the pieces. A reader sees
+   the assembly, not the object — the way an engineering catalogue shows
+   a fitting in pieces on a bench.
+
+   That grammar is Basalt's own. The other sprites in the house are
+   stroked lines (Lucid, Aurora, Ember), solid masses with their detail
+   knocked out (Cobalt), or whole pixels (Pixel). An assembly has none
+   of those: every part here is a separate closed polygon, every edge is
+   straight, no part is a primitive, and no mark is a single blob.
+
+   The one exception is the GitHub mark, which is the shared brand
+   silhouette every other skin already draws. A brand's logo is not a
+   skin's to reinvent, so Basalt carries the same mark and spends its
+   vocabulary on the other twenty-four.
+#}
+
+<svg class="ba-sprite" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden">
+    {# The navigator: eight pieces of hardware, each taken apart. #}
+    {# A roof plate, a chimney and a body wall, floating clear of one another. #}
+    <symbol id="ba-home" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M15.5 2H19V4.9H15.5Z"/>
+        <path d="M12 3L23 12H18.8L12 6.6 5.2 12H1Z"/>
+        <path d="M4.5 13.6H19.5V21H4.5Z"/>
+    </symbol>
+    {# Two sheets and a folded corner, the upper one standing behind the lower. #}
+    <symbol id="ba-posts" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M3 2.5H14V11H3Z"/>
+        <path d="M15 3L19.5 7.5H15Z"/>
+        <path d="M9 13H21V21.5H9Z"/>
+    </symbol>
+    {# A branching circuit: a spine, two arms and two terminal nodes. #}
+    <symbol id="ba-repo" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M3 3H6.5V21H3Z"/>
+        <path d="M8.5 5.5H17V8.5H8.5Z"/>
+        <path d="M8.5 14H17V17H8.5Z"/>
+        <path d="M19 5.5H22V8.5H19Z"/>
+        <path d="M19 14H22V17H19Z"/>
+    </symbol>
+    {# A figure: a hexagonal head, a neck pin and a pair of shoulders. #}
+    <symbol id="ba-user" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M10.5 2H13.5L15.5 4V7.5L13.5 9.5H10.5L8.5 7.5V4Z"/>
+        <path d="M11 11H13V13H11Z"/>
+        <path d="M3 21.5V18L6 14H18L21 18V21.5Z"/>
+    </symbol>
+    {# An open envelope: two side walls and the flap's point between them. #}
+    <symbol id="ba-mail" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2.5 6H8.5V18H2.5Z"/>
+        <path d="M15.5 6H21.5V18H15.5Z"/>
+        <path d="M9.5 6H14.5V8.5L12 12.5 9.5 8.5Z"/>
+    </symbol>
+    {# A folder: a tab, a sheet standing in it and the body of the folder. #}
+    <symbol id="ba-folder" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2.5 3.5H10V8.5H2.5Z"/>
+        <path d="M6 10H14V14H6Z"/>
+        <path d="M2.5 16H21.5V21H2.5Z"/>
+    </symbol>
+    {# A surveyor's needle on a broken axis, the two halves pulled apart. #}
+    <symbol id="ba-compass" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M12 2L14.5 12 12 22 9.5 12Z"/>
+        <path d="M2.5 10.5H8V13.5H2.5Z"/>
+        <path d="M16 10.5H21.5V13.5H16Z"/>
+    </symbol>
+    {# A page: a head band, the sheet itself and a margin rule beside it. #}
+    <symbol id="ba-doc" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M5.5 2H18.5V4.5H5.5Z"/>
+        <path d="M5.5 6H18.5V21.5H5.5Z"/>
+        <path d="M2 6H4V21.5H2Z"/>
+    </symbol>
+
+    {# Controls: machined pieces, never a line. #}
+    {# A lens and its handle, the two never quite touching. #}
+    <symbol id="ba-search" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M10 2.5L15 5.25V11.75L10 14.5 5 11.75V5.25Z"/>
+        <path d="M13.2 15.8L15.2 13.8 21.5 20.1 19.5 22.1Z"/>
+    </symbol>
+    {# Three bars of unequal length: the marks of a control panel. #}
+    <symbol id="ba-menu" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M3 4.5H21V7.5H3Z"/>
+        <path d="M3 10.5H15V13.5H3Z"/>
+        <path d="M3 16.5H18V19.5H3Z"/>
+    </symbol>
+    {# A frame taken apart: four rails with open corners, and the column it holds. #}
+    <symbol id="ba-panel-left" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2 3H22V6H2Z"/>
+        <path d="M2 7H5V17H2Z"/>
+        <path d="M19 7H22V17H19Z"/>
+        <path d="M2 18H22V21H2Z"/>
+        <path d="M7.5 9H10.5V15H7.5Z"/>
+    </symbol>
+    {# The same frame, with the column on the other side. #}
+    <symbol id="ba-panel-right" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2 3H22V6H2Z"/>
+        <path d="M2 7H5V17H2Z"/>
+        <path d="M19 7H22V17H19Z"/>
+        <path d="M2 18H22V21H2Z"/>
+        <path d="M13.5 9H16.5V15H13.5Z"/>
+    </symbol>
+    {# An arrow split across its middle, the seam running through the head. #}
+    <symbol id="ba-chevron" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M6 3.5L20 11.5H6Z"/>
+        <path d="M6 12.5H20L6 20.5Z"/>
+    </symbol>
+    {# An arrow leaving a frame whose corner is broken open. #}
+    <symbol id="ba-external" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M3 3H11V6H6V21H3Z"/>
+        <path d="M7.5 16L9.5 14 15 8.5 13 6.5Z"/>
+        <path d="M21 3V11L13 3Z"/>
+    </symbol>
+    {# A four-point burst: four lozenges and a hub, none of them touching. #}
+    <symbol id="ba-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M10.5 10.5H13.5V13.5H10.5Z"/>
+        <path d="M12 1.5L14.2 6.5 12 8.5 9.8 6.5Z"/>
+        <path d="M12 15.5L14.2 20.5 12 22.5 9.8 20.5Z"/>
+        <path d="M1.5 12L6.5 9.8 8.5 12 6.5 14.2Z"/>
+        <path d="M15.5 12L20.5 9.8 22.5 12 20.5 14.2Z"/>
+    </symbol>
+    {# A feed: a dot and two bands, each arc faceted into straight chords. #}
+    <symbol id="ba-rss" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M3 17H7V21H3Z"/>
+        <path d="M14 19L12.79 14.5 9.5 11.21 5 10V13L8 14.8 10.19 16 11 19Z"/>
+        <path d="M19 19L17.12 12 12 6.87 5 5V8L10.5 9.47 14.53 13.5 16 19Z"/>
+    </symbol>
+    {# The GitHub silhouette is the shared brand mark: the same filled
+       Octocat that Lucid, Aurora, Ember and Cobalt already draw. #}
+    <symbol id="ba-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M12 .3a12 12 0 0 0-3.79 23.4c.6.1.82-.26.82-.58v-2.2c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.1-.75.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.08 1.85 2.83 1.31 3.52 1 .11-.79.42-1.31.76-1.62-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3"/>
+    </symbol>
+
+    {# Categories: each one a different fitting, each taken apart. #}
+    {# Agents are a servo: a mounting flange, a hexagonal body and a shaft. #}
+    <symbol id="ba-cat-agents" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2 9.5H6V14.5H2Z"/>
+        <path d="M13 5.5L18.1 8.75V15.25L13 18.5 7.9 15.25V8.75Z"/>
+        <path d="M20 10.5H23V13.5H20Z"/>
+    </symbol>
+    {# Security is a barrier: two posts, a beam and a brace. #}
+    <symbol id="ba-cat-security" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2.5 5H6V20H2.5Z"/>
+        <path d="M18 5H21.5V20H18Z"/>
+        <path d="M7 9H17V12H7Z"/>
+        <path d="M7 17.5L15.5 13.4 16.8 15.7 8.3 19.8Z"/>
+    </symbol>
+    {# Network is a patch panel: a rail and four jack sockets. #}
+    <symbol id="ba-cat-network" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2 3.5H22V6.5H2Z"/>
+        <path d="M3 11H6.5V17H3Z"/>
+        <path d="M8 11H11.5V17H8Z"/>
+        <path d="M13 11H16.5V17H13Z"/>
+        <path d="M18 11H21.5V17H18Z"/>
+    </symbol>
+    {# Tooling is a caliper: a fixed jaw, the beam, a sliding jaw and a wheel. #}
+    <symbol id="ba-cat-tooling" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M2 4H5.5V11.5H2Z"/>
+        <path d="M2 12.5H22V15.5H2Z"/>
+        <path d="M8.5 5.5H14.5V11H8.5Z"/>
+        <path d="M18 7H21.5V10.5H18Z"/>
+    </symbol>
+    {# Platform is a rack: two uprights and three blades between them. #}
+    <symbol id="ba-cat-platform" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M3 3H6V21H3Z"/>
+        <path d="M18 3H21V21H18Z"/>
+        <path d="M7 5H17V8H7Z"/>
+        <path d="M7 10.5H17V13.5H7Z"/>
+        <path d="M7 16H17V19H7Z"/>
+    </symbol>
+    {# Web is an aerial: a mast, two braces and a foot. #}
+    <symbol id="ba-cat-web" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M11 2.5H13V19H11Z"/>
+        <path d="M3.5 7L9.8 12 8.6 14 2.5 9Z"/>
+        <path d="M20.5 7L14.2 12 15.4 14 21.5 9Z"/>
+        <path d="M7.5 20.5H16.5V23H7.5Z"/>
+    </symbol>
+    {# Core is a spindle: a hub and four arms pulled clear of it. #}
+    <symbol id="ba-cat-core" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M9.5 9.5H14.5V14.5H9.5Z"/>
+        <path d="M11 2.5H13V8.5H11Z"/>
+        <path d="M11 15.5H13V21.5H11Z"/>
+        <path d="M2.5 11H8.5V13H2.5Z"/>
+        <path d="M15.5 11H21.5V13H15.5Z"/>
+    </symbol>
+    {# Project is freight: a crate resting on a pallet, with air between them. #}
+    <symbol id="ba-cat-project" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M6 2.5H18V13H6Z"/>
+        <path d="M2.5 15H21.5V18H2.5Z"/>
+        <path d="M5 19.5H19V22H5Z"/>
+    </symbol>
+</svg>

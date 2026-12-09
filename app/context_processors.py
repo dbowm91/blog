@@ -36,6 +36,7 @@ from app.services.site_settings import (
     SITE_SKIN_AURORA,
     SITE_SKIN_EMBER,
     SITE_SKIN_COBALT,
+    SITE_SKIN_BASALT,
     invalidate_site_settings_cache,
     read_site_settings,
     resolve_homepage_target,
@@ -362,6 +363,7 @@ def register_context_processors(app: Any) -> None:
                 "is_aurora_skin": False,
                 "is_ember_skin": False,
                 "is_cobalt_skin": False,
+                "is_basalt_skin": False,
             }
 
         # The settings read is guarded the way the public settings read is:
@@ -380,6 +382,7 @@ def register_context_processors(app: Any) -> None:
                 "is_aurora_skin": False,
                 "is_ember_skin": False,
                 "is_cobalt_skin": False,
+                "is_basalt_skin": False,
             }
 
         site_layout = (getattr(settings, "site_layout", None) or "classic").strip() or "classic"
@@ -394,6 +397,7 @@ def register_context_processors(app: Any) -> None:
                 "is_aurora_skin": False,
                 "is_ember_skin": False,
                 "is_cobalt_skin": False,
+                "is_basalt_skin": False,
             }
 
         # The skin dresses the shell, so it is only ever worn by the shell.
@@ -404,6 +408,7 @@ def register_context_processors(app: Any) -> None:
         is_aurora_skin = site_skin == SITE_SKIN_AURORA
         is_ember_skin = site_skin == SITE_SKIN_EMBER
         is_cobalt_skin = site_skin == SITE_SKIN_COBALT
+        is_basalt_skin = site_skin == SITE_SKIN_BASALT
 
         try:
             from app.services.shell import resolve_shell_model
@@ -420,6 +425,7 @@ def register_context_processors(app: Any) -> None:
                 "is_aurora_skin": is_aurora_skin,
                 "is_ember_skin": is_ember_skin,
                 "is_cobalt_skin": is_cobalt_skin,
+            "is_basalt_skin": is_basalt_skin,
             }
 
         return {
@@ -431,4 +437,5 @@ def register_context_processors(app: Any) -> None:
             "is_aurora_skin": is_aurora_skin,
             "is_ember_skin": is_ember_skin,
             "is_cobalt_skin": is_cobalt_skin,
+            "is_basalt_skin": is_basalt_skin,
         }
