@@ -678,6 +678,12 @@ of frost, ice and melt over an abyss-blue field, all declared in
 Cascadia Code and Fira Code — are already self-hosted and already declared
 in `base.css`, so the skin adds no font request.
 
+The Cardinal skin paints no picture either: its ground is one hot wash of
+cardinal red over a blackened oxblood field, all declared in
+`app/static/css/cardinal.css` itself. Its three faces — IBM Plex Sans,
+Spline Sans Mono and Fira Code — are already self-hosted and already declared
+in `base.css`, so the skin adds no font request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

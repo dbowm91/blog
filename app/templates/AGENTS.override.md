@@ -187,19 +187,19 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn nine ways beyond the glass it was built
+The shell's chrome can be worn ten ways beyond the glass it was built
 with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember`, `cobalt`,
-`basalt`, `meridian` and `glacier`. The skin is a site setting
-(`site_skin`), and it reaches the templates as `is_pixel_skin`,
+`basalt`, `meridian`, `glacier` and `cardinal`. The skin is a site
+setting (`site_skin`), and it reaches the templates as `is_pixel_skin`,
 `is_pixel_horizon_skin`, `is_lucid_skin`, `is_aurora_skin`, `is_ember_skin`,
-`is_cobalt_skin`, `is_basalt_skin`, `is_meridian_skin` and
-`is_glacier_skin` from `app/context_processors.py`.
+`is_cobalt_skin`, `is_basalt_skin`, `is_meridian_skin`, `is_glacier_skin`
+and `is_cardinal_skin` from `app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
-otherwise; Lucid, Aurora, Ember, Cobalt, Basalt, Meridian and Glacier each
-draw a sprite of their own and use that, so their marks carry their
-geometry. The favicon follows the pixel skins,
+otherwise; Lucid, Aurora, Ember, Cobalt, Basalt, Meridian, Glacier and
+Cardinal each draw a sprite of their own and use that, so their marks carry
+their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
 
 A skin never reaches the classic layout. The context processor returns the
@@ -358,6 +358,23 @@ knowing before a template is touched:
   sprite.
 - **Its seam is cold, and only at the top.** The top edge of a pane
   carries a frost hairline; the house's `--glass-lip` stays neutral,
+  because the navigator and the properties panel use it as a shadow down
+  a side.
+
+Cardinal is the eleventh, and it brings a ground of its own, a seam of its
+own and a vocabulary of marks of its own. Three decisions are worth
+knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the oxblood ground, the red that leads, the scarlet that deepens and
+  its own category hues — and both schemes are in the sheet, so the skin is
+  a complete design system rather than a recolouring of the active theme.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_cardinal_icons.html` — every mark drawn twice in the same place,
+  a sleeve at a fraction of its strength with the bright filament running
+  inside it — and the chrome takes its marks from that sprite.
+- **Its seam is hot, and only at the top.** The top edge of a pane
+  carries a red hairline; the house's `--glass-lip` stays neutral,
   because the navigator and the properties panel use it as a shadow down
   a side.
 

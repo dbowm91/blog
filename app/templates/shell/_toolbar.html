@@ -90,6 +90,17 @@
     'Web & Data': 'cat-web',
     'Core & Utilities': 'cat-core'
 } %}
+{#- The Cardinal marks: one glyph per category, each a sleeve with the
+    filament inside it. -#}
+{% set cardinal_filter_icons = {
+    'AI & Agents': 'cat-agents',
+    'Security': 'cat-security',
+    'Networking': 'cat-network',
+    'Tooling & CLI': 'cat-tooling',
+    'Platform': 'cat-platform',
+    'Web & Data': 'cat-web',
+    'Core & Utilities': 'cat-core'
+} %}
 {% set meridian_filter_icons = {
     'AI & Agents': 'cat-agents',
     'Security': 'cat-security',
@@ -131,6 +142,9 @@
             {% elif is_glacier_skin %}
             {% set filter_icon = glacier_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="gl-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#gl-{{ filter_icon }}"/></svg>
+            {% elif is_cardinal_skin %}
+            {% set filter_icon = cardinal_filter_icons.get(chip.label, 'cat-project') %}
+            <svg class="cd-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#cd-{{ filter_icon }}"/></svg>
             {% endif %}
             {{ chip.label }}
         </button>

@@ -2130,6 +2130,52 @@ The skin was verified in the browser before it was committed: the ground
 in both schemes, the chrome, the doubled marks in the toolbar chips, and
 the command palette.
 
+## The Cardinal skin (2026-12-10)
+
+The eleventh skin, and the first red one. Cardinal keeps Aurora's grammar
+for the third time — soft washes over a deep ground, glass panes, one
+gradient doing the work that a palette of loud colours would do badly,
+three voices of type — and changes everything that makes a skin
+recognisable: the ground is a blackened oxblood rather than an indigo, the
+light in it is hot rather than violet, the gradient runs from the brightest
+red through the signal to the deep scarlet rather than violet to magenta to
+rose, and the marks are a line inside a line rather than pure stroke.
+
+The vocabulary of the marks is the interesting decision, and it is the
+hardest one to find, because the house has already spent the obvious
+devices. Glass has no sprite, the pixel skins draw whole pixels, Lucid
+cuts its corners, Aurora is round stroke, Ember is drafted with mitred
+corners, Basalt is a machine part taken apart, Meridian is a faint fill
+under a firm outline and Glacier is a line with its own echo beside it.
+Glacier's echo is offset; Cardinal's is concentric. Every glyph in
+`shell/_cardinal_icons.html` is drawn twice **in the same place**: once as
+a sleeve, a stroke of some weight taken down to a fraction of its opacity,
+and once as the filament inside it, a hairline at full strength. The reader
+sees the casing and the current at once, in one mark. The geometry is
+authored once, in `<defs>`, and every symbol draws it twice with two
+`<use>` elements, so the doubling is structural rather than copied — a
+mark cannot drift out of agreement with its own filament. The joints are
+round, because a sheath that joins with a corner reads as a broken wire.
+
+The hot seam is the small thing that gives the skin its feel. The house
+lights the top edge of a pane with neutral white; Cardinal lights it with
+the red of the ground's own light, faintly, on the theory that this room
+is lit from behind and a pane knows what is on the other side of it. The
+`--glass-lip` token stays neutral, because the navigator and the properties
+panel use that token as a shadow down a side, and a bright edge there would
+read as a spine.
+
+The gradient is used four times — the brand mark, the primary button, the
+chosen chip and the subscribe button — and never behind a paragraph. Both
+schemes keep the gradient inside one brightness band, so a single ink
+(`--text-on-accent`) clears the AA floor on every stop of it: near-black on
+the hot gradient of the dark scheme, white on the deepened gradient of the
+light one. The contract test checks both.
+
+The skin was verified in the browser before it was committed: the ground
+in both schemes, the chrome, the sleeved marks in the toolbar chips, and
+the command palette.
+
 ---
 
 ## See Also

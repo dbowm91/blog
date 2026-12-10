@@ -60,7 +60,11 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # edge, and draws every mark twice — a faint fill and a firm outline,
 # and Glacier: the ice panel, which lays one cold wash of glacier blue over
 # a deep abyss ground, dresses the chrome in glass with a cold seam along
-# its top edge, and draws every mark twice — a hairline and its own echo.
+# its top edge, and draws every mark twice — a hairline and its own echo,
+# and Cardinal: the red panel, which lays one hot wash of cardinal red over
+# a blackened oxblood ground, dresses the chrome in glass with a hot seam
+# along its top edge, and draws every mark twice in the same place — a
+# sleeve and the filament inside it.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -73,6 +77,7 @@ SITE_SKIN_COBALT = "cobalt"
 SITE_SKIN_BASALT = "basalt"
 SITE_SKIN_MERIDIAN = "meridian"
 SITE_SKIN_GLACIER = "glacier"
+SITE_SKIN_CARDINAL = "cardinal"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
@@ -84,6 +89,7 @@ SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_BASALT,
     SITE_SKIN_MERIDIAN,
     SITE_SKIN_GLACIER,
+    SITE_SKIN_CARDINAL,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

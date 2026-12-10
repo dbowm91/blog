@@ -109,6 +109,13 @@
        that it is the last sheet in the document. #}
     <link rel="stylesheet" href="{{ vite_asset('css/glacier.css') }}" media="screen">
     {% endif %}
+    {% if is_cardinal_skin %}
+    {# The Cardinal skin is render-blocking for the same reason: a deferred
+       sheet is not in force at the first paint, and a skin the reader sees
+       change under them is not a skin. It follows the Glacier sheet, so
+       that it is the last sheet in the document. #}
+    <link rel="stylesheet" href="{{ vite_asset('css/cardinal.css') }}" media="screen">
+    {% endif %}
     {% block extra_styles %}{% endblock %}
     <noscript>
         <link rel="stylesheet" href="{{ vite_asset('css/base.css') }}">
@@ -146,6 +153,9 @@
         {% endif %}
         {% if is_glacier_skin %}
         <link rel="stylesheet" href="{{ vite_asset('css/glacier.css') }}">
+        {% endif %}
+        {% if is_cardinal_skin %}
+        <link rel="stylesheet" href="{{ vite_asset('css/cardinal.css') }}">
         {% endif %}
         {% block extra_styles_noscript %}{% endblock %}
     </noscript>
@@ -185,7 +195,7 @@
         </style>
     </noscript>
 </head>
-<body class="public-body{% if is_shell_layout %} public-shell{% endif %}{% if is_pixel_skin %} pixel-skin{% endif %}{% if is_pixel_horizon_skin %} pixel-horizon-skin{% endif %}{% if is_lucid_skin %} lucid-skin{% endif %}{% if is_aurora_skin %} aurora-skin{% endif %}{% if is_ember_skin %} ember-skin{% endif %}{% if is_cobalt_skin %} cobalt-skin{% endif %}{% if is_basalt_skin %} basalt-skin{% endif %}{% if is_meridian_skin %} meridian-skin{% endif %}{% if is_glacier_skin %} glacier-skin{% endif %}">
+<body class="public-body{% if is_shell_layout %} public-shell{% endif %}{% if is_pixel_skin %} pixel-skin{% endif %}{% if is_pixel_horizon_skin %} pixel-horizon-skin{% endif %}{% if is_lucid_skin %} lucid-skin{% endif %}{% if is_aurora_skin %} aurora-skin{% endif %}{% if is_ember_skin %} ember-skin{% endif %}{% if is_cobalt_skin %} cobalt-skin{% endif %}{% if is_basalt_skin %} basalt-skin{% endif %}{% if is_meridian_skin %} meridian-skin{% endif %}{% if is_glacier_skin %} glacier-skin{% endif %}{% if is_cardinal_skin %} cardinal-skin{% endif %}">
     {% if is_pixel_skin %}{% include "shell/_pixel_icons.html" %}{% endif %}
     {% if is_lucid_skin %}{% include "shell/_lucid_icons.html" %}{% endif %}
     {% if is_aurora_skin %}{% include "shell/_aurora_icons.html" %}{% endif %}
@@ -194,6 +204,7 @@
     {% if is_basalt_skin %}{% include "shell/_basalt_icons.html" %}{% endif %}
     {% if is_meridian_skin %}{% include "shell/_meridian_icons.html" %}{% endif %}
     {% if is_glacier_skin %}{% include "shell/_glacier_icons.html" %}{% endif %}
+    {% if is_cardinal_skin %}{% include "shell/_cardinal_icons.html" %}{% endif %}
     <noscript>
         <div class="noscript-warning">
             JavaScript is disabled. Some features (theme toggle, draft autosave, live preview) require JavaScript.
@@ -224,6 +235,8 @@
             <svg class="mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-menu"/></svg>
             {% elif is_glacier_skin %}
             <svg class="gl-icon" width="16" height="16" aria-hidden="true"><use href="#gl-menu"/></svg>
+            {% elif is_cardinal_skin %}
+            <svg class="cd-icon" width="16" height="16" aria-hidden="true"><use href="#cd-menu"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                 <path d="M2.5 4h11M2.5 8h11M2.5 12h11"></path>
@@ -316,6 +329,8 @@
             <svg class="mr-icon shell-palette-icon" width="16" height="16" aria-hidden="true"><use href="#mr-search"/></svg>
             {% elif is_glacier_skin %}
             <svg class="gl-icon shell-palette-icon" width="16" height="16" aria-hidden="true"><use href="#gl-search"/></svg>
+            {% elif is_cardinal_skin %}
+            <svg class="cd-icon shell-palette-icon" width="16" height="16" aria-hidden="true"><use href="#cd-search"/></svg>
             {% else %}
             <svg class="shell-palette-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                 <circle cx="7" cy="7" r="4.5"></circle>
@@ -342,6 +357,8 @@
             <svg class="mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-github"/></svg>
             {% elif is_glacier_skin %}
             <svg class="gl-icon" width="16" height="16" aria-hidden="true"><use href="#gl-github"/></svg>
+            {% elif is_cardinal_skin %}
+            <svg class="cd-icon" width="16" height="16" aria-hidden="true"><use href="#cd-github"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6 13.5c-3 .9-3-1.5-4.2-1.8m8.4 3.3v-2.3c0-.7.1-1.2-.3-1.6 1.9-.2 3.9-.9 3.9-4.2 0-.9-.3-1.7-.9-2.3.1-.3.4-1.1-.1-2.3 0 0-.7-.2-2.3.9a8 8 0 0 0-4.1 0C4.7 2.1 4 2.3 4 2.3c-.5 1.2-.2 2-.1 2.3-.6.6-.9 1.4-.9 2.3 0 3.3 2 4 3.9 4.2-.4.4-.4.8-.3 1.6V15"></path>
@@ -367,6 +384,8 @@
             <svg class="mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-panel-left"/></svg>
             {% elif is_glacier_skin %}
             <svg class="gl-icon" width="16" height="16" aria-hidden="true"><use href="#gl-panel-left"/></svg>
+            {% elif is_cardinal_skin %}
+            <svg class="cd-icon" width="16" height="16" aria-hidden="true"><use href="#cd-panel-left"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="2.5" width="12" height="11" rx="1"></rect>
@@ -393,6 +412,8 @@
             <svg class="mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-panel-right"/></svg>
             {% elif is_glacier_skin %}
             <svg class="gl-icon" width="16" height="16" aria-hidden="true"><use href="#gl-panel-right"/></svg>
+            {% elif is_cardinal_skin %}
+            <svg class="cd-icon" width="16" height="16" aria-hidden="true"><use href="#cd-panel-right"/></svg>
             {% else %}
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="2.5" width="12" height="11" rx="1"></rect>

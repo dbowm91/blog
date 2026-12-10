@@ -20,6 +20,39 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Cardinal skin**
+- An eleventh shell skin, `cardinal`, that dresses the same
+  engineering-shell layout as a piece of red hardware: a blackened oxblood
+  ground with one hot wash of cardinal red behind it, glass panes that
+  carry that light on, a hot seam along their top edge, and marks drawn
+  twice in the same place — a sleeve at a fraction of its strength with the
+  bright filament running inside it. The Glass default, the two pixel
+  choices, Lucid, Aurora, Ember, Cobalt, Basalt, Meridian, Glacier and the
+  classic layout are all unchanged
+- `app/static/css/cardinal.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.cardinal-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The palette is neither purple nor a recolouring of another skin: a hot
+  cardinal red over blackened oxblood, with ember, amber, jade, steel, bone
+  and taupe around them. The gradient runs from the brightest red through
+  the signal to the deep scarlet — a current doing something — and it is
+  used four times: the brand mark, the primary button, the chosen chip and
+  the subscribe button. It is never a fill behind a paragraph of text
+- The skin carries **both** of its schemes in the sheet — the oxblood ground
+  and the pale paper one — so it follows the site's colour-scheme toggle
+  rather than fighting it
+- A hand-drawn icon sprite of its own at
+  `app/templates/shell/_cardinal_icons.html`: twenty-five glyphs whose
+  geometry is authored once and drawn twice in the same place — the sleeve
+  and the filament inside it
+- The categories take Cardinal's own hues rather than the site's GitHub
+  colours, and the house's square in front of every filter chip is
+  switched off — a bullet beside an icon says the same thing twice
+- The skin is registered additively: `SITE_SKIN_CARDINAL` joins
+  `SITE_SKINS`, the context processor grows an `is_cardinal_skin` flag, and
+  the admin settings offer it beside the site layout
+
 **The Glacier skin**
 - A tenth shell skin, `glacier`, that dresses the same engineering-shell
   layout as a pane of blue ice: an abyss-blue ground with the light coming

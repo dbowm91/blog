@@ -318,7 +318,7 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers ten skins. `glass` is the default chrome: panes of frosted
+The shell offers eleven skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
@@ -342,22 +342,24 @@ look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
 single background override in `pixel-horizon.css`. Lucid, Aurora, Ember,
-Cobalt, Basalt, Meridian and Glacier are sheets in their own right —
-`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
-`meridian.css` and `glacier.css` — and each brings its own palette rather
-than reading its colours from the active theme.
+Cobalt, Basalt, Meridian, Glacier and Cardinal are sheets in their own
+right — `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`,
+`basalt.css`, `meridian.css`, `glacier.css` and `cardinal.css` — and each
+brings its own palette rather than reading its colours from the active
+theme.
 
 **Every active skin sheet is render-blocking.** Every other public sheet is
 loaded deferred (`media="print"`, switched to `all` when the file arrives),
 and a deferred sheet is not in force at the first paint. The shared pixel
 sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet,
-Ember's sheet, Cobalt's sheet, Basalt's sheet, Meridian's sheet and
-Glacier's sheet all use `media="screen"` when active.
+Ember's sheet, Cobalt's sheet, Basalt's sheet, Meridian's sheet,
+Glacier's sheet and Cardinal's sheet all use `media="screen"` when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
 `shell.css`; the Pixel Horizon override is linked immediately after it;
 `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
-`meridian.css` and `glacier.css` follow `shell.css` in their own right.
+`meridian.css`, `glacier.css` and `cardinal.css` follow `shell.css` in
+their own right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
@@ -365,15 +367,17 @@ Glacier's sheet all use `media="screen"` when active.
 `.public-shell.lucid-skin`, Aurora's `.public-shell.aurora-skin`, Ember's
 `.public-shell.ember-skin`, Cobalt's `.public-shell.cobalt-skin`, Basalt's
 `.public-shell.basalt-skin`, Meridian's `.public-shell.meridian-skin` and
-Glacier's `.public-shell.glacier-skin`. The classic layout is the blog's
-own chrome and stays outside every sheet.
+Glacier's `.public-shell.glacier-skin` and Cardinal's
+`.public-shell.cardinal-skin`. The classic layout is the blog's own chrome
+and stays outside every sheet.
 
 **A skin that draws its own mark does not also wear the house's.** The house
 paints a small square in front of every filter chip — for the skins that
 carry no glyph of their own. A skin whose toolbar draws the category's own
 glyph switches that square off (`.shell-chip.is-filter::before`), because a
 bullet beside an icon says the same thing twice. Pixel Horizon and Lucid
-already did; Aurora, Ember, Cobalt and Basalt do the same.
+already did; Aurora, Ember, Cobalt, Basalt, Meridian, Glacier and
+Cardinal do the same.
 `tests/test_css_contracts.py` holds the map of the skins that draw a glyph
 against the toolbar template that draws them.
 
@@ -518,6 +522,31 @@ the doubled-line grammar is the skin's own.
 
 **Glacier's faces are the site's faces.** Space Grotesk for the
 interface, Cascadia Code for the display headings and Fira Code for the
+code — all three already self-hosted in `app/static/fonts/` and already
+declared in `base.css`, so the skin costs no extra font request.
+
+**Cardinal's panes carry a hot seam.** The house lights the top edge
+of a sheet of glass with neutral white; Cardinal lights it with the red
+of the ground's own light, faintly, because this room is lit from behind
+and a pane knows it. The `--glass-lip` stays neutral, because the
+navigator and the properties panel use it as a shadow down a side.
+
+**Cardinal's ground is one hot wash over oxblood.** A wash of cardinal
+red over a blackened oxblood ground, with a fine grain over the whole
+thing so the ground does not band on a wide screen. The light ground
+mirrors it on pale paper.
+
+**Cardinal's marks are a line inside a line.** Every glyph in the sprite
+is drawn twice in the same place: once as a sleeve, a stroke of some
+weight taken down to a fraction of its opacity, and once as the filament
+inside it, a hairline at full strength. Aurora's marks are pure stroke,
+Cobalt's are solid silhouettes, Ember's are drafted, Basalt's are parts
+taken apart, Meridian's are a faint fill under a firm outline and
+Glacier's are a line and its own echo, so the conduit grammar is the
+skin's own.
+
+**Cardinal's faces are the site's faces.** IBM Plex Sans for the
+interface, Spline Sans Mono for the display headings and Fira Code for the
 code — all three already self-hosted in `app/static/fonts/` and already
 declared in `base.css`, so the skin costs no extra font request.
 
