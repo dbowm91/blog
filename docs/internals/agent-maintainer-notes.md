@@ -2081,6 +2081,11 @@ lives two hours.
 `/preview/skin/stop`. A preview only the operator can see is not a demo; a
 preview a reader cannot leave is a trap.
 
+The stop ends the preview for that session. The link itself keeps working
+until it expires, because the signature is stateless and the token is not on
+a list to be struck from. A link that could be revoked would need a record
+on the server, and a preview that lasts two hours does not need one.
+
 Turning the toggle on in the admin wears the skin in the operator's own
 browser at once and mints the link at the same time, so the link the
 operator opens is the link they are already in.

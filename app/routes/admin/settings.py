@@ -392,7 +392,13 @@ def settings_skin_preview() -> ResponseReturnValue:
         {
             "skin": skin,
             "expires": expires,
-            "url": url_for("public.skin_preview", skin=skin, token=token, expires=expires),
+            "url": url_for(
+                "public.skin_preview",
+                skin=skin,
+                token=token,
+                expires=expires,
+                _external=True,
+            ),
         }
     )
 

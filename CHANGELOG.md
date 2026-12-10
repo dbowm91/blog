@@ -57,9 +57,9 @@ accumulated for the current version. When the first release is tagged, move the
   it. The saved `site_skin` is never touched by a preview
 - The toggle mints a **signed, expiring link** (an HMAC over the skin and the
   expiry under the application's secret key, the same shape as the post
-  preview links). Opening it wears the skin for that session alone, for two
-  hours, and the link can be handed to somebody else — a preview only the
-  operator can see is not a demo
+  preview links). The link is absolute, so it can be handed to somebody else
+  as it is — a preview only the operator can see is not a demo. Opening it
+  wears the skin for that session alone, for two hours
 - The public chrome **says when a preview is on**: the status bar carries a
   `PREVIEW: MERIDIAN` chip with a **Stop** button, because a reader who is
   being shown a preview should know it and should be able to leave it

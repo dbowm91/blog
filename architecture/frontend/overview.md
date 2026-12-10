@@ -1215,7 +1215,9 @@ else, which is the point: a preview only the operator can see is not a demo.
 The public chrome says when a preview is on. The status bar carries a chip
 at its left — `PREVIEW: MERIDIAN` with a **Stop** button — because a reader
 who is being shown a preview should know that they are being shown one, and
-should be able to leave it.
+should be able to leave it. The stop ends the preview for that session; the
+link itself is good for two hours, because a signed token is stateless and
+is not on a list to be struck from.
 
 Nothing about the preview reaches the classic layout: the skin dresses the
 shell, and the classic chrome is the blog's own.

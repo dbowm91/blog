@@ -158,7 +158,8 @@ class TestTheAdminPicker:
 
         assert response.status_code == 200
         payload = response.get_json()
-        assert payload["url"].startswith("/preview/skin/meridian")
+        assert payload["url"].startswith("http"), "the link is not one somebody can open"
+        assert "/preview/skin/meridian" in payload["url"]
         assert payload["expires"] > int(time.time())
         html = authenticated_client.get("/").get_data(as_text=True)
         assert "meridian-skin" in html, "the admin's own browser does not wear the preview"

@@ -361,7 +361,7 @@
                         <input type="checkbox" id="skin-preview-toggle"{% if skin_preview_skin == 'meridian' %} checked{% endif %}>
                         <span>Preview Meridian on the public site</span>
                     </label>
-                    <p class="form-help">Wears the Meridian skin in this browser without saving it. The saved skin is left as it is, and the preview ends when the link expires or when it is stopped.</p>
+                    <p class="form-help">Wears the Meridian skin in this browser without saving it. The saved skin is left as it is. Stopping the preview ends it here; the link keeps working for whoever opens it until it expires.</p>
                     <div class="skin-preview-panel" id="skin-preview-panel"{% if skin_preview_skin != 'meridian' %} hidden{% endif %}>
                         <a class="btn btn-ghost" id="skin-preview-open" href="#" target="_blank" rel="noopener">Open the preview</a>
                         <input type="text" id="skin-preview-url" class="search-input skin-preview-url" readonly aria-label="The preview link">
@@ -902,7 +902,7 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
                 if (urlField) urlField.value = payload.url;
                 if (expiryNote) {
                     var when = new Date(payload.expires * 1000);
-                    expiryNote.textContent = 'The link stops working at ' + when.toLocaleTimeString() + '.';
+                    expiryNote.textContent = 'The link works until ' + when.toLocaleTimeString() + '. It wears the skin for whoever opens it.';
                 }
                 panel.hidden = false;
             })
