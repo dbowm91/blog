@@ -672,6 +672,12 @@ all declared in `app/static/css/meridian.css` itself. Its three faces — IBM
 Plex Sans, Cascadia Code and JetBrains Mono — are already self-hosted and
 already declared in `base.css`, so the skin adds no font request.
 
+The Glacier skin paints no picture either: its ground is three cold washes
+of frost, ice and melt over an abyss-blue field, all declared in
+`app/static/css/glacier.css` itself. Its three faces — Space Grotesk,
+Cascadia Code and Fira Code — are already self-hosted and already declared
+in `base.css`, so the skin adds no font request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

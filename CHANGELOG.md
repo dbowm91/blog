@@ -20,6 +20,36 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Glacier skin**
+- A tenth shell skin, `glacier`, that dresses the same engineering-shell
+  layout as a pane of blue ice: an abyss-blue ground with the light coming
+  through it, glass panes that carry that light on, a cold seam along
+  their top edge, and marks drawn twice — once hard and once as the echo
+  of themselves. The Glass default, the two pixel choices, Lucid, Aurora,
+  Ember, Cobalt, Basalt, Meridian and the classic layout are all unchanged
+- `app/static/css/glacier.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.glacier-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The palette is neither purple nor a recolouring of another skin: frost,
+  ice and melt on an abyss-blue ground, with mint, amber, indigo, coral
+  and slate around them. The gradient runs frost to ice to melt — light
+  through a block of ice — and it is used four times: the brand mark, the
+  primary button, the chosen chip and the subscribe button. It is never a
+  fill behind a paragraph of text
+- The skin carries **both** of its schemes in the sheet — the abyss-blue
+  ground and the pale paper one — so it follows the site's colour-scheme
+  toggle rather than fighting it
+- A hand-drawn icon sprite of its own at
+  `app/templates/shell/_glacier_icons.html`: twenty-five glyphs whose
+  geometry is authored once and drawn twice — the mark and its echo
+- The categories take Glacier's own hues rather than the site's GitHub
+  colours, and the house's square in front of every filter chip is
+  switched off — a bullet beside an icon says the same thing twice
+- The skin is registered additively: `SITE_SKIN_GLACIER` joins
+  `SITE_SKINS`, the context processor grows an `is_glacier_skin` flag, and
+  the admin settings offer it beside the site layout
+
 **The Meridian skin**
 - A ninth shell skin, `meridian`, that dresses the same engineering-shell
   layout as a piece of hardware with a light on it: a deep petrol ground

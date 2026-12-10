@@ -322,8 +322,8 @@ def settings_site() -> ResponseReturnValue:
         homepage_kind: blog, portfolio, page or project
         homepage_target_id: Id of the selected page or project
         site_layout: classic or shell
-        site_skin: glass, pixel, pixel-horizon, lucid, aurora, ember, cobalt, basalt or
-            meridian — the skin the shell wears
+        site_skin: glass, pixel, pixel-horizon, lucid, aurora, ember, cobalt, basalt,
+            meridian or glacier — the skin the shell wears
     """
     try:
         payload = validate_site_settings(request.form)

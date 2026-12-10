@@ -51,6 +51,13 @@
                       'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
                       'doc': 'doc'}.get(name, 'doc') -%}
     <svg class="mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-{{ sprite }}"/></svg>
+    {%- elif is_glacier_skin -%}
+    {#- The Glacier skin draws its own glyphs: every mark is a hairline and
+        the echo of that hairline, a pixel away. -#}
+    {%- set sprite = {'home': 'home', 'posts': 'posts', 'repo': 'repo', 'user': 'user',
+                      'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
+                      'doc': 'doc'}.get(name, 'doc') -%}
+    <svg class="gl-icon" width="16" height="16" aria-hidden="true"><use href="#gl-{{ sprite }}"/></svg>
     {%- elif is_pixel_skin -%}
     {#- The classic pixel skin keeps its established sprite mapping. Horizon
         has a distinct navigator set above, drawn on the same 16px grid. -#}
@@ -161,6 +168,8 @@
                 <svg class="shell-tree-filter-icon lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-search"/></svg>
                 {% elif is_meridian_skin %}
                 <svg class="shell-tree-filter-icon mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-search"/></svg>
+                {% elif is_glacier_skin %}
+                <svg class="shell-tree-filter-icon gl-icon" width="16" height="16" aria-hidden="true"><use href="#gl-search"/></svg>
                 {% else %}
                 <svg class="shell-tree-filter-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                     <circle cx="7" cy="7" r="4.5"></circle>

@@ -2367,3 +2367,163 @@ class TestMeridianSkin:
         assert "public-shell" not in html, "the classic layout is not the classic layout"
 
 
+class TestGlacierSkin:
+    """The Glacier skin is the tenth: a cold wash of glacier blue over a
+    deep abyss ground, glass with a frost seam, and marks drawn as a line
+    and its own echo.
+
+    What has to hold is that the skin is worn when it is asked for and
+    only then, that its sheet is the last one in the document and is
+    render-blocking, that its sprite is the only sprite on the page, and
+    that the classic layout keeps its own chrome.
+    """
+
+    @staticmethod
+    def _settings(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        return row
+
+    @pytest.fixture
+    def glacier(self, app, client, db):
+        from app.models import Page, Project
+
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "glacier"
+        db.session.commit()
+        db.session.add(Page(title="About", slug="about", body="About this site.", published=True))
+        db.session.add(
+            Project(
+                title="DevLog",
+                slug="devlog",
+                body="Project body.",
+                published=True,
+                sort_order=0,
+            )
+        )
+        db.session.commit()
+        return client
+
+    def test_the_default_is_the_chrome_the_site_has_always_worn(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "glacier-skin" not in html, "the site is wearing the Glacier skin unasked"
+        assert "glacier.css" not in html, "the skin's sheet is loaded on a site not wearing it"
+
+    def test_the_skin_is_worn_when_it_is_asked_for(self, glacier):
+        html = glacier.get("/").get_data(as_text=True)
+
+        assert "glacier-skin" in html, "the site was asked for the Glacier skin and did not wear it"
+        assert "css/glacier.css" in html, "the skin's sheet is not loaded"
+
+    def test_the_skin_is_the_last_skin_sheet_in_the_document(self, glacier):
+        html = glacier.get("/").get_data(as_text=True)
+
+        sheets = re.findall(r"css/([a-z-]+\.css)", html)
+        assert sheets, "the page links no stylesheets"
+        skins = [
+            sheet
+            for sheet in sheets
+            if sheet in (
+                "pixel.css",
+                "pixel-horizon.css",
+                "lucid.css",
+                "aurora.css",
+                "ember.css",
+                "cobalt.css",
+                "basalt.css",
+                "meridian.css",
+                "glacier.css",
+            )
+        ]
+        assert skins, "the page links no skin sheet"
+        assert set(skins) == {"glacier.css"}, f"another skin's sheet is on the page: {sheets}"
+        assert skins[-1] == "glacier.css", f"the skin's sheet is not last: {sheets}"
+
+    def test_the_skin_is_render_blocking(self, glacier):
+        """A deferred sheet is not in force at the first paint, and a skin
+        the reader sees change is not a skin.
+        """
+        html = glacier.get("/").get_data(as_text=True)
+
+        blocking = [
+            link
+            for link in re.findall(r"<link\b[^>]*>", html)
+            if "glacier.css" in link and 'media="screen"' in link
+        ]
+        assert blocking, "the skin's sheet is deferred"
+
+    def test_the_sprite_is_on_the_page(self, glacier):
+        """Glacier draws its own glyphs, and the sprite is inline with the
+        page so that the navigator's eight marks cost no second request.
+        """
+        html = glacier.get("/").get_data(as_text=True)
+
+        assert 'id="gl-home"' in html, "the Glacier sprite is not on the page"
+        assert 'href="#gl-' in html, "the chrome is not using the Glacier glyphs"
+
+    def test_the_skin_draws_no_other_sprite(self, glacier):
+        """Glacier is a design system of its own, not a variation on the
+        chrome that is already here.
+        """
+        html = glacier.get("/").get_data(as_text=True)
+
+        assert 'id="px-home"' not in html, "the pixel sprite reached the Glacier skin"
+        assert 'id="lc-home"' not in html, "the Lucid sprite reached the Glacier skin"
+        assert 'id="au-home"' not in html, "the Aurora sprite reached the Glacier skin"
+        assert 'id="em-home"' not in html, "the Ember sprite reached the Glacier skin"
+        assert 'id="cb-home"' not in html, "the Cobalt sprite reached the Glacier skin"
+        assert 'id="ba-home"' not in html, "the Basalt sprite reached the Glacier skin"
+        assert 'id="mr-home"' not in html, "the Meridian sprite reached the Glacier skin"
+        assert "pixel-skin" not in html
+        assert "lucid-skin" not in html
+        assert "aurora-skin" not in html
+        assert "ember-skin" not in html
+        assert "cobalt-skin" not in html
+        assert "basalt-skin" not in html
+        assert "meridian-skin" not in html
+
+    def test_the_filter_row_carries_the_skin_s_own_glyph(self, glacier):
+        """The toolbar draws the category's own mark in front of the label,
+        so the house's square beside it would say the same thing twice.
+        """
+        html = glacier.get("/").get_data(as_text=True)
+
+        assert "shell-chip-icon" in html, "the filter row draws no glyph"
+        assert 'href="#gl-cat-' in html, "the filter row does not wear the Glacier marks"
+
+    def test_the_skin_is_registered(self):
+        """The skin is offered by the site settings service, so the admin
+        can put it on.
+        """
+        from app.services.site_settings import SITE_SKIN_GLACIER, SITE_SKINS
+
+        assert SITE_SKIN_GLACIER == "glacier"
+        assert SITE_SKIN_GLACIER in SITE_SKINS
+
+    def test_the_classic_layout_is_untouched(self, app, client, db):
+        """The shell skins keep their rules out of the classic layout."""
+        row = self._settings(db)
+        row.site_layout = "classic"
+        row.site_skin = "glacier"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+
+        assert "glacier-skin" not in html, "the Glacier skin reached the classic layout"
+        assert "glacier.css" not in html, "the skin's sheet reached the classic layout"
+        assert "public-shell" not in html, "the classic layout is not the classic layout"
+
+

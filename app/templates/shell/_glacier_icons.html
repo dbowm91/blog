@@ -1,0 +1,352 @@
+{# The Glacier sprite.
+
+   Every glyph in the Glacier skin is drawn on a twenty-four by twenty-four
+   grid, and every glyph is drawn twice: once hard, and once a pixel away
+   and a little fainter. The second line is the echo of the first, the way
+   a prism splits a line and leaves a second copy of it beside the
+   original.
+
+   That is the whole mark language of this skin. Aurora's marks are pure
+   stroke, Cobalt's are solid silhouettes with their detail knocked out,
+   Ember's are drafted with mitred corners, Basalt's are machine parts
+   taken apart, and Meridian's are a faint fill under a firm outline.
+   Glacier's are a line and the echo of that line, which is why the marks
+   are angular: a straight line splits cleanly, and a curve splits into
+   something that reads as a mistake.
+
+   Each mark is written once, as a shape in <defs>, and drawn twice by two
+   <use> elements: the mark itself, and the echo a pixel to the lower
+   right. The geometry is written down once and drawn twice, which is the
+   whole idea.
+
+   It is inline rather than a file for the reason the pixel and Lucid
+   sprites are: the navigator draws eight glyphs on every page, and an
+   inline sprite costs one definition and no second request. #}
+
+<svg class="gl-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The geometry ---------------------------------------------------- #}
+
+    <defs>
+        {# A house is a roof over a body. #}
+        <g id="gl-geom-home" fill="none">
+            <path d="M3.8 11.3 12 4.4l8.2 6.9"/>
+            <path d="M6.4 10.3v8.5a1.6 1.6 0 0 0 1.6 1.6h8a1.6 1.6 0 0 0 1.6-1.6v-8.5"/>
+            <path d="M9.9 20.4v-4.3a2.1 2.1 0 0 1 4.2 0v4.3"/>
+        </g>
+
+        {# A page of writing with the corner turned over, and rules on it. #}
+        <g id="gl-geom-posts" fill="none">
+            <path d="M6.5 3.6h6.9l4.6 4.6v11.6a1.6 1.6 0 0 1-1.6 1.6H6.5a1.6 1.6 0 0 1-1.6-1.6V5.2a1.6 1.6 0 0 1 1.6-1.6z"/>
+            <path d="M13.3 3.7v4.6h4.6"/>
+            <path d="M8.4 12.9h7.2M8.4 16.3h4.8"/>
+        </g>
+
+        {# A repository is a box with a spine down it and two rules inside. #}
+        <g id="gl-geom-repo" fill="none">
+            <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="2.4"/>
+            <path d="M8.6 3.8v16.4"/>
+            <path d="M11.9 9.5h5.1M11.9 13.3h3.4"/>
+        </g>
+
+        {# A person is a head and a pair of shoulders. #}
+        <g id="gl-geom-user" fill="none">
+            <circle cx="12" cy="7.9" r="3.9"/>
+            <path d="M4.7 20.4a7.3 7.3 0 0 1 14.6 0"/>
+        </g>
+
+        {# An envelope is a rectangle and the fold across it. #}
+        <g id="gl-geom-mail" fill="none">
+            <rect x="2.9" y="5.3" width="18.2" height="13.4" rx="2.2"/>
+            <path d="M3.9 7.9 12 13.3l8.1-5.4"/>
+        </g>
+
+        {# A folder is a tab and a body, and the tab is a step. #}
+        <g id="gl-geom-folder" fill="none">
+            <path d="M3.4 6.9a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8l1.4 1.6h5.6a2 2 0 0 1 2 2v9.1a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2z"/>
+        </g>
+
+        {# A compass is a ring and a needle. #}
+        <g id="gl-geom-compass" fill="none">
+            <circle cx="12" cy="12" r="8.5"/>
+            <path d="M15.8 8.2 13.4 13.4 8.2 15.8l2.4-5.2z"/>
+        </g>
+
+        {# A plain sheet, for the things the tree has no better name for. #}
+        <g id="gl-geom-doc" fill="none">
+            <path d="M6.7 3.6h6.5l4.6 4.6v11.6a1.4 1.4 0 0 1-1.4 1.4H6.7a1.4 1.4 0 0 1-1.4-1.4V5a1.4 1.4 0 0 1 1.4-1.4z"/>
+            <path d="M13.1 3.7v4.6h4.6"/>
+        </g>
+
+        {# A lens is a circle and a handle. #}
+        <g id="gl-geom-search" fill="none">
+            <circle cx="10.6" cy="10.6" r="6.3"/>
+            <path d="m15.3 15.3 5 5"/>
+        </g>
+
+        {# The three lines of a menu. #}
+        <g id="gl-geom-menu" fill="none">
+            <path d="M4.3 7.7h15.4M4.3 12h15.4M4.3 16.3h15.4"/>
+        </g>
+
+        {# A window with a panel down one side of it. #}
+        <g id="gl-geom-panel-left" fill="none">
+            <rect x="3.2" y="4.7" width="17.6" height="14.6" rx="2.2"/>
+            <path d="M9.4 4.9v14.2"/>
+        </g>
+
+        <g id="gl-geom-panel-right" fill="none">
+            <rect x="3.2" y="4.7" width="17.6" height="14.6" rx="2.2"/>
+            <path d="M14.6 4.9v14.2"/>
+        </g>
+
+        {# A chevron. #}
+        <g id="gl-geom-chevron" fill="none">
+            <path d="m9.7 5.7 6.3 6.3-6.3 6.3"/>
+        </g>
+
+        {# A link out of the window: the arrow leaves, the box stays. #}
+        <g id="gl-geom-external" fill="none">
+            <path d="M14.2 4.3h5.5v5.5"/>
+            <path d="M19.5 4.5 11.5 12.5"/>
+            <path d="M18.2 14.5v3.9a1.5 1.5 0 0 1-1.5 1.5H5.4a1.5 1.5 0 0 1-1.5-1.5V7.3a1.5 1.5 0 0 1 1.5-1.5h3.9"/>
+        </g>
+
+        {# A star is five points and five hollows, filled rather than
+           outlined: a star that is only an outline reads as a dent. #}
+        <g id="gl-geom-star" fill="currentColor" stroke="none">
+            <path d="m12 2.9 2.75 5.72 6.15.9-4.45 4.35 1.06 6.13L12 17.07l-5.51 2.93 1.06-6.13L3.1 9.52l6.15-.9z"/>
+        </g>
+
+        {# A feed is a dot and two waves. #}
+        <g id="gl-geom-rss" fill="none">
+            <path d="M5 11.4a7.6 7.6 0 0 1 7.6 7.6"/>
+            <path d="M5 5.4a13.6 13.6 0 0 1 13.6 13.6"/>
+            <circle cx="5.5" cy="18.5" r="1.8" fill="currentColor" stroke="none"/>
+        </g>
+
+        {# The GitHub mark, filled. A brand mark is not refracted, but it
+           is echoed: the second copy is the print behind the first. #}
+        <g id="gl-geom-github" fill="currentColor" stroke="none">
+            <path d="M12 .3a12 12 0 0 0-3.79 23.4c.6.1.82-.26.82-.58v-2.2c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.1-.75.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.08 1.85 2.83 1.31 3.52 1 .11-.79.42-1.31.76-1.62-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3"/>
+        </g>
+
+        {# --- The marks of the filter row -------------------------------- #}
+
+        {# Agents are a constellation: four nodes of crystal, joined by
+           the lines between them. #}
+        <g id="gl-geom-cat-agents" fill="none">
+            <path d="M12 9.6 5.2 5.4M12 9.6l6.8-4.2M12 9.6v7.2"/>
+            <path d="m12 8.2 2.4 2.4-2.4 2.4-2.4-2.4z"/>
+            <path d="m5.2 3.9 1.6 1.6-1.6 1.6-1.6-1.6z"/>
+            <path d="m18.8 3.9 1.6 1.6-1.6 1.6-1.6-1.6z"/>
+            <path d="m12 15.3 2.4 2.4-2.4 2.4-2.4-2.4z"/>
+        </g>
+
+        {# Security is a shield with a keyhole in it. #}
+        <g id="gl-geom-cat-security" fill="none">
+            <path d="M12 3.1c2.5 1.3 4.7 1.9 7 2.2v5.9c0 4.9-2.8 8.4-7 9.9-4.2-1.5-7-5-7-9.9V5.3c2.3-.3 4.5-.9 7-2.2z"/>
+            <circle cx="12" cy="10.4" r="2"/>
+            <path d="M12 12.4v3.4"/>
+        </g>
+
+        {# Networking is a mesh: three nodes of crystal, joined to each
+           other. #}
+        <g id="gl-geom-cat-network" fill="none">
+            <path d="m12 3.6 2.2 2.2-2.2 2.2-2.2-2.2z"/>
+            <path d="m5.1 15.2 2.2 2.2-2.2 2.2-2.2-2.2z"/>
+            <path d="m18.9 15.2 2.2 2.2-2.2 2.2-2.2-2.2z"/>
+            <path d="m10.9 7.6-4.5 7.6M13.1 7.6l4.5 7.6M7.3 16.4h9.4"/>
+        </g>
+
+        {# Tooling is a nut: a hexagon with a square hole in the middle of
+           it. #}
+        <g id="gl-geom-cat-tooling" fill="none">
+            <path d="M8.6 3.6h6.8l3.4 5.4-3.4 5.4H8.6L5.2 9z"/>
+            <path d="M10.2 7.4h3.6v3.2h-3.6z"/>
+            <path d="M12 14.4v3.2a2.4 2.4 0 0 0 4.8 0v-3.2"/>
+        </g>
+
+        {# A platform is a stack: three slabs, each one narrower than the
+           last. #}
+        <g id="gl-geom-cat-platform" fill="none">
+            <rect x="3.6" y="4.2" width="16.8" height="4.1" rx="1.4"/>
+            <rect x="6.1" y="9.9" width="11.8" height="4.1" rx="1.4"/>
+            <rect x="8.6" y="15.6" width="6.8" height="4.1" rx="1.4"/>
+        </g>
+
+        {# The web is a lattice: a rhombus crossed through. #}
+        <g id="gl-geom-cat-web" fill="none">
+            <path d="M12 3.2 20.8 12 12 20.8 3.2 12z"/>
+            <path d="M3.2 12h17.6M12 3.2v17.6"/>
+        </g>
+
+        {# Core is the block everything else is built on: a crystal, with
+           the facet down its middle. #}
+        <g id="gl-geom-cat-core" fill="none">
+            <path d="M8.4 3.4h7.2l4.4 5.6-4.4 5.6H8.4L4 9z"/>
+            <path d="M12 3.4v11.2M8.4 14.6 12 9l3.6 5.6"/>
+        </g>
+
+        {# The mark of a project: a spark of four arms around a core. #}
+        <g id="gl-geom-cat-project" fill="none">
+            <path d="M12 3.4v3.6M12 17v3.6M3.4 12h3.6M17 12h3.6"/>
+            <path d="m12 8.6 3.4 3.4-3.4 3.4-3.4-3.4z"/>
+        </g>
+    </defs>
+
+    {# --- The marks ------------------------------------------------------- #}
+
+    {# Every mark is the shape and its echo: the line itself, and the line
+       a pixel to the lower right, fainter, the way a prism leaves a second
+       copy of a beam beside the first. #}
+
+    <symbol id="gl-home" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-home"/>
+        <use href="#gl-geom-home" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-posts" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-posts"/>
+        <use href="#gl-geom-posts" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-repo" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-repo"/>
+        <use href="#gl-geom-repo" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-user" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-user"/>
+        <use href="#gl-geom-user" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-mail"/>
+        <use href="#gl-geom-mail" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-folder"/>
+        <use href="#gl-geom-folder" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-compass"/>
+        <use href="#gl-geom-compass" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-doc"/>
+        <use href="#gl-geom-doc" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-search" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-search"/>
+        <use href="#gl-geom-search" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-menu"/>
+        <use href="#gl-geom-menu" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-panel-left"/>
+        <use href="#gl-geom-panel-left" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-panel-right"/>
+        <use href="#gl-geom-panel-right" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-chevron"/>
+        <use href="#gl-geom-chevron" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-external"/>
+        <use href="#gl-geom-external" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#gl-geom-star"/>
+        <use href="#gl-geom-star" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-rss"/>
+        <use href="#gl-geom-rss" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#gl-geom-github"/>
+        <use href="#gl-geom-github" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-agents" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-agents"/>
+        <use href="#gl-geom-cat-agents" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-security" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-security"/>
+        <use href="#gl-geom-cat-security" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-network" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-network"/>
+        <use href="#gl-geom-cat-network" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-tooling" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-tooling"/>
+        <use href="#gl-geom-cat-tooling" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-platform" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-platform"/>
+        <use href="#gl-geom-cat-platform" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-web" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-web"/>
+        <use href="#gl-geom-cat-web" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-core" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-core"/>
+        <use href="#gl-geom-cat-core" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+
+    <symbol id="gl-cat-project" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter">
+        <use href="#gl-geom-cat-project"/>
+        <use href="#gl-geom-cat-project" transform="translate(1.1 1.1)" opacity="0.38"/>
+    </symbol>
+</svg>

@@ -39,6 +39,7 @@ from app.services.site_settings import (
     SITE_SKIN_COBALT,
     SITE_SKIN_BASALT,
     SITE_SKIN_MERIDIAN,
+    SITE_SKIN_GLACIER,
     invalidate_site_settings_cache,
     read_site_settings,
     resolve_homepage_target,
@@ -378,6 +379,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cobalt_skin": False,
                 "is_basalt_skin": False,
                 "is_meridian_skin": False,
+                "is_glacier_skin": False,
                 **preview_state,
             }
 
@@ -399,6 +401,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cobalt_skin": False,
                 "is_basalt_skin": False,
                 "is_meridian_skin": False,
+                "is_glacier_skin": False,
                 **preview_state,
             }
 
@@ -416,6 +419,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cobalt_skin": False,
                 "is_basalt_skin": False,
                 "is_meridian_skin": False,
+                "is_glacier_skin": False,
                 **preview_state,
             }
 
@@ -433,6 +437,7 @@ def register_context_processors(app: Any) -> None:
         is_cobalt_skin = site_skin == SITE_SKIN_COBALT
         is_basalt_skin = site_skin == SITE_SKIN_BASALT
         is_meridian_skin = site_skin == SITE_SKIN_MERIDIAN
+        is_glacier_skin = site_skin == SITE_SKIN_GLACIER
 
         try:
             from app.services.shell import resolve_shell_model
@@ -451,6 +456,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cobalt_skin": is_cobalt_skin,
                 "is_basalt_skin": is_basalt_skin,
                 "is_meridian_skin": is_meridian_skin,
+                "is_glacier_skin": is_glacier_skin,
                 **preview_state,
             }
 
@@ -465,5 +471,6 @@ def register_context_processors(app: Any) -> None:
             "is_cobalt_skin": is_cobalt_skin,
             "is_basalt_skin": is_basalt_skin,
             "is_meridian_skin": is_meridian_skin,
+            "is_glacier_skin": is_glacier_skin,
             **preview_state,
         }

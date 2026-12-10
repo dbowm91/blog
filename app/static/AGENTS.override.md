@@ -318,7 +318,7 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers nine skins. `glass` is the default chrome: panes of frosted
+The shell offers ten skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
@@ -342,29 +342,31 @@ look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
 single background override in `pixel-horizon.css`. Lucid, Aurora, Ember,
-Cobalt and Basalt are sheets in their own right — `lucid.css`, `aurora.css`,
-`ember.css`, `cobalt.css` and `basalt.css` — and each brings its own palette
-rather than reading its colours from the active theme.
+Cobalt, Basalt, Meridian and Glacier are sheets in their own right —
+`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
+`meridian.css` and `glacier.css` — and each brings its own palette rather
+than reading its colours from the active theme.
 
 **Every active skin sheet is render-blocking.** Every other public sheet is
 loaded deferred (`media="print"`, switched to `all` when the file arrives),
 and a deferred sheet is not in force at the first paint. The shared pixel
 sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet,
-Ember's sheet, Cobalt's sheet and Basalt's sheet all use `media="screen"`
-when active.
+Ember's sheet, Cobalt's sheet, Basalt's sheet, Meridian's sheet and
+Glacier's sheet all use `media="screen"` when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
 `shell.css`; the Pixel Horizon override is linked immediately after it;
-`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css` and `basalt.css` follow
-`shell.css` in their own right.
+`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
+`meridian.css` and `glacier.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
 `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's sheet uses
 `.public-shell.lucid-skin`, Aurora's `.public-shell.aurora-skin`, Ember's
 `.public-shell.ember-skin`, Cobalt's `.public-shell.cobalt-skin`, Basalt's
-`.public-shell.basalt-skin` and Meridian's `.public-shell.meridian-skin`. The
-classic layout is the blog's own chrome and stays outside every sheet.
+`.public-shell.basalt-skin`, Meridian's `.public-shell.meridian-skin` and
+Glacier's `.public-shell.glacier-skin`. The classic layout is the blog's
+own chrome and stays outside every sheet.
 
 **A skin that draws its own mark does not also wear the house's.** The house
 paints a small square in front of every filter chip — for the skins that
@@ -495,6 +497,30 @@ apart, so the duotone grammar is the skin's own.
 interface, Cascadia Code for the display headings and JetBrains Mono for
 the code — all three already self-hosted in `app/static/fonts/` and
 already declared in `base.css`, so the skin costs no extra font request.
+
+**Glacier's panes carry a cold seam.** The house lights the top edge
+of a sheet of glass with neutral white; Glacier lights it with frost,
+faintly, because the light in this room comes through ice. The
+`--glass-lip` stays neutral, because the navigator and the properties
+panel use it as a shadow down a side.
+
+**Glacier's ground is light through ice.** Three washes — frost, ice and
+melt — over an abyss-blue ground, with a low band of light along the
+bottom and a fine grain over the whole thing so the ground does not band
+on a wide screen. The light ground mirrors it on pale paper.
+
+**Glacier's marks are a line and its echo.** Every glyph in the sprite is
+drawn twice: once hard, and once a pixel and a fraction away at a
+fraction of the opacity, the way a prism splits a line into two. Aurora's
+marks are pure stroke, Cobalt's are solid silhouettes, Ember's are
+drafted, Basalt's are parts taken apart and Meridian's are duotone, so
+the doubled-line grammar is the skin's own.
+
+**Glacier's faces are the site's faces.** Space Grotesk for the
+interface, Cascadia Code for the display headings and Fira Code for the
+code — all three already self-hosted in `app/static/fonts/` and already
+declared in `base.css`, so the skin costs no extra font request.
+
 
 
 **The prose is not the skin's.** The prose's typography is owned by one

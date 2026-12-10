@@ -695,7 +695,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers nine skins, chosen by the `site_skin` column on
+The shell offers ten skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -709,12 +709,13 @@ The shell offers nine skins, chosen by the `site_skin` column on
 | `cobalt` | azure on midnight navy, tinted laminate panes, a blueprint grid ruled under the window |
 | `basalt` | machine green on carbon, smoked graphite panes, a woven twill ground, exploded marks |
 | `meridian` | a petrol ground with one warm gold wash, glass panes with a warm seam, marks drawn twice over |
+| `glacier` | an abyss-blue ground under three cold washes, glass panes with a cold seam, marks drawn twice — once hard, once an echo |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other eight are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other nine are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
-Aurora, Ember, Cobalt, Basalt and Meridian are systems of their own rather than
-variations on the pixel chrome.
+Aurora, Ember, Cobalt, Basalt, Meridian and Glacier are systems of their own
+rather than variations on the pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -730,15 +731,16 @@ additional background sheet follows the same first-paint rule.
 (`media="print"`, switched to `all` when it arrives), and a deferred sheet
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
-`media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's, Basalt's and Meridian's
-sheets are loaded the same way, so no style flashes in after the page paints.
+`media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's, Basalt's, Meridian's
+and Glacier's sheets are loaded the same way, so no style flashes in after the
+page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
 in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
 `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css` and
-`meridian.css` follow `shell.css` in their own right.
+`meridian.css` and `glacier.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
@@ -746,7 +748,8 @@ rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's
 sheet is scoped under `.public-shell.lucid-skin`, Aurora's under
 `.public-shell.aurora-skin`, Ember's under `.public-shell.ember-skin` and
 Cobalt's under `.public-shell.cobalt-skin`, Basalt's under
-`.public-shell.basalt-skin` and Meridian's under `.public-shell.meridian-skin`.
+`.public-shell.basalt-skin`, Meridian's under `.public-shell.meridian-skin` and
+Glacier's under `.public-shell.glacier-skin`.
 The classic layout is the blog's
 own chrome and is not the skin's business.
 
@@ -1199,6 +1202,53 @@ ground, white on the deep water of the light one.
 Cascadia Code for the display headings and JetBrains Mono for the code,
 all three already self-hosted in `app/static/fonts/` and already declared
 in `base.css`, so the skin costs no extra font request.
+
+## The Glacier Skin
+
+`glacier` dresses the shell as a pane of blue ice: an abyss-blue ground
+with the light coming through it from somewhere above and behind, glass
+panes that carry that light on to the reader, a cold seam along their top
+edge, and marks drawn as a line and its own echo. It is the skin for a
+tech blog that wants to look cold and expensive rather than warm, and for
+a product demo that should read as a piece of software on a dark desk.
+
+It borrows Aurora's grammar and none of its colour. Aurora lays violet,
+magenta and rose over an indigo ground and lets the colour be the room;
+Glacier lays frost, ice and melt over an abyss-blue ground and lets the
+cold be the room. The gradient runs frost to ice to melt — light coming
+through a block of ice — where Aurora's runs violet to magenta to rose.
+
+**The skin carries its own palette.** Every colour it paints is one of its
+own — the abyss ground, the ice that leads, the melt that cools and the
+seven category hues — and both schemes are in the sheet, so it is a
+complete design system in two grounds rather than a recolouring of the
+active theme.
+
+**A mark is a line and its echo.** Every glyph in the sprite is drawn
+twice: once hard, and once a pixel and a fraction away and fainter, the
+way a prism splits a single line into two. Aurora's marks are pure
+stroke, Cobalt's are solid silhouettes, Ember's are drafted, Basalt's are
+parts taken apart and Meridian's are duotone, so the doubled-line
+grammar is the skin's own.
+
+**The seam along the top of a pane is cold.** The house lights the top
+edge of a sheet of glass with neutral white; here it is frost, faintly,
+because the light in this room comes through ice and a pane knows what is
+on the other side of it. The `--glass-lip` stays neutral, because the
+navigator and the properties panel use that token as a shadow down a side.
+
+**One gradient, used sparingly.** The Glacier gradient is the brand mark,
+the primary button, the chosen chip and the subscribe button. It is never
+a fill behind a paragraph of text, and the readable ink over it is always
+the plain ink of the ground — near-black on the bright ice of the dark
+ground, white on the deep water of the light one. Each scheme keeps the
+gradient inside one brightness band, so a single ink clears the contrast
+floor on every stop of it.
+
+**Three voices, all the site's own.** Space Grotesk for the interface,
+Cascadia Code for the display headings and Fira Code for the code, all
+three already self-hosted in `app/static/fonts/` and already declared in
+`base.css`, so the skin costs no extra font request.
 
 ## The Skin Preview
 

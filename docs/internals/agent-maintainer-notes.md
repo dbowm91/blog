@@ -2090,6 +2090,48 @@ Turning the toggle on in the admin wears the skin in the operator's own
 browser at once and mints the link at the same time, so the link the
 operator opens is the link they are already in.
 
+## The Glacier skin (2026-12-10)
+
+The tenth skin, and the answer to "the same sort of layout as Aurora, but
+not the same skin" a second time. Glacier keeps Aurora's grammar again —
+soft washes over a deep ground, glass panes, one gradient doing the work
+that a palette of loud colours would do badly, three voices of type — and
+changes everything that makes a skin recognisable: the ground is an abyss
+blue rather than an indigo, the light in it is cold rather than violet,
+the gradient runs frost to ice to melt rather than violet to magenta to
+rose, and the marks are a line and its own echo rather than pure stroke.
+
+The vocabulary of the marks is the interesting decision. Every glyph in
+`shell/_glacier_icons.html` is drawn twice: once hard, and once a pixel
+and a fraction away at a fraction of the opacity, the way a prism splits
+one line into two. The geometry is authored once, in `<defs>`, and every
+symbol draws it twice with two `<use>` elements, so the doubling is
+structural rather than copied — a mark cannot drift out of agreement with
+its own echo. That vocabulary is the skin's own: glass has no sprite at
+all, the pixel skins draw whole pixels, Lucid cuts its corners, Aurora is
+round stroke, Ember is drafted, Basalt is exploded and Meridian is
+duotone.
+
+The cold seam is the small thing that gives the skin its feel. The house
+lights the top edge of a pane with neutral white; Glacier lights it with
+frost, faintly, on the theory that the light in this room comes through
+ice. The `--glass-lip` token stays neutral, because the navigator and the
+properties panel use that token as a shadow down a side, and a bright
+edge there would read as a spine.
+
+The gradient is used four times — the brand mark, the primary button, the
+chosen chip and the subscribe button — and never behind a paragraph. Both
+schemes keep the gradient inside one brightness band, so a single ink
+(`--text-on-accent`) clears the AA floor on every stop of it: near-black on
+the bright ice of the dark scheme, white on the deep water of the light
+one. The contract test checks both.
+
+The skin was verified in the browser before it was committed: the ground
+in both schemes, the chrome, the doubled marks in the toolbar chips, and
+the command palette.
+
+---
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative

@@ -57,7 +57,10 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # carry every action,
 # and Meridian: the sunrise panel, which lays a warm gold wash over a deep
 # petrol ground, dresses the chrome in glass with a warm seam along its top
-# edge, and draws every mark twice — a faint fill and a firm outline.
+# edge, and draws every mark twice — a faint fill and a firm outline,
+# and Glacier: the ice panel, which lays one cold wash of glacier blue over
+# a deep abyss ground, dresses the chrome in glass with a cold seam along
+# its top edge, and draws every mark twice — a hairline and its own echo.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -69,6 +72,7 @@ SITE_SKIN_EMBER = "ember"
 SITE_SKIN_COBALT = "cobalt"
 SITE_SKIN_BASALT = "basalt"
 SITE_SKIN_MERIDIAN = "meridian"
+SITE_SKIN_GLACIER = "glacier"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
@@ -79,6 +83,7 @@ SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_COBALT,
     SITE_SKIN_BASALT,
     SITE_SKIN_MERIDIAN,
+    SITE_SKIN_GLACIER,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

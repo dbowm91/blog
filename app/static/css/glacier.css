@@ -1,0 +1,1440 @@
+/* The Glacier skin.
+
+   Glacier is the shell dressed as a pane of blue ice: a deep cold ground
+   with light coming through it, glass that carries that light, and marks
+   that are drawn twice — once hard, once as the echo of themselves — the
+   way a prism splits a line into two.
+
+   Where Aurora lays violet, magenta and rose over an indigo ground and
+   lets the colour be the room, Glacier lays one cold wash of ice-blue
+   over a deep abyss and lets the cold be the room. The two skins share a
+   grammar — soft washes, glass panes, one gradient doing the work that a
+   palette of loud colours would do badly, three voices of type — and
+   share nothing else. Aurora's gradient runs violet to magenta to rose,
+   which is the sky doing something; Glacier's runs frost to glacier blue
+   to meltwater, which is an edge of ice doing something.
+
+   **A mark is split in two.** Every glyph in this skin is drawn as a
+   hairline and then drawn again, a pixel away and a little fainter, so
+   that the reader sees the mark and the refraction of it at the same
+   time. Aurora's marks are pure stroke; Cobalt's are solid silhouettes
+   with their detail knocked out; Ember's are drafted; Basalt's are parts
+   taken apart; Meridian's are a faint fill under a firm outline. Glacier's
+   are a line and the echo of that line.
+
+   **One gradient, used sparingly.** The Glacier gradient is the brand
+   mark, the primary button, the chosen chip and the subscribe button. It
+   is never a fill behind a paragraph of text, and the readable ink over
+   it is always the plain ink of the ground.
+
+   **The seam along the top of a pane is cold.** Everywhere else in the
+   house the light along the top edge of a sheet of glass is the neutral
+   white of the glass. Here it is the white of frost, faintly, because
+   this room is cold and a pane knows it.
+
+   **Three voices.** The interface is set in Space Grotesk, the display
+   headings in Cascadia Code, and the code in Fira Code. All three are
+   the site's own faces, already self-hosted and already declared in
+   base.css, so the skin costs no extra font request.
+
+   **Soft corners.** Every radius is held to the site's scale: six pixels
+   for a panel, four for a control, three for a tag.
+
+   **Motion is eased and small.** A control brightens, a card lifts a
+   pixel, a chip fills. Nothing slides and nothing performs.
+
+   Two things this sheet does not do. It is not a desktop: there are no
+   fake terminals and no widgets that do nothing. And it does not touch
+   the classic layout — every rule here is scoped to
+   .public-shell.glacier-skin, because the skin dresses the shell and the
+   classic chrome keeps the chrome it has always had.
+
+   The sheet is render-blocking, for the same reason the pixel, Lucid,
+   Aurora, Ember, Cobalt, Basalt and Meridian sheets are: every other
+   sheet is deferred, and a deferred sheet is not in force at the first
+   paint. The reader would see the glass chrome, and then the chrome
+   would change under them.
+
+   The palette here is the skin's own, so the skin brings its own colours
+   rather than reading them from the active theme. The sheet carries both
+   schemes, so the skin is a complete design system in two grounds rather
+   than a recolouring of someone else's. */
+
+/* --- The palette -------------------------------------------------------- */
+
+/* The dark ground. A deep abyss rather than a black: the washes are laid
+   over it, and a wash over a black reads as a stain while the same wash
+   over an abyss reads as light. */
+.public-shell.glacier-skin {
+    --gl-ground: #050D1A;
+    --gl-ground-deep: #02070F;
+    --gl-ice: #7FC9F5;
+    --gl-ice-bright: #A9E1FF;
+    --gl-frost: #DCEFFF;
+    --gl-melt: #4FD3E6;
+    --gl-mint: #4FD8A9;
+    --gl-amber: #F2B25C;
+    --gl-deep: #7B8CF0;
+    --gl-coral: #EF7F6B;
+    --gl-slate: #93A9C4;
+
+    /* The gradient. It runs frost to glacier blue to meltwater — the edge
+       of a sheet of ice letting the light through — and it is the only
+       gradient in the skin that carries a fill. */
+    --gl-grad: linear-gradient(118deg, var(--gl-frost) 0%, var(--gl-ice) 54%, var(--gl-melt) 100%);
+
+    /* The grain. A flat wash of light bands, and a little noise over the
+       top so that the ground does not band on a wide screen. */
+    --gl-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+
+    /* The seam. The cold light along the top of a horizontal pane. */
+    --gl-seam: color-mix(in srgb, var(--gl-frost) 22%, transparent);
+
+    /* The ground's ink. */
+    --bg: var(--gl-ground);
+    --bg-surface: color-mix(in srgb, #FFFFFF 5%, transparent);
+    --bg-elevated: color-mix(in srgb, #FFFFFF 8%, transparent);
+    --bg-hover: color-mix(in srgb, var(--gl-ice) 14%, transparent);
+    --border: color-mix(in srgb, #FFFFFF 13%, transparent);
+
+    --text: #E8F2FA;
+    --text-secondary: #B9CBDE;
+    --text-muted: #8296AC;
+    --text-dim: #6F8399;
+    --text-caption: #A9BDD2;
+
+    /* The ink on the gradient is the ink of the ground. The gradient is
+       bright here — an edge of ice — so the mark on it is dark. */
+    --text-on-accent: #04101E;
+
+    /* The accent is a fill; the readable form of it is a step lighter, so
+       that a link on the dark ground clears the AA floor. */
+    --accent: var(--gl-ice);
+    --accent-hover: var(--gl-ice-bright);
+    --accent-text: var(--gl-ice-bright);
+    --accent-dim: color-mix(in srgb, var(--gl-ice) 22%, transparent);
+
+    --red: #FF6B7D;
+    --red-dim: color-mix(in srgb, #FF6B7D 20%, transparent);
+    --green: var(--gl-mint);
+    --yellow: var(--gl-amber);
+    --code-bg: color-mix(in srgb, var(--gl-ground-deep) 88%, var(--gl-ice) 8%);
+    --navbar-bg: color-mix(in srgb, var(--gl-ground) 58%, transparent);
+    --overlay-bg: color-mix(in srgb, var(--gl-ground-deep) 84%, transparent);
+    --shadow-color: color-mix(in srgb, #000000 62%, transparent);
+
+    /* The categorical palette, brought by the skin. The site keeps GitHub's
+       colours for its categories on the classic layout, and a GitHub green
+       in a glacier is the one colour on the page that came from somewhere
+       else — so the skin brings its own, tuned to sit beside the washes.
+
+       A category is a mark before it is a word: a glyph on a chip, a dot
+       on a card, a tint on a label. So the base tier is what it needs on
+       both grounds, and the light scheme deepens the tier only where the
+       colour is read as text. */
+    --cat-agents: var(--gl-ice);
+    --cat-security: var(--gl-mint);
+    --cat-network: var(--gl-melt);
+    --cat-tooling: var(--gl-amber);
+    --cat-platform: var(--gl-deep);
+    --cat-web: var(--gl-coral);
+    --cat-core: var(--gl-slate);
+    --status-stable: var(--gl-mint);
+    --status-beta: var(--gl-amber);
+    --status-alpha: var(--gl-ice);
+    --status-experimental: var(--gl-coral);
+
+    /* The ink on a block that carries a category's own colour. */
+    --gl-on-cat: var(--gl-ground-deep);
+}
+
+/* The light ground. The same ice, thinned to a wash of colour on paper,
+   and the same ink ladder read the other way up. */
+[data-color-scheme="light"] .public-shell.glacier-skin {
+    --gl-paper: #F1F6FB;
+    --gl-ice-deep: #12558F;
+    --gl-ice-soft: #1A6BA8;
+    --gl-frost-deep: #2A6EA6;
+    --gl-melt-deep: #0B6A7C;
+    --gl-mint-deep: #0E7A56;
+    --gl-amber-deep: #8A5A11;
+    --gl-deep-deep: #3A4FA8;
+    --gl-coral-deep: #A6462F;
+    --gl-slate-deep: #4A5F73;
+
+    --bg: var(--gl-paper);
+    --bg-surface: color-mix(in srgb, #FFFFFF 76%, transparent);
+    --bg-elevated: color-mix(in srgb, #FFFFFF 90%, transparent);
+    --bg-hover: color-mix(in srgb, var(--gl-ice-deep) 10%, transparent);
+    --border: color-mix(in srgb, #0B1B2B 15%, transparent);
+
+    --text: #0B1B2B;
+    --text-secondary: #31485E;
+    --text-muted: #5A7086;
+    --text-dim: #6B8095;
+    --text-caption: #3B5268;
+
+    /* On paper the gradient is deep water, and the ink over it is the
+       light one. */
+    --text-on-accent: #FFFFFF;
+
+    --accent: var(--gl-ice-soft);
+    --accent-hover: var(--gl-ice-deep);
+    --accent-text: var(--gl-ice-deep);
+    --accent-dim: color-mix(in srgb, var(--gl-ice-deep) 14%, transparent);
+
+    --red: #B03A4A;
+    --red-dim: color-mix(in srgb, #B03A4A 14%, transparent);
+    --green: var(--gl-mint-deep);
+    --yellow: var(--gl-amber-deep);
+    --code-bg: color-mix(in srgb, #FFFFFF 72%, transparent);
+    --navbar-bg: color-mix(in srgb, #FFFFFF 68%, transparent);
+    --overlay-bg: color-mix(in srgb, var(--gl-paper) 90%, transparent);
+    --shadow-color: color-mix(in srgb, #0B1B2B 20%, transparent);
+
+    --gl-grad: linear-gradient(118deg, var(--gl-frost-deep) 0%, var(--gl-ice-deep) 54%, var(--gl-melt-deep) 100%);
+
+    /* On paper a category is read as text more often than it is worn as a
+       mark, so the tier deepens. */
+    --cat-agents: var(--gl-ice-deep);
+    --cat-security: var(--gl-mint-deep);
+    --cat-network: var(--gl-melt-deep);
+    --cat-tooling: var(--gl-amber-deep);
+    --cat-platform: var(--gl-deep-deep);
+    --cat-web: var(--gl-coral-deep);
+    --cat-core: var(--gl-slate-deep);
+    --status-stable: var(--gl-mint-deep);
+    --status-beta: var(--gl-amber-deep);
+    --status-alpha: var(--gl-ice-deep);
+    --status-experimental: var(--gl-coral-deep);
+
+    --gl-seam: color-mix(in srgb, var(--gl-ice-deep) 16%, transparent);
+    --gl-on-cat: #FFFFFF;
+}
+
+/* --- The ground --------------------------------------------------------- */
+
+/* The dark ground: one cold wash of ice-light from the corner, meltwater
+   at the far side, a low band of light under the ice, and the grain over
+   the top of them. There is no picture — the composition is the light,
+   and the chrome is arranged around it. */
+.public-shell.glacier-skin::before {
+    background-color: var(--gl-ground);
+    background-image:
+        radial-gradient(1060px 760px at 6% -14%, color-mix(in srgb, var(--gl-ice) 26%, transparent), transparent 62%),
+        radial-gradient(900px 660px at 94% 0%, color-mix(in srgb, var(--gl-melt) 18%, transparent), transparent 60%),
+        radial-gradient(1160px 820px at 56% 106%, color-mix(in srgb, var(--gl-frost) 8%, transparent), transparent 60%),
+        linear-gradient(to bottom, transparent 74%, color-mix(in srgb, var(--gl-frost) 6%, transparent) 86%, transparent 96%),
+        var(--gl-grain);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 160px 160px;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* The light ground: the same ice, thinned onto paper. */
+[data-color-scheme="light"] .public-shell.glacier-skin::before {
+    background-color: var(--gl-paper);
+    background-image:
+        radial-gradient(1000px 720px at 4% -14%, color-mix(in srgb, var(--gl-ice-soft) 20%, transparent), transparent 62%),
+        radial-gradient(860px 620px at 96% -2%, color-mix(in srgb, var(--gl-melt-deep) 11%, transparent), transparent 60%),
+        radial-gradient(1100px 780px at 54% 108%, color-mix(in srgb, var(--gl-frost-deep) 9%, transparent), transparent 60%),
+        linear-gradient(to bottom, transparent 74%, color-mix(in srgb, var(--gl-ice-deep) 5%, transparent) 86%, transparent 96%),
+        var(--gl-grain);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 160px 160px;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* --- The film ----------------------------------------------------------- */
+
+/* A pane is a film of the ground's own colour, and the ground is the light
+   in the room. The film is thin enough to let the washes through: a pane
+   that hides the light behind it is a pane that has stopped being glass.
+
+   The blur is generous, because the washes are soft and a hard edge on
+   them reads as a mistake. The saturation is lower than Aurora's, because
+   ice takes the colour out of what is behind it rather than adding to
+   it. */
+.public-shell.glacier-skin {
+    --glass-fill: 58%;
+    --glass-surface: color-mix(in srgb, var(--gl-ground) 58%, transparent);
+    --glass-blur: blur(18px) saturate(122%);
+    --glass-edge: color-mix(in srgb, #FFFFFF 12%, transparent);
+    --glass-lip: color-mix(in srgb, #FFFFFF 8%, transparent);
+    --glass-tile: color-mix(in srgb, var(--gl-ground) 72%, transparent);
+}
+
+[data-color-scheme="light"] .public-shell.glacier-skin {
+    --glass-fill: 74%;
+    --glass-surface: color-mix(in srgb, #FFFFFF 74%, transparent);
+    --glass-blur: blur(18px) saturate(112%);
+    --glass-edge: color-mix(in srgb, #0B1B2B 13%, transparent);
+    --glass-lip: color-mix(in srgb, #FFFFFF 60%, transparent);
+    --glass-tile: color-mix(in srgb, #FFFFFF 86%, transparent);
+}
+
+/* --- The type ----------------------------------------------------------- */
+
+/* Three voices: the interface, the display headings and the code. The
+   interface is a geometric sans, the headings are the engineer's
+   monospaced face, and the code is Fira — a skin for a blog that writes
+   about machines, where the headings read like a specification. */
+.public-shell.glacier-skin {
+    --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'Fira Code', 'JetBrains Mono', ui-monospace, monospace;
+    --gl-display: 'Cascadia Code', 'Fira Code', ui-monospace, monospace;
+}
+
+/* --- The scrollbar ------------------------------------------------------ */
+
+/* Thin, and coloured to the accent. The colour has to be set on the
+   elements rather than on the shell: the base sheet hands every element
+   its own scrollbar colour, and a value set on an element beats one
+   inherited from its parent. */
+.public-shell.glacier-skin,
+.public-shell.glacier-skin * {
+    scrollbar-color: color-mix(in srgb, var(--gl-ice) 55%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.public-shell.glacier-skin ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.public-shell.glacier-skin ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.public-shell.glacier-skin ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--gl-ice) 42%, transparent);
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-clip: padding-box;
+}
+
+.public-shell.glacier-skin ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--gl-ice) 70%, transparent);
+    background-clip: padding-box;
+}
+
+/* --- The top bar -------------------------------------------------------- */
+
+/* The top bar is glass, and the hairline under it is the one bright line
+   in the chrome. */
+.public-shell.glacier-skin .navbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--gl-seam);
+}
+
+/* The brand mark carries the gradient, and it is the only place in the
+   chrome where the gradient is used at full strength. */
+.public-shell.glacier-skin .shell-brand-mark {
+    background: var(--gl-grad);
+    color: var(--text-on-accent);
+    border-radius: var(--radius-sm);
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, #FFFFFF 18%, transparent),
+        0 8px 22px -10px color-mix(in srgb, var(--gl-ice) 80%, transparent);
+    font-family: var(--gl-display);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.public-shell.glacier-skin .shell-brand-name {
+    font-family: var(--gl-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.public-shell.glacier-skin .shell-brand-doc {
+    color: var(--text-caption);
+    letter-spacing: 0.02em;
+}
+
+.public-shell.glacier-skin .nav-links a {
+    color: var(--text-secondary);
+    transition: color 160ms ease;
+}
+
+.public-shell.glacier-skin .nav-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .nav-link-text {
+    letter-spacing: 0.01em;
+}
+
+/* The search trigger is a control with an edge a reader can see. */
+.public-shell.glacier-skin .shell-palette-trigger {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-caption);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-palette-trigger:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 46%, transparent);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-palette-trigger kbd,
+.public-shell.glacier-skin .shell-statusbar kbd {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    box-shadow: none;
+}
+
+/* An icon button is a disc of light on hover and nothing at rest. */
+.public-shell.glacier-skin .shell-icon-btn {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-icon-btn[aria-pressed="false"] {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .theme-toggle {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.glacier-skin .theme-toggle:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+/* --- The toolbar -------------------------------------------------------- */
+
+/* The toolbar is glass, and the label at its head is a small uppercase
+   word with the accent on it. */
+.public-shell.glacier-skin .shell-toolbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--gl-seam);
+}
+
+.public-shell.glacier-skin .shell-toolbar-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The rule that sits beside the label is the gradient, at its quietest. */
+.public-shell.glacier-skin .shell-toolbar-label::before {
+    background: var(--gl-grad);
+    border-radius: 2px;
+    opacity: 0.85;
+}
+
+/* A chip is a control with an edge. */
+.public-shell.glacier-skin .shell-chip {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-chip:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 42%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* The chosen chip is filled, and the fill is the gradient. */
+.public-shell.glacier-skin .shell-chip.is-active {
+    background: var(--gl-grad);
+    border-color: transparent;
+    color: var(--text-on-accent);
+    box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--gl-ice) 90%, transparent);
+}
+
+.public-shell.glacier-skin .shell-chip.is-active:hover {
+    background: var(--gl-grad);
+    color: var(--text-on-accent);
+}
+
+/* A filter is a bare label with its category's mark on it. The mark takes
+   the category's own colour, which is what the inline `--focus` carries. */
+.public-shell.glacier-skin .shell-chip.is-filter {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-inline: 0.5rem;
+}
+
+/* The house draws a small square in front of every filter chip, for the
+   skins that carry no glyph of their own. Beside a mark it says the same
+   thing twice, so the glyph stands alone. */
+.public-shell.glacier-skin .shell-chip.is-filter::before {
+    display: none;
+    content: none;
+}
+
+.public-shell.glacier-skin .shell-chip.is-filter:hover {
+    background: var(--bg-hover);
+    border-color: transparent;
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-chip.is-filter .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 0.9;
+    transition:
+        opacity 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-chip.is-filter:hover .shell-chip-icon {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+/* A held filter is a soft block of its own colour. */
+.public-shell.glacier-skin .shell-chip.is-filter.is-active {
+    background: color-mix(in srgb, var(--focus, var(--accent)) 20%, transparent);
+    border-color: color-mix(in srgb, var(--focus, var(--accent)) 52%, transparent);
+    color: var(--text);
+    box-shadow: none;
+}
+
+.public-shell.glacier-skin .shell-chip.is-filter.is-active .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 1;
+}
+
+.public-shell.glacier-skin .shell-toolbar-count {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-toolbar-note {
+    color: var(--text-dim);
+}
+
+/* The primary button is the gradient. */
+.public-shell.glacier-skin .shell-button {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-button:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 46%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+.public-shell.glacier-skin .shell-button.is-primary {
+    background: var(--gl-grad);
+    border-color: transparent;
+    color: var(--text-on-accent);
+    box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--gl-ice) 90%, transparent);
+}
+
+.public-shell.glacier-skin .shell-button.is-primary:hover {
+    background: var(--gl-grad);
+    color: var(--text-on-accent);
+    transform: translateY(-1px);
+}
+
+/* --- The navigator ------------------------------------------------------ */
+
+.public-shell.glacier-skin .shell-tree {
+    border-right: 1px solid var(--glass-edge);
+    box-shadow: inset -1px 0 0 var(--glass-lip);
+}
+
+.public-shell.glacier-skin .shell-tree-head {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The dot at the head of the navigator is a small light of its own. */
+.public-shell.glacier-skin .shell-tree-dot {
+    background: var(--gl-grad);
+    border-radius: 50%;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--gl-ice) 75%, transparent);
+}
+
+.public-shell.glacier-skin .shell-tree-group {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .shell-tree-group::after {
+    background: var(--glass-edge);
+}
+
+.public-shell.glacier-skin .shell-tree-group-icon {
+    color: var(--text-dim);
+}
+
+/* A row is a row: quiet at rest, lit under the pointer. */
+.public-shell.glacier-skin .shell-tree-item {
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.public-shell.glacier-skin .shell-tree-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-tree-item:hover .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+/* The chosen row is a block of the accent's own light, with the label on
+   the accent's readable form. */
+.public-shell.glacier-skin .shell-tree-item.is-active {
+    background: color-mix(in srgb, var(--gl-ice) 18%, transparent);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-tree-item.is-active .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+.public-shell.glacier-skin .shell-tree-item.is-active .shell-tree-meta {
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-tree-label {
+    letter-spacing: 0.005em;
+}
+
+.public-shell.glacier-skin .shell-tree-meta {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .shell-tree-item.is-tag {
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.glacier-skin .shell-tree-item.is-tag:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.glacier-skin .shell-tree-item.is-tag.is-active {
+    background: color-mix(in srgb, var(--gl-ice) 18%, transparent);
+}
+
+.public-shell.glacier-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
+    color: var(--accent-text);
+}
+
+/* The filter above the project list is a field with an edge. */
+.public-shell.glacier-skin .shell-tree-filter {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-tree-filter:focus-within {
+    border-color: color-mix(in srgb, var(--gl-ice) 55%, transparent);
+    background: var(--bg-elevated);
+}
+
+.public-shell.glacier-skin #shell-tree-filter {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin #shell-tree-filter::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .shell-tree-filter-icon {
+    color: var(--text-dim);
+}
+
+/* --- The properties panel ----------------------------------------------- */
+
+.public-shell.glacier-skin .shell-properties {
+    border-left: 1px solid var(--glass-edge);
+    box-shadow: inset 1px 0 0 var(--glass-lip);
+}
+
+.public-shell.glacier-skin .shell-properties-head {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-properties-dot {
+    background: var(--gl-grad);
+    border-radius: 50%;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--gl-melt) 70%, transparent);
+}
+
+.public-shell.glacier-skin .shell-properties-heading {
+    font-family: var(--gl-display);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-properties-sub,
+.public-shell.glacier-skin .shell-properties-note {
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-properties-title {
+    color: var(--text);
+    font-family: var(--gl-display);
+}
+
+/* A section title is a small uppercase word with a short gradient rule
+   beside it. The rule is a mark and not a spine: it is a dash that sits in
+   the line of the text. */
+.public-shell.glacier-skin .shell-properties-section-title {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-properties-section-title::before {
+    background: var(--gl-grad);
+    border-radius: 2px;
+}
+
+.public-shell.glacier-skin .shell-property {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.glacier-skin .shell-property dt {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+}
+
+.public-shell.glacier-skin .shell-property dd {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-properties-links a {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-properties-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-property-tag {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-featured-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow:
+        inset 0 1px 0 var(--glass-lip),
+        0 18px 34px -28px var(--shadow-color);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.public-shell.glacier-skin .shell-featured-card:hover,
+.public-shell.glacier-skin .shell-featured-card:focus-visible {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 46%, transparent);
+    transform: translateY(-2px);
+    box-shadow:
+        inset 0 1px 0 var(--glass-lip),
+        0 24px 44px -26px var(--shadow-color);
+}
+
+/* The code mark on a featured card wears the category's own colour. */
+.public-shell.glacier-skin .shell-featured-code {
+    color: var(--cat, var(--accent-text));
+    font-family: var(--font-mono);
+}
+
+.public-shell.glacier-skin .shell-featured-code::before {
+    background: var(--cat, var(--accent));
+    border-radius: 2px;
+}
+
+.public-shell.glacier-skin .shell-featured-name {
+    font-family: var(--gl-display);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-featured-stars {
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-featured-stars svg {
+    color: var(--gl-amber);
+}
+
+.public-shell.glacier-skin .shell-featured-summary {
+    color: var(--text-secondary);
+}
+
+.public-shell.glacier-skin .shell-featured-status {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .contact-detail-key {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .contact-fact dt {
+    color: var(--text-dim);
+}
+
+/* --- The status bar ----------------------------------------------------- */
+
+.public-shell.glacier-skin .shell-statusbar {
+    border-top: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--gl-seam);
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-status-item {
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-led {
+    background: var(--gl-mint);
+    border-radius: 50%;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--gl-mint) 70%, transparent);
+}
+
+.public-shell.glacier-skin .shell-status-item.is-end {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .shell-subscribe-input {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-subscribe-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .shell-subscribe-input:focus {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 55%, transparent);
+}
+
+.public-shell.glacier-skin .shell-subscribe-btn {
+    background: var(--gl-grad);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-on-accent);
+    transition:
+        filter 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-subscribe-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.public-shell.glacier-skin .shell-status-feed {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.glacier-skin .shell-status-feed:hover {
+    color: var(--text);
+}
+
+/* --- The overlays ------------------------------------------------------- */
+
+/* The scrim over the page when the navigator is out on a narrow window. */
+.public-shell.glacier-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--gl-ground-deep) 62%, transparent);
+    backdrop-filter: blur(3px);
+}
+
+/* The command palette is the one surface that has to hide what is behind
+   it, so its film is heavier and it carries a shadow. */
+.public-shell.glacier-skin .shell-palette-box {
+    background: var(--overlay-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow:
+        inset 0 1px 0 var(--glass-lip),
+        0 40px 80px -40px var(--shadow-color);
+    backdrop-filter: blur(24px) saturate(140%);
+}
+
+.public-shell.glacier-skin .shell-palette-input-wrap {
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.glacier-skin .shell-palette-input {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-palette-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .shell-palette-icon {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .shell-palette-esc {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-palette-item {
+    border-radius: var(--radius-sm);
+    transition: background-color 140ms ease;
+}
+
+.public-shell.glacier-skin .shell-palette-item:hover,
+.public-shell.glacier-skin .shell-palette-item.is-selected {
+    background: var(--bg-hover);
+}
+
+.public-shell.glacier-skin .shell-palette-kind {
+    background: var(--bg-elevated);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .shell-palette-label {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .shell-palette-meta,
+.public-shell.glacier-skin .shell-palette-empty {
+    color: var(--text-dim);
+}
+
+/* --- The page ----------------------------------------------------------- */
+
+.public-shell.glacier-skin .shell-main {
+    background: transparent;
+}
+
+/* The headings are the display voice. */
+.public-shell.glacier-skin .shell-main h1,
+.public-shell.glacier-skin .shell-main h2,
+.public-shell.glacier-skin .shell-main h3,
+.public-shell.glacier-skin .shell-main h4,
+.public-shell.glacier-skin .shell-main h5,
+.public-shell.glacier-skin .shell-main h6 {
+    font-family: var(--gl-display);
+    color: var(--text);
+    letter-spacing: -0.015em;
+}
+
+/* A card is a block of glass with an edge a reader can see. */
+.public-shell.glacier-skin .post-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow:
+        inset 0 1px 0 var(--glass-lip),
+        0 20px 40px -32px var(--shadow-color);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.public-shell.glacier-skin .post-card:hover,
+.public-shell.glacier-skin .post-card:focus-visible {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 44%, transparent);
+    transform: translateY(-2px);
+}
+
+/* The hero is two different objects, and the difference is whether the
+   post has a cover.
+
+   A post that has one keeps a band for it. The name is drawn on the
+   page's own ground — the deep indigo on the dark scheme and the paper on
+   the light one — so that it reads over whatever photograph is behind it,
+   whichever scheme the reader is in.
+
+   A post that has no picture is not given an empty band with a grey
+   placeholder standing in it. Its head becomes a panel of its own: the
+   name, the facts, and a rule of light along the top. A missing cover is
+   a fact about the post, and the page says it with type rather than with
+   a grey shape. */
+.public-shell.glacier-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+}
+
+.public-shell.glacier-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg) 44%, transparent) 0%,
+        transparent 74%
+    );
+}
+
+.public-shell.glacier-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-content {
+    background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        var(--bg) 82%,
+        transparent 100%
+    );
+}
+
+.public-shell.glacier-skin .post-hero:has(.post-hero-img.img-placeholder) {
+    height: auto;
+    overflow: visible;
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.glacier-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-img.img-placeholder,
+.public-shell.glacier-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-overlay {
+    display: none;
+}
+
+.public-shell.glacier-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 30px 32px 18px;
+}
+
+.public-shell.glacier-skin .post-hero-title {
+    font-family: var(--gl-display);
+    font-size: clamp(1.55rem, 2.4vw, 2.1rem);
+    letter-spacing: -0.02em;
+}
+
+.public-shell.glacier-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+    margin-bottom: 0;
+}
+
+.public-shell.glacier-skin .post-meta,
+.public-shell.glacier-skin .reading-time-badge {
+    color: var(--text-caption);
+}
+
+/* A link in the prose is the accent's readable form, and it keeps its
+   underline: an underline is what says the text is a link. */
+.public-shell.glacier-skin .page-content a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
+}
+
+.public-shell.glacier-skin .page-content a:hover {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 80%, transparent);
+}
+
+/* A quote is a framed block. The frame is complete on every side, which
+   is what makes a callout a card rather than a mark down one edge. */
+.public-shell.glacier-skin .page-content blockquote {
+    background: color-mix(in srgb, var(--gl-ice) 8%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+}
+
+.public-shell.glacier-skin .page-content pre {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.glacier-skin .page-content code {
+    font-family: var(--font-mono);
+}
+
+.public-shell.glacier-skin .page-content :not(pre) > code {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+/* The short summary at the head of a post is a card of its own. */
+.public-shell.glacier-skin .tldr {
+    background: color-mix(in srgb, var(--gl-ice) 9%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-lip);
+}
+
+.public-shell.glacier-skin .tldr strong {
+    color: var(--text);
+}
+
+/* The share bar is a row of small controls. */
+.public-shell.glacier-skin .share-bar {
+    border-top: 1px solid var(--glass-edge);
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.glacier-skin .share-label {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.public-shell.glacier-skin .share-bar .share-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.glacier-skin .share-bar .share-btn:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 46%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* A tag is a small chip that wears the accent's readable form. */
+.public-shell.glacier-skin a.tag {
+    background: color-mix(in srgb, var(--gl-ice) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gl-ice) 30%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--accent-text);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease;
+}
+
+.public-shell.glacier-skin a.tag:hover {
+    background: color-mix(in srgb, var(--gl-ice) 22%, transparent);
+    border-color: color-mix(in srgb, var(--gl-ice) 52%, transparent);
+}
+
+.public-shell.glacier-skin .tag.tag-more {
+    background: transparent;
+    border-color: var(--glass-edge);
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .author-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.glacier-skin .author-card .author-name {
+    font-family: var(--gl-display);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .author-card .author-avatar {
+    border: 1px solid var(--glass-edge);
+    border-radius: 50%;
+}
+
+.public-shell.glacier-skin .post-footer {
+    border-top: 1px solid var(--glass-edge);
+}
+
+.public-shell.glacier-skin .back-link {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.glacier-skin .back-link:hover {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .breadcrumb {
+    color: var(--text-dim);
+}
+
+.public-shell.glacier-skin .breadcrumb-current {
+    color: var(--text-caption);
+}
+
+/* --- The inventory ------------------------------------------------------ */
+
+/* A category chip wears its own colour as a block, with the ground's ink
+   on it. */
+.public-shell.glacier-skin .portfolio-bom-chip.is-category {
+    background: color-mix(in srgb, var(--cat, var(--accent)) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cat, var(--accent)) 46%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+[data-color-scheme="light"] .public-shell.glacier-skin .portfolio-bom-chip.is-category {
+    color: color-mix(in srgb, var(--cat, var(--text-caption)) 72%, var(--gl-paper));
+}
+
+.public-shell.glacier-skin .portfolio-bom-chip.is-stars {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.glacier-skin .portfolio-bom {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.glacier-skin .portfolio-bom th {
+    background: var(--bg-elevated);
+    border-color: var(--glass-edge);
+    color: var(--text-caption);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.public-shell.glacier-skin .portfolio-bom td {
+    border-color: var(--glass-edge);
+    color: var(--text-secondary);
+}
+
+.public-shell.glacier-skin .portfolio-bom-row:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.glacier-skin .portfolio-bom-state {
+    color: var(--status, var(--text-caption));
+}
+
+.public-shell.glacier-skin .portfolio-chip {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.glacier-skin .portfolio-chip:hover {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--gl-ice) 46%, transparent);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .portfolio-chip.is-active {
+    background: var(--gl-grad);
+    border-color: transparent;
+    color: var(--text-on-accent);
+}
+
+/* --- The project page --------------------------------------------------- */
+
+.public-shell.glacier-skin .project-sheet {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow:
+        inset 0 1px 0 var(--glass-lip),
+        0 24px 48px -36px var(--shadow-color);
+}
+
+.public-shell.glacier-skin .project-sheet-title {
+    font-family: var(--gl-display);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .project-sheet-name {
+    font-family: var(--font-mono);
+    color: var(--accent-text);
+    letter-spacing: 0.04em;
+}
+
+.public-shell.glacier-skin .project-sheet-facts {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.glacier-skin .project-sheet-fact dt {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.public-shell.glacier-skin .project-sheet-fact dd {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .project-repo-band {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.glacier-skin .project-repo {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .project-repo-icon {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .project-repo-text strong {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .project-repo-go {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.glacier-skin .project-repo-go:hover {
+    color: var(--text);
+}
+
+.public-shell.glacier-skin .lightbox-nav {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+.public-shell.glacier-skin select {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+/* --- The icons ---------------------------------------------------------- */
+
+/* The glyph takes the colour of the thing it belongs to, and it is never
+   larger than the row that holds it. */
+.public-shell.glacier-skin .gl-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+}
+
+/* --- The motion --------------------------------------------------------- */
+
+/* Small, eased, and never on anything that moves the layout. */
+.public-shell.glacier-skin .shell-tree-item,
+.public-shell.glacier-skin .shell-chip,
+.public-shell.glacier-skin .shell-button,
+.public-shell.glacier-skin .post-card,
+.public-shell.glacier-skin .shell-featured-card {
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.glacier-skin .shell-tree-item,
+    .public-shell.glacier-skin .shell-chip,
+    .public-shell.glacier-skin .shell-button,
+    .public-shell.glacier-skin .post-card,
+    .public-shell.glacier-skin .shell-featured-card,
+    .public-shell.glacier-skin .share-bar .share-btn,
+    .public-shell.glacier-skin .shell-subscribe-btn,
+    .public-shell.glacier-skin .shell-chip.is-filter .shell-chip-icon {
+        transition-duration: 0.01ms;
+    }
+
+    .public-shell.glacier-skin .shell-chip:hover,
+    .public-shell.glacier-skin .shell-button:hover,
+    .public-shell.glacier-skin .post-card:hover,
+    .public-shell.glacier-skin .shell-featured-card:hover,
+    .public-shell.glacier-skin .share-bar .share-btn:hover,
+    .public-shell.glacier-skin .shell-subscribe-btn:hover {
+        transform: none;
+    }
+}
