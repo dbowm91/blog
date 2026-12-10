@@ -187,17 +187,17 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn seven ways beyond the glass it was built
-with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember`, `cobalt` and
-`basalt`. The skin is a site setting (`site_skin`), and it reaches the
-templates as `is_pixel_skin`, `is_pixel_horizon_skin`, `is_lucid_skin`,
-`is_aurora_skin`, `is_ember_skin`, `is_cobalt_skin` and `is_basalt_skin` from
-`app/context_processors.py`.
+The shell's chrome can be worn eight ways beyond the glass it was built
+with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember`, `cobalt`,
+`basalt` and `meridian`. The skin is a site setting (`site_skin`), and it
+reaches the templates as `is_pixel_skin`, `is_pixel_horizon_skin`,
+`is_lucid_skin`, `is_aurora_skin`, `is_ember_skin`, `is_cobalt_skin`,
+`is_basalt_skin` and `is_meridian_skin` from `app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
-otherwise; Lucid, Aurora, Ember, Cobalt and Basalt each draw a sprite of
-their own and use that, so their marks carry their geometry. The favicon follows the pixel skins,
+otherwise; Lucid, Aurora, Ember, Cobalt, Basalt and Meridian each draw a
+sprite of their own and use that, so their marks carry their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
 
 A skin never reaches the classic layout. The context processor returns the
@@ -317,6 +317,23 @@ knowing before a template is touched:
   plate colour held back to eighty per cent and `--glass-blur` saturates
   *below* one hundred per cent, so a panel built out of the glass tokens
   comes out as smoke over the carbon rather than as a tinted laminate.
+
+Meridian is the ninth, and it brings a ground of its own, a seam of its
+own and a vocabulary of marks of its own. Three decisions are worth
+knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the petrol ground, the aqua that leads, the gold that warms and its own
+  category hues — and both schemes are in the sheet, so the skin is a
+  complete design system rather than a recolouring of the active theme.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_meridian_icons.html` — every closed shape drawn twice over, a
+  faint fill of its own colour under a firm outline, and an open line only
+  ever a line — and the chrome takes its marks from that sprite.
+- **Its seam is warm, and only at the top.** The top edge of a pane
+  carries a gold hairline; the house's `--glass-lip` stays neutral,
+  because the navigator and the properties panel use it as a shadow down
+  a side.
 
 ## The Shell's Project Pages
 

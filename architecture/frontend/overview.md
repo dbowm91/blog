@@ -695,7 +695,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers eight skins, chosen by the `site_skin` column on
+The shell offers nine skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -708,12 +708,13 @@ The shell offers eight skins, chosen by the `site_skin` column on
 | `ember` | a warm copper ground on deep espresso, matte plates, straight-edged drafting marks |
 | `cobalt` | azure on midnight navy, tinted laminate panes, a blueprint grid ruled under the window |
 | `basalt` | machine green on carbon, smoked graphite panes, a woven twill ground, exploded marks |
+| `meridian` | a petrol ground with one warm gold wash, glass panes with a warm seam, marks drawn twice over |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other seven are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other eight are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
-Aurora, Ember, Cobalt and Basalt are systems of their own rather than variations on
-the pixel chrome.
+Aurora, Ember, Cobalt, Basalt and Meridian are systems of their own rather than
+variations on the pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -729,23 +730,24 @@ additional background sheet follows the same first-paint rule.
 (`media="print"`, switched to `all` when it arrives), and a deferred sheet
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
-`media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's and Basalt's sheets are
-loaded the same way, so no style flashes in after the page paints.
+`media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's, Basalt's and Meridian's
+sheets are loaded the same way, so no style flashes in after the page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
 in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
-`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css` and `basalt.css` follow
-`shell.css` in their own right.
+`lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css` and
+`meridian.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
 rule is scoped under `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's
 sheet is scoped under `.public-shell.lucid-skin`, Aurora's under
 `.public-shell.aurora-skin`, Ember's under `.public-shell.ember-skin` and
-Cobalt's under `.public-shell.cobalt-skin` and Basalt's under
-`.public-shell.basalt-skin`. The classic layout is the blog's
+Cobalt's under `.public-shell.cobalt-skin`, Basalt's under
+`.public-shell.basalt-skin` and Meridian's under `.public-shell.meridian-skin`.
+The classic layout is the blog's
 own chrome and is not the skin's business.
 
 The skin changes the chrome's materials rather than restyling it rule by
@@ -1153,6 +1155,50 @@ curves and no primitives beyond paths — so the marks are a different
 vocabulary from every sprite the house already has. The GitHub mark is the
 one exception: a brand's logo is not a skin's to reinvent, so Basalt carries
 the same filled Octocat the other skins draw.
+
+## The Meridian Skin
+
+`meridian` dresses the shell as a piece of hardware with a light on it: a
+deep petrol ground, one warm sun in the corner of the room, cold water
+everywhere else, and chrome made of glass that carries the light through
+it. It is the skin for a tech blog that wants to look expensive without
+looking loud, and for a product demo that should read as the product
+being built.
+
+It borrows Aurora's grammar and none of its colour. Aurora puts three
+washes of violet over an indigo ground and lets the colour be the room;
+Meridian puts one warm wash of gold against a cold sea of teal and lets
+the *warmth* be the room. The gradient runs gold to aqua to seafoam — a
+sunrise over water — where Aurora's runs violet to magenta to rose.
+
+**The skin carries its own palette.** Every colour it paints is one of its
+own — the petrol ground, the aqua that leads, the gold that warms, the
+seven category hues — and both schemes are in the sheet, so it is a
+complete design system in two grounds rather than a recolouring of the
+active theme.
+
+**A shape is a shape twice over.** Every mark in the sprite is drawn as a
+faint fill of its own colour with a firm outline over it, and an open line
+is only ever a line. Aurora's marks are pure stroke, Cobalt's are solid
+silhouettes, Ember's are drafted and Basalt's are parts taken apart, so
+the duotone grammar is the skin's own.
+
+**The seam along the top of a pane is warm.** The house lights the top
+edge of a sheet of glass with neutral white; here it is gold, faintly,
+because the light in this room comes from a sun in the corner and a pane
+knows where the sun is. The `--glass-lip` stays neutral, because the
+navigator and the properties panel use that token as a shadow down a side.
+
+**One gradient, used sparingly.** The Meridian gradient is the brand mark,
+the primary button, the chosen chip and the subscribe button. It is never
+a fill behind a paragraph of text, and the readable ink over it is always
+the plain ink of the ground — dark on the bright sunrise of the dark
+ground, white on the deep water of the light one.
+
+**Three voices, all the site's own.** IBM Plex Sans for the interface,
+Cascadia Code for the display headings and JetBrains Mono for the code,
+all three already self-hosted in `app/static/fonts/` and already declared
+in `base.css`, so the skin costs no extra font request.
 
 ## The Glass
 

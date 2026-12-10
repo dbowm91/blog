@@ -318,7 +318,7 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers eight skins. `glass` is the default chrome: panes of frosted
+The shell offers nine skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
@@ -362,8 +362,8 @@ when active.
 `.public-shell.pixel-skin`; the background override uses
 `.public-shell.pixel-skin.pixel-horizon-skin`; Lucid's sheet uses
 `.public-shell.lucid-skin`, Aurora's `.public-shell.aurora-skin`, Ember's
-`.public-shell.ember-skin`, Cobalt's `.public-shell.cobalt-skin` and Basalt's
-`.public-shell.basalt-skin`. The
+`.public-shell.ember-skin`, Cobalt's `.public-shell.cobalt-skin`, Basalt's
+`.public-shell.basalt-skin` and Meridian's `.public-shell.meridian-skin`. The
 classic layout is the blog's own chrome and stays outside every sheet.
 
 **A skin that draws its own mark does not also wear the house's.** The house
@@ -466,6 +466,29 @@ extra font request. The reading column keeps the house's own face.
 **Basalt's marks are exploded.** The sprite is a machine part taken apart
 into two to five solid straight-edged pieces, with air between them: no
 strokes, no curves and no primitives beyond paths.
+
+**Meridian's panes carry a warm seam.** The house lights the top edge of a
+sheet of glass with neutral white; Meridian lights it with gold, faintly,
+because the light in this room comes from a sun in the corner and a pane
+knows where the sun is. The `--glass-lip` stays neutral, because the
+navigator and the properties panel use it as a shadow down a side.
+
+**Meridian's ground is one warm sun and cold water.** A wash of gold in
+the top-left corner, a wash of aqua across the top right, a third of
+seafoam from below, and a fine grain over the whole thing so the ground
+does not band on a wide screen. It is light on a petrol ground, never a
+picture, and never behind a paragraph of text.
+
+**Meridian's marks are drawn twice.** Every closed shape in the sprite
+carries a faint fill of its own colour under a firm outline, and an open
+line is only ever a line. Aurora's marks are pure stroke, Cobalt's are
+solid silhouettes, Ember's are drafted and Basalt's are parts taken
+apart, so the duotone grammar is the skin's own.
+
+**Meridian's faces are the site's faces.** IBM Plex Sans for the
+interface, Cascadia Code for the display headings and JetBrains Mono for
+the code — all three already self-hosted in `app/static/fonts/` and
+already declared in `base.css`, so the skin costs no extra font request.
 
 
 **The prose is not the skin's.** The prose's typography is owned by one

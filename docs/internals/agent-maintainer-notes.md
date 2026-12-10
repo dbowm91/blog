@@ -2015,6 +2015,48 @@ concrete. The light ground needed one correction during the build: the
 amber category hue sat at 4.53:1 on its own twelve-per-cent tint, so it
 was deepened until every category cleared the floor.
 
+## The Meridian skin (2026-12-10)
+
+The ninth skin, and the answer to "the same sort of layout as Aurora, but
+not the same skin". Meridian keeps Aurora's grammar — soft washes, glass
+panes, one gradient doing the work that a palette of loud colours would
+do badly, three voices of type — and changes everything that makes a skin
+recognisable: the ground is a deep petrol rather than an indigo, the
+light in it is one warm sun in the corner rather than three violet
+washes, the gradient runs gold to aqua to seafoam rather than violet to
+magenta to rose, and the marks are drawn twice over instead of in pure
+stroke.
+
+The interesting decision is the grammar of the marks. Every closed shape
+in `shell/_meridian_icons.html` carries a faint fill of its own colour
+under a firm outline, and an open line is only ever a line — a mark drawn
+twice, once in shadow and once in light, the way a piece of glass
+furniture looks when the room is behind it. That vocabulary is the
+skin's own: glass has no sprite at all, the pixel skins draw whole
+pixels, Lucid cuts its corners, Aurora is round stroke, Ember is drafted
+and Basalt is exploded. The GitHub mark keeps the shared house path, but
+it is drawn twice like everything else, because a solid silhouette at
+sixteen pixels is a blob.
+
+The warm seam is the small thing that gives the skin its name. The house
+lights the top edge of a pane with neutral white; Meridian lights it with
+gold, faintly, on the theory that a pane knows where the sun is. The
+`--glass-lip` token stays neutral, because the navigator and the
+properties panel use that token as a shadow down a side, and a warm edge
+there would read as a spine.
+
+The gradient is used four times — the brand mark, the primary button, the
+chosen chip and the subscribe button — and never behind a paragraph. The
+ink over it is the ink of the ground: dark on the bright sunrise of the
+dark scheme, white on the deep water of the light one. Both clear the AA
+floor, and the contract test checks both.
+
+The skin was verified in the browser before it was committed: the
+projects directory and a post in both grounds, the command palette, and a
+390-pixel viewport with the navigator drawer open. The mobile check was
+rendered with Playwright rather than the in-app browser, because that
+browser's viewport is fixed.
+
 ---
 
 ## See Also

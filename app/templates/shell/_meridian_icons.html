@@ -1,0 +1,188 @@
+{# The Meridian sprite.
+
+   Meridian's marks are drawn on a twenty-four by twenty-four grid. Closed
+   shapes keep a quiet fill beneath a firm outline; open lines are strokes
+   only, because a line has no inside to fill.
+
+   The line weight is the same throughout: one and a half, with round caps
+   and joins. Solid details are reserved for marks that need to hold at
+   sixteen pixels.
+
+   Each filter mark names a different object. The orbit, fingerprint, ping,
+   sliders, server, table, power mark, and flag keep the row easy to scan.
+   The sprite stays inline so the page draws its marks without another
+   request. #}
+
+<svg class="mr-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The navigator ------------------------------------------------- #}
+
+    {# A house is a roof over a body. Its open lines leave the doorway clear. #}
+    <symbol id="mr-home" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.6 11.4 12 4.2l8.4 7.2" fill="none"/>
+        <path d="M6.3 10.1v8.6a1.5 1.5 0 0 0 1.5 1.5h8.4a1.5 1.5 0 0 0 1.5-1.5v-8.6" fill="none"/>
+        <path d="M9.8 20.2v-4.4a2.2 2.2 0 0 1 4.4 0v4.4" fill="none"/>
+    </symbol>
+
+    {# A page of writing turns its corner over two short rules. #}
+    <symbol id="mr-posts" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.4 3.4h7.4l4.8 4.8v11.3a1.7 1.7 0 0 1-1.7 1.7H6.4a1.7 1.7 0 0 1-1.7-1.7V5.1a1.7 1.7 0 0 1 1.7-1.7z"/>
+        <path d="M13.6 3.5v4.9h4.9M8.4 12.6h7.2M8.4 16h4.8" fill="none"/>
+    </symbol>
+
+    {# A repository is a box with a spine and two rules inside. #}
+    <symbol id="mr-repo" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.4" y="3.4" width="17.2" height="17.2" rx="2.8"/>
+        <path d="M8.6 3.6v16.8M11.8 9.4h5.4M11.8 13.4h3.6" fill="none"/>
+    </symbol>
+
+    {# A person is a head above a pair of shoulders. #}
+    <symbol id="mr-user" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="7.8" r="4.1"/>
+        <path d="M4.3 20.4a7.7 7.7 0 0 1 15.4 0" fill="none"/>
+    </symbol>
+
+    {# An envelope is a rounded rectangle with its fold across it. #}
+    <symbol id="mr-mail" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2.7" y="5.1" width="18.6" height="13.8" rx="2.5"/>
+        <path d="M3.6 7.6 12 13.1l8.4-5.5" fill="none"/>
+    </symbol>
+
+    {# A folder has a raised tab and a body below it. #}
+    <symbol id="mr-folder" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.4 6.7a2.1 2.1 0 0 1 2.1-2.1h4.1a2.1 2.1 0 0 1 1.6.7l1.5 1.7h5.8a2.1 2.1 0 0 1 2.1 2.1v9.3a2.1 2.1 0 0 1-2.1 2.1H5.5a2.1 2.1 0 0 1-2.1-2.1z"/>
+    </symbol>
+
+    {# A compass is a ring with a needle inside it. #}
+    <symbol id="mr-compass" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.6"/>
+        <path d="M15.7 8.3 13.3 13.3 8.3 15.7l2.4-5z"/>
+    </symbol>
+
+    {# A plain sheet has one folded corner. #}
+    <symbol id="mr-doc" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.6 3.5h6.6l4.7 4.7v11.6a1.3 1.3 0 0 1-1.3 1.3H6.6a1.3 1.3 0 0 1-1.3-1.3V4.8a1.3 1.3 0 0 1 1.3-1.3z"/>
+        <path d="M13.1 3.6v4.7h4.7" fill="none"/>
+    </symbol>
+
+    {# A lens is a circle and a separate handle. #}
+    <symbol id="mr-search" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10.7" cy="10.7" r="6.4"/>
+        <path d="m15.5 15.5 4.9 4.9" fill="none"/>
+    </symbol>
+
+    {# The menu is three open horizontal lines. #}
+    <symbol id="mr-menu" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.2 7.6h15.6M4.2 12h15.6M4.2 16.4h15.6" fill="none"/>
+    </symbol>
+
+    {# A framed panel has its divider down the left side. #}
+    <symbol id="mr-panel-left" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.3"/>
+        <path d="M9.4 4.8v14.4" fill="none"/>
+    </symbol>
+
+    {# A framed panel has its divider down the right side. #}
+    <symbol id="mr-panel-right" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.3"/>
+        <path d="M14.6 4.8v14.4" fill="none"/>
+    </symbol>
+
+    {# A star has five points and five hollows; it is drawn twice like
+       every other closed shape, so that it belongs to this skin and not to
+       a house of solid marks. #}
+    <symbol id="mr-star" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 2.9 2.75 5.72 6.15.9-4.45 4.35 1.06 6.13L12 17.07l-5.51 2.93 1.06-6.13L3.1 9.52l6.15-.9z"/>
+    </symbol>
+
+    {# A feed is a dot and two open waves. #}
+    <symbol id="mr-rss" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 11.4a7.6 7.6 0 0 1 7.6 7.6M5 5.4a13.6 13.6 0 0 1 13.6 13.6" fill="none"/>
+        <circle cx="5.5" cy="18.5" r="1.9" fill="currentColor" fill-opacity="1" stroke="none"/>
+    </symbol>
+
+    {# The GitHub mark keeps the house path, but it is drawn twice like
+       the rest: a filled cat with a firm outline over it, rather than the
+       solid blob a filled silhouette becomes at sixteen pixels. #}
+    <symbol id="mr-github" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 .3a12 12 0 0 0-3.79 23.4c.6.1.82-.26.82-.58v-2.2c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.1-.75.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.08 1.85 2.83 1.31 3.52 1 .11-.79.42-1.31.76-1.62-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3"/>
+    </symbol>
+
+    {# --- The marks of the filter row ------------------------------------ #}
+
+    {# Agents orbit a solid core; the small moon sits on their shared path. #}
+    <symbol id="mr-cat-agents" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12" cy="12" rx="8.2" ry="4.2" transform="rotate(-28 12 12)" fill="none"/>
+        <circle cx="12" cy="12" r="1.7" fill-opacity="1"/>
+        <circle cx="19.2" cy="8.2" r="1.2" fill-opacity="1"/>
+    </symbol>
+
+    {# Security is a fingerprint: three ridges, with a break in the outer one. #}
+    <symbol id="mr-cat-security" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.2 15.3c0-6.1 3.1-10.2 6.7-10.2M13.1 5.1c3.6 0 6.7 4.1 6.7 10.2" fill="none"/>
+        <path d="M6.8 16.1c0-4.6 2.1-7.9 5.2-7.9s5.2 3.3 5.2 7.9" fill="none"/>
+        <path d="M9.4 17.2c0-2.9.9-5 2.6-5s2.6 2.1 2.6 5" fill="none"/>
+    </symbol>
+
+    {# A ping starts at one solid dot and sends two arcs to the right. #}
+    <symbol id="mr-cat-network" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="4.7" cy="12" r="1.5" fill-opacity="1"/>
+        <path d="M8.1 8.4c2.8 1.8 2.8 5.4 0 7.2M12.4 5.4c5 3.3 5 9.9 0 13.2" fill="none"/>
+    </symbol>
+
+    {# Tooling is two horizontal rails with a knob on each. #}
+    <symbol id="mr-cat-tooling" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h16M4 16.5h16" fill="none"/>
+        <circle cx="9" cy="7.5" r="2"/>
+        <circle cx="15" cy="16.5" r="2"/>
+    </symbol>
+
+    {# A platform is a server tower with two slots and a status light. #}
+    <symbol id="mr-cat-platform" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/>
+        <path d="M7.4 8.3h9.2M7.4 13.1h9.2" fill="none"/>
+        <circle cx="9" cy="17.7" r="0.8" fill-opacity="1"/>
+    </symbol>
+
+    {# The web is a data table: a solid header above two rules. #}
+    <symbol id="mr-cat-web" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="3.5" width="17" height="17" rx="2"/>
+        <path d="M4.6 4.6h14.8v3.8H4.6z" fill-opacity="1"/>
+        <path d="M5.5 12h13M5.5 16h13" fill="none"/>
+    </symbol>
+
+    {# Core is a power mark: an open ring with a stem in its top gap. #}
+    <symbol id="mr-cat-core" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7.4 5.5a8 8 0 1 0 9.2 0M12 3.1v8" fill="none"/>
+    </symbol>
+
+    {# A project is a flag on a pole, not a marker or a badge. #}
+    <symbol id="mr-cat-project" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.2 20.5V3.5" fill="none"/>
+        <path d="M7 4.5h10.5l-2.2 3.1 2.2 3.1H7z"/>
+    </symbol>
+</svg>

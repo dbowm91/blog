@@ -1121,6 +1121,7 @@ class TestTheFilterRow:
         "ember": ("ember.css", ".public-shell.ember-skin"),
         "cobalt": ("cobalt.css", ".public-shell.cobalt-skin"),
         "basalt": ("basalt.css", ".public-shell.basalt-skin"),
+        "meridian": ("meridian.css", ".public-shell.meridian-skin"),
     }
 
     def _toolbar_branches(self) -> dict[str, str]:
@@ -3981,4 +3982,257 @@ class TestBasaltSkin:
                         raise AssertionError(
                             f"the skin re-declares {selector}: {rule.selector}"
                         )
+
+
+class TestMeridianSkin:
+    """Meridian is the sunrise panel: a warm gold wash over a deep petrol
+    ground, glass panes with a warm seam along their top edge, and marks
+    that are drawn twice — a faint fill and a firm outline.
+
+    Where the pixel skin is a *rendering* of the shell's chrome in whole
+    pixels, Lucid is a system with a palette and a geometry of its own,
+    Aurora is a system with a ground of its own, Ember's chrome is solid
+    and Cobalt's is tinted, Meridian is the system whose chrome is *lit*
+    from one corner — one warm sun in a cold room. These contracts hold
+    those things, and the scope the sheet has to keep.
+    """
+
+    SHEET = "meridian.css"
+    SCOPE = ".public-shell.meridian-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_meridian_icons.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def test_the_skin_has_a_sheet(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+
+    def test_every_rule_is_scoped_to_the_shell(self) -> None:
+        """A rule that could reach the classic layout is a rule that could
+        break it. The scope is stated on every rule rather than on the
+        sheet.
+        """
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Meridian skin has rules outside the shell: {unscoped}"
+
+    def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
+        template = self.BASE_TEMPLATE.read_text()
+        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/meridian.css" in link]
+        assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
+        assert template.index("css/shell.css") < template.index("css/meridian.css")
+
+    def test_the_skin_carries_its_own_palette(self) -> None:
+        """The palette is the skin's, so the skin brings its own colours
+        rather than reading them from the active theme.
+        """
+        css = self._css()
+        for token, value in (
+            ("--mr-ground", "#05161A"),
+            ("--mr-aqua", "#35CFC0"),
+            ("--mr-gold", "#E8B35C"),
+            ("--mr-seafoam", "#74D69B"),
+            ("--mr-coral", "#FF8A6B"),
+            ("--mr-lagoon", "#2E93A8"),
+            ("--mr-sky", "#6BA8F5"),
+            ("--mr-slate", "#8FA7B2"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the Meridian colour"
+
+    def test_the_skin_carries_two_grounds(self) -> None:
+        """The skin is a complete system in two grounds rather than a
+        recolouring of the active theme, so the light scheme is the
+        skin's own and not the theme's.
+        """
+        css = self._css()
+        assert '[data-color-scheme="light"] .public-shell.meridian-skin' in css
+        assert "--mr-paper: #F4F7F6;" in css, "the paper ground is not the skin's"
+        assert "--text: #EDF5F4;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #0E1A1C;" in css, "the paper's ink is not the skin's"
+
+    def test_the_ground_is_washed_and_lit(self) -> None:
+        """The colour is in the room: one warm sun in the corner and cold
+        water across the rest of it.
+        """
+        grounds = [
+            rule
+            for rule in self._rules()
+            if "::before" in rule.selector and self.SCOPE in rule.selector
+        ]
+        assert grounds, "the skin has no ground"
+        ground = grounds[0].declarations()
+        washes = ground.get("background-image", "")
+        assert washes.count("radial-gradient") >= 3, f"the ground is not washed: {washes}"
+        assert ground.get("background-color") == "var(--mr-ground)", (
+            f"the ground is not the skin's own petrol: {ground}"
+        )
+
+    def test_the_skin_has_three_voices(self) -> None:
+        """The interface, the headings and the code each want a different
+        voice, so the skin brings three.
+        """
+        css = self._css()
+        assert "--font-sans: 'IBM Plex Sans'" in css
+        assert "--font-mono: 'JetBrains Mono'" in css
+        assert "--mr-display: 'Cascadia Code'" in css
+
+    def test_the_skin_draws_its_own_glyphs(self) -> None:
+        assert self.SPRITE.is_file(), "the skin has no sprite"
+        sprite = self.SPRITE.read_text()
+        for symbol in (
+            "mr-home", "mr-posts", "mr-repo", "mr-user", "mr-mail",
+            "mr-folder", "mr-compass", "mr-doc", "mr-search", "mr-menu",
+            "mr-panel-left", "mr-panel-right", "mr-star", "mr-rss",
+            "mr-github", "mr-cat-agents", "mr-cat-security", "mr-cat-network",
+            "mr-cat-tooling", "mr-cat-platform", "mr-cat-web", "mr-cat-core",
+        ):
+            assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
+
+    def test_the_glyphs_are_drawn_twice(self) -> None:
+        """A Meridian mark is a shape twice over: a faint fill of its own
+        colour with a firm outline over it.
+
+        Aurora's marks are pure stroke, Cobalt's are solid silhouettes and
+        Ember's are drafted, so a mark that is only filled or only stroked
+        is a shape that came from somewhere else.
+        """
+        sprite = self.SPRITE.read_text()
+        assert 'fill-opacity="0.18"' in sprite, "the marks are not drawn twice"
+        assert 'stroke="currentColor"' in sprite
+        assert 'stroke-linecap="square"' not in sprite
+        assert 'stroke-linejoin="miter"' not in sprite
+
+    def test_the_corners_stay_on_the_scale(self) -> None:
+        """Six pixels for a panel, four for a control, three for a tag."""
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if prop != "border-radius":
+                    continue
+                for part in value.split():
+                    if part.endswith("%") or part.startswith("var("):
+                        continue
+                    pixels = int(part.removesuffix("px"))
+                    if pixels > 6:
+                        offenders.append(f"{rule.selector} -> {value}")
+        assert offenders == [], f"a corner is larger than the scale: {offenders}"
+
+    def test_the_categories_are_the_skin_s_own(self) -> None:
+        css = self._css()
+        for token, value in (
+            ("--cat-agents", "var(--mr-aqua)"),
+            ("--cat-security", "var(--mr-gold)"),
+            ("--cat-network", "var(--mr-seafoam)"),
+            ("--cat-tooling", "var(--mr-coral)"),
+            ("--cat-platform", "var(--mr-lagoon)"),
+            ("--cat-web", "var(--mr-sky)"),
+            ("--cat-core", "var(--mr-slate)"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the skin's colour"
+
+    def test_the_gradient_is_a_mark_and_not_a_paragraph(self) -> None:
+        """The gradient is the brand mark, the primary button, the chosen
+        chip and the subscribe button. It is never behind the prose.
+        """
+        for rule in self._rules():
+            if "var(--mr-grad)" not in rule.body:
+                continue
+            assert "prose" not in rule.selector, rule.selector
+            assert "post-content" not in rule.selector, rule.selector
+
+    def test_the_seam_is_warm(self) -> None:
+        """The light along the top of a pane is gold here, because the
+        light in this room comes from a sun in the corner.
+        """
+        css = self._css()
+        assert "--mr-seam: color-mix(in srgb, var(--mr-gold) 20%, transparent);" in css, (
+            "the seam is not the skin's warm one"
+        )
+        warm = [
+            rule
+            for rule in self._rules()
+            if "inset 0 1px 0 var(--mr-seam)" in rule.declarations().get("box-shadow", "")
+        ]
+        assert warm, "no pane carries the warm seam"
+
+    def _tokens(self, scheme: str) -> dict[str, str]:
+        """The skin's own custom properties for one scheme, resolved
+        through the var() chains the sheet declares.
+        """
+        raw: dict[str, str] = {}
+        for rule in self._rules():
+            is_light = '[data-color-scheme="light"]' in rule.selector
+            if scheme == "light" and is_light:
+                raw.update(
+                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
+                )
+            elif scheme == "dark" and not is_light:
+                raw.update(
+                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
+                )
+
+        resolved: dict[str, str] = {}
+
+        def resolve(name: str, seen: frozenset[str] = frozenset()) -> str:
+            if name in resolved:
+                return resolved[name]
+            value = raw.get(name, "")
+            match = re.fullmatch(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)", value)
+            if match and match.group(1) not in seen:
+                value = resolve(match.group(1), seen | {name})
+            resolved[name] = value
+            return value
+
+        for name in list(raw):
+            resolve(name)
+        return resolved
+
+    def test_the_ink_on_the_gradient_clears_the_floor_in_both_grounds(self) -> None:
+        """The gradient is a bright sunrise on the dark ground and a deep
+        one on the paper, so the ink over it is dark in the first and light
+        in the second.
+
+        Every stop of the gradient is a fill the ink is actually painted
+        on, so every stop has to clear the floor.
+        """
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            ink = _parse_color(tokens["--text-on-accent"])
+            gradient = tokens["--mr-grad"]
+            stops = re.findall(r"var\((--[A-Za-z0-9_-]+)\)", gradient)
+            assert len(stops) >= 3, f"the gradient is not a journey: {gradient}"
+            for stop in stops:
+                fill = _parse_color(tokens[stop])
+                ratio = contrast_ratio(ink, fill)
+                assert ratio >= MIN_TEXT_CONTRAST, (
+                    f"{scheme} scheme: the ink on {stop} measures {ratio:.2f}:1"
+                )
+
+    def test_the_signal_reads_on_the_ground_in_both_grounds(self) -> None:
+        """The accent text is the readable form of the aqua, and it has to
+        clear the floor on the ground it is read against.
+        """
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            ground = _parse_color(tokens["--bg"])
+            signal = _parse_color(tokens["--accent-text"])
+            ratio = contrast_ratio(signal, ground)
+            assert ratio >= MIN_TEXT_CONTRAST, (
+                f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
+            )
+
+    def test_the_skin_leaves_the_prose_to_the_house(self) -> None:
+        """The prose typography belongs to base.css, because the admin
+        live preview renders it too.
+        """
+        for rule in self._rules():
+            for part in rule.selector.split(","):
+                if part.strip().startswith(".prose"):
+                    raise AssertionError(f"the skin declares a prose rule: {rule.selector}")
+
 

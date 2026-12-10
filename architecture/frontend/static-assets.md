@@ -666,6 +666,12 @@ steel bloom below, all declared in `app/static/css/basalt.css` itself. Its
 one face — IBM Plex Mono — is already self-hosted and already declared in
 `base.css`, so the skin adds no font request.
 
+The Meridian skin paints no picture either: its ground is one warm wash of
+gold in the corner of a deep petrol field and cold water everywhere else,
+all declared in `app/static/css/meridian.css` itself. Its three faces — IBM
+Plex Sans, Cascadia Code and JetBrains Mono — are already self-hosted and
+already declared in `base.css`, so the skin adds no font request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

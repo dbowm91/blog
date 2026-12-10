@@ -79,6 +79,17 @@
     'Web & Data': 'cat-web',
     'Core & Utilities': 'cat-core'
 } %}
+{#- The Meridian marks: one glyph per category, each drawn twice over — a
+    faint fill of its own colour with a firm outline on top of it. -#}
+{% set meridian_filter_icons = {
+    'AI & Agents': 'cat-agents',
+    'Security': 'cat-security',
+    'Networking': 'cat-network',
+    'Tooling & CLI': 'cat-tooling',
+    'Platform': 'cat-platform',
+    'Web & Data': 'cat-web',
+    'Core & Utilities': 'cat-core'
+} %}
 <div class="shell-toolbar" role="toolbar" aria-label="Section filters">
     <span class="shell-toolbar-label">{{ shell_model.toolbar_label }}</span>
     <div class="shell-toolbar-chips">
@@ -105,6 +116,9 @@
             {% elif is_lucid_skin %}
             {% set filter_icon = lucid_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="lc-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#lc-{{ filter_icon }}"/></svg>
+            {% elif is_meridian_skin %}
+            {% set filter_icon = meridian_filter_icons.get(chip.label, 'cat-project') %}
+            <svg class="mr-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#mr-{{ filter_icon }}"/></svg>
             {% endif %}
             {{ chip.label }}
         </button>

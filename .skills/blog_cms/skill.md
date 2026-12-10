@@ -136,14 +136,16 @@ they are painted with. The architecture is in
 - `SiteSettings.homepage_kind` — `blog`, `portfolio`, `page` or `project`.
   `portfolio` renders the project directory's landing page at the root.
 - `SiteSettings.site_skin` — `glass` (the default), `pixel`, `pixel-horizon`,
-  `lucid`, `aurora`, `ember`, `cobalt` or `basalt`. Both pixel choices use hard-edged
-  chrome, block shadows, sprite icons and stepped motion. Pixel Horizon adds a
-  full-colour game-world backdrop in `app/static/css/pixel-horizon.css`; Lucid
-  brings the cybrcore design system, Aurora a deep indigo ground lit by three
-  washes, Ember a warm copper ground on deep espresso, Cobalt an azure
-  ground on midnight navy ruled with a blueprint grid and Basalt a machine green
-  signal on carbon under a woven twill, each in a sheet of its own. Every skin sheet dresses the shell only, so the classic layout is
-  untouched.
+  `lucid`, `aurora`, `ember`, `cobalt`, `basalt` or `meridian`. Both pixel
+  choices use hard-edged chrome, block shadows, sprite icons and stepped
+  motion. Pixel Horizon adds a full-colour game-world backdrop in
+  `app/static/css/pixel-horizon.css`; Lucid brings the cybrcore design
+  system, Aurora a deep indigo ground lit by three washes, Ember a warm
+  copper ground on deep espresso, Cobalt an azure ground on midnight navy
+  ruled with a blueprint grid, Basalt a machine green signal on carbon under
+  a woven twill and Meridian a deep petrol ground with one warm wash of gold
+  and marks drawn twice over, each in a sheet of its own. Every skin sheet
+  dresses the shell only, so the classic layout is untouched.
 - The portfolio landing page is `app/templates/projects/portfolio.html`; its
   model comes from `app/services/portfolio.py`. The project directory keeps
   its own address in every configuration.

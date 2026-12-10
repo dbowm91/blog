@@ -44,6 +44,13 @@
                       'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
                       'doc': 'doc'}.get(name, 'doc') -%}
     <svg class="lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-{{ sprite }}"/></svg>
+    {%- elif is_meridian_skin -%}
+    {#- The Meridian skin draws its own glyphs: every shape a faint fill
+        with a firm outline over it. -#}
+    {%- set sprite = {'home': 'home', 'posts': 'posts', 'repo': 'repo', 'user': 'user',
+                      'mail': 'mail', 'folder': 'folder', 'compass': 'compass',
+                      'doc': 'doc'}.get(name, 'doc') -%}
+    <svg class="mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-{{ sprite }}"/></svg>
     {%- elif is_pixel_skin -%}
     {#- The classic pixel skin keeps its established sprite mapping. Horizon
         has a distinct navigator set above, drawn on the same 16px grid. -#}
@@ -152,6 +159,8 @@
                 <svg class="shell-tree-filter-icon ba-icon" width="16" height="16" aria-hidden="true"><use href="#ba-search"/></svg>
                 {% elif is_lucid_skin %}
                 <svg class="shell-tree-filter-icon lc-icon" width="16" height="16" aria-hidden="true"><use href="#lc-search"/></svg>
+                {% elif is_meridian_skin %}
+                <svg class="shell-tree-filter-icon mr-icon" width="16" height="16" aria-hidden="true"><use href="#mr-search"/></svg>
                 {% else %}
                 <svg class="shell-tree-filter-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
                     <circle cx="7" cy="7" r="4.5"></circle>

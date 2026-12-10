@@ -54,7 +54,10 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # ground with a blueprint grid and dresses the chrome in tinted laminate,
 # and Basalt: the carbon panel, which weaves a twill over a carbon-black
 # ground, smokes the chrome in graphite and lets one machine green signal
-# carry every action.
+# carry every action,
+# and Meridian: the sunrise panel, which lays a warm gold wash over a deep
+# petrol ground, dresses the chrome in glass with a warm seam along its top
+# edge, and draws every mark twice — a faint fill and a firm outline.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -65,6 +68,7 @@ SITE_SKIN_AURORA = "aurora"
 SITE_SKIN_EMBER = "ember"
 SITE_SKIN_COBALT = "cobalt"
 SITE_SKIN_BASALT = "basalt"
+SITE_SKIN_MERIDIAN = "meridian"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
@@ -74,6 +78,7 @@ SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_EMBER,
     SITE_SKIN_COBALT,
     SITE_SKIN_BASALT,
+    SITE_SKIN_MERIDIAN,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 
