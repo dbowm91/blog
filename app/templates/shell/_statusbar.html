@@ -5,6 +5,17 @@
    site, the feed, and the way back into the newsletter. #}
 <div class="shell-statusbar">
     <div class="shell-status-left">
+        {% if skin_preview_skin %}
+        {# A preview is a skin the site is not saved with. The bar says so,
+           because a reader who is being shown a preview should know it. #}
+        <span class="shell-status-item shell-status-preview" title="This browser is previewing a skin that is not saved.">
+            preview: {{ skin_preview_skin }}
+            <form method="POST" action="{{ url_for('public.skin_preview_stop') }}" class="shell-status-preview-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="shell-status-preview-stop">Stop</button>
+            </form>
+        </span>
+        {% endif %}
         {% for item in shell_model.status %}
         <span class="shell-status-item{% if item.is_end %} is-end{% endif %}{% if item.is_led %} is-led{% endif %}">
             {% if item.is_led %}<span class="shell-led" aria-hidden="true"></span>{% endif %}

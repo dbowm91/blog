@@ -1200,6 +1200,26 @@ Cascadia Code for the display headings and JetBrains Mono for the code,
 all three already self-hosted in `app/static/fonts/` and already declared
 in `base.css`, so the skin costs no extra font request.
 
+## The Skin Preview
+
+The skin picker in the admin carries a toggle that wears a skin the site is
+not saved with. The saved setting is not touched: the preview lives in the
+session of whoever opened it, and the site itself is left exactly as it was.
+
+The toggle asks the server for a **signed link** — an HMAC over the skin and
+the expiry under the application's secret key, the same shape as the post
+preview links. Opening the link wears the skin for that session until the
+link expires or the reader stops it. The link can be handed to somebody
+else, which is the point: a preview only the operator can see is not a demo.
+
+The public chrome says when a preview is on. The status bar carries a chip
+at its left — `PREVIEW: MERIDIAN` with a **Stop** button — because a reader
+who is being shown a preview should know that they are being shown one, and
+should be able to leave it.
+
+Nothing about the preview reaches the classic layout: the skin dresses the
+shell, and the classic chrome is the blog's own.
+
 ## The Glass
 
 The shell's chrome is a pane of glass set over the ground rather than a slab

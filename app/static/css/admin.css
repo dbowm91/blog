@@ -1850,6 +1850,46 @@
     border-top: 1px solid var(--border);
 }
 
+/* --- The skin preview toggle ---------------------------------------------
+
+   The skin picker can wear a skin it has not saved. The switch asks the
+   server for a signed link and puts that skin on this browser; the panel
+   holds the link, so the preview can be handed to somebody else. */
+
+.skin-preview-control {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.skin-preview-switch {
+    font-weight: 500;
+}
+
+.skin-preview-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.skin-preview-panel[hidden] {
+    display: none;
+}
+
+.skin-preview-url {
+    flex: 1 1 260px;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+}
+
+.skin-preview-error {
+    margin-top: 8px;
+}
+
 .mono {
     font-family: var(--font-mono);
 }

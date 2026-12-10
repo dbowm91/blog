@@ -1362,6 +1362,42 @@ input[type="search"].shell-tree-filter-input::placeholder {
     margin-left: 0;
 }
 
+/* --- The preview chip ----------------------------------------------------
+
+   A preview is a skin the site is not saved with. The chip in the status
+   bar says which one and offers the way out of it, because a reader who is
+   being shown a preview should know that they are being shown one. */
+
+.shell-status-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.shell-status-preview-form {
+    display: inline;
+    margin: 0;
+}
+
+.shell-status-preview-stop {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    line-height: 1.7;
+    color: var(--text-caption);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0 6px;
+    cursor: pointer;
+}
+
+.shell-status-preview-stop:hover {
+    color: var(--text-secondary);
+    border-color: color-mix(in srgb, var(--border) 55%, var(--text-caption));
+}
+
 /* --- The body in the shell ---------------------------------------------- */
 
 /* The shell is a technical surface. A project page and a post page take the

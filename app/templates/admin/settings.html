@@ -356,6 +356,21 @@
                     <option value="meridian"{% if settings.site_skin == 'meridian' %} selected{% endif %}>Meridian — a warm gold wash over a deep petrol ground, glass with a warm seam, duotone marks</option>
                 </select>
                 <p class="form-help">The skin the engineering shell wears. Pixel and Pixel Horizon share hard-edged chrome, sprite icons and stepped motion; Pixel Horizon adds a quiet illustrated backdrop. Lucid is the cybrcore design system: one monospaced face, corners cut at forty-five degrees, hairline frames instead of shadows, and a ground lit from behind. Aurora is the modern design system: violet, magenta and rose washed over a deep ground, glass that carries the light through it, and three voices — Inter for the interface, Space Grotesk for headings, JetBrains Mono for code. Aurora carries both its own light and dark grounds, so it follows the color scheme. Ember is the warm instrument panel: copper on a deep espresso ground, matte plates rather than glass, a single ember glow behind the chrome, and a set of marks drawn with straight lines and mitred corners. Ember carries both its own light and dark grounds too, so it follows the color scheme. Cobalt is the instrumentation panel: azure on a midnight navy ground ruled with a fine blueprint grid, chrome in tinted laminate panes with an azure seam, a set of marks drawn as filled silhouettes, and three voices — Atkinson Hyperlegible for the interface, Cascadia Code for headings, Fira Code for code. Cobalt carries both its own light and dark grounds too, so it follows the color scheme. Basalt is the carbon panel: a carbon-black ground under a woven twill, chrome of smoked graphite that greys what is behind it, and one machine-green signal that fills every control the reader can act on. Its chrome speaks in a single monospaced voice — IBM Plex Mono, set as a machine stencil — and its marks are machine parts taken apart into solid straight-edged pieces. Basalt carries both its own light and dark grounds too, so it follows the color scheme. Meridian is the sunrise panel: a warm gold wash over a deep petrol ground, glass panes with a warm seam along their top edge, one gradient running gold to aqua to seafoam, and a set of marks drawn twice over — a faint fill of the category's own colour with a firm outline on top of it. Its three voices are IBM Plex Sans for the interface, Cascadia Code for the display type and JetBrains Mono for the code. Meridian carries both its own light and dark grounds too, so it follows the color scheme. Skin and color scheme are independent; Glass remains the default, and skins do not affect the classic layout.</p>
+                <div class="skin-preview-control">
+                    <label class="checkbox-label skin-preview-switch">
+                        <input type="checkbox" id="skin-preview-toggle"{% if skin_preview_skin == 'meridian' %} checked{% endif %}>
+                        <span>Preview Meridian on the public site</span>
+                    </label>
+                    <p class="form-help">Wears the Meridian skin in this browser without saving it. The saved skin is left as it is, and the preview ends when the link expires or when it is stopped.</p>
+                    <div class="skin-preview-panel" id="skin-preview-panel"{% if skin_preview_skin != 'meridian' %} hidden{% endif %}>
+                        <a class="btn btn-ghost" id="skin-preview-open" href="#" target="_blank" rel="noopener">Open the preview</a>
+                        <input type="text" id="skin-preview-url" class="search-input skin-preview-url" readonly aria-label="The preview link">
+                        <button type="button" class="btn btn-ghost" id="skin-preview-copy">Copy the link</button>
+                        <button type="button" class="btn btn-ghost" id="skin-preview-stop">Stop the preview</button>
+                        <p class="form-help" id="skin-preview-expiry"></p>
+                    </div>
+                    <p class="form-help skin-preview-error" id="skin-preview-error" hidden></p>
+                </div>
             </div>
 
             <div class="form-group">
@@ -832,6 +847,119 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
     if (sansSelect) sansSelect.addEventListener('change', sync);
     if (monoSelect) monoSelect.addEventListener('change', sync);
     sync();
+})();
+
+(function() {
+    var toggle = document.getElementById('skin-preview-toggle');
+    var panel = document.getElementById('skin-preview-panel');
+    if (!toggle || !panel) return;
+
+    var openLink = document.getElementById('skin-preview-open');
+    var urlField = document.getElementById('skin-preview-url');
+    var copyBtn = document.getElementById('skin-preview-copy');
+    var stopBtn = document.getElementById('skin-preview-stop');
+    var expiryNote = document.getElementById('skin-preview-expiry');
+    var errorNote = document.getElementById('skin-preview-error');
+
+    var previewUrl = '{{ url_for("admin.settings_skin_preview") }}';
+    var stopUrl = '{{ url_for("admin.settings_skin_preview_stop") }}';
+    var csrfHeaderName = document.documentElement.dataset.csrfHeader || 'X-CSRF-Token';
+    var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    function headers() {
+        var h = {};
+        h[csrfHeaderName] = csrfToken;
+        return h;
+    }
+
+    function showError(message) {
+        if (!errorNote) return;
+        errorNote.textContent = message;
+        errorNote.hidden = false;
+    }
+
+    function clearError() {
+        if (!errorNote) return;
+        errorNote.textContent = '';
+        errorNote.hidden = true;
+    }
+
+    function mintPreview() {
+        var data = new FormData();
+        data.append('skin', 'meridian');
+        fetch(previewUrl, { method: 'POST', body: data, headers: headers() })
+            .then(function(resp) {
+                return resp.json().catch(function() { return {}; }).then(function(payload) {
+                    if (!resp.ok) {
+                        throw new Error(payload && payload.error ? payload.error : 'The preview link could not be made.');
+                    }
+                    return payload;
+                });
+            })
+            .then(function(payload) {
+                clearError();
+                if (openLink) openLink.setAttribute('href', payload.url);
+                if (urlField) urlField.value = payload.url;
+                if (expiryNote) {
+                    var when = new Date(payload.expires * 1000);
+                    expiryNote.textContent = 'The link stops working at ' + when.toLocaleTimeString() + '.';
+                }
+                panel.hidden = false;
+            })
+            .catch(function(err) {
+                showError(err.message || 'The preview link could not be made.');
+            });
+    }
+
+    function stopPreview() {
+        fetch(stopUrl, { method: 'POST', headers: headers() })
+            .then(function() {
+                clearError();
+                panel.hidden = true;
+                if (openLink) openLink.setAttribute('href', '#');
+                if (urlField) urlField.value = '';
+                if (expiryNote) expiryNote.textContent = '';
+            })
+            .catch(function() {
+                showError('The preview could not be stopped.');
+            });
+    }
+
+    toggle.addEventListener('change', function() {
+        if (toggle.checked) {
+            mintPreview();
+        } else {
+            stopPreview();
+        }
+    });
+
+    if (copyBtn) {
+        copyBtn.addEventListener('click', function() {
+            if (!urlField || !urlField.value) return;
+            urlField.select();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(urlField.value).then(function() {
+                    copyBtn.textContent = 'Copied';
+                    setTimeout(function() { copyBtn.textContent = 'Copy the link'; }, 1500);
+                });
+            } else {
+                document.execCommand('copy');
+            }
+        });
+    }
+
+    if (stopBtn) {
+        stopBtn.addEventListener('click', function() {
+            toggle.checked = false;
+            stopPreview();
+        });
+    }
+
+    // A page that opens with the preview already on mints a fresh link for
+    // it, so the operator always has a link they can hand to somebody else.
+    if (toggle.checked) {
+        mintPreview();
+    }
 })();
 </script>
 

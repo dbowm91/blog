@@ -50,6 +50,24 @@ accumulated for the current version. When the first release is tagged, move the
   `SITE_SKINS`, the context processor grows an `is_meridian_skin` flag, and
   the admin settings offer it beside the site layout
 
+**The skin preview**
+- The admin's skin picker carries a **preview toggle** for the Meridian skin:
+  a switch that wears the skin on the public site without saving it, so an
+  operator can look at a skin — in both its grounds — before committing to
+  it. The saved `site_skin` is never touched by a preview
+- The toggle mints a **signed, expiring link** (an HMAC over the skin and the
+  expiry under the application's secret key, the same shape as the post
+  preview links). Opening it wears the skin for that session alone, for two
+  hours, and the link can be handed to somebody else — a preview only the
+  operator can see is not a demo
+- The public chrome **says when a preview is on**: the status bar carries a
+  `PREVIEW: MERIDIAN` chip with a **Stop** button, because a reader who is
+  being shown a preview should know it and should be able to leave it
+- `app/services/skin_preview.py` owns the signature and the session state,
+  `app/routes/public/skin_preview.py` owns the public side, and the admin
+  endpoints live beside the other settings routes. Twenty new tests cover
+  the flow, including that the classic layout is never dressed by a preview
+
 **The Basalt skin**
 - An eighth shell skin, `basalt`, that dresses the same engineering-shell
   layout as a piece of basalt: a machine-green signal on a carbon-black ground

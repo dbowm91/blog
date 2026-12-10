@@ -29,6 +29,7 @@ from app.config import (
     BASE_URL,
 )
 from app.csrf import generate_csrf_token, CSRF_HEADER_NAME
+from app.services.skin_preview import read_session_preview
 from app.services.site_settings import (
     SITE_SKIN_PIXEL,
     SITE_SKIN_PIXEL_HORIZON,
@@ -354,6 +355,17 @@ def register_context_processors(app: Any) -> None:
         model, because a broken decoration must not take the page down.
         """
         path = request.path if request else ""
+
+        # A skin preview is worn by the session that asked for it, and by
+        # nobody else. The saved skin is not touched by it.
+        preview = read_session_preview(session)
+        preview_skin = preview["skin"] if preview else None
+        preview_expires = preview["expires"] if preview else None
+        preview_state = {
+            "skin_preview_skin": preview_skin,
+            "skin_preview_expires": preview_expires,
+        }
+
         if path.startswith("/admin") or path.startswith("/api"):
             return {
                 "shell_model": None,
@@ -366,6 +378,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cobalt_skin": False,
                 "is_basalt_skin": False,
                 "is_meridian_skin": False,
+                **preview_state,
             }
 
         # The settings read is guarded the way the public settings read is:
@@ -386,6 +399,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cobalt_skin": False,
                 "is_basalt_skin": False,
                 "is_meridian_skin": False,
+                **preview_state,
             }
 
         site_layout = (getattr(settings, "site_layout", None) or "classic").strip() or "classic"
@@ -402,10 +416,15 @@ def register_context_processors(app: Any) -> None:
                 "is_cobalt_skin": False,
                 "is_basalt_skin": False,
                 "is_meridian_skin": False,
+                **preview_state,
             }
 
         # The skin dresses the shell, so it is only ever worn by the shell.
         site_skin = (getattr(settings, "site_skin", None) or "glass").strip() or "glass"
+        if preview_skin:
+            # The preview dresses the shell for the session that asked for
+            # it. The saved skin is still the saved skin.
+            site_skin = preview_skin
         is_pixel_horizon_skin = site_skin == SITE_SKIN_PIXEL_HORIZON
         is_pixel_skin = site_skin in {SITE_SKIN_PIXEL, SITE_SKIN_PIXEL_HORIZON}
         is_lucid_skin = site_skin == SITE_SKIN_LUCID
@@ -430,8 +449,9 @@ def register_context_processors(app: Any) -> None:
                 "is_aurora_skin": is_aurora_skin,
                 "is_ember_skin": is_ember_skin,
                 "is_cobalt_skin": is_cobalt_skin,
-            "is_basalt_skin": is_basalt_skin,
-            "is_meridian_skin": is_meridian_skin,
+                "is_basalt_skin": is_basalt_skin,
+                "is_meridian_skin": is_meridian_skin,
+                **preview_state,
             }
 
         return {
@@ -445,4 +465,5 @@ def register_context_processors(app: Any) -> None:
             "is_cobalt_skin": is_cobalt_skin,
             "is_basalt_skin": is_basalt_skin,
             "is_meridian_skin": is_meridian_skin,
+            **preview_state,
         }

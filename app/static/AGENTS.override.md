@@ -375,6 +375,12 @@ already did; Aurora, Ember, Cobalt and Basalt do the same.
 `tests/test_css_contracts.py` holds the map of the skins that draw a glyph
 against the toolbar template that draws them.
 
+**The preview chip is house chrome, not the skin's.** A preview wears a
+skin the site is not saved with, and the status bar says so: the chip and its
+**Stop** button are drawn by `shell.css` in the house's own tokens, so
+every skin inherits them without knowing about them. A skin sheet that
+painted the chip itself would have to redraw it once per skin.
+
 The skin changes the chrome's *materials*, not its rules, wherever it can:
 the glass tokens (`--glass-surface`, `--glass-blur`, `--glass-edge`) and the
 radius tokens (`--radius`, `--radius-lg`, `--radius-sm`) are given hard

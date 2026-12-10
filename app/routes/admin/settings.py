@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
-from flask import jsonify, render_template, redirect, url_for, request, flash
+from flask import current_app, jsonify, render_template, redirect, url_for, request, flash, session
 from flask.typing import ResponseReturnValue
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -25,6 +26,12 @@ from app.services.appearance_settings import (
     resolve_backdrop_key,
     resolve_font_key,
     validate_appearance_settings,
+)
+from app.services.skin_preview import (
+    PREVIEWABLE_SKINS,
+    PREVIEW_TTL_SECONDS,
+    SESSION_KEY,
+    generate_token,
 )
 from app.services.site_settings import (
     SiteSettingsValidationError,
@@ -351,6 +358,57 @@ def settings_site() -> ResponseReturnValue:
 
     flash("Site settings saved.", "success")
     return redirect(url_for("admin.settings"))
+
+
+@admin.route("/settings/skin/preview", methods=["POST"])
+@admin_required
+def settings_skin_preview() -> ResponseReturnValue:
+    """
+    Mint a signed skin preview link and wear the skin in this session.
+
+    The preview is a link, not a setting: the saved skin is not touched,
+    the skin is worn by the session that asked for it, and the link expires
+    on its own.
+
+    Methods: POST
+    POST: Returns JSON with the preview URL, the skin and the expiry.
+    Requires: Admin authentication.
+    Form params:
+        skin: The skin to preview (must be previewable)
+    """
+    skin = request.form.get("skin", "").strip()
+
+    if skin not in PREVIEWABLE_SKINS:
+        return jsonify({"error": "That skin cannot be previewed."}), 400
+
+    expires = int(time.time()) + PREVIEW_TTL_SECONDS
+    token = generate_token(skin, expires, current_app.config["SECRET_KEY"])
+
+    # The operator wears the skin at once, so the link they open is the
+    # link they are already in.
+    session[SESSION_KEY] = {"skin": skin, "expires": expires}
+
+    return jsonify(
+        {
+            "skin": skin,
+            "expires": expires,
+            "url": url_for("public.skin_preview", skin=skin, token=token, expires=expires),
+        }
+    )
+
+
+@admin.route("/settings/skin/preview/stop", methods=["POST"])
+@admin_required
+def settings_skin_preview_stop() -> ResponseReturnValue:
+    """
+    Take the skin preview off for this browser.
+
+    Methods: POST
+    POST: Returns JSON confirming the preview is off.
+    Requires: Admin authentication.
+    """
+    session.pop(SESSION_KEY, None)
+    return jsonify({"ok": True})
 
 
 _MAX_CSS_BYTES = 50 * 1024

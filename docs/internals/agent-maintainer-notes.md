@@ -2059,6 +2059,32 @@ browser's viewport is fixed.
 
 ---
 
+## The skin preview (2026-12-10)
+
+The skin picker carries a preview toggle for the Meridian skin. Three things
+are worth knowing before it is touched.
+
+**A preview is worn, not saved.** `site_skin` is not changed by it. The
+preview lives in the session — `session["skin_preview"]` — and the context
+processor wears that skin for that session in place of the saved one. The row
+in `site_settings` is untouched, which is why the site's own skin and the
+skin a visitor sees can be different at the same moment.
+
+**The link is signed.** `app/services/skin_preview.py` signs the skin and
+the expiry with the application's secret key, the same shape as the post
+preview links in `app/routes/admin/posts/manage.py`. A link that does not
+check out is answered with a 404 rather than with the skin, and the link
+lives two hours.
+
+**The stop is in the chrome.** The status bar carries the chip
+(`PREVIEW: MERIDIAN`) and the **Stop** button, which posts to
+`/preview/skin/stop`. A preview only the operator can see is not a demo; a
+preview a reader cannot leave is a trap.
+
+Turning the toggle on in the admin wears the skin in the operator's own
+browser at once and mints the link at the same time, so the link the
+operator opens is the link they are already in.
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative
