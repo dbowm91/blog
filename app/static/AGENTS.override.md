@@ -366,6 +366,15 @@ when active.
 `.public-shell.basalt-skin`. The
 classic layout is the blog's own chrome and stays outside every sheet.
 
+**A skin that draws its own mark does not also wear the house's.** The house
+paints a small square in front of every filter chip — for the skins that
+carry no glyph of their own. A skin whose toolbar draws the category's own
+glyph switches that square off (`.shell-chip.is-filter::before`), because a
+bullet beside an icon says the same thing twice. Pixel Horizon and Lucid
+already did; Aurora, Ember, Cobalt and Basalt do the same.
+`tests/test_css_contracts.py` holds the map of the skins that draw a glyph
+against the toolbar template that draws them.
+
 The skin changes the chrome's *materials*, not its rules, wherever it can:
 the glass tokens (`--glass-surface`, `--glass-blur`, `--glass-edge`) and the
 radius tokens (`--radius`, `--radius-lg`, `--radius-sm`) are given hard

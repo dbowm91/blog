@@ -506,6 +506,14 @@
     padding-inline: 0.5rem;
 }
 
+/* The house draws a small square in front of every filter chip, for the
+   skins that carry no glyph of their own. Beside a mark it says the same
+   thing twice, so the glyph stands alone. */
+.public-shell.basalt-skin .shell-chip.is-filter::before {
+    display: none;
+    content: none;
+}
+
 .public-shell.basalt-skin .shell-chip.is-filter:hover {
     background: var(--bg-hover);
     border-color: transparent;

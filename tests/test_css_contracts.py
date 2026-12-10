@@ -1096,6 +1096,95 @@ class TestTheShellLayout:
         assert offenders == [], offenders
 
 
+class TestTheFilterRow:
+    """The filter row carries one mark in front of a label, not two.
+
+    The house paints a small square in front of every filter chip, which is
+    how a skin that carries no glyph of its own still says which category
+    a chip stands for. A skin that draws its own glyph in front of the
+    label must switch that square off: a bullet beside an icon says the
+    same thing twice, and the row reads as noise.
+    """
+
+    TOOLBAR = REPO_ROOT / "app" / "templates" / "shell" / "_toolbar.html"
+
+    #: The skins whose toolbar draws a glyph, keyed by the branch the
+    #: toolbar template tests for, with the sheet that dresses them and
+    #: the scope that sheet keeps to.
+    GLYPH_SKINS = {
+        "pixel_horizon": (
+            "pixel-horizon.css",
+            ".public-shell.pixel-skin.pixel-horizon-skin",
+        ),
+        "lucid": ("lucid.css", ".public-shell.lucid-skin"),
+        "aurora": ("aurora.css", ".public-shell.aurora-skin"),
+        "ember": ("ember.css", ".public-shell.ember-skin"),
+        "cobalt": ("cobalt.css", ".public-shell.cobalt-skin"),
+        "basalt": ("basalt.css", ".public-shell.basalt-skin"),
+    }
+
+    def _toolbar_branches(self) -> dict[str, str]:
+        """The body of each skin's branch in the toolbar template."""
+        template = self.TOOLBAR.read_text()
+        pattern = re.compile(
+            r"\{%\s*(?:el)?if\s+is_([a-z_]+)_skin\s*%\}(.*?)"
+            r"(?=\{%\s*(?:el)?if\s+is_[a-z_]+_skin\s*%\}|\{%\s*endif\s*%\})",
+            re.DOTALL,
+        )
+        return {match.group(1): match.group(2) for match in pattern.finditer(template)}
+
+    def test_the_house_paints_the_square(self) -> None:
+        """The square is the house's own mark, for the skins that carry no
+        glyph of their own. Without it a filter chip would say nothing
+        about the category it narrows.
+        """
+        rules = _parse_rules(_read("shell.css"))
+        square = [
+            rule
+            for rule in rules
+            if rule.selector.strip() == ".shell-chip.is-filter::before"
+        ]
+        assert square, "the house no longer paints a mark in front of a filter"
+        assert square[0].declarations().get("background"), (
+            f"the house's mark is not painted: {square[0].declarations()}"
+        )
+
+    def test_a_skin_that_draws_a_glyph_switches_the_square_off(self) -> None:
+        """The glyph is the mark, and it stands alone.
+        """
+        offenders = []
+        for skin, (sheet, scope) in self.GLYPH_SKINS.items():
+            rules = _parse_rules(_read(sheet))
+            hidden = [
+                rule
+                for rule in rules
+                if rule.selector.strip() == f"{scope} .shell-chip.is-filter::before"
+                and rule.declarations().get("display") == "none"
+            ]
+            if not hidden:
+                offenders.append(skin)
+        assert offenders == [], (
+            f"a skin paints the house's square beside its own glyph: {offenders}"
+        )
+
+    def test_the_skins_that_draw_a_glyph_are_the_skins_named(self) -> None:
+        """The map above is the truth about the chrome rather than a copy
+        of it, so a skin that starts drawing a glyph is named here.
+        """
+        branches = self._toolbar_branches()
+        for skin in self.GLYPH_SKINS:
+            body = branches.get(skin, "")
+            assert "shell-chip-icon" in body, (
+                f"{skin} is named as drawing a glyph but the toolbar draws none"
+            )
+        for skin, body in branches.items():
+            if skin in self.GLYPH_SKINS:
+                continue
+            assert "shell-chip-icon" not in body, (
+                f"{skin} draws a glyph in the toolbar but is not named above"
+            )
+
+
 class TestTheArrival:
     """An arrival ends. The element is left as the stylesheet describes it.
 

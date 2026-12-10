@@ -302,6 +302,12 @@ tree navigator when something is typed into it.
 Each focus chip carries the colour of its category, the way the reference
 draws its filter chips, and the active one takes a tint of that colour.
 
+The chip is marked once. The house paints a small square in front of a filter
+chip, which is how a skin that carries no glyph of its own still says which
+category the chip stands for. A skin that draws the category's own glyph in
+front of the label switches that square off: a bullet beside an icon says the
+same thing twice, and the row reads as noise.
+
 The navigator does not carry a second list of the categories, and neither does
 the toolbar carry a chip for each individual project: the navigator lists the
 projects on the pages about them, and a toolbar that held eight of them held

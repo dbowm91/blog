@@ -314,6 +314,15 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **filter row carries one mark, not two.** The house paints a small
+  square in front of every filter chip on the shell's toolbar, which is how a
+  skin that carries no glyph of its own says which category a chip stands
+  for. Aurora, Ember, Cobalt and Basalt draw the category's own glyph in
+  front of the label, and the square beside it said the same thing twice and
+  made the row busy. Those four sheets now switch the house's square off, so
+  a chip leads with its icon alone. Pixel Horizon and Lucid already did;
+  Glass and the plain Pixel skin have no glyph and keep the square, which is
+  their only mark. The house rule in `shell.css` is unchanged
 - The **arrival is the shell's, and it is on every page**. The arrival used to
   be content-driven: a template asked for it by marking a block, and a panel
   that held no marked block never moved. The navigator never moved at all, the
