@@ -471,6 +471,25 @@ def init_storage() -> StorageBackend:
     return _storage
 
 
+def rebind_storage(backend: Optional[StorageBackend] = None) -> StorageBackend:
+    """Bind the storage backend again.
+
+    A process serves one application, so the backend is built once and kept
+    for the life of the process. A test that points the application at
+    another upload folder needs the backend built again against it, or the
+    folder it configured is ignored and the old one is read instead.
+
+    Passing a backend puts that one back rather than building a new one, so
+    a test can restore the backend it found.
+    """
+    global _storage
+    with _storage_lock:
+        _storage = backend
+    if _storage is None:
+        return init_storage()
+    return _storage
+
+
 def get_storage() -> StorageBackend:
     """Get the storage backend (singleton)."""
     global _storage

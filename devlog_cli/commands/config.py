@@ -457,6 +457,14 @@ def config_check(
     cli_ctx: CliContext = ctx.obj
     json_mode = json_mode or cli_ctx.json_mode
 
+    # The group and this command both offer --config and --env-file. The
+    # command's own value wins; without one, the group-level value applies,
+    # the way `config migrate` already reads it. Without this, a group-level
+    # --config was silently ignored and the check fell back on whatever
+    # configuration the working directory happened to hold.
+    config_path = config_path or cli_ctx.config_path
+    env_file = env_file or cli_ctx.env_file
+
     from app.config.loader import load_effective_config
     from app.config.paths import resolve_config_path
     from app.config.validation import Severity, validate_all

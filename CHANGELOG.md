@@ -818,6 +818,40 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **media cleanup was reading a folder it did not own**. The uploads
+  directory belongs to the whole session: the browser tests leave their
+  fixtures in it, and a session that was interrupted left them there for
+  the next one. The cleanup scanned that folder against its own database
+  and found the leftovers of other tests, so `test_service_apply_cleanup`
+  passed or failed depending on the order the suite ran in. The media
+  assertions now run against a store of their own, the browser tests remove
+  their fixtures when they finish, and the cleanup still follows the
+  folder the application was pointed at — a planted orphan is found and
+  deleted, and another test's file is left alone
+- The **storage backend was bound to whichever application the process
+  built first**. It is a process-wide singleton, so an application created
+  later inherited the first one's upload folder and wrote its media into
+  it. Each test application now binds the backend to its own folder
+- The **configuration check ignored the configuration it was given**.
+  `devlog --config PATH config check` validated whatever the working
+  directory happened to hold, because the command's own `--config` option
+  shadowed the group's. The group's value now applies when the command's
+  is not given, the way `config migrate` already read it
+- The **suite read the machine's own configuration**. The application
+  factory looks for `config.toml` and `.env` and that search ends at the
+  current directory, so the tests took the developer's settings: a debug
+  flag in them silenced the HSTS header and stopped the log file being
+  written. The tests that depend on the configuration now point it at an
+  empty one of their own
+- The **colour-scheme test asserted a walk the button no longer makes**.
+  The toggle moves between the two appearances rather than walking the
+  three stored preferences, so a click never stores `system`. The test
+  now states the contract that is in force
+- The **Pixel Noir code surface was one step short**. Its code background
+  had been recoloured to `#160B0F`, seven steps from the surface behind
+  it where the contract asks for eight, so the bundled themes failed the
+  gate they are meant to clear. It is now `#150A0E`, eight steps away and
+  in the same red-black family
 - The **arrival arrived twice on a slow connection**. `.animate-in` was
   declared in `base.css`, which every page loads deferred, so the page was
   painted in full first and then the sheet arrived and the animation began —

@@ -14,7 +14,7 @@ error = "#FF6977"
 [buffer]
 action = "#FF7582"
 background = "#1D1014"
-background_text_input = "#160B0F"
+background_text_input = "#150A0E"
 background_title_bar = "#29161C"
 border = "#58323B"
 border_selected = "#FF7582"

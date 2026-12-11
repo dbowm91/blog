@@ -30,6 +30,16 @@ def app(tmp_path_factory):
         }
     )
 
+    # The storage backend is a process-wide singleton, and it binds to the
+    # first application the process creates. The browser tests upload media
+    # through this application and read it back through its static folder,
+    # so the backend has to point at this application's folder and not at
+    # whichever application happened to be built first.
+    from app.storage import rebind_storage
+
+    with application.app_context():
+        rebind_storage()
+
     import app.config as _app_config
 
     _app_config.PAGE_VIEW_BUFFER_SIZE = 0

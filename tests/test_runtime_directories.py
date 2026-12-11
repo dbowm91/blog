@@ -30,6 +30,17 @@ def runtime_dirs(tmp_path, monkeypatch):
     monkeypatch.setenv("DEVLOG_DATA_DIR", str(data))
     monkeypatch.setenv("DEVLOG_LOG_DIR", str(logs))
     monkeypatch.setenv("DEVLOG_RUNTIME_DIR", str(runtime))
+
+    # The factory reads its configuration from the environment, and that
+    # search ends at the current directory. Without these the suite would
+    # pick up the machine's own config.toml and .env, and a debug flag in
+    # either of them would quietly change what the application does.
+    config_file = tmp_path / "config.toml"
+    config_file.write_text("")
+    env_file = tmp_path / ".env"
+    env_file.write_text("")
+    monkeypatch.setenv("DEVLOG_CONFIG", str(config_file))
+    monkeypatch.setenv("DEVLOG_ENV_FILE", str(env_file))
     return data, logs, runtime
 
 
