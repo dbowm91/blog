@@ -412,10 +412,12 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
 
 4. **`devlog_cli/commands/config.py` duplicates the configuration defaults.** It keeps its own
    `_SECTION_DEFAULTS` snapshot instead of reading `app/config/model.py`, which AGENTS.md names as
-   the canonical source of truth. The snapshot is currently in sync with the model for the 22
-   sections it covers, but it omits the model's `paths` section and the top-level scalars
+   the canonical source of truth. The snapshot covers 22 of the model's 23 sections and is in sync
+   with the model for those, but it omits the model's `ai` section and the top-level scalars
    (`secret_key`, `admin_password`, `session_cookie_secure`, `proxy_count`, `flask_env`,
-   `testing`) — so `devlog config explain paths.data_dir` reports "Unknown config field".
+   `testing`) — so `devlog config explain ai.provider` reports "Unknown config field". The
+   top-level scalars are out of reach of `config explain` in any case: it reads a field as
+   `section.name`, and they have no section.
 
 5. **`config show --effective` ignores the global `--env-file`.** Its provenance helper calls
    `resolve_env_file_path()` with no argument rather than passing the requested path.

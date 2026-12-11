@@ -326,6 +326,39 @@ class TestConfigExplain:
         assert result.exit_code == 0
         assert "email.smtp_host" in result.output
 
+    def test_explain_a_path_field(self, runner, tmp_path):
+        """The paths section is configuration the loader reads, so it explains."""
+        config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
+        result = runner.invoke(
+            main,
+            ["--config", str(config_file), "config", "explain", "paths.data_dir"],
+        )
+        assert result.exit_code == 0
+        assert "paths.data_dir" in result.output
+
+    def test_explain_a_path_field_json_output(self, runner, tmp_path):
+        """A path names the variable that overrides it."""
+        config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
+        result = runner.invoke(
+            main,
+            [
+                "--config",
+                str(config_file),
+                "--json",
+                "config",
+                "explain",
+                "paths.uploads_dir",
+            ],
+        )
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert data["ok"] is True
+        assert data["details"]["field"] == "paths.uploads_dir"
+        assert data["details"]["type"] == "str"
+        assert data["details"]["default"] == ""
+        assert data["details"]["env_var"] == "DEVLOG_UPLOADS_DIR"
+        assert data["details"]["is_secret"] is False
+
     def test_explain_json_output(self, runner, tmp_path):
         config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
         result = runner.invoke(

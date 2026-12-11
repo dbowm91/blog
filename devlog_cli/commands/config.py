@@ -101,6 +101,16 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "S3_ENDPOINT": "storage.s3_endpoint",
     "S3_PUBLIC_URL": "storage.s3_public_url",
     "STORAGE_BACKEND": "storage.backend",
+    # The paths section is read from these variables as well as from the
+    # configuration file, and they take precedence over it.
+    "DEVLOG_DATA_DIR": "paths.data_dir",
+    "DEVLOG_LOG_DIR": "paths.log_dir",
+    "DEVLOG_RUNTIME_DIR": "paths.runtime_dir",
+    "DEVLOG_DATABASE_PATH": "paths.database_path",
+    "DEVLOG_UPLOADS_DIR": "paths.uploads_dir",
+    "DEVLOG_THEMES_DIR": "paths.themes_dir",
+    "DEVLOG_BACKUPS_DIR": "paths.backups_dir",
+    "DEVLOG_EXPORTS_DIR": "paths.exports_dir",
 }
 
 _ENV_BY_FIELD: dict[str, str] = {v: k for k, v in _ENV_OVERRIDE_MAP.items()}
@@ -182,6 +192,16 @@ _SECTION_DEFAULTS: dict[str, Any] = {
     "webhook": {"timeout": 10, "encryption_key": ""},
     "logging": {"level": "INFO"},
     "search": {"provider": "sqlite", "config": {}},
+    "paths": {
+        "data_dir": "",
+        "log_dir": "",
+        "runtime_dir": "",
+        "database_path": "",
+        "uploads_dir": "",
+        "themes_dir": "",
+        "backups_dir": "",
+        "exports_dir": "",
+    },
 }
 
 _SECRET_FIELDS = frozenset(
