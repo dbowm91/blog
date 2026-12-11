@@ -373,38 +373,23 @@ def _backup_file(path: Path) -> Path | None:
     return backup
 
 
-def _read_env_file(path: Path) -> dict[str, str]:
-    """Read the variables in an environment file, the way the loader does."""
-    values: dict[str, str] = {}
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, _, value = line.partition("=")
-            key = key.strip()
-            value = value.strip()
-            if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
-                value = value[1:-1]
-            elif len(value) >= 2 and value[0] == "'" and value[-1] == "'":
-                value = value[1:-1]
-            values[key] = value
-    return values
-
-
 def _resolve_ai_provider(
     toml_sections: dict[str, dict[str, Any]],
     env_file_vars: dict[str, str],
     os_env_vars: dict[str, str],
 ) -> str:
-    """The provider the loader would end up with."""
-    for layer in (os_env_vars, env_file_vars):
-        value = layer.get("AI_PROVIDER")
-        if value:
-            return value
-    value = toml_sections.get("ai", {}).get("provider")
-    if value:
-        return str(value)
+    """The provider the loader would end up with.
+
+    A variable that is set wins over one that is not, even when it is set
+    to an empty value: the loader takes the value as it finds it.
+    """
+    if "AI_PROVIDER" in os_env_vars:
+        return os_env_vars["AI_PROVIDER"]
+    if "AI_PROVIDER" in env_file_vars:
+        return env_file_vars["AI_PROVIDER"]
+    ai_section = toml_sections.get("ai", {})
+    if "provider" in ai_section:
+        return str(ai_section["provider"])
     return str(_SECTION_DEFAULTS["ai"]["provider"])
 
 
@@ -416,15 +401,22 @@ def _resolve_ai_key_source(
     """Which variable supplies the key the loader would use, and from where.
 
     The loader takes OPENCODE_GO_API_KEY over AI_API_KEY when the provider
-    is opencode_go, and ignores it for every other provider. The key is
-    never read from the configuration file: the loader skips it there, and
-    the validator calls it an error.
+    is opencode_go and the value is not empty, and ignores it for every
+    other provider. The key is never read from the configuration file: the
+    loader skips it there, and the validator calls it an error.
     """
-    if provider == "opencode_go":
-        if "OPENCODE_GO_API_KEY" in os_env_vars:
-            return "OPENCODE_GO_API_KEY", "process"
-        if "OPENCODE_GO_API_KEY" in env_file_vars:
-            return "OPENCODE_GO_API_KEY", "env_file"
+    opencode_value: str | None = None
+    opencode_source: str | None = None
+    if "OPENCODE_GO_API_KEY" in os_env_vars:
+        opencode_value = os_env_vars["OPENCODE_GO_API_KEY"]
+        opencode_source = "process"
+    elif "OPENCODE_GO_API_KEY" in env_file_vars:
+        opencode_value = env_file_vars["OPENCODE_GO_API_KEY"]
+        opencode_source = "env_file"
+
+    if provider == "opencode_go" and opencode_value:
+        return "OPENCODE_GO_API_KEY", opencode_source
+
     if "AI_API_KEY" in os_env_vars:
         return "AI_API_KEY", "process"
     if "AI_API_KEY" in env_file_vars:
@@ -442,6 +434,7 @@ def _build_provenance(
     file, then the process environment, so a value that is set in more
     than one place is reported as coming from the last one that set it.
     """
+    from app.config.loader import load_env_file
     from app.config.paths import resolve_config_path, resolve_env_file_path
 
     config_resolution = resolve_config_path(config_path)
@@ -457,7 +450,7 @@ def _build_provenance(
 
     env_file_vars: dict[str, str] = {}
     if env_resolution.selected and env_resolution.selected.exists:
-        env_file_vars = _read_env_file(env_resolution.selected.path)
+        env_file_vars = load_env_file(env_resolution.selected.path)
 
     os_env_vars: dict[str, str] = {}
     for env_key in _ENV_OVERRIDE_MAP:

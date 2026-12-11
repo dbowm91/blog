@@ -884,6 +884,43 @@ class TestTheAiKeyProvenance:
         assert field["env_source"] == "process"
         assert "sk-opencode-1234567890" not in result.output
 
+    def test_a_provider_set_to_an_empty_value_is_the_one_the_loader_takes(self, runner, tmp_path):
+        """A variable that is set wins over one that is not, empty or not."""
+        config_file = self._config(tmp_path, "")
+        env_file = _write_config(
+            tmp_path / ".env",
+            "AI_PROVIDER=opencode_go\n"
+            "OPENCODE_GO_API_KEY=sk-from-the-file-1234567890\n",
+        )
+        result = self._explain(
+            runner,
+            config_file,
+            env_file,
+            "ai.api_key",
+            env={"AI_PROVIDER": "", "AI_API_KEY": "sk-ordinary-1234567890"},
+        )
+        data = json.loads(result.output)
+        assert data["details"]["env_var"] == "AI_API_KEY"
+        assert data["details"]["env_source"] == "process"
+
+    def test_an_empty_opencode_key_is_not_the_key(self, runner, tmp_path):
+        """The loader needs a value in it before it takes that key."""
+        config_file = self._config(tmp_path, '\n[ai]\nprovider = "opencode_go"\n')
+        env_file = _write_config(tmp_path / ".env", "")
+        result = self._explain(
+            runner,
+            config_file,
+            env_file,
+            "ai.api_key",
+            env={
+                "OPENCODE_GO_API_KEY": "",
+                "AI_API_KEY": "sk-ordinary-1234567890",
+            },
+        )
+        data = json.loads(result.output)
+        assert data["details"]["env_var"] == "AI_API_KEY"
+        assert data["details"]["env_source"] == "process"
+
     def test_explain_names_the_variable_that_overrides_the_admin_username(self, runner, tmp_path):
         """The variable was named by the loader's own path, not the registry's."""
         config_file = self._config(tmp_path, "")
@@ -913,6 +950,87 @@ class TestTheAiKeyProvenance:
         data = json.loads(result.output)
         assert data["details"]["env_var"] == "AI_RATE_LIMIT_PER_USER"
         assert data["details"]["source"] == "env"
+
+
+class TestTheProvenanceMatchesTheLoader:
+    """The command's answer must be the one the loader gives.
+
+    Each case sets the environment one way and the files another, then
+    asks both: the loader which key it would end up using, and the
+    command which variable it names. The named variable must be the one
+    that holds the key the loader chose.
+    """
+
+    CASES = [
+        ("opencode key in the process", "opencode_go", "", {"OPENCODE_GO_API_KEY": "sk-opencode-1234567890"}),
+        ("opencode key in the file", "opencode_go", "OPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n", {}),
+        ("opencode beats the plain one", "opencode_go", "", {"OPENCODE_GO_API_KEY": "sk-opencode-1234567890", "AI_API_KEY": "sk-process-1234567890"}),
+        ("plain key in the process", "", "", {"AI_API_KEY": "sk-process-1234567890"}),
+        ("plain key in the file", "", "AI_API_KEY=sk-file-1234567890\n", {}),
+        ("empty opencode key", "opencode_go", "", {"OPENCODE_GO_API_KEY": "", "AI_API_KEY": "sk-process-1234567890"}),
+        ("empty opencode key beats the file", "opencode_go", "OPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n", {"OPENCODE_GO_API_KEY": "", "AI_API_KEY": "sk-process-1234567890"}),
+        ("empty provider beats the file", "", "AI_PROVIDER=opencode_go\nOPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n", {"AI_PROVIDER": "", "AI_API_KEY": "sk-process-1234567890"}),
+        ("provider from the process", "", "", {"AI_PROVIDER": "opencode_go", "OPENCODE_GO_API_KEY": "sk-opencode-1234567890"}),
+        ("no key at all", "", "", {}),
+    ]
+
+    @pytest.fixture(autouse=True)
+    def _no_ambient_ai_variables(self, monkeypatch):
+        for name in ("AI_PROVIDER", "AI_API_KEY", "OPENCODE_GO_API_KEY"):
+            monkeypatch.delenv(name, raising=False)
+
+    @staticmethod
+    def _file_value(file_vars: str, name: str) -> str | None:
+        for line in file_vars.splitlines():
+            if line.startswith(name + "="):
+                return line.split("=", 1)[1]
+        return None
+
+    @pytest.mark.parametrize("case", CASES, ids=[c[0] for c in CASES])
+    def test_the_named_variable_holds_the_key_the_loader_uses(
+        self, runner, tmp_path, monkeypatch, case
+    ):
+        from app.config.loader import load_effective_config
+
+        _name, file_provider, file_vars, env = case
+
+        toml = "config_version = 1\n"
+        if file_provider:
+            toml += f'\n[ai]\nprovider = "{file_provider}"\n'
+        config_file = _write_config(tmp_path / "config.toml", toml)
+        env_file = _write_config(tmp_path / ".env", file_vars)
+
+        for key, value in env.items():
+            monkeypatch.setenv(key, value)
+
+        config = load_effective_config(config_path=config_file, env_file=env_file)
+        result = runner.invoke(
+            main,
+            [
+                "--config",
+                str(config_file),
+                "--env-file",
+                str(env_file),
+                "--json",
+                "config",
+                "explain",
+                "ai.api_key",
+            ],
+        )
+        assert result.exit_code == 0, result.output
+        details = json.loads(result.output)["details"]
+
+        if not config.ai.api_key:
+            assert details["source"] in ("default", "env"), details
+            return
+
+        assert details["source"] == "env", details
+        named = details["env_var"]
+        assert named is not None, details
+        value = env.get(named)
+        if value is None:
+            value = self._file_value(file_vars, named)
+        assert value == config.ai.api_key, (named, details)
 
 
 class TestTheRegistryMatchesTheLoader:

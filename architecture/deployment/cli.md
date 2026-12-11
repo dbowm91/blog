@@ -415,7 +415,9 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
    same field (`database.uri` by `SQLALCHEMY_DATABASE_URI` and `DATABASE_URL`), the one the
    loader would use is the one named. The AI key follows the exception the loader itself makes: it
    is never read from the configuration file, and under the `opencode_go` provider it comes from
-   `OPENCODE_GO_API_KEY` rather than `AI_API_KEY`.
+   `OPENCODE_GO_API_KEY` rather than `AI_API_KEY`. A variable that is set wins over one that is
+   not, empty or not: `AI_PROVIDER=` is the provider the loader takes. The environment file is
+   read with the loader's own parser, so the two cannot drift apart on the awkward lines.
 
 4. **`devlog_cli/commands/config.py` duplicates the configuration defaults.** It keeps its own
    `_SECTION_DEFAULTS` snapshot instead of reading `app/config/model.py`, which AGENTS.md names as

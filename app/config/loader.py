@@ -311,7 +311,12 @@ def _load_toml(path: Path) -> dict:
         return tomllib.load(f)
 
 
-def _load_env_file(path: Path) -> dict[str, str]:
+def load_env_file(path: Path) -> dict[str, str]:
+    """Read the variables in an environment file.
+
+    Public because the CLI reads the same file to say where a value came
+    from, and two parsers would drift apart on the awkward lines.
+    """
     result: dict[str, str] = {}
     seen_keys: set[str] = set()
     with open(path) as f:
@@ -635,7 +640,7 @@ def load_effective_config(
 
     env_file_vars: dict[str, str] = {}
     if not skip_env_file and env_resolution.selected and env_resolution.selected.exists:
-        env_file_vars = _load_env_file(env_resolution.selected.path)
+        env_file_vars = load_env_file(env_resolution.selected.path)
 
     os_env_vars: dict[str, str] = {}
     for env_key in _ENV_OVERRIDE_MAP:
