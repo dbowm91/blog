@@ -1,0 +1,315 @@
+{# The Tidemark sprite.
+
+   These marks belong to a marine survey sheet. Each glyph is one shape,
+   cut by the tide line: the part above the water stays in the lead ink,
+   and the part below it is printed in the quieter reflection ink.
+   Both halves are the same geometry in the same place. Nothing shifts,
+   doubles, or falls behind the mark; the waterline only divides its ink.
+
+   That is not the mark language of the other skins. Aurora is pure
+   stroke; Ember is mitred drafting; Cobalt uses solid silhouettes;
+   Basalt takes its machine parts apart; Meridian lays a faint fill under
+   a firm outline; Glacier draws a line and its echo; Cardinal keeps a
+   sleeve around a filament; Verdant is a trace ending in a pad; and
+   Citron prints two misregistered plates. Tidemark is none of those.
+
+   This mark language is the one thing no other skin does: one continuous
+   drawing, divided horizontally into dry and wet ink. The geometry is
+   written once in the defs block and printed twice, by the waterline,
+   with a use element for each half. The lower impression is quieter,
+   but it never moves away from the upper one or becomes its shadow.
+
+   The sheet supplies the lead and reflection inks. The marks ask for
+   those inks without choosing the colors themselves, so the same chart
+   can be read on either ground. #}
+
+<svg class="tm-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The geometry ---------------------------------------------------- #}
+    <defs>
+        <clipPath id="tm-dry"><rect x="0" y="0" width="24" height="12"/></clipPath>
+        <clipPath id="tm-wet"><rect x="0" y="12" width="24" height="12"/></clipPath>
+
+        {# A house: a roof line, a body and a door set squarely beneath the ridge.#}
+        <g id="tm-geom-home" fill="none">
+            <path d="M4 10 12 3.8 20 10"/>
+            <path d="M6 9.5V20h12V9.5"/>
+            <path d="M10 20v-5.2a2 2 0 0 1 4 0V20"/>
+        </g>
+
+        {# A page of writing: a ruled sheet with its corner folded back.#}
+        <g id="tm-geom-posts" fill="none">
+            <path d="M6 4.2h7.8L18 8.4v11.4H6z"/>
+            <path d="M13.8 4.4v4h4"/>
+            <path d="M9 11.8h6M9 15h6M9 18.2h4"/>
+        </g>
+
+        {# A folder: a tabbed case with a broad front and one ruled edge.#}
+        <g id="tm-geom-folder" fill="none">
+            <path d="M4 6.2h5l2 2h9v11.6H4z"/>
+            <path d="M4 12h16"/>
+        </g>
+
+        {# A sheet: a plain page with one folded corner, kept spare beside the ruled posts.#}
+        <g id="tm-geom-doc" fill="none">
+            <path d="M7 3.8h6.8l4.2 4.2v12.2H7z"/>
+            <path d="M13.8 4v4h4"/>
+        </g>
+
+        {# A repository: a case with a spine and short branch marks on its right.#}
+        <g id="tm-geom-repo" fill="none">
+            <path d="M4.5 4.5h15v15h-15z"/>
+            <path d="M9 4.5v15M12.4 8.2h3.4M12.4 12h2.5"/>
+        </g>
+
+        {# A lens: a round glass on a handle, with enough open glass to read at chart scale.#}
+        <g id="tm-geom-search" fill="none">
+            <circle cx="10.2" cy="10.2" r="6.2"/>
+            <path d="m14.8 14.8 4.6 4.6"/>
+        </g>
+
+        {# A person: a head above a pair of shoulders, drawn as two quiet arcs.#}
+        <g id="tm-geom-user" fill="none">
+            <circle cx="12" cy="7.5" r="3.6"/>
+            <path d="M5 20a7 7 0 0 1 14 0"/>
+        </g>
+
+        {# A letter: an envelope with its two flap lines meeting at the centre.#}
+        <g id="tm-geom-mail" fill="none">
+            <path d="M3.8 5.8h16.4v12.4H3.8z"/>
+            <path d="m4 6.6 8 6.1 8-6.1"/>
+        </g>
+
+        {# A star: five filled points around one small centre of gravity.#}
+        <g id="tm-geom-star" fill="currentColor">
+            <path d="m12 3.2 2.6 5.5 6.1.8-4.5 4.2 1.2 6.1-5.4-2.9-5.4 2.9 1.2-6.1-4.5-4.2 6.1-.8z"/>
+        </g>
+
+        {# The Octocat: pointed ears, a seated body and its curled tail.#}
+        <g id="tm-geom-github" fill="currentColor">
+            <path d="M8.2 4.8 5.1 3.2l.5 5C3.9 9.8 3 11.8 3 14c0 3.4 2.3 5.8 6 6.9v-2c-1.2.1-2.1-.4-2.8-1.4-.5-.7-.9-1.2-1.4-1.3-.6-.1-.7.5-.2 1 .7.6.8 1.4 1.7 1.9.8.5 1.8.6 2.7.4v1.2h6v-1.2c3.7-1.1 6-3.5 6-6.9 0-2.2-.9-4.2-2.6-5.8l.5-5-3.1 1.6a9.4 9.4 0 0 0-7.6 0z"/>
+            <path d="M16.7 20.1c1.7-.1 2.7.4 3.3 1.4.4.7 1.1.9 1.6.4.5-.5.3-1.1-.2-1.6-.6-.7-1.1-1.3-1.8-1.7-.8-.5-1.8-.6-2.9-.4z"/>
+        </g>
+
+        {# A broadcast: a small origin dot and two arcs opening toward the horizon.#}
+        <g id="tm-geom-rss" fill="none">
+            <path d="M5 12.2a6.8 6.8 0 0 1 6.8 6.8"/>
+            <path d="M5 5.2a13.8 13.8 0 0 1 13.8 13.8"/>
+            <circle cx="5.2" cy="18.8" r="1.1"/>
+        </g>
+
+        {# Three sounding lines, evenly spaced across the sheet.#}
+        <g id="tm-geom-menu" fill="none">
+            <path d="M4 6.5h16M4 12h16M4 17.5h16"/>
+        </g>
+
+        {# A framed panel with its narrow bay drawn on the left.#}
+        <g id="tm-geom-panel-left" fill="none">
+            <path d="M3.5 4.5h17v15h-17z"/>
+            <path d="M9 4.5v15"/>
+        </g>
+
+        {# The same framed chart, with the narrow bay on the right.#}
+        <g id="tm-geom-panel-right" fill="none">
+            <path d="M3.5 4.5h17v15h-17z"/>
+            <path d="M15 4.5v15"/>
+        </g>
+
+        {# A compass: two straight bearings meeting in a clean point toward the right.#}
+        <g id="tm-geom-compass" fill="none">
+            <circle cx="12" cy="12" r="8"/>
+            <path d="m9.2 14.8 2-5.6 3.6-2-2 5.6z"/>
+            <path d="M12 3.8v1.6"/>
+        </g>
+
+        {# A chevron: open at the left and balanced around its point.#}
+        <g id="tm-geom-chevron" fill="none">
+            <path d="m9 5.5 6.8 6.5L9 18.5"/>
+        </g>
+
+        {# An arrow leaves its open-corner frame without taking the frame with it.#}
+        <g id="tm-geom-external" fill="none">
+            <path d="M13 4.5h6.5V11M19.5 4.5l-8 8"/>
+            <path d="M17.5 13.5v5H4.5V6h5.8"/>
+        </g>
+
+        {# A core: a circular hub with an inner ring and four short survey ticks.#}
+        <g id="tm-geom-cat-core" fill="none">
+            <circle cx="12" cy="12" r="7.4"/>
+            <circle cx="12" cy="12" r="3.1"/>
+            <path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2"/>
+        </g>
+
+        {# A wrench: its jaw at the top and its handle on a slant.#}
+        <g id="tm-geom-cat-tooling" fill="none">
+            <path d="M19.2 5a5.2 5.2 0 0 0-6.4 6.4l-6.7 6.7a1.8 1.8 0 1 0 2.6 2.6l6.7-6.7A5.2 5.2 0 0 0 21 7.6l-3.1 3.1-2.3-.5-.5-2.3z"/>
+        </g>
+
+        {# Three stacked instrument plates, each held within its own rail.#}
+        <g id="tm-geom-cat-platform" fill="none">
+            <path d="M4.5 5.2h15v4.1h-15zM4.5 10h15v4.1h-15zM4.5 14.8h15v4.1h-15z"/>
+            <path d="M7.6 6.4v1.7M7.6 11.2v1.7M7.6 16v1.7"/>
+        </g>
+
+        {# Three stations make a triangular network, linked edge to edge.#}
+        <g id="tm-geom-cat-network" fill="none">
+            <path d="m7 6.2 10 0M17 6.2l-5 11.2M12 17.4 7 6.2"/>
+            <circle cx="7" cy="6.2" r="2.1"/>
+            <circle cx="17" cy="6.2" r="2.1"/>
+            <circle cx="12" cy="17.4" r="2.1"/>
+        </g>
+
+        {# A globe: one equator and a bowed meridian through its centre.#}
+        <g id="tm-geom-cat-web" fill="none">
+            <circle cx="12" cy="12" r="8.2"/>
+            <path d="M3.8 12h16.4M12 3.8a12.5 12.5 0 0 1 0 16.4 12.5 12.5 0 0 1 0-16.4z"/>
+        </g>
+
+        {# A shield: a narrow keyhole marks the protected centre.#}
+        <g id="tm-geom-cat-security" fill="none">
+            <path d="M12 3.6 19 6v5.3c0 4.2-2.8 7.4-7 9.1-4.2-1.7-7-4.9-7-9.1V6z"/>
+            <circle cx="12" cy="10.5" r="1.4"/>
+            <path d="M12 11.9v3"/>
+        </g>
+
+        {# One upper station divides into two lower agents on a branching trace.#}
+        <g id="tm-geom-cat-agents" fill="none">
+            <path d="M12 8v4M12 12l-5.5 5M12 12l5.5 5"/>
+            <circle cx="12" cy="5.5" r="2.5"/>
+            <circle cx="6.5" cy="18.5" r="2.5"/>
+            <circle cx="17.5" cy="18.5" r="2.5"/>
+        </g>
+
+        {# A survey flag on a straight pole, its swallow cut pointing into the page.#}
+        <g id="tm-geom-cat-project" fill="none">
+            <path d="M6 3.5v17"/>
+            <path d="M6 5.2h12l-2.8 3.2 2.8 3.2H6z"/>
+        </g>
+    </defs>
+
+    {# --- The marks ------------------------------------------------------- #}
+    <symbol id="tm-home" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-home" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-home" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-posts" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-posts" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-posts" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-folder" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-folder" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-doc" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-doc" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-repo" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-repo" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-repo" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-search" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-search" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-search" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-user" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-user" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-user" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-mail" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-mail" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#tm-geom-star" fill="currentColor" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-star" fill="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#tm-geom-github" fill="currentColor" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-github" fill="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-rss" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-rss" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-menu" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-menu" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-panel-left" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-panel-left" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-panel-right" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-panel-right" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-compass" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-compass" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-chevron" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-chevron" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-external" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-external" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-core" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-core" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-core" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-tooling" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-tooling" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-tooling" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-platform" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-platform" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-platform" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-network" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-network" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-network" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-web" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-web" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-web" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-security" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-security" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-security" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-agents" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-agents" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-agents" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+    <symbol id="tm-cat-project" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#tm-geom-cat-project" stroke-width="2" clip-path="url(#tm-dry)"/>
+        <use href="#tm-geom-cat-project" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+    </symbol>
+</svg>

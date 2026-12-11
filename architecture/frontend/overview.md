@@ -695,7 +695,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers thirteen skins, chosen by the `site_skin` column on
+The shell offers fourteen skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -713,12 +713,14 @@ The shell offers thirteen skins, chosen by the `site_skin` column on
 | `cardinal` | a blackened oxblood ground under one hot red wash, glass panes with a hot seam, marks drawn as a sleeve with the filament inside it |
 | `verdant` | a deep pine ground under one living green wash, glass panes with a green seam, marks drawn as a trace that ends in a pad |
 | `citron` | a warm ink-black ground under a wash of citron and a second ink of vermilion, the chrome printed as opaque card, marks printed twice by two plates that do not line up |
+| `tidemark` | a tide-water teal ground ruled with a chart grid, bone paper for the light scheme, matte panels, a tide line under the top bar, marks cut at the waterline into two inks |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other twelve are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other thirteen are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
-Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant and Citron
-are systems of their own rather than variations on the pixel chrome.
+Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant, Citron
+and Tidemark are systems of their own rather than variations on the pixel
+chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -735,7 +737,8 @@ additional background sheet follows the same first-paint rule.
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
 `media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's, Basalt's, Meridian's,
-Glacier's, Cardinal's, Verdant's and Citron's sheets are loaded the same way, so no style flashes in after the
+Glacier's, Cardinal's, Verdant's, Citron's and Tidemark's sheets are loaded
+the same way, so no style flashes in after the
 page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
@@ -743,8 +746,8 @@ in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
 `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
-`meridian.css`, `glacier.css`, `cardinal.css`, `verdant.css` and
-`citron.css` follow `shell.css` in their own right.
+`meridian.css`, `glacier.css`, `cardinal.css`, `verdant.css`,
+`citron.css` and `tidemark.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
@@ -755,7 +758,8 @@ Cobalt's under `.public-shell.cobalt-skin`, Basalt's under
 `.public-shell.basalt-skin`, Meridian's under `.public-shell.meridian-skin`,
 Glacier's under `.public-shell.glacier-skin`, Cardinal's under
 `.public-shell.cardinal-skin`, Verdant's under `.public-shell.verdant-skin`
-and Citron's under `.public-shell.citron-skin`.
+and Citron's under `.public-shell.citron-skin` and Tidemark's under
+`.public-shell.tidemark-skin`.
 The classic layout is the blog's
 own chrome and is not the skin's business.
 
@@ -1426,6 +1430,63 @@ text colour at both ends.
 Meslo for the display headings and JetBrains Mono for the code, all three
 already self-hosted in `app/static/fonts/` and already declared in
 `base.css`, so the skin adds no extra font request.
+
+## The Tidemark Skin
+
+`tidemark` dresses the shell as a marine survey sheet: a tide-water teal
+ground with a chart grid ruled over it, bone paper for the light scheme,
+matte panels instead of panes of glass, and every mark cut at the
+waterline so that one shape prints in two inks. It is the skin for a blog
+that wants to look like it was surveyed rather than lit.
+
+**The room is dark and the ink is foam.** The dark ground is a deep
+tide-water teal, `#04191D`, and the ink on it is a sea-foam mint,
+`#5FE3C4`, which measures 11.42:1 on the ground and 10.05:1 on the
+panel. The light ground is bone paper, `#EDF3F1`, ruled in the deep ink
+itself, and its readable accent is a deep aqua, `#0A5C68`, at 6.81:1 on
+the paper and 7.34:1 on the panel.
+
+**The chart is ruled, in both directions.** A 32-pixel grid lies over the
+whole ground, drawn in two linear gradients and carried by the
+`--tm-grid` token so that each scheme rules its own — faintly in the
+lead on the deep water, faintly in the ink on the paper. Three radial
+washes sit under the ruling: foam in one corner, the water's own colour
+at the far side, and a deep wash under the page. There is no picture.
+
+**A mark is cut at the waterline.** Every glyph in the sprite is one
+geometry drawn twice: the upper half in the lead ink, the lower half in
+the water's colour, each half clipped by its own `<clipPath>`. The same
+shape in the same place in two inks, so the mark reads as one drawing
+half dry and half wet — which is neither a shadow, nor an echo, nor a
+misregistered plate, and no other skin cuts its marks. The geometry is
+authored once, in `<defs>`, and each symbol draws it with two `<use>`
+elements.
+
+**The chrome is a panel, not glass.** The skin gives the house's glass
+tokens hard values — `--glass-surface` is the panel and `--glass-blur` is
+`none` — and leaves the rules that consume them alone, so the panes are
+opaque panels of stock framed by a hairline. The one ornament is a tide
+line painted into the lower border of the top bar, and a two-tone gauge
+square at the head of the navigator and the properties panel.
+
+**The second ink is a plate colour, and says so.** The wet ink measures
+4.79:1 on the dark ground and 4.21:1 on the dark panel, and 3.16:1 on the
+light paper and 3.41:1 on the light panel — below the floor for a word,
+above the floor for a mark, because it paints the lower half of a glyph
+and never a letter. A state badge is read as a word, so the state tier
+takes its own colours rather than the wet ink.
+
+**Measured on the rendered page, in both grounds.** The lowest contrast
+any text reached on the home page and the projects page was 4.89:1 in
+the dark and 5.14:1 in the light. The four state badges measure 6.59:1,
+6.69:1, 5.00:1 and 8.06:1 on the dark panel and 6.08:1, 6.10:1, 6.49:1
+and 6.93:1 on the light one. The gradient carries the ink on top of it at
+its worst stop, 5.40:1 in the dark and 11.22:1 in the light.
+
+**Three voices, all the site's own.** Atkinson Hyperlegible for the
+interface, Space Grotesk for the display headings and IBM Plex Mono for
+the code, all three already self-hosted in `app/static/fonts/` and already
+declared in `base.css`, so the skin adds no extra font request.
 
 ## The Skin Preview
 

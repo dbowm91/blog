@@ -2303,6 +2303,97 @@ in both schemes, the chrome, the two-plate marks in the toolbar chips, the
 tree navigator and the command palette, and the contrast of every ink that
 is read as a word on both grounds.
 
+## The Tidemark skin (2026-12-11)
+
+The fourteenth skin, and the one that draws water. Tidemark breaks the
+house's grammar in three places at once: the ground is ruled like a chart
+rather than washed like a photograph, the chrome is a panel of stock rather
+than a pane of glass, and the marks are cut in half by a waterline rather
+than printed twice.
+
+The mark language was the hard part, and for the same reason it was for
+Citron: the house had already spent the obvious devices. Aurora is pure
+stroke, Ember is mitred drafting, Cobalt uses solid silhouettes, Basalt
+takes its machine parts apart, Meridian lays a faint fill under a firm
+outline, Glacier draws a line with its echo beside it, Cardinal keeps a
+sleeve around the filament, Verdant is a trace that ends in a pad, and
+Citron prints two misregistered plates. What was left was to *divide* a
+mark rather than to duplicate one.
+
+The cut is the answer. One shape, in one place, drawn once and printed
+twice — the upper half in the lead ink, the lower half in the water's
+colour. The halves are the same geometry in the same position, so the
+mark reads as one drawing that is half dry and half wet. This is
+distinct from every device above: a shadow falls away from the mark, an
+echo sits beside it, a misregistered plate sits off it, and a sleeve
+wraps it. A cut divides it.
+
+The mechanics are worth writing down, because they are reusable and they
+are the first use of a clip path in this house's sprites. The geometry is
+authored once, in `<defs>`, as a `<g id="tm-geom-<name>">`; two
+`<clipPath>`s cut the 24-unit box at its middle, one for the dry half
+and one for the wet half; and each `<symbol id="tm-<name>">` draws the
+geometry with two `<use>` elements, one carrying each clip:
+
+    <use href="#tm-geom-home" stroke-width="2" clip-path="url(#tm-dry)"/>
+    <use href="#tm-geom-home" stroke-width="2" stroke="var(--tm-wet, currentColor)" clip-path="url(#tm-wet)"/>
+
+The dry half takes the mark's own ink — `currentColor`, which the sheet
+points at the lead — and the wet half takes `--tm-wet`, which the sheet
+declares for the ground the reader is in. A custom property set on the
+instance reaches inside a `<use>`'s shadow tree, so the same sprite
+prints foam-and-aqua on the deep water and ink-and-aqua on the paper
+without the sprite knowing anything about the scheme. The filled marks —
+the star and the GitHub mark — carry `fill="var(--tm-wet, currentColor)"`
+on the wet half instead, because a filled mark cannot be recoloured by
+its stroke.
+
+The palette was chosen to be a hue family nobody else owns. Teal is the
+one major hue the other eleven skins leave alone — Meridian's seafoam is
+only a gradient stop and Cardinal's oxblood is a red — so tide-water teal
+for the ground, bone paper for the light scheme, a sea-foam mint lead and
+an aqua that prints below the waterline. The category tier is brass, rust,
+slate, aqua and kelp. There is no violet anywhere in it, and the contract
+test now audits the sheet for one, which is the right way to keep it that
+way: a rule that is checked is a rule that survives.
+
+Two things the house's own contracts caught, both worth knowing. The
+first is that the grid on the ground is carried by a token, `--tm-grid`,
+rather than written into the rule. The rule then holds
+`background-image: ... var(--tm-grid) ...`, and the contract test that
+resolves every `var()` the sheet references resolves it correctly; a
+literal `linear-gradient` in the rule would have been found by the test's
+gradient audit and rejected. The second is that the column seams use
+`var(--glass-edge)`, because the house bans a coloured one-sided
+`border-left` unless the rule is part of a complete frame — and a
+seam between two panes is not a frame.
+
+The wet ink is a plate colour and is designed to be one. It measures
+4.79:1 on the dark ground and 4.21:1 on the dark panel, and 3.16:1 on
+the light paper and 3.41:1 on the light panel — below the floor for a
+word, above the floor for a mark, because it paints the lower half of a
+glyph and never a letter. A state badge *is* read as a word, so the state
+tier takes its own colours rather than the wet ink, exactly as Citron's
+did. The category tier is built to avoid the wet ink's hue for the same
+reason, even though Tidemark's filter chips do not wear the category's
+colour the way Citron's did — the chip's mark is the category's own
+*shape*, printed in the skin's two inks, and the category's colour is the
+chip's focus ring and nothing more.
+
+Measured rather than estimated, on the rendered page: the lowest contrast
+any text reached on the home page and the projects page, in either ground,
+was 4.89:1 in the dark and 5.14:1 in the light. The four state badges
+measure 6.59:1, 6.69:1, 5.00:1 and 8.06:1 on the dark panel and 6.08:1,
+6.10:1, 6.49:1 and 6.93:1 on the light one. The ink on the gradient
+clears 5.40:1 at the gradient's worst stop in the dark and 11.22:1 in
+the light.
+
+The skin was verified in the browser before it was committed: the ground
+in both schemes, the chart grid, the tide line under the top bar, the
+tide gauge at the head of the panels, the waterline cut in the filter
+row and in the tree navigator, and the contrast of every ink that is read
+as a word on both grounds.
+
 ---
 
 ## See Also

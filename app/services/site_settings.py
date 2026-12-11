@@ -71,7 +71,11 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # and Citron: the press, which lays a citron ink over a warm ink-black
 # ground, dresses the chrome in printed card rather than glass, and prints
 # every mark twice — once in the lead ink and once in a second ink, a
-# little out of register.
+# little out of register,
+# and Tidemark: the survey sheet, which lays a tide-water teal over a
+# ruled ground, dresses the chrome in chart paper framed with a hairline,
+# and cuts every mark at the waterline, so that the part of the mark below
+# the water is printed in the water's own colour.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -87,6 +91,7 @@ SITE_SKIN_GLACIER = "glacier"
 SITE_SKIN_CARDINAL = "cardinal"
 SITE_SKIN_VERDANT = "verdant"
 SITE_SKIN_CITRON = "citron"
+SITE_SKIN_TIDEMARK = "tidemark"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
@@ -101,6 +106,7 @@ SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_CARDINAL,
     SITE_SKIN_VERDANT,
     SITE_SKIN_CITRON,
+    SITE_SKIN_TIDEMARK,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

@@ -1,0 +1,1550 @@
+/* The Tidemark skin.
+
+   Tidemark is the shell dressed as a marine survey sheet: a sheet of
+   chart paper over deep water, with the tide ruled across it.
+
+   **The world.** There is a waterline in this skin, and everything is
+   arranged around it. Above the line the chart is dry and the marks are
+   printed in the lead ink; below it the water shows them back, quieter.
+   The ground is the water at night — a deep tide-water teal with a
+   survey grid ruled over it — and by day it is a sheet of bone paper
+   with the same grid ruled in the deep ink itself.
+
+   **The palette.** Two inks and a ground. The lead ink is sea foam, a
+   mint green that is the colour of light on water; the wet ink is the
+   water's own colour, a deeper aqua. On paper the two swap over: the
+   dry half of a mark is the deep ink, and the reflection is the aqua.
+   The categories bring their own instruments — brass, rust, slate,
+   aqua, kelp — because a survey sheet has more than one pencil.
+
+   **The mark language.** Every glyph is one shape drawn once, and then
+   it is cut by the waterline: the upper half is printed in the lead ink
+   and the lower half in the reflection ink, in the same place, in the
+   same shape. It is not a second plate beside the first — the plates of
+   the Citron press do not line up — and it is not an echo, because an
+   echo is the same colour and paler, and it is not a shadow, because a
+   shadow is the same colour and darker. This one mark is two inks and
+   one tide. No other skin does it: Aurora's marks are pure stroke,
+   Ember's are drafted with mitred corners, Cobalt's are solid
+   silhouettes, Basalt's are machine parts taken apart, Meridian's are a
+   faint fill under a firm outline, Glacier's are a line and the echo of
+   that line, Cardinal's are a sleeve with the filament inside it,
+   Verdant's are a trace that ends in a pad, and Citron's are printed
+   twice by two plates that do not line up.
+
+   **The chrome is a sheet, not a pane.** There is no glass and nothing
+   is blurred: the chrome is chart paper laid on the ground and framed
+   with a hairline, the way a sheet is held down on a table. The house
+   lights the top edge of a pane of glass with neutral white; a sheet of
+   paper is not lit, it is pinned.
+
+   **The tide line.** The one ornament in the skin is the line itself: a
+   band of the lead ink under the top bar that runs out to nothing as it
+   crosses the page, the way a wave loses itself against the shore. The
+   small light at the head of the navigator and of the properties panel
+   is the same idea at a smaller size: a gauge with its level marked.
+
+   **Three voices.** The interface is set in Atkinson Hyperlegible, a
+   face drawn for reading rather than for looking, the display headings
+   in Space Grotesk, and the code in IBM Plex Mono. All three are the
+   site's own faces, already self-hosted and already declared in
+   base.css, so the skin costs no extra font request.
+
+   **Corners.** Every radius is held to the site's scale: six pixels for
+   a panel, four for a control, three for a tag.
+
+   **Motion is eased and small.** A control brightens, a card lifts a
+   pixel, a chip fills. Nothing slides and nothing performs.
+
+   Two things this sheet does not do. It is not a desktop: there are no
+   fake terminals and no widgets that do nothing. And it does not touch
+   the classic layout — every rule here is scoped to
+   .public-shell.tidemark-skin, because the skin dresses the shell and
+   the classic chrome keeps the chrome it has always had.
+
+   The sheet is render-blocking, for the same reason the pixel, Lucid,
+   Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant
+   and Citron sheets are: every other sheet is deferred, and a deferred
+   sheet is not in force at the first paint. The reader would see the
+   glass chrome, and then the chrome would change under them.
+
+   The palette here is the skin's own, so the skin brings its own
+   colours rather than reading them from the active theme. The sheet
+   carries both schemes, so the skin is a complete design system in two
+   grounds rather than a recolouring of someone else's. */
+
+/* --- The palette -------------------------------------------------------- */
+
+/* The dark ground. Deep tide-water teal rather than a true black: a wash
+   over a flat black reads as a stain, and the same wash over a ground
+   that still holds some blue reads as light on water. */
+.public-shell.tidemark-skin {
+    --tm-stock: #04191D;
+    --tm-stock-deep: #020F12;
+    --tm-panel: #07262B;
+    --tm-panel-raised: #0A3338;
+
+    /* The lead ink: sea foam. */
+    --tm-lead: #5FE3C4;
+    --tm-lead-bright: #8CF0D8;
+    --tm-lead-deep: #2BA491;
+
+    /* The wet ink: the water's own colour, which is what the water
+       shows back of a mark. It is a colour in its own right and not a
+       shade of the lead, which is what keeps the reflection from
+       reading as a shadow of the mark above it. */
+    --tm-wet: #2F8FA1;
+    --tm-wet-bright: #4AA9B9;
+
+    /* The sheet by day, and the ink that goes on it. */
+    --tm-paper: #EDF3F1;
+    --tm-ink: #05272C;
+
+    /* The gradient. It runs inside the lead ink — foam through sea foam
+       to deep water — because a gradient is a fill, and the ink on it
+       has to be the same ink at every point of the fill. */
+    --tm-grad: linear-gradient(112deg, var(--tm-lead-bright) 0%, var(--tm-lead) 46%, var(--tm-lead-deep) 100%);
+
+    /* The survey grid: a hairline ruled every thirty-two units in each
+       direction, the way a chart is ruled before anything is drawn on
+       it. */
+    --tm-grid: linear-gradient(to right, color-mix(in srgb, var(--tm-lead) 7%, transparent) 1px, transparent 1px),
+               linear-gradient(to bottom, color-mix(in srgb, var(--tm-lead) 7%, transparent) 1px, transparent 1px);
+    --tm-grid-size: 32px 32px;
+
+    /* The hairline a sheet is framed with. */
+    --tm-edge: color-mix(in srgb, var(--tm-paper) 15%, transparent);
+    /* The line along the top edge of a panel: the light that catches the
+       water. */
+    --tm-lip: color-mix(in srgb, var(--tm-lead) 11%, transparent);
+
+    /* The ground's ink. */
+    --bg: var(--tm-stock);
+    --bg-surface: var(--tm-panel);
+    --bg-elevated: var(--tm-panel-raised);
+    --bg-hover: color-mix(in srgb, var(--tm-lead) 9%, transparent);
+    --border: color-mix(in srgb, var(--tm-paper) 16%, transparent);
+
+    --text: #E8F2F0;
+    --text-secondary: #BFD4D2;
+    --text-muted: #8FA9A8;
+    --text-dim: #86A09F;
+    --text-caption: #A9C0BE;
+
+    /* The ink on the gradient is the ink of the ground: the gradient is
+       the lead ink here, so the mark on it is dark. */
+    --text-on-accent: #02231F;
+
+    /* The accent is a fill; the readable form of it is the lead ink
+       itself, which clears the floor on the deep water easily. */
+    --accent: var(--tm-lead);
+    --accent-hover: var(--tm-lead-bright);
+    --accent-text: var(--tm-lead);
+    --accent-dim: color-mix(in srgb, var(--tm-lead) 16%, transparent);
+
+    --red: #E77A63;
+    --red-dim: color-mix(in srgb, #E77A63 18%, transparent);
+    --green: #57B98A;
+    --yellow: #D2A03C;
+    --code-bg: color-mix(in srgb, var(--tm-stock-deep) 90%, var(--tm-wet) 10%);
+    --navbar-bg: var(--tm-panel);
+    --overlay-bg: color-mix(in srgb, var(--tm-stock-deep) 96%, transparent);
+    --shadow-color: color-mix(in srgb, #000000 78%, transparent);
+
+    /* The categorical palette, brought by the skin. A survey sheet is
+       drawn with more than one pencil: brass for the instruments, rust
+       for the warning, slate and aqua and kelp for the rest. The base
+       tier is what each category needs on both grounds, and the light
+       scheme deepens the tier only where the colour is read as text. */
+    --cat-agents: #79B8E0;
+    --cat-security: #E0704F;
+    --cat-network: #3FA9C4;
+    --cat-tooling: #D2A03C;
+    --cat-platform: #8E9BB0;
+    --cat-web: #57B98A;
+    --cat-core: #9FB3B2;
+    --status-stable: #57B98A;
+    --status-beta: #D2A03C;
+    --status-alpha: #E0704F;
+    /* The wet ink is a plate colour: it clears the floor for a drawn
+       mark but not for a letter. A state badge is read as a word, so
+       the experimental state takes a green from outside the pair, which
+       reads on the deep water and on the panel alike. */
+    --status-experimental: #7FC98F;
+
+    /* The ink on a block that carries a category's own colour. */
+    --tm-on-cat: #04201F;
+}
+
+/* The light ground. The same sheet, the other way up: bone paper ruled
+   with a pale grid, the deep ink as the lead ink, and the aqua as the
+   reflection. */
+[data-color-scheme="light"] .public-shell.tidemark-skin {
+    --tm-paper: #EDF3F1;
+    --tm-panel: #F7FBFA;
+    --tm-panel-raised: #FFFFFF;
+    --tm-ink: #05272C;
+    --tm-lead: #05272C;
+    --tm-lead-bright: #0B3C43;
+    --tm-lead-deep: #02171B;
+    --tm-wet: #3E93A3;
+    --tm-wet-bright: #2C7A89;
+
+    /* On paper the grid is ruled in the ink itself, lightly. */
+    --tm-grid: linear-gradient(to right, color-mix(in srgb, var(--tm-ink) 8%, transparent) 1px, transparent 1px),
+               linear-gradient(to bottom, color-mix(in srgb, var(--tm-ink) 8%, transparent) 1px, transparent 1px);
+    --tm-edge: color-mix(in srgb, var(--tm-ink) 18%, transparent);
+    --tm-lip: color-mix(in srgb, var(--tm-ink) 7%, transparent);
+
+    --bg: var(--tm-paper);
+    --bg-surface: var(--tm-panel);
+    --bg-elevated: var(--tm-panel-raised);
+    --bg-hover: color-mix(in srgb, var(--tm-ink) 8%, transparent);
+    --border: color-mix(in srgb, var(--tm-ink) 20%, transparent);
+
+    --text: #0C1F23;
+    --text-secondary: #32474B;
+    --text-muted: #5B6E71;
+    --text-dim: #5B6E71;
+    --text-caption: #455A5E;
+
+    /* On paper the gradient is deep, and the ink over it is the light
+       one. */
+    --text-on-accent: #F2F8F6;
+
+    /* The accent is a fill; the readable form of it on paper is the deep
+       aqua, which is the same ink the water shows back. */
+    --accent: var(--tm-ink);
+    --accent-hover: var(--tm-lead-deep);
+    --accent-text: #0A5C68;
+    --accent-dim: color-mix(in srgb, #0A5C68 14%, transparent);
+
+    --red: #A8391F;
+    --red-dim: color-mix(in srgb, #A8391F 14%, transparent);
+    --green: #2C6B4B;
+    --yellow: #7A5A12;
+    --code-bg: color-mix(in srgb, #FFFFFF 82%, transparent);
+    --navbar-bg: var(--tm-panel);
+    --overlay-bg: color-mix(in srgb, var(--tm-paper) 96%, transparent);
+    --shadow-color: color-mix(in srgb, var(--tm-ink) 26%, transparent);
+
+    --tm-grad: linear-gradient(112deg, var(--tm-lead-bright) 0%, var(--tm-lead) 48%, var(--tm-lead-deep) 100%);
+
+    /* On paper a category is read as text more often than it is worn as
+       a mark, so the tier deepens. */
+    --cat-agents: #1B5C86;
+    --cat-security: #9A3F1E;
+    --cat-network: #14606F;
+    --cat-tooling: #7A5A12;
+    --cat-platform: #46566B;
+    --cat-web: #2C6B4B;
+    --cat-core: #4A5C60;
+    --status-stable: #2C6B4B;
+    --status-beta: #7A5A12;
+    --status-alpha: #9A3F1E;
+    --status-experimental: #14615F;
+
+    --tm-on-cat: #F4F9F7;
+}
+
+/* --- The ground --------------------------------------------------------- */
+
+/* The dark ground: the water at night, with the chart ruled over it.
+   One broad wash of foam in the corner, the water's own colour at the
+   far side, a deep wash under the page, and the grid on top of all of
+   them. There is no picture — the composition is the light and the
+   ruling, and the chrome is arranged around it. */
+.public-shell.tidemark-skin::before {
+    background-color: var(--tm-stock);
+    background-image:
+        radial-gradient(1120px 800px at 6% -12%, color-mix(in srgb, var(--tm-lead) 15%, transparent), transparent 62%),
+        radial-gradient(940px 680px at 96% 1%, color-mix(in srgb, var(--tm-wet) 30%, transparent), transparent 60%),
+        radial-gradient(1220px 880px at 52% 108%, color-mix(in srgb, var(--tm-lead-deep) 24%, transparent), transparent 62%),
+        var(--tm-grid);
+    background-size: 100% 100%, 100% 100%, 100% 100%, var(--tm-grid-size), var(--tm-grid-size);
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* The light ground: the same sheet by day, the washes thinned onto
+   paper and the grid ruled in the ink. */
+[data-color-scheme="light"] .public-shell.tidemark-skin::before {
+    background-color: var(--tm-paper);
+    background-image:
+        radial-gradient(1020px 740px at 5% -12%, color-mix(in srgb, var(--tm-lead-bright) 7%, transparent), transparent 62%),
+        radial-gradient(900px 660px at 96% 0%, color-mix(in srgb, var(--tm-wet) 12%, transparent), transparent 60%),
+        radial-gradient(1140px 820px at 52% 108%, color-mix(in srgb, var(--tm-wet) 8%, transparent), transparent 62%),
+        var(--tm-grid);
+    background-size: 100% 100%, 100% 100%, 100% 100%, var(--tm-grid-size), var(--tm-grid-size);
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* --- The card ----------------------------------------------------------- */
+
+/* The chrome is a sheet of chart paper, not a pane of glass: it is
+   opaque, it does not blur what is behind it, and its edge is a
+   hairline the reader can see.
+
+   The rules that draw the panes still name the house's glass tokens —
+   that is how a skin dresses the chrome without replacing it — so the
+   skin overrides the *values* of those tokens and not the rules. */
+.public-shell.tidemark-skin {
+    --glass-fill: 100%;
+    --glass-surface: var(--tm-panel);
+    --glass-blur: none;
+    --glass-edge: var(--tm-edge);
+    --glass-lip: var(--tm-lip);
+    --glass-tile: var(--tm-panel-raised);
+}
+
+[data-color-scheme="light"] .public-shell.tidemark-skin {
+    --glass-fill: 100%;
+    --glass-surface: var(--tm-panel);
+    --glass-blur: none;
+    --glass-edge: var(--tm-edge);
+    --glass-lip: var(--tm-lip);
+    --glass-tile: var(--tm-panel-raised);
+}
+
+/* --- The type ----------------------------------------------------------- */
+
+/* Three voices: the interface, the display headings and the code. The
+   interface is a face drawn for reading, the headings are a geometric
+   grotesque with wide letters, and the code is a plain monospace. */
+.public-shell.tidemark-skin {
+    --font-sans: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --tm-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* --- The scrollbar ------------------------------------------------------ */
+
+/* Thin, and coloured to the wet ink. The colour has to be set on the
+   elements rather than on the shell: the base sheet hands every element
+   its own scrollbar colour, and a value set on an element beats one
+   inherited from its parent. */
+.public-shell.tidemark-skin,
+.public-shell.tidemark-skin * {
+    scrollbar-color: color-mix(in srgb, var(--tm-wet) 62%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.public-shell.tidemark-skin ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.public-shell.tidemark-skin ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.public-shell.tidemark-skin ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--tm-wet) 48%, transparent);
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-clip: padding-box;
+}
+
+.public-shell.tidemark-skin ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--tm-wet) 76%, transparent);
+    background-clip: padding-box;
+}
+
+/* --- The top bar -------------------------------------------------------- */
+
+/* The top bar is a sheet of chart paper, and the tide line runs along its
+   lower edge: the lead ink at the left, the water's colour a third of the
+   way across, and nothing at all by the time it reaches the other side.
+   It is the one ornament in the skin.
+
+   The line is drawn as a border that carries a gradient, so the bar keeps
+   the house's own box and the rule is painted into the edge rather than
+   laid over it. */
+.public-shell.tidemark-skin .navbar {
+    background-color: var(--tm-panel);
+    background-image:
+        linear-gradient(var(--tm-panel), var(--tm-panel)),
+        linear-gradient(90deg, var(--tm-lead) 0%, var(--tm-wet-bright) 34%, var(--tm-wet) 58%, transparent 92%);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border-bottom: 3px solid transparent;
+    box-shadow: none;
+}
+
+[data-color-scheme="light"] .public-shell.tidemark-skin .navbar {
+    background-color: var(--tm-panel);
+    background-image:
+        linear-gradient(var(--tm-panel), var(--tm-panel)),
+        linear-gradient(90deg, var(--tm-wet) 0%, color-mix(in srgb, var(--tm-wet) 45%, transparent) 26%, transparent 68%);
+    border-bottom: 3px solid transparent;
+}
+
+/* The brand mark carries the gradient, and it is the only place in the
+   skin where a gradient is a fill with a letter on it. */
+.public-shell.tidemark-skin .shell-brand-mark {
+    background: var(--tm-grad);
+    border-radius: 3px;
+    color: var(--text-on-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tm-paper) 24%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-brand-name {
+    font-family: var(--tm-display);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.public-shell.tidemark-skin .shell-brand-doc {
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+}
+
+.public-shell.tidemark-skin .nav-links a {
+    color: var(--text-secondary);
+    transition: color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.public-shell.tidemark-skin .nav-links a:hover {
+    color: var(--text);
+    box-shadow: inset 0 -1px 0 var(--tm-lead);
+}
+
+.public-shell.tidemark-skin .nav-link-text {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+}
+
+/* The search trigger is a field with an edge a reader can see. */
+.public-shell.tidemark-skin .shell-palette-trigger {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    color: var(--text-dim);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-palette-trigger:hover {
+    border-color: color-mix(in srgb, var(--tm-lead) 48%, transparent);
+    color: var(--text-secondary);
+}
+
+.public-shell.tidemark-skin .shell-palette-trigger kbd,
+.public-shell.tidemark-skin .shell-statusbar kbd {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--tm-edge);
+    border-radius: 3px;
+    padding: 1px 4px;
+}
+
+/* An icon button is a frame a reader can see, and nothing at rest. */
+.public-shell.tidemark-skin .shell-icon-btn {
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-icon-btn:hover {
+    border-color: color-mix(in srgb, var(--tm-lead) 42%, transparent);
+    color: var(--tm-lead);
+    background: var(--bg-hover);
+}
+
+.public-shell.tidemark-skin .shell-icon-btn[aria-pressed="false"] {
+    color: var(--text-dim);
+}
+
+/* The theme toggle carries the same frame as every other control. */
+.public-shell.tidemark-skin .theme-toggle {
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.tidemark-skin .theme-toggle:hover {
+    border-color: color-mix(in srgb, var(--tm-lead) 52%, transparent);
+    color: var(--tm-lead);
+}
+
+/* --- The toolbar -------------------------------------------------------- */
+
+/* The toolbar is a sheet of its own, ruled off from the page above it by
+   a hairline. */
+.public-shell.tidemark-skin .shell-toolbar {
+    background: var(--tm-panel);
+    border-bottom: 1px solid var(--tm-edge);
+    box-shadow: inset 0 1px 0 var(--tm-lip);
+}
+
+/* The label at the head of the bar is a small uppercase word with a short
+   rule beside it: the tide rule, in miniature. */
+.public-shell.tidemark-skin .shell-toolbar-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-caption);
+}
+
+.public-shell.tidemark-skin .shell-toolbar-label::before {
+    content: '';
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, var(--tm-lead), var(--tm-wet));
+    flex: 0 0 16px;
+}
+
+/* A chip is a control with an edge. */
+.public-shell.tidemark-skin .shell-chip {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-chip:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--tm-lead) 46%, transparent);
+}
+
+/* The chosen chip is the current reading, and it is filled with the
+   gradient: the only fill on the bar. */
+.public-shell.tidemark-skin .shell-chip.is-active {
+    color: var(--text-on-accent);
+    background: var(--tm-grad);
+    border-color: transparent;
+}
+
+.public-shell.tidemark-skin .shell-chip.is-active:hover {
+    color: var(--text-on-accent);
+    border-color: transparent;
+    background: var(--tm-grad);
+}
+
+/* A filter is a bare label with its category's mark on it. The mark is
+   the skin's own glyph, cut by the tide line. */
+.public-shell.tidemark-skin .shell-chip.is-filter {
+    --focus: var(--tm-lead);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    background: transparent;
+    border-color: transparent;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+/* The house draws a small square in front of every filter chip, for the
+   skins that carry no glyph of their own. This skin draws its own, so the
+   square would say the same thing twice. */
+.public-shell.tidemark-skin .shell-chip.is-filter::before {
+    display: none;
+}
+
+.public-shell.tidemark-skin .shell-chip.is-filter:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--focus) 55%, transparent);
+    background: color-mix(in srgb, var(--focus) 8%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-chip.is-filter .shell-chip-icon {
+    color: var(--focus);
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+}
+
+.public-shell.tidemark-skin .shell-chip.is-filter:hover .shell-chip-icon {
+    color: var(--focus);
+}
+
+/* A held filter is a soft block of its own colour. */
+.public-shell.tidemark-skin .shell-chip.is-filter.is-active {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--focus) 55%, transparent);
+    background: color-mix(in srgb, var(--focus) 16%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-chip.is-filter.is-active .shell-chip-icon {
+    color: var(--focus);
+}
+
+.public-shell.tidemark-skin .shell-toolbar-count,
+.public-shell.tidemark-skin .shell-toolbar-note {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+}
+
+/* The primary button is the gradient. */
+.public-shell.tidemark-skin .shell-button {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-button:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--tm-lead) 52%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-button.is-primary {
+    color: var(--text-on-accent);
+    background: var(--tm-grad);
+    border-color: transparent;
+}
+
+.public-shell.tidemark-skin .shell-button.is-primary:hover {
+    color: var(--text-on-accent);
+    background: var(--tm-grad);
+    transform: translateY(-1px);
+}
+
+/* --- The navigator ------------------------------------------------------ */
+
+/* The navigator is a sheet of chart paper: the project list is ruled off
+   from the page beside it by a hairline. */
+.public-shell.tidemark-skin .shell-tree {
+    background: var(--tm-panel);
+    border-right: 1px solid var(--glass-edge);
+}
+
+.public-shell.tidemark-skin .shell-tree-head {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+/* The small light at the head of the navigator is a tide gauge: one square
+   with its level marked, the top half in the lead ink and the bottom half
+   in the water's colour. It is the mark language of the skin, said in one
+   small object. */
+.public-shell.tidemark-skin .shell-tree-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 2px;
+    background: linear-gradient(to bottom, var(--tm-lead) 0 50%, var(--tm-wet) 50% 100%);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--tm-paper) 16%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-tree-group {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-tree-group::after {
+    background: var(--tm-edge);
+}
+
+.public-shell.tidemark-skin .shell-tree-group-icon {
+    color: var(--text-dim);
+}
+
+/* A row is a row: quiet at rest, lit under the pointer. */
+.public-shell.tidemark-skin .shell-tree-item {
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.public-shell.tidemark-skin .shell-tree-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.tidemark-skin .shell-tree-item:hover .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+/* The chosen row is a block of the lead ink's own light. */
+.public-shell.tidemark-skin .shell-tree-item.is-active {
+    background: color-mix(in srgb, var(--tm-lead) 13%, transparent);
+    color: var(--text);
+}
+
+.public-shell.tidemark-skin .shell-tree-item.is-active .shell-tree-icon {
+    color: var(--tm-lead);
+}
+
+.public-shell.tidemark-skin .shell-tree-item.is-active .shell-tree-meta {
+    color: var(--tm-lead);
+}
+
+.public-shell.tidemark-skin .shell-tree-label {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+}
+
+.public-shell.tidemark-skin .shell-tree-meta {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--text-dim);
+}
+
+/* A tag is a small piece of tape with a word on it. */
+.public-shell.tidemark-skin .shell-tree-item.is-tag {
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+    background: var(--tm-panel-raised);
+}
+
+.public-shell.tidemark-skin .shell-tree-item.is-tag:hover {
+    border-color: color-mix(in srgb, var(--tm-lead) 46%, transparent);
+    background: var(--bg-hover);
+}
+
+.public-shell.tidemark-skin .shell-tree-item.is-tag.is-active {
+    border-color: color-mix(in srgb, var(--tm-lead) 52%, transparent);
+    background: color-mix(in srgb, var(--tm-lead) 13%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
+    color: var(--tm-lead);
+}
+
+/* The filter above the project list is a field with an edge. */
+.public-shell.tidemark-skin .shell-tree-filter {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-tree-filter:focus-within {
+    border-color: color-mix(in srgb, var(--tm-lead) 58%, transparent);
+}
+
+.public-shell.tidemark-skin #shell-tree-filter {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--text);
+}
+
+.public-shell.tidemark-skin #shell-tree-filter::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-tree-filter-icon {
+    color: var(--text-dim);
+}
+
+/* --- The properties panel ----------------------------------------------- */
+
+/* The panel is a sheet of its own, ruled off from the page on the other
+   side by a hairline. */
+.public-shell.tidemark-skin .shell-properties {
+    background: var(--tm-panel);
+    border-left: 1px solid var(--glass-edge);
+}
+
+.public-shell.tidemark-skin .shell-properties-head {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+/* The panel carries the same tide gauge as the navigator. */
+.public-shell.tidemark-skin .shell-properties-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 2px;
+    background: linear-gradient(to bottom, var(--tm-lead) 0 50%, var(--tm-wet) 50% 100%);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--tm-paper) 16%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-properties-heading {
+    font-family: var(--tm-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.public-shell.tidemark-skin .shell-properties-sub,
+.public-shell.tidemark-skin .shell-properties-note {
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-properties-title {
+    font-family: var(--tm-display);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+/* A section title is a small uppercase word with a short rule beside it.
+   The rule is the tide rule in miniature. */
+.public-shell.tidemark-skin .shell-properties-section-title {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-properties-section-title::before {
+    content: '';
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, var(--tm-lead), var(--tm-wet));
+    flex: 0 0 10px;
+}
+
+.public-shell.tidemark-skin .shell-property {
+    border-top: 1px solid var(--tm-edge);
+}
+
+.public-shell.tidemark-skin .shell-property dt {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-property dd {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.public-shell.tidemark-skin .shell-properties-links a {
+    color: var(--accent-text);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-properties-links a:hover {
+    border-bottom-color: color-mix(in srgb, var(--accent-text) 60%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-property-tag {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-secondary);
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+}
+
+/* The featured card is a sheet of chart paper laid over the page. */
+.public-shell.tidemark-skin .shell-featured-card {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-featured-card:hover,
+.public-shell.tidemark-skin .shell-featured-card:focus-visible {
+    border-color: color-mix(in srgb, var(--tm-lead) 52%, transparent);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px -12px var(--shadow-color);
+}
+
+/* The code mark on a featured card wears the category's own colour. */
+.public-shell.tidemark-skin .shell-featured-code::before {
+    background: var(--focus, var(--tm-lead));
+    border-radius: 1px;
+}
+
+.public-shell.tidemark-skin .shell-featured-code {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-featured-name {
+    font-family: var(--tm-display);
+    font-size: 0.94rem;
+    font-weight: 600;
+}
+
+.public-shell.tidemark-skin .shell-featured-stars svg {
+    color: var(--tm-lead);
+}
+
+.public-shell.tidemark-skin .shell-featured-summary {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+}
+
+.public-shell.tidemark-skin .shell-featured-status {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tm-lead);
+    border: 1px solid color-mix(in srgb, var(--tm-lead) 34%, transparent);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.tidemark-skin .contact-detail-key {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .contact-fact dt {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+/* --- The status bar ----------------------------------------------------- */
+
+/* The status bar is the last line of the sheet, and it is ruled off from
+   the page above it. */
+.public-shell.tidemark-skin .shell-statusbar {
+    background: var(--tm-panel);
+    border-top: 1px solid var(--tm-edge);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+}
+
+.public-shell.tidemark-skin .shell-status-item {
+    color: var(--text-dim);
+}
+
+/* The led is the one light on the sheet, and it is the lead ink. */
+.public-shell.tidemark-skin .shell-led {
+    background: var(--tm-lead);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tm-lead) 18%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-status-item.is-end {
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-subscribe-input {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-subscribe-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-subscribe-input:focus {
+    border-color: color-mix(in srgb, var(--tm-lead) 58%, transparent);
+    outline: none;
+}
+
+.public-shell.tidemark-skin .shell-subscribe-btn {
+    background: var(--tm-grad);
+    color: var(--text-on-accent);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    transition: transform 0.15s ease;
+}
+
+.public-shell.tidemark-skin .shell-subscribe-btn:hover {
+    transform: translateY(-1px);
+}
+
+.public-shell.tidemark-skin .shell-status-feed {
+    color: var(--accent-text);
+}
+
+.public-shell.tidemark-skin .shell-status-feed:hover {
+    color: var(--text);
+}
+
+/* --- The overlays ------------------------------------------------------- */
+
+/* The scrim over the page when the navigator is out on a narrow window. */
+.public-shell.tidemark-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--tm-stock-deep) 72%, transparent);
+}
+
+/* The command palette is the one surface that has to hide what is behind
+   it, so it is opaque and it carries a shadow. */
+.public-shell.tidemark-skin .shell-palette-box {
+    background: var(--tm-panel);
+    border: 1px solid color-mix(in srgb, var(--tm-lead) 24%, transparent);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 26px 60px -28px var(--shadow-color);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* --- The palette -------------------------------------------------------- */
+
+/* The command palette is the one surface that has to hide what is behind
+   it, so it is opaque and it carries a shadow. */
+.public-shell.tidemark-skin .shell-palette-input-wrap {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+}
+
+.public-shell.tidemark-skin .shell-palette-input {
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    color: var(--text);
+}
+
+.public-shell.tidemark-skin .shell-palette-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .shell-palette-icon {
+    color: var(--tm-lead);
+}
+
+.public-shell.tidemark-skin .shell-palette-esc {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    border: 1px solid var(--tm-edge);
+    border-radius: 3px;
+}
+
+.public-shell.tidemark-skin .shell-palette-item {
+    border-radius: var(--radius-sm);
+    transition: background-color 140ms ease;
+}
+
+.public-shell.tidemark-skin .shell-palette-item:hover,
+.public-shell.tidemark-skin .shell-palette-item.is-selected {
+    background: color-mix(in srgb, var(--tm-lead) 13%, transparent);
+}
+
+.public-shell.tidemark-skin .shell-palette-kind {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tm-lead);
+}
+
+.public-shell.tidemark-skin .shell-palette-label {
+    font-size: 0.85rem;
+    color: var(--text);
+}
+
+.public-shell.tidemark-skin .shell-palette-meta,
+.public-shell.tidemark-skin .shell-palette-empty {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--text-dim);
+}
+
+/* --- The page ----------------------------------------------------------- */
+
+/* The headings are the display voice. */
+.public-shell.tidemark-skin .shell-main h1,
+.public-shell.tidemark-skin .shell-main h2,
+.public-shell.tidemark-skin .shell-main h3,
+.public-shell.tidemark-skin .shell-main h4,
+.public-shell.tidemark-skin .shell-main h5,
+.public-shell.tidemark-skin .shell-main h6 {
+    font-family: var(--tm-display);
+    letter-spacing: -0.015em;
+}
+
+/* A card is a sheet of chart paper with an edge a reader can see. */
+.public-shell.tidemark-skin .post-card {
+    background: var(--tm-panel);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.public-shell.tidemark-skin .post-card:hover,
+.public-shell.tidemark-skin .post-card:focus-visible {
+    border-color: color-mix(in srgb, var(--tm-lead) 46%, transparent);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -14px var(--shadow-color);
+}
+
+/* The hero is two different objects, and the difference is whether the
+   post has a cover.
+
+   A post that has one keeps a band for it, and the name is drawn on the
+   page's own ground so that it reads over whatever photograph is behind
+   it, whichever scheme the reader is in.
+
+   A post that has no picture is not given an empty band with a grey
+   placeholder standing in it. Its head becomes a panel of its own: the
+   name, the facts, and a hairline along the top. A missing cover is a
+   fact about the post, and the page says it with type rather than with a
+   grey shape. */
+.public-shell.tidemark-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+}
+
+.public-shell.tidemark-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg) 44%, transparent) 0%,
+        transparent 74%
+    );
+}
+
+.public-shell.tidemark-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-content {
+    background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        var(--bg) 82%,
+        transparent 100%
+    );
+}
+
+.public-shell.tidemark-skin .post-hero:has(.post-hero-img.img-placeholder) {
+    height: auto;
+    overflow: visible;
+    background: var(--tm-panel);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--tm-lip);
+}
+
+.public-shell.tidemark-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-img.img-placeholder,
+.public-shell.tidemark-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-overlay {
+    display: none;
+}
+
+.public-shell.tidemark-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 30px 32px 18px;
+}
+
+.public-shell.tidemark-skin .post-hero-title {
+    font-family: var(--tm-display);
+    font-size: clamp(1.55rem, 2.4vw, 2.1rem);
+    letter-spacing: -0.02em;
+}
+
+.public-shell.tidemark-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+    margin-bottom: 0;
+}
+
+.public-shell.tidemark-skin .post-meta,
+.public-shell.tidemark-skin .reading-time-badge {
+    color: var(--text-caption);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+}
+
+/* A link in the prose is the accent's readable form, and it keeps its
+   underline: an underline is what says the text is a link. */
+.public-shell.tidemark-skin .page-content a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
+}
+
+.public-shell.tidemark-skin .page-content a:hover {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 80%, transparent);
+}
+
+/* A quote is a framed block. The frame is complete on every side, which
+   is what a frame is. */
+.public-shell.tidemark-skin .page-content blockquote {
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--tm-panel) 70%, transparent);
+    color: var(--text-secondary);
+}
+
+.public-shell.tidemark-skin .page-content pre {
+    background: var(--code-bg);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.tidemark-skin .page-content code {
+    font-family: var(--font-mono);
+}
+
+.public-shell.tidemark-skin .page-content :not(pre) > code {
+    background: var(--code-bg);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+}
+
+/* The short summary at the head of a post is a card of its own. */
+.public-shell.tidemark-skin .tldr {
+    background: var(--tm-panel);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+}
+
+.public-shell.tidemark-skin .tldr strong {
+    color: var(--tm-lead);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* The share bar is a row of small controls. */
+.public-shell.tidemark-skin .share-bar {
+    gap: 8px;
+}
+
+.public-shell.tidemark-skin .share-label {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .share-bar .share-btn {
+    color: var(--text-secondary);
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.public-shell.tidemark-skin .share-bar .share-btn:hover {
+    color: var(--tm-lead);
+    border-color: color-mix(in srgb, var(--tm-lead) 52%, transparent);
+    transform: translateY(-1px);
+}
+
+/* A tag is a small chip that wears the accent's readable form. */
+.public-shell.tidemark-skin a.tag {
+    color: var(--accent-text);
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.tidemark-skin a.tag:hover {
+    color: var(--tm-lead);
+    border-color: color-mix(in srgb, var(--tm-lead) 52%, transparent);
+}
+
+.public-shell.tidemark-skin .tag.tag-more {
+    color: var(--text-dim);
+    border-style: dashed;
+}
+
+.public-shell.tidemark-skin .author-card {
+    background: var(--tm-panel);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.tidemark-skin .author-card .author-name {
+    font-family: var(--tm-display);
+    font-weight: 600;
+}
+
+.public-shell.tidemark-skin .author-card .author-avatar {
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.tidemark-skin .post-footer {
+    border-top: 1px solid var(--tm-edge);
+}
+
+.public-shell.tidemark-skin .back-link {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+}
+
+.public-shell.tidemark-skin .back-link:hover {
+    color: var(--text);
+}
+
+.public-shell.tidemark-skin .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .breadcrumb-current {
+    color: var(--text-secondary);
+}
+
+/* --- The inventory ------------------------------------------------------ */
+
+/* A category chip wears its own colour as a block, with the ground's ink
+   on top of it. */
+.public-shell.tidemark-skin .portfolio-bom-chip.is-category {
+    background: var(--focus, var(--tm-lead));
+    color: var(--tm-on-cat);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+}
+
+[data-color-scheme="light"] .public-shell.tidemark-skin .portfolio-bom-chip.is-category {
+    color: var(--tm-on-cat);
+}
+
+.public-shell.tidemark-skin .portfolio-bom-chip.is-stars {
+    color: var(--tm-lead);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+}
+
+.public-shell.tidemark-skin .portfolio-bom {
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+    background: var(--tm-panel);
+}
+
+.public-shell.tidemark-skin .portfolio-bom th {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--tm-edge);
+}
+
+.public-shell.tidemark-skin .portfolio-bom td {
+    border-bottom: 1px solid var(--tm-edge);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.public-shell.tidemark-skin .portfolio-bom-row:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.tidemark-skin .portfolio-bom-state {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+}
+
+/* --- The project page --------------------------------------------------- */
+
+.public-shell.tidemark-skin .portfolio-chip {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.tidemark-skin .portfolio-chip:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--tm-lead) 46%, transparent);
+}
+
+.public-shell.tidemark-skin .portfolio-chip.is-active {
+    color: var(--tm-lead);
+    border-color: color-mix(in srgb, var(--tm-lead) 58%, transparent);
+    background: color-mix(in srgb, var(--tm-lead) 13%, transparent);
+}
+
+.public-shell.tidemark-skin .project-sheet {
+    background: var(--tm-panel);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-lg);
+}
+
+.public-shell.tidemark-skin .project-sheet-title {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .project-sheet-name {
+    font-family: var(--tm-display);
+    font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.public-shell.tidemark-skin .project-sheet-facts {
+    border-top: 1px solid var(--tm-edge);
+}
+
+.public-shell.tidemark-skin .project-sheet-fact dt {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.tidemark-skin .project-sheet-fact dd {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+}
+
+.public-shell.tidemark-skin .project-repo-band {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.tidemark-skin .project-repo {
+    color: var(--text-secondary);
+}
+
+.public-shell.tidemark-skin .project-repo-icon {
+    color: var(--tm-lead);
+}
+
+.public-shell.tidemark-skin .project-repo-text strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
+}
+
+.public-shell.tidemark-skin .project-repo-go {
+    color: var(--accent-text);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.tidemark-skin .project-repo-go:hover {
+    border-bottom-color: color-mix(in srgb, var(--accent-text) 60%, transparent);
+}
+
+.public-shell.tidemark-skin .lightbox-nav {
+    background: color-mix(in srgb, var(--tm-stock-deep) 86%, transparent);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+    color: var(--tm-lead);
+}
+
+.public-shell.tidemark-skin select {
+    background: var(--tm-panel-raised);
+    border: 1px solid var(--tm-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-sans);
+}
+
+/* --- The icons ---------------------------------------------------------- */
+
+/* The glyph is never larger than the row that holds it, and it is never
+   larger than a finger's width of ink either.
+
+   The dry half of a mark takes the skin's lead ink rather than the
+   colour of the text around it, because the sheet prints its marks in
+   its own inks. The wet half carries the water's colour, which the sheet
+   declares for the ground the reader is in, so the same sprite prints
+   foam-and-aqua on the deep water and ink-and-aqua on the paper.
+
+   A filter chip is the one place the mark takes a shape of its own:
+   the category's own glyph, so that the row still says which category
+   it stands for. It is still printed in the skin's two inks — the
+   category's colour is the chip's focus ring, and nothing more. */
+.public-shell.tidemark-skin .tm-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+    color: var(--tm-lead);
+}
+
+/* A button that is switched off is dimmed, and its mark is dimmed with
+   it. */
+.public-shell.tidemark-skin .shell-icon-btn[aria-pressed="false"] .tm-icon {
+    color: var(--text-dim);
+}
+
+/* --- The motion --------------------------------------------------------- */
+
+/* Small, eased, and never on anything that moves the layout. */
+.public-shell.tidemark-skin .shell-tree-item,
+.public-shell.tidemark-skin .shell-chip,
+.public-shell.tidemark-skin .shell-button,
+.public-shell.tidemark-skin .post-card,
+.public-shell.tidemark-skin .shell-featured-card {
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.tidemark-skin .shell-tree-item,
+    .public-shell.tidemark-skin .shell-chip,
+    .public-shell.tidemark-skin .shell-button,
+    .public-shell.tidemark-skin .post-card,
+    .public-shell.tidemark-skin .shell-featured-card,
+    .public-shell.tidemark-skin .share-bar .share-btn,
+    .public-shell.tidemark-skin .shell-subscribe-btn,
+    .public-shell.tidemark-skin .shell-chip.is-filter .shell-chip-icon {
+        transition-duration: 0.01ms;
+    }
+
+    .public-shell.tidemark-skin .shell-chip:hover,
+    .public-shell.tidemark-skin .shell-button:hover,
+    .public-shell.tidemark-skin .post-card:hover,
+    .public-shell.tidemark-skin .shell-featured-card:hover,
+    .public-shell.tidemark-skin .share-bar .share-btn:hover,
+    .public-shell.tidemark-skin .shell-subscribe-btn:hover {
+        transform: none;
+    }
+}

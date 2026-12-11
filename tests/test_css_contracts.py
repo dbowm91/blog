@@ -1126,6 +1126,7 @@ class TestTheFilterRow:
         "cardinal": ("cardinal.css", ".public-shell.cardinal-skin"),
         "verdant": ("verdant.css", ".public-shell.verdant-skin"),
         "citron": ("citron.css", ".public-shell.citron-skin"),
+        "tidemark": ("tidemark.css", ".public-shell.tidemark-skin"),
     }
 
     def _toolbar_branches(self) -> dict[str, str]:
@@ -5373,6 +5374,249 @@ class TestCitronSkin:
     def test_chrome_overrides_glass_token_values_not_the_house_rules(self) -> None:
         css = self._css()
         assert "--glass-surface: var(--ct-card);" in css
+        assert "--glass-blur: none;" in css
+
+    def test_accent_text_clears_contrast_on_both_grounds(self) -> None:
+        for scheme in ("light", "dark"):
+            tokens = self._tokens(scheme)
+            ground = _parse_color(tokens["--bg"])
+            accent_text = _parse_color(tokens["--accent-text"])
+            ratio = contrast_ratio(accent_text, ground)
+            assert ratio >= MIN_TEXT_CONTRAST, (
+                f"{scheme} accent text on its ground measures {ratio:.2f}:1"
+            )
+
+class TestTidemarkSkin:
+    """Tidemark is the survey sheet: tide-water teal over a ruled ground,
+    chart paper for the chrome, and every mark cut at the waterline.
+    """
+
+    SHEET = "tidemark.css"
+    SCOPE = ".public-shell.tidemark-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_tidemark_icons.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def _raw_tokens(self, scheme: str) -> dict[str, str]:
+        raw: dict[str, str] = {}
+        for rule in self._rules():
+            is_light = '[data-color-scheme="light"]' in rule.selector
+            if (scheme == "light") == is_light:
+                raw.update(
+                    {name: value for name, value in rule.declarations().items() if name.startswith("--")}
+                )
+        return raw
+
+    def _tokens(self, scheme: str) -> dict[str, str]:
+        raw = self._raw_tokens(scheme)
+        resolved: dict[str, str] = {}
+
+        def resolve(name: str, seen: frozenset[str] = frozenset()) -> str:
+            if name in resolved:
+                return resolved[name]
+            value = raw.get(name, "")
+            match = re.fullmatch(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)", value)
+            if match and match.group(1) not in seen:
+                value = resolve(match.group(1), seen | {name})
+            resolved[name] = value
+            return value
+
+        for name in raw:
+            resolve(name)
+        return resolved
+
+    def test_the_skin_has_a_sheet_and_stays_in_its_shell(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Tidemark skin has rules outside the shell: {unscoped}"
+
+    def test_every_var_reference_resolves_in_the_skin_or_shared_sheets(self) -> None:
+        references = set(VAR_REFERENCE_RE.findall(_strip_comments(self._css())))
+        available: set[str] = set()
+        for name in (self.SHEET, "base.css", "shell.css", "critical.css", "projects.css"):
+            available.update(CUSTOM_PROPERTY_RE.findall(_strip_comments(_read(name))))
+        missing = sorted(references - available)
+        assert missing == [], f"Tidemark references undeclared custom properties: {missing}"
+
+    def test_both_grounds_are_defined_and_ruled(self) -> None:
+        rules = {rule.selector: rule for rule in self._rules()}
+        dark_selector = f"{self.SCOPE}::before"
+        light_selector = f'[data-color-scheme="light"] {self.SCOPE}::before'
+        assert dark_selector in rules, "the dark ground is not defined"
+        assert light_selector in rules, "the light ground is not defined"
+        dark = rules[dark_selector].declarations()
+        light = rules[light_selector].declarations()
+        assert dark.get("background-color") == "var(--tm-stock)"
+        assert light.get("background-color") == "var(--tm-paper)"
+        for scheme, declarations in (("dark", dark), ("light", light)):
+            image = declarations.get("background-image", "")
+            assert image.count("radial-gradient") >= 3, (
+                f"the {scheme} ground has fewer than three radial washes: {image}"
+            )
+            assert "var(--tm-grid)" in image, f"the {scheme} ground is not ruled: {image}"
+            grid = self._tokens(scheme)["--tm-grid"]
+            assert grid.count("linear-gradient") == 2, (
+                f"the {scheme} grid is not ruled in both directions: {grid}"
+            )
+
+    def test_the_three_type_voices_are_declared(self) -> None:
+        tokens = self._tokens("dark")
+        assert "Atkinson Hyperlegible" in tokens.get("--font-sans", "")
+        assert "IBM Plex Mono" in tokens.get("--font-mono", "")
+        assert "Space Grotesk" in tokens.get("--tm-display", "")
+
+    def test_the_corner_scale_stays_at_six_pixels_or_less(self) -> None:
+        base = _strip_comments(_read("base.css"))
+        for declaration in ("--radius: 4px;", "--radius-lg: 6px;", "--radius-sm: 3px;"):
+            assert declaration in base, f"the house radius scale changed: {declaration}"
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if "radius" not in prop:
+                    continue
+                for match in re.finditer(r"(?<![\w.-])(\d+(?:\.\d+)?)px\b", value):
+                    if float(match.group(1)) > 6:
+                        offenders.append(f"{rule.selector}: {prop}: {value}")
+        assert offenders == [], f"a Tidemark corner exceeds 6px: {offenders}"
+
+    def test_muted_and_accent_text_roles_are_kept(self) -> None:
+        assert "var(--text-muted)" not in _strip_comments(self._css()), (
+            "Tidemark uses the banned muted-text token"
+        )
+        offenders = [
+            rule.selector
+            for rule in self._rules()
+            if any(
+                token in rule.declarations().get("color", "")
+                for token in ("var(--accent)", "var(--accent-hover)")
+            )
+        ]
+        assert offenders == [], f"Tidemark paints text with the fill accent: {offenders}"
+
+    def test_the_palette_carries_no_violet(self) -> None:
+        """A survey sheet has no violet in it: the ground, the inks and the
+        category tier are all sea, brass and rust.
+        """
+        offenders = []
+        for rule in self._rules():
+            for value in rule.declarations().values():
+                for hex_value in re.findall(r"#([0-9a-f]{6})\b", value.lower()):
+                    red = int(hex_value[0:2], 16) / 255
+                    green = int(hex_value[2:4], 16) / 255
+                    blue = int(hex_value[4:6], 16) / 255
+                    high = max(red, green, blue)
+                    low = min(red, green, blue)
+                    if high == low:
+                        continue
+                    saturation = (high - low) / high
+                    if saturation < 0.12:
+                        continue
+                    hue = 60 * (
+                        (green - blue) / (high - low)
+                        if high == red
+                        else (2 + (blue - red) / (high - low)) if high == green
+                        else (4 + (red - green) / (high - low))
+                    )
+                    hue %= 360
+                    if 255 <= hue <= 340:
+                        offenders.append(f"{rule.selector}: #{hex_value} at {hue:.0f} degrees")
+        assert offenders == [], f"a violet found its way into the palette: {offenders}"
+
+    def test_the_sprite_is_cut_by_the_waterline_and_is_included_only_by_tidemark(self) -> None:
+        assert self.SPRITE.is_file(), "the Tidemark sprite is missing"
+        sprite = self.SPRITE.read_text(encoding="utf-8")
+        clips = re.findall(r'<clipPath\b[^>]*id="(tm-[a-z-]+)"', sprite)
+        assert sorted(clips) == ["tm-dry", "tm-wet"], f"the waterline clips are wrong: {clips}"
+
+        geometry = re.findall(r'<g\b[^>]*id="tm-geom-([a-z0-9-]+)"', sprite)
+        symbols = re.findall(r'<symbol\b[^>]*id="tm-([a-z0-9-]+)"', sprite)
+        assert len(symbols) == 25, f"Tidemark draws {len(symbols)} marks, not 25"
+        assert sorted(geometry) == sorted(symbols), "a mark is not written once in the geometry"
+
+        for name in symbols:
+            block = re.search(
+                r'<symbol\b[^>]*id="tm-' + re.escape(name) + r'"[^>]*>.*?</symbol>',
+                sprite,
+                re.DOTALL,
+            )
+            assert block, f"the {name} mark has no symbol"
+            uses = re.findall(r"<use\b[^>]*>", block.group(0))
+            assert len(uses) == 2, f"{name} is not drawn by exactly two halves: {uses}"
+            assert any("url(#tm-dry)" in use for use in uses), f"{name} has no dry half"
+            assert any("url(#tm-wet)" in use for use in uses), f"{name} has no wet half"
+            wet = [use for use in uses if "url(#tm-wet)" in use]
+            assert len(wet) == 1 and "var(--tm-wet" in wet[0], (
+                f"{name} has no reflection ink below the waterline: {wet}"
+            )
+
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b", sprite), "the sprite names a colour of its own"
+
+        base = self.BASE_TEMPLATE.read_text(encoding="utf-8")
+        branches = re.compile(
+            r"\{%-?\s*(?:el)?if\s+is_([a-z_]+)_skin\s*-?%\}(.*?)"
+            r"(?=\{%-?\s*(?:(?:el)?if\s+is_[a-z_]+_skin|else|endif)\b.*?-?%\})",
+            re.DOTALL,
+        )
+        tidemark_branches = [body for skin, body in branches.findall(base) if skin == "tidemark"]
+        assert any("_tidemark_icons.html" in body for body in tidemark_branches), (
+            "the sprite include is not inside the Tidemark branch"
+        )
+        templates = REPO_ROOT / "app" / "templates"
+        including = [
+            path for path in templates.rglob("*.html")
+            if "shell/_tidemark_icons.html" in path.read_text(encoding="utf-8")
+        ]
+        assert including == [self.BASE_TEMPLATE], (
+            f"the Tidemark sprite is included outside its base-template branch: {including}"
+        )
+
+    def test_category_and_status_inks_are_local_and_avoid_the_wet_ink(self) -> None:
+        categories = (
+            "--cat-agents", "--cat-security", "--cat-network", "--cat-tooling",
+            "--cat-platform", "--cat-web", "--cat-core",
+        )
+        statuses = (
+            "--status-stable", "--status-beta", "--status-alpha", "--status-experimental",
+        )
+        own_value = re.compile(r"(?:#[0-9a-f]{6}|var\(--tm-[a-z0-9-]+\))\Z", re.IGNORECASE)
+        for scheme in ("dark", "light"):
+            raw = self._raw_tokens(scheme)
+            tokens = self._tokens(scheme)
+            wet_ink = tokens["--tm-wet"].upper()
+            category_hexes = [tokens[name].upper() for name in categories]
+            assert all(own_value.fullmatch(raw.get(name, "")) for name in categories + statuses), (
+                f"{scheme} category/status colours are not Tidemark-owned"
+            )
+            assert all(re.fullmatch(r"#[0-9A-F]{6}", value) for value in category_hexes), (
+                f"{scheme} category colours did not resolve to hex: {category_hexes}"
+            )
+            assert wet_ink not in category_hexes, (
+                f"{scheme} category tier collides with the wet ink: {wet_ink}"
+            )
+
+    def test_prose_typography_stays_with_base_and_never_gets_a_gradient(self) -> None:
+        prose_rules = [rule for rule in self._rules() if ".prose" in rule.selector]
+        assert prose_rules == [], f"Tidemark re-owns prose typography: {prose_rules}"
+        gradient_offenders = []
+        for rule in self._rules():
+            if ".prose" not in rule.selector:
+                continue
+            declarations = rule.declarations()
+            if any(
+                "gradient(" in declarations.get(prop, "")
+                for prop in ("background", "background-image")
+            ):
+                gradient_offenders.append(rule.selector)
+        assert gradient_offenders == [], f"a gradient is painted behind prose: {gradient_offenders}"
+
+    def test_chrome_overrides_glass_token_values_not_the_house_rules(self) -> None:
+        css = self._css()
+        assert "--glass-surface: var(--tm-panel);" in css
         assert "--glass-blur: none;" in css
 
     def test_accent_text_clears_contrast_on_both_grounds(self) -> None:

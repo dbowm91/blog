@@ -20,6 +20,45 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Tidemark skin**
+- A fourteenth shell skin, `tidemark`, that dresses the same
+  engineering-shell layout as a marine survey sheet: a tide-water teal
+  ground with a chart grid ruled over it, bone paper for the light scheme,
+  matte panels instead of panes of glass, and every mark cut at the
+  waterline so that one shape prints in two inks. The Glass default, the
+  two pixel choices, Lucid, Aurora, Ember, Cobalt, Basalt, Meridian,
+  Glacier, Cardinal, Verdant, Citron and the classic layout are all
+  unchanged
+- `app/static/css/tidemark.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.tidemark-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The palette is a hue family no other skin owns: tide-water teal and
+  bone paper with a sea-foam mint lead ink, an aqua that prints below the
+  waterline, and brass, rust, slate and kelp for the category tier. There
+  is no violet in it, and `tests/test_css_contracts.py` audits the sheet
+  for one
+- The skin carries **both** of its schemes in the sheet — the deep water
+  and the bone paper one — so it follows the site's colour-scheme toggle
+  rather than fighting it
+- A hand-drawn icon sprite of its own at
+  `app/templates/shell/_tidemark_icons.html`: twenty-five glyphs whose
+  geometry is authored once in `<defs>` and drawn twice, the upper half
+  in the lead ink and the lower half in the water's colour, each half
+  clipped by its own `<clipPath>`. One shape in one place in two inks,
+  which is neither a shadow, nor an echo, nor a misregistered plate
+- The chrome is a panel, not glass: the skin gives the house's glass
+  tokens hard values — `--glass-surface` is the panel and `--glass-blur` is
+  `none` — and leaves the rules that consume them alone. The one ornament
+  is a tide line painted into the lower border of the top bar
+- The categories take Tidemark's own hues rather than the site's GitHub
+  colours, the second ink is a plate colour that never paints a word, and
+  the house's square in front of every filter chip is switched off — a
+  bullet beside an icon says the same thing twice
+- The skin is registered additively: `SITE_SKIN_TIDEMARK` joins
+  `SITE_SKINS`, the context processor grows an `is_tidemark_skin` flag,
+  and the admin settings offer it beside the site layout
+
 **The Citron skin**
 - A thirteenth shell skin, `citron`, that dresses the same engineering-shell
   layout as a two-colour letterpress: a warm ink-black ground under a

@@ -43,6 +43,7 @@ from app.services.site_settings import (
     SITE_SKIN_CARDINAL,
     SITE_SKIN_VERDANT,
     SITE_SKIN_CITRON,
+    SITE_SKIN_TIDEMARK,
     invalidate_site_settings_cache,
     read_site_settings,
     resolve_homepage_target,
@@ -386,6 +387,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cardinal_skin": False,
                 "is_verdant_skin": False,
                 "is_citron_skin": False,
+                "is_tidemark_skin": False,
                 **preview_state,
             }
 
@@ -411,6 +413,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cardinal_skin": False,
                 "is_verdant_skin": False,
                 "is_citron_skin": False,
+                "is_tidemark_skin": False,
                 **preview_state,
             }
 
@@ -432,6 +435,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cardinal_skin": False,
                 "is_verdant_skin": False,
                 "is_citron_skin": False,
+                "is_tidemark_skin": False,
                 **preview_state,
             }
 
@@ -453,6 +457,7 @@ def register_context_processors(app: Any) -> None:
         is_cardinal_skin = site_skin == SITE_SKIN_CARDINAL
         is_verdant_skin = site_skin == SITE_SKIN_VERDANT
         is_citron_skin = site_skin == SITE_SKIN_CITRON
+        is_tidemark_skin = site_skin == SITE_SKIN_TIDEMARK
 
         try:
             from app.services.shell import resolve_shell_model
@@ -475,6 +480,7 @@ def register_context_processors(app: Any) -> None:
                 "is_cardinal_skin": is_cardinal_skin,
             "is_verdant_skin": is_verdant_skin,
                 "is_citron_skin": is_citron_skin,
+                "is_tidemark_skin": is_tidemark_skin,
                 **preview_state,
             }
 
@@ -493,5 +499,6 @@ def register_context_processors(app: Any) -> None:
             "is_cardinal_skin": is_cardinal_skin,
                 "is_verdant_skin": is_verdant_skin,
                 "is_citron_skin": is_citron_skin,
+                "is_tidemark_skin": is_tidemark_skin,
             **preview_state,
         }

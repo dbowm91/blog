@@ -187,19 +187,22 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn twelve ways beyond the glass it was built
+The shell's chrome can be worn thirteen ways beyond the glass it was built
 with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember`, `cobalt`,
-`basalt`, `meridian`, `glacier`, `cardinal`, `verdant` and `citron`. The skin
+`basalt`, `meridian`, `glacier`, `cardinal`, `verdant`, `citron` and
+`tidemark`. The skin
 is a site setting (`site_skin`), and it reaches the templates as
 `is_pixel_skin`, `is_pixel_horizon_skin`, `is_lucid_skin`,
 `is_aurora_skin`, `is_ember_skin`, `is_cobalt_skin`, `is_basalt_skin`,
 `is_meridian_skin`, `is_glacier_skin`, `is_cardinal_skin`,
-`is_verdant_skin` and `is_citron_skin` from `app/context_processors.py`.
+`is_verdant_skin`, `is_citron_skin` and `is_tidemark_skin` from
+`app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
 otherwise; Lucid, Aurora, Ember, Cobalt, Basalt, Meridian, Glacier,
-Cardinal, Verdant and Citron each draw a sprite of their own and use that, so
+Cardinal, Verdant, Citron and Tidemark each draw a sprite of their own and use
+that, so
 their marks carry their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
 
@@ -413,6 +416,26 @@ knowing before a template is touched:
   tokens hard values — `--glass-surface` is the card and `--glass-blur` is
   `none` — and leaves the rules that consume them alone, so the panes are
   opaque sheets of stock.
+
+Tidemark is the fourteenth, and it brings a ground of its own, a material of
+its own and a vocabulary of marks of its own. Three decisions are worth
+knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the tide-water teal ground, the sea-foam mint that leads, the aqua that
+  prints below the waterline and its own category hues — and both schemes
+  are in the sheet, so the skin is a complete design system rather than a
+  recolouring of the active theme. There is no violet in it at all, and
+  the contract test says so.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_tidemark_icons.html` — every mark one geometry drawn twice, the
+  upper half in the lead ink and the lower half in the water's colour, cut
+  by two `<clipPath>`s in the sprite — and the chrome takes its marks from
+  that sprite.
+- **Its chrome is a panel, not glass.** The skin gives the house's glass
+  tokens hard values — `--glass-surface` is the panel and `--glass-blur` is
+  `none` — and leaves the rules that consume them alone, so the panes are
+  opaque panels of stock.
 
 ## The Shell's Project Pages
 

@@ -318,7 +318,7 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers thirteen skins. `glass` is the default chrome: panes of frosted
+The shell offers fourteen skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
@@ -342,25 +342,25 @@ look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
 single background override in `pixel-horizon.css`. Lucid, Aurora, Ember,
-Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant and Citron are sheets in
-their own right — `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`,
-`basalt.css`, `meridian.css`, `glacier.css`, `cardinal.css`, `verdant.css` and
-`citron.css` — and each brings its own palette rather than reading its
-colours from the active theme.
+Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant, Citron and Tidemark are
+sheets in their own right — `lucid.css`, `aurora.css`, `ember.css`,
+`cobalt.css`, `basalt.css`, `meridian.css`, `glacier.css`, `cardinal.css`,
+`verdant.css`, `citron.css` and `tidemark.css` — and each brings its own
+palette rather than reading its colours from the active theme.
 
 **Every active skin sheet is render-blocking.** Every other public sheet is
 loaded deferred (`media="print"`, switched to `all` when the file arrives),
 and a deferred sheet is not in force at the first paint. The shared pixel
 sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet,
 Ember's sheet, Cobalt's sheet, Basalt's sheet, Meridian's sheet,
-Glacier's sheet, Cardinal's sheet, Verdant's sheet and Citron's sheet all use
-`media="screen"` when active.
+Glacier's sheet, Cardinal's sheet, Verdant's sheet, Citron's sheet and
+Tidemark's sheet all use `media="screen"` when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
 `shell.css`; the Pixel Horizon override is linked immediately after it;
 `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
-`meridian.css`, `glacier.css`, `cardinal.css`, `verdant.css` and
-`citron.css` follow `shell.css` in their own right.
+`meridian.css`, `glacier.css`, `cardinal.css`, `verdant.css`,
+`citron.css` and `tidemark.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
@@ -369,8 +369,9 @@ Glacier's sheet, Cardinal's sheet, Verdant's sheet and Citron's sheet all use
 `.public-shell.ember-skin`, Cobalt's `.public-shell.cobalt-skin`, Basalt's
 `.public-shell.basalt-skin`, Meridian's `.public-shell.meridian-skin` and
 Glacier's `.public-shell.glacier-skin`, Cardinal's
-`.public-shell.cardinal-skin`, Verdant's `.public-shell.verdant-skin` and
-Citron's `.public-shell.citron-skin`.
+`.public-shell.cardinal-skin`, Verdant's `.public-shell.verdant-skin`,
+Citron's `.public-shell.citron-skin` and Tidemark's
+`.public-shell.tidemark-skin`.
 The classic layout is the blog's own chrome and stays outside every sheet.
 
 **A skin that draws its own mark does not also wear the house's.** The house
@@ -379,7 +380,7 @@ carry no glyph of their own. A skin whose toolbar draws the category's own
 glyph switches that square off (`.shell-chip.is-filter::before`), because a
 bullet beside an icon says the same thing twice. Pixel Horizon and Lucid
 already did; Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal,
-Verdant and Citron do the same.
+Verdant, Citron and Tidemark do the same.
 `tests/test_css_contracts.py` holds the map of the skins that draw a glyph
 against the toolbar template that draws them.
 
@@ -618,6 +619,31 @@ draws it with two `<use>` elements.
 Meslo for the display headings and JetBrains Mono for the code — all
 three already self-hosted in `app/static/fonts/` and already declared in
 `base.css`, so the skin costs no extra font request.
+
+**Tidemark's chrome is a survey sheet, not glass.** The house lights the
+top edge of a sheet of glass and blurs what is behind it; Tidemark draws a
+chart instead. The skin gives the house's glass tokens hard values —
+`--glass-surface` is the panel and `--glass-blur` is `none` — and leaves
+the rules that consume them alone, so the panes are opaque panels of
+stock with a hairline frame around them.
+
+**Tidemark's ground is water with a chart ruled over it.** The dark ground
+is a deep tide-water teal under three washes — foam in one corner, the
+water's own colour at the far side, a deep wash under the page — and a
+32-pixel grid ruled over all of it in two directions. The light ground is
+the same chart on bone paper, the grid ruled in the ink itself. The grid
+is carried by a token, so each scheme rules its own.
+
+**Tidemark's marks are cut at the waterline.** Every glyph in the sprite is
+one geometry drawn twice: the upper half in the lead ink and the lower half
+in the water's colour, the second half clipped by a `<clipPath>` in the
+sprite. The same shape, the same place, in two inks — so the mark reads as
+one drawing half dry and half wet. No other skin cuts its marks.
+
+**Tidemark's faces are the site's faces.** Atkinson Hyperlegible for the
+interface, Space Grotesk for the display headings and IBM Plex Mono for
+the code — all three already self-hosted in `app/static/fonts/` and already
+declared in `base.css`, so the skin costs no extra font request.
 
 **The prose is not the skin's.** The prose's typography is owned by one
 sheet — `base.css`, so that the admin's live preview and the published page
