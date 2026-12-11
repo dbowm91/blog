@@ -111,6 +111,15 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "DEVLOG_THEMES_DIR": "paths.themes_dir",
     "DEVLOG_BACKUPS_DIR": "paths.backups_dir",
     "DEVLOG_EXPORTS_DIR": "paths.exports_dir",
+    "AI_PROVIDER": "ai.provider",
+    "AI_MODEL": "ai.model",
+    "AI_BASE_URL": "ai.base_url",
+    "AI_TIMEOUT_SECONDS": "ai.timeout_seconds",
+    "AI_API_KEY": "ai.api_key",
+    # The loader folds this one into ai.api_key when the provider is
+    # opencode_go. It is not a field of its own, so it keeps the name the
+    # loader gives it.
+    "OPENCODE_GO_API_KEY": "ai.opencode_go_api_key",
 }
 
 _ENV_BY_FIELD: dict[str, str] = {v: k for k, v in _ENV_OVERRIDE_MAP.items()}
@@ -202,6 +211,14 @@ _SECTION_DEFAULTS: dict[str, Any] = {
         "backups_dir": "",
         "exports_dir": "",
     },
+    "ai": {
+        "provider": "openai_compatible",
+        "model": "",
+        "base_url": "http://127.0.0.1:1234/v1",
+        "timeout_seconds": 180,
+        "rate_limit_per_user": "",
+        "api_key": "",
+    },
 }
 
 _SECRET_FIELDS = frozenset(
@@ -216,6 +233,7 @@ _SECRET_FIELDS = frozenset(
         "backup.encryption_key",
         "storage.s3_access_key",
         "storage.s3_secret_key",
+        "ai.api_key",
     }
 )
 
