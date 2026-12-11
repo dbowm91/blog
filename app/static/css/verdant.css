@@ -70,17 +70,17 @@
    over it, and a wash over a black reads as a stain while the same wash
    over a green reads as light through a leaf. */
 .public-shell.verdant-skin {
-    --vd-ground: #07130D;
-    --vd-ground-deep: #030A06;
-    --vd-sprout: #3ED37F;
-    --vd-sprout-bright: #8CF5B0;
-    --vd-moss: #199A5E;
-    --vd-lime: #B6E04E;
-    --vd-teal: #3FC7C0;
-    --vd-slate: #93A79B;
-    --vd-bone: #E7E3D3;
-    --vd-amber: #E9B64C;
-    --vd-clay: #C98A5E;
+    --vd-ground: #030C08;
+    --vd-ground-deep: #010503;
+    --vd-sprout: #35E87E;
+    --vd-sprout-bright: #A4FFC6;
+    --vd-moss: #0E9C55;
+    --vd-lime: #C3F24E;
+    --vd-teal: #38D9D1;
+    --vd-slate: #A0B7A9;
+    --vd-bone: #F1EDDE;
+    --vd-amber: #F3BF45;
+    --vd-clay: #DB9057;
 
     /* The gradient. It runs from a young bright leaf through the green to
        the deep shade at the root — a plant doing something — and it is the
@@ -92,40 +92,40 @@
     --vd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
 
     /* The seam. The green light along the top of a horizontal pane. */
-    --vd-seam: color-mix(in srgb, var(--vd-sprout-bright) 22%, transparent);
+    --vd-seam: color-mix(in srgb, var(--vd-sprout-bright) 36%, transparent);
 
     /* The ground's ink. */
     --bg: var(--vd-ground);
-    --bg-surface: color-mix(in srgb, #FFFFFF 5%, transparent);
-    --bg-elevated: color-mix(in srgb, #FFFFFF 8%, transparent);
-    --bg-hover: color-mix(in srgb, var(--vd-sprout) 14%, transparent);
-    --border: color-mix(in srgb, #FFFFFF 13%, transparent);
+    --bg-surface: color-mix(in srgb, #FFFFFF 7%, transparent);
+    --bg-elevated: color-mix(in srgb, #FFFFFF 11%, transparent);
+    --bg-hover: color-mix(in srgb, var(--vd-sprout) 20%, transparent);
+    --border: color-mix(in srgb, #FFFFFF 19%, transparent);
 
-    --text: #E8F4EA;
-    --text-secondary: #BFD4C2;
-    --text-muted: #93AC98;
-    --text-dim: #7A9480;
-    --text-caption: #ADC7B0;
+    --text: #F3FBF5;
+    --text-secondary: #CFE3D4;
+    --text-muted: #A9C2AC;
+    --text-dim: #90AB96;
+    --text-caption: #C2D9C4;
 
     /* The ink on the gradient is the ink of the ground. The gradient is
        bright here — a leaf catching light — so the mark on it is dark. */
-    --text-on-accent: #08170E;
+    --text-on-accent: #04120A;
 
     /* The accent is a fill; the readable form of it is a step lighter, so
        that a link on the dark ground clears the AA floor. */
     --accent: var(--vd-sprout);
     --accent-hover: var(--vd-sprout-bright);
     --accent-text: var(--vd-sprout-bright);
-    --accent-dim: color-mix(in srgb, var(--vd-sprout) 22%, transparent);
+    --accent-dim: color-mix(in srgb, var(--vd-sprout) 30%, transparent);
 
     --red: #E2604F;
     --red-dim: color-mix(in srgb, #E2604F 20%, transparent);
     --green: var(--vd-sprout);
     --yellow: var(--vd-amber);
-    --code-bg: color-mix(in srgb, var(--vd-ground-deep) 88%, var(--vd-sprout) 8%);
-    --navbar-bg: color-mix(in srgb, var(--vd-ground) 58%, transparent);
+    --code-bg: color-mix(in srgb, var(--vd-ground-deep) 86%, var(--vd-sprout) 14%);
+    --navbar-bg: color-mix(in srgb, var(--vd-ground) 66%, transparent);
     --overlay-bg: color-mix(in srgb, var(--vd-ground-deep) 84%, transparent);
-    --shadow-color: color-mix(in srgb, #000000 62%, transparent);
+    --shadow-color: color-mix(in srgb, #000000 72%, transparent);
 
     /* The categorical palette, brought by the skin. A category is a mark
        before it is a word: a glyph on a chip, a dot on a card, a tint on
@@ -155,28 +155,28 @@
 /* The light ground. The same growth, thinned to a wash of colour on
    paper, and the same ink ladder read the other way up. */
 [data-color-scheme="light"] .public-shell.verdant-skin {
-    --vd-paper: #F1F6EE;
-    --vd-sprout-deep: #10603A;
-    --vd-sprout-soft: #17864E;
-    --vd-moss-deep: #0B4630;
-    --vd-lime-deep: #5A7314;
-    --vd-teal-deep: #0E6E69;
-    --vd-slate-deep: #4C5A52;
-    --vd-bone-deep: #6E6A58;
-    --vd-amber-deep: #7E5410;
-    --vd-clay-deep: #8A4E2C;
+    --vd-paper: #E9F1E2;
+    --vd-sprout-deep: #0A5330;
+    --vd-sprout-soft: #0E7440;
+    --vd-moss-deep: #073925;
+    --vd-lime-deep: #4A600F;
+    --vd-teal-deep: #0A5B57;
+    --vd-slate-deep: #3B4A42;
+    --vd-bone-deep: #5B5746;
+    --vd-amber-deep: #6B4509;
+    --vd-clay-deep: #763F21;
 
     --bg: var(--vd-paper);
     --bg-surface: color-mix(in srgb, #FFFFFF 76%, transparent);
     --bg-elevated: color-mix(in srgb, #FFFFFF 90%, transparent);
-    --bg-hover: color-mix(in srgb, var(--vd-sprout-deep) 10%, transparent);
-    --border: color-mix(in srgb, #10201A 15%, transparent);
+    --bg-hover: color-mix(in srgb, var(--vd-sprout-deep) 16%, transparent);
+    --border: color-mix(in srgb, #10201A 22%, transparent);
 
-    --text: #10201A;
-    --text-secondary: #35473D;
-    --text-muted: #5A6E62;
-    --text-dim: #6B8074;
-    --text-caption: #43564B;
+    --text: #09140F;
+    --text-secondary: #293A31;
+    --text-muted: #4A5D51;
+    --text-dim: #586D60;
+    --text-caption: #34463C;
 
     /* On paper the gradient is deep green, and the ink over it is the
        light one. */
@@ -185,16 +185,16 @@
     --accent: var(--vd-sprout-soft);
     --accent-hover: var(--vd-sprout-deep);
     --accent-text: var(--vd-sprout-deep);
-    --accent-dim: color-mix(in srgb, var(--vd-sprout-deep) 14%, transparent);
+    --accent-dim: color-mix(in srgb, var(--vd-sprout-deep) 20%, transparent);
 
     --red: #A8362A;
     --red-dim: color-mix(in srgb, #A8362A 14%, transparent);
     --green: var(--vd-sprout-deep);
     --yellow: var(--vd-amber-deep);
-    --code-bg: color-mix(in srgb, #FFFFFF 72%, transparent);
-    --navbar-bg: color-mix(in srgb, #FFFFFF 68%, transparent);
+    --code-bg: color-mix(in srgb, #FFFFFF 80%, transparent);
+    --navbar-bg: color-mix(in srgb, #FFFFFF 76%, transparent);
     --overlay-bg: color-mix(in srgb, var(--vd-paper) 90%, transparent);
-    --shadow-color: color-mix(in srgb, #10201A 20%, transparent);
+    --shadow-color: color-mix(in srgb, #10201A 26%, transparent);
 
     --vd-grad: linear-gradient(118deg, var(--vd-sprout-soft) 0%, var(--vd-sprout-deep) 46%, var(--vd-moss-deep) 100%);
 
@@ -212,7 +212,7 @@
     --status-alpha: var(--vd-amber-deep);
     --status-experimental: var(--vd-clay-deep);
 
-    --vd-seam: color-mix(in srgb, var(--vd-sprout-deep) 18%, transparent);
+    --vd-seam: color-mix(in srgb, var(--vd-sprout-deep) 26%, transparent);
     --vd-on-cat: #FFFFFF;
 }
 
@@ -260,16 +260,16 @@
    because green that has been through glass is still green — a green that
    has been through a neutral film is only grey. */
 .public-shell.verdant-skin {
-    --glass-fill: 58%;
+    --glass-fill: 66%;
     --glass-surface: color-mix(in srgb, var(--vd-ground) 58%, transparent);
     --glass-blur: blur(18px) saturate(122%);
-    --glass-edge: color-mix(in srgb, #FFFFFF 12%, transparent);
-    --glass-lip: color-mix(in srgb, #FFFFFF 8%, transparent);
+    --glass-edge: color-mix(in srgb, #FFFFFF 17%, transparent);
+    --glass-lip: color-mix(in srgb, #FFFFFF 12%, transparent);
     --glass-tile: color-mix(in srgb, var(--vd-ground) 72%, transparent);
 }
 
 [data-color-scheme="light"] .public-shell.verdant-skin {
-    --glass-fill: 74%;
+    --glass-fill: 78%;
     --glass-surface: color-mix(in srgb, #FFFFFF 74%, transparent);
     --glass-blur: blur(18px) saturate(104%);
     --glass-edge: color-mix(in srgb, #10201A 13%, transparent);
@@ -385,7 +385,7 @@
 
 .public-shell.verdant-skin .shell-palette-trigger:hover {
     background: var(--bg-elevated);
-    border-color: color-mix(in srgb, var(--vd-sprout) 46%, transparent);
+    border-color: color-mix(in srgb, var(--vd-sprout) 60%, transparent);
     color: var(--text);
 }
 
@@ -526,8 +526,8 @@
 
 /* A held filter is a soft block of its own colour. */
 .public-shell.verdant-skin .shell-chip.is-filter.is-active {
-    background: color-mix(in srgb, var(--focus, var(--accent)) 20%, transparent);
-    border-color: color-mix(in srgb, var(--focus, var(--accent)) 52%, transparent);
+    background: color-mix(in srgb, var(--focus, var(--accent)) 28%, transparent);
+    border-color: color-mix(in srgb, var(--focus, var(--accent)) 64%, transparent);
     color: var(--text);
     box-shadow: none;
 }
@@ -564,7 +564,7 @@
 
 .public-shell.verdant-skin .shell-button:hover {
     background: var(--bg-elevated);
-    border-color: color-mix(in srgb, var(--vd-sprout) 46%, transparent);
+    border-color: color-mix(in srgb, var(--vd-sprout) 60%, transparent);
     color: var(--text);
     transform: translateY(-1px);
 }
@@ -643,7 +643,7 @@
 /* The chosen row is a block of the accent's own light, with the label on
    the accent's readable form. */
 .public-shell.verdant-skin .shell-tree-item.is-active {
-    background: color-mix(in srgb, var(--vd-sprout) 18%, transparent);
+    background: color-mix(in srgb, var(--vd-sprout) 26%, transparent);
     color: var(--text);
 }
 
@@ -672,7 +672,7 @@
 }
 
 .public-shell.verdant-skin .shell-tree-item.is-tag.is-active {
-    background: color-mix(in srgb, var(--vd-sprout) 18%, transparent);
+    background: color-mix(in srgb, var(--vd-sprout) 26%, transparent);
 }
 
 .public-shell.verdant-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
@@ -808,7 +808,7 @@
 .public-shell.verdant-skin .shell-featured-card:hover,
 .public-shell.verdant-skin .shell-featured-card:focus-visible {
     background: var(--bg-elevated);
-    border-color: color-mix(in srgb, var(--vd-sprout) 46%, transparent);
+    border-color: color-mix(in srgb, var(--vd-sprout) 60%, transparent);
     transform: translateY(-2px);
     box-shadow:
         inset 0 1px 0 var(--glass-lip),
@@ -1024,7 +1024,7 @@
 .public-shell.verdant-skin .post-card:hover,
 .public-shell.verdant-skin .post-card:focus-visible {
     background: var(--bg-elevated);
-    border-color: color-mix(in srgb, var(--vd-sprout) 44%, transparent);
+    border-color: color-mix(in srgb, var(--vd-sprout) 58%, transparent);
     transform: translateY(-2px);
 }
 
@@ -1184,7 +1184,7 @@
 
 .public-shell.verdant-skin .share-bar .share-btn:hover {
     background: var(--bg-elevated);
-    border-color: color-mix(in srgb, var(--vd-sprout) 46%, transparent);
+    border-color: color-mix(in srgb, var(--vd-sprout) 60%, transparent);
     color: var(--text);
     transform: translateY(-1px);
 }
@@ -1311,7 +1311,7 @@
 
 .public-shell.verdant-skin .portfolio-chip:hover {
     background: var(--bg-elevated);
-    border-color: color-mix(in srgb, var(--vd-sprout) 46%, transparent);
+    border-color: color-mix(in srgb, var(--vd-sprout) 60%, transparent);
     color: var(--text);
 }
 

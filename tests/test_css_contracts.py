@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from app.themes.colors import RGB, RGBA, contrast_ratio, from_hex
+from app.themes.colors import RGB, RGBA, contrast_ratio, from_hex, relative_luminance
 from app.themes.model import ALIASES
 from app.themes.registry import ThemeRegistry
 
@@ -4572,16 +4572,16 @@ class TestCardinalSkin:
         """
         css = self._css()
         for token, value in (
-            ("--cd-ground", "#0F0507"),
-            ("--cd-crimson", "#FF4D5E"),
-            ("--cd-crimson-bright", "#FF8E96"),
-            ("--cd-scarlet", "#E8344F"),
-            ("--cd-ember", "#FF7A45"),
-            ("--cd-amber", "#F2B45C"),
-            ("--cd-jade", "#35C08C"),
-            ("--cd-steel", "#7FA3C0"),
-            ("--cd-bone", "#E9DCCB"),
-            ("--cd-taupe", "#A08F86"),
+            ("--cd-ground", "#070103"),
+            ("--cd-crimson", "#FF3F54"),
+            ("--cd-crimson-bright", "#FF9AA3"),
+            ("--cd-scarlet", "#EC2A4C"),
+            ("--cd-ember", "#FF7A33"),
+            ("--cd-amber", "#F7B345"),
+            ("--cd-jade", "#2AD79A"),
+            ("--cd-steel", "#89B4D6"),
+            ("--cd-bone", "#F3E9DC"),
+            ("--cd-taupe", "#B29D93"),
         ):
             assert f"{token}: {value};" in css, f"{token} is not the Cardinal colour"
 
@@ -4591,7 +4591,7 @@ class TestCardinalSkin:
         """
         for sheet in self.OTHERS:
             other = _read(sheet)
-            for value in ("#0F0507", "#FF4D5E", "#FF8E96", "#E8344F", "#FBF4F2"):
+            for value in ("#070103", "#FF3F54", "#FF9AA3", "#EC2A4C", "#F4E7E4"):
                 assert value not in other, f"{value} is {sheet}'s colour too"
 
     def test_the_skin_carries_two_grounds(self) -> None:
@@ -4601,9 +4601,9 @@ class TestCardinalSkin:
         """
         css = self._css()
         assert '[data-color-scheme="light"] .public-shell.cardinal-skin' in css
-        assert "--cd-paper: #FBF4F2;" in css, "the paper ground is not the skin's"
-        assert "--text: #F7E9EA;" in css, "the dark ground's ink is not the skin's"
-        assert "--text: #1A0A0D;" in css, "the paper's ink is not the skin's"
+        assert "--cd-paper: #F4E7E4;" in css, "the paper ground is not the skin's"
+        assert "--text: #FDF4F5;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #110608;" in css, "the paper's ink is not the skin's"
 
     def test_the_ground_is_washed_and_lit(self) -> None:
         """The heat is in the room: one wash of red from the corner, the
@@ -4722,7 +4722,7 @@ class TestCardinalSkin:
         knows it.
         """
         css = self._css()
-        assert "--cd-seam: color-mix(in srgb, var(--cd-crimson-bright) 24%, transparent);" in css, (
+        assert "--cd-seam: color-mix(in srgb, var(--cd-crimson-bright) 38%, transparent);" in css, (
             "the seam is not the skin's hot one"
         )
         hot = [
@@ -4731,6 +4731,28 @@ class TestCardinalSkin:
             if "inset 0 1px 0 var(--cd-seam)" in rule.declarations().get("box-shadow", "")
         ]
         assert hot, "no pane carries the hot seam"
+
+    def test_the_contrast_pass_left_the_darks_dark_and_the_signal_loud(self) -> None:
+        """A contrast pass makes the darks deeper and the signal louder.
+
+        It does not turn the light mode into a dark one: the paper ground
+        stays a paper ground, and the signal over it stays readable. The
+        house asked for a darker dark and a louder colour, and the light
+        ground is still light.
+        """
+        dark = relative_luminance(_parse_color(self._tokens("dark")["--bg"]))
+        paper = relative_luminance(_parse_color(self._tokens("light")["--bg"]))
+        assert dark < 0.01, f"the dark ground is not dark: {dark:.4f}"
+        assert paper > 0.6, f"the paper ground is not a light ground: {paper:.4f}"
+
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            ground = _parse_color(tokens["--bg"])
+            signal = _parse_color(tokens["--accent-text"])
+            ratio = contrast_ratio(signal, ground)
+            assert ratio >= 7.0, (
+                f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
+            )
 
     def _tokens(self, scheme: str) -> dict[str, str]:
         """The skin's own custom properties for one scheme, resolved
@@ -4874,15 +4896,15 @@ class TestVerdantSkin:
         """
         css = self._css()
         for token, value in (
-            ("--vd-ground", "#07130D"),
-            ("--vd-sprout", "#3ED37F"),
-            ("--vd-sprout-bright", "#8CF5B0"),
-            ("--vd-moss", "#199A5E"),
-            ("--vd-lime", "#B6E04E"),
-            ("--vd-teal", "#3FC7C0"),
-            ("--vd-slate", "#93A79B"),
-            ("--vd-bone", "#E7E3D3"),
-            ("--vd-amber", "#E9B64C"),
+            ("--vd-ground", "#030C08"),
+            ("--vd-sprout", "#35E87E"),
+            ("--vd-sprout-bright", "#A4FFC6"),
+            ("--vd-moss", "#0E9C55"),
+            ("--vd-lime", "#C3F24E"),
+            ("--vd-teal", "#38D9D1"),
+            ("--vd-slate", "#A0B7A9"),
+            ("--vd-bone", "#F1EDDE"),
+            ("--vd-amber", "#F3BF45"),
         ):
             assert f"{token}: {value};" in css, f"{token} is not the Verdant colour"
 
@@ -4892,7 +4914,7 @@ class TestVerdantSkin:
         """
         for sheet in self.OTHERS:
             other = _read(sheet)
-            for value in ("#07130D", "#3ED37F", "#8CF5B0", "#199A5E", "#F1F6EE"):
+            for value in ("#030C08", "#35E87E", "#A4FFC6", "#0E9C55", "#E9F1E2"):
                 assert value not in other, f"{value} is {sheet}'s colour too"
 
     def test_the_skin_carries_two_grounds(self) -> None:
@@ -4902,9 +4924,9 @@ class TestVerdantSkin:
         """
         css = self._css()
         assert '[data-color-scheme="light"] .public-shell.verdant-skin' in css
-        assert "--vd-paper: #F1F6EE;" in css, "the paper ground is not the skin's"
-        assert "--text: #E8F4EA;" in css, "the dark ground's ink is not the skin's"
-        assert "--text: #10201A;" in css, "the paper's ink is not the skin's"
+        assert "--vd-paper: #E9F1E2;" in css, "the paper ground is not the skin's"
+        assert "--text: #F3FBF5;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #09140F;" in css, "the paper's ink is not the skin's"
 
     def test_the_ground_is_washed_and_lit(self) -> None:
         """The growth is in the room: one wash of green from the corner,
@@ -5049,7 +5071,7 @@ class TestVerdantSkin:
         knows it.
         """
         css = self._css()
-        assert "--vd-seam: color-mix(in srgb, var(--vd-sprout-bright) 22%, transparent);" in css, (
+        assert "--vd-seam: color-mix(in srgb, var(--vd-sprout-bright) 36%, transparent);" in css, (
             "the seam is not the skin's green one"
         )
         hot = [
@@ -5058,6 +5080,28 @@ class TestVerdantSkin:
             if "inset 0 1px 0 var(--vd-seam)" in rule.declarations().get("box-shadow", "")
         ]
         assert hot, "no pane carries the green seam"
+
+    def test_the_contrast_pass_left_the_darks_dark_and_the_signal_loud(self) -> None:
+        """A contrast pass makes the darks deeper and the signal louder.
+
+        It does not turn the light mode into a dark one: the paper ground
+        stays a paper ground, and the signal over it stays readable. The
+        house asked for a darker dark and a louder colour, and the light
+        ground is still light.
+        """
+        dark = relative_luminance(_parse_color(self._tokens("dark")["--bg"]))
+        paper = relative_luminance(_parse_color(self._tokens("light")["--bg"]))
+        assert dark < 0.01, f"the dark ground is not dark: {dark:.4f}"
+        assert paper > 0.6, f"the paper ground is not a light ground: {paper:.4f}"
+
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            ground = _parse_color(tokens["--bg"])
+            signal = _parse_color(tokens["--accent-text"])
+            ratio = contrast_ratio(signal, ground)
+            assert ratio >= 7.0, (
+                f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
+            )
 
     def _tokens(self, scheme: str) -> dict[str, str]:
         """The skin's own custom properties for one scheme, resolved

@@ -459,6 +459,20 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **Verdant and Cardinal skins went darker, with louder colour.** Both
+  skins were raised for contrast. The dark grounds went down — Verdant's pine
+  to a pine black, Cardinal's oxblood to a blackened oxblood near black — and
+  the ink on them went up to a near-white, so the text on the dark ground now
+  clears the contrast floor by a wide margin rather than a narrow one. The
+  seams got hotter (the green one to thirty-six per cent, the hot one to
+  thirty-eight), the borders and the glass came further out of the ground, and
+  the coloured highlights — the chosen row, the held filter, the hovered card
+  — carry more of their own colour than they did. The light ground stays a
+  light ground: what changed there is the ink, the border and the category
+  tier, which are deeper, and the seams, which are louder. Nothing else on the
+  site was touched, and every pair that changed was measured against the AA
+  floor — the tightest of the twenty-four is 4.92:1
+
 - The **filter row carries one mark, not two.** The house paints a small
   square in front of every filter chip on the shell's toolbar, which is how a
   skin that carries no glyph of its own says which category a chip stands

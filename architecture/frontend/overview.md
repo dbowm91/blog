@@ -1263,6 +1263,14 @@ marks drawn as a line inside a line. It is the skin for a tech blog that
 wants to look warm and expensive rather than cold, and for a product demo
 that should read as a piece of hardware with the lights on.
 
+**The room is dark and the red is loud.** A contrast pass took the
+ground down to a blackened oxblood and the ink up to a near-white, and it
+brought the seam, the borders and the glass further out of the ground, so
+the red is the only bright thing on the page. The light ground keeps its
+paper — it is still paper — but its inks, its borders and its category
+colours are deeper than they were, and the gradient there is a deep wine
+rather than a wash.
+
 It borrows Aurora's grammar and none of its colour. Aurora lays violet,
 magenta and rose over an indigo ground and lets the colour be the room;
 Cardinal lays one hot wash of cardinal red over an oxblood ground and lets
@@ -1312,6 +1320,14 @@ the reader, a green seam along their top edge, and marks drawn as a trace
 on a board that ends in a pad. It is the skin for a tech blog that wants to
 look alive and modern rather than cold, and for a product demo that should
 read as a board with the lights on.
+
+**The room is dark and the green is loud.** A contrast pass took the
+ground down to a pine black and the ink up to a near-white, and it brought
+the seam, the borders and the glass further out of the ground, so the green
+is the only bright thing on the page. The light ground keeps its paper — it
+is still paper — but its inks, its borders and its category colours are
+deeper than they were, and the gradient there is a deep green rather than a
+wash.
 
 It borrows Aurora's grammar and none of its colour. Aurora lays violet,
 magenta and rose over an indigo ground and lets the colour be the room;
