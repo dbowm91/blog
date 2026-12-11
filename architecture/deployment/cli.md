@@ -254,7 +254,7 @@ This group does not use the operations service layer — it calls `app/config/` 
 |---------|---------|-------|
 | `check` | Validate the effective configuration; report schema, security, filesystem, dependency and compatibility findings | `app.config.loader.load_effective_config()`, `app.config.paths.resolve_config_path()`, `app.config.validation.validate_all()` |
 | `show` | Print the effective configuration, optionally with source provenance per field | `load_effective_config()`, `app.config.serialization.config_to_dict()` |
-| `explain` | Explain one field: type, default, effective value, env var, secret flag, production note | `load_effective_config()`, `config_to_dict()` |
+| `explain` | Explain one field: type, default, effective value, source, env var, secret flag, production note | `load_effective_config()`, `config_to_dict()` |
 | `paths` | Show where the config file and env file are resolved from | `app.config.paths.resolve_config_path()`, `app.config.paths.resolve_env_file_path()` |
 | `init` | Write a `config.toml` from a named profile (`--profile`), with `--output` and `--force` | `app.config.profiles.get_profile()` |
 | `migrate` | Migrate a config file to the current version; `--dry-run` previews | `app.config.migration.needs_migration()`, `dry_run_migration()`, `apply_migration()`, `backup_config()` |
@@ -407,8 +407,15 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
    subclass; commands catch raw exception types instead. Adding a new error class will not change
    any behaviour.
 
-3. **`config explain` reports a misleading source.** A field still at its default is reported as
-   `config_file`; `default` and `env_file` are never reported as sources.
+3. **`config explain` and `config show --effective` report the loader's own sources.** The
+   provenance is built in the loader's order — the configuration file, then the environment file,
+   then the process environment — so a field still at its default is reported as `default`, one
+   set in the environment file as `env` with `env_source` `env_file`, and one set in the
+   process environment as `env` with `env_source` `process`. Where several variables write the
+   same field (`database.uri` by `SQLALCHEMY_DATABASE_URI` and `DATABASE_URL`), the one the
+   loader would use is the one named. The AI key follows the exception the loader itself makes: it
+   is never read from the configuration file, and under the `opencode_go` provider it comes from
+   `OPENCODE_GO_API_KEY` rather than `AI_API_KEY`.
 
 4. **`devlog_cli/commands/config.py` duplicates the configuration defaults.** It keeps its own
    `_SECTION_DEFAULTS` snapshot instead of reading `app/config/model.py`, which AGENTS.md names as
@@ -419,9 +426,15 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
    `OPENCODE_GO_API_KEY` is in the registry under the name the loader gives it rather than as a
    field of its own: the loader folds it into `ai.api_key` when the provider is `opencode_go`, so
    the effective key is reported under `ai.api_key` and its own name is not a field.
+   The registry keeps its own map from an environment variable to the field it writes as well,
+   and the suite compares that map, the snapshot and the secret fields against the loader's
+   (`TestTheRegistryMatchesTheLoader`), so a variable one side knows and the other does not fails
+   a test rather than reaching a user.
 
-5. **`config show --effective` ignores the global `--env-file`.** Its provenance helper calls
-   `resolve_env_file_path()` with no argument rather than passing the requested path.
+5. **`config show --effective` gives the top-level scalars no source.** `secret_key`,
+   `admin_password`, `session_cookie_secure`, `proxy_count`, `flask_env` and `testing` have
+   no section, so they are listed with their value but without the provenance the sectioned fields
+   get, and `config explain` cannot reach them at all — it reads a field as `section.name`.
 
 6. **The global `--config` and `--env-file` never reach the Flask app.**
    `CliContext.ensure_app_context()` calls `create_app()`, which takes no arguments and resolves

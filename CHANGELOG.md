@@ -818,6 +818,28 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **`config explain` blamed the wrong file for the AI key**. The
+  application never reads the key from `config.toml` — the loader skips
+  it there, and the validator calls it an error — and under the
+  `opencode_go` provider it takes `OPENCODE_GO_API_KEY` rather than
+  `AI_API_KEY`. The command reported `config_file` for a key that could
+  only have come from the environment, and named the wrong variable for
+  the one that did. The source is resolved the way the loader resolves it
+  now: the variable that holds the key is named, the layer it came from is
+  said, and the key itself is never printed
+- The **`config explain` blamed the configuration file for everything
+  else**. A field still at its default was reported as coming from the
+  file, and a field set in the environment file was reported as coming
+  from the file too. The sources are now the four the loader uses —
+  `default`, `config_file`, `env`, and the environment file — and the
+  command says which environment layer supplied a value
+- The **CLI's registry had drifted from the loader's**. It named
+  `ADMIN_USERNAME` with the loader's own path, so `config explain
+  admin.username` could not say which variable overrides it; it did not
+  know `AI_RATE_LIMIT_PER_USER` at all, though the loader reads it; and
+  it claimed `FLASK_DEBUG` wrote `server.debug`, which the loader has
+  never read. The registry and the loader are compared in the suite now,
+  so a variable one side knows and the other does not fails a test
 - The **`config explain` did not know the AI settings**. The CLI's registry
   had never been given the model's `ai` section, so
   `devlog config explain ai.provider` answered "Unknown config field" for

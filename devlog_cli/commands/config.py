@@ -19,11 +19,13 @@ from devlog_cli.result import Result
 _ENV_OVERRIDE_MAP: dict[str, str] = {
     "SECRET_KEY": "secret_key",
     "ADMIN_PASSWORD": "admin_password",
-    "ADMIN_USERNAME": "admin_username",
+    "ADMIN_USERNAME": "admin.username",
     "SESSION_COOKIE_SECURE": "session_cookie_secure",
     "PROXY_COUNT": "proxy_count",
     "FLASK_ENV": "flask_env",
-    "FLASK_DEBUG": "server.debug",
+    # FLASK_DEBUG is deliberately absent: the loader never read it,
+    # and a variable that could switch the debugger on is not one to
+    # invent. DEBUG is the variable that writes server.debug.
     "TESTING": "testing",
     "APP_TITLE": "app.title",
     "APP_DESCRIPTION": "app.description",
@@ -115,6 +117,7 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "AI_MODEL": "ai.model",
     "AI_BASE_URL": "ai.base_url",
     "AI_TIMEOUT_SECONDS": "ai.timeout_seconds",
+    "AI_RATE_LIMIT_PER_USER": "ai.rate_limit_per_user",
     "AI_API_KEY": "ai.api_key",
     # The loader folds this one into ai.api_key when the provider is
     # opencode_go. It is not a field of its own, so it keeps the name the
@@ -123,6 +126,13 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
 }
 
 _ENV_BY_FIELD: dict[str, str] = {v: k for k, v in _ENV_OVERRIDE_MAP.items()}
+
+# Every variable that can write a field, in the order the loader applies
+# them. When two variables write the same field the loader keeps the last
+# one in its own map, and so does this list.
+_ENV_VARS_BY_FIELD: dict[str, list[str]] = {}
+for _env_var, _field_path in _ENV_OVERRIDE_MAP.items():
+    _ENV_VARS_BY_FIELD.setdefault(_field_path, []).append(_env_var)
 
 _SECTION_DEFAULTS: dict[str, Any] = {
     "app": {
@@ -234,6 +244,9 @@ _SECRET_FIELDS = frozenset(
         "storage.s3_access_key",
         "storage.s3_secret_key",
         "ai.api_key",
+        # The loader's own name for the key it hands to the opencode_go
+        # provider. It never reaches a field of its own.
+        "ai.opencode_go_api_key",
     }
 )
 
@@ -360,43 +373,91 @@ def _backup_file(path: Path) -> Path | None:
     return backup
 
 
+def _read_env_file(path: Path) -> dict[str, str]:
+    """Read the variables in an environment file, the way the loader does."""
+    values: dict[str, str] = {}
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+                value = value[1:-1]
+            elif len(value) >= 2 and value[0] == "'" and value[-1] == "'":
+                value = value[1:-1]
+            values[key] = value
+    return values
+
+
+def _resolve_ai_provider(
+    toml_sections: dict[str, dict[str, Any]],
+    env_file_vars: dict[str, str],
+    os_env_vars: dict[str, str],
+) -> str:
+    """The provider the loader would end up with."""
+    for layer in (os_env_vars, env_file_vars):
+        value = layer.get("AI_PROVIDER")
+        if value:
+            return value
+    value = toml_sections.get("ai", {}).get("provider")
+    if value:
+        return str(value)
+    return str(_SECTION_DEFAULTS["ai"]["provider"])
+
+
+def _resolve_ai_key_source(
+    provider: str,
+    env_file_vars: dict[str, str],
+    os_env_vars: dict[str, str],
+) -> tuple[str | None, str | None]:
+    """Which variable supplies the key the loader would use, and from where.
+
+    The loader takes OPENCODE_GO_API_KEY over AI_API_KEY when the provider
+    is opencode_go, and ignores it for every other provider. The key is
+    never read from the configuration file: the loader skips it there, and
+    the validator calls it an error.
+    """
+    if provider == "opencode_go":
+        if "OPENCODE_GO_API_KEY" in os_env_vars:
+            return "OPENCODE_GO_API_KEY", "process"
+        if "OPENCODE_GO_API_KEY" in env_file_vars:
+            return "OPENCODE_GO_API_KEY", "env_file"
+    if "AI_API_KEY" in os_env_vars:
+        return "AI_API_KEY", "process"
+    if "AI_API_KEY" in env_file_vars:
+        return "AI_API_KEY", "env_file"
+    return None, None
+
+
 def _build_provenance(
     config_path: Path | None,
+    env_file: Path | None = None,
 ) -> dict[str, dict[str, Any]]:
+    """Where every field's value comes from, in the loader's own order.
+
+    The loader reads the configuration file first, then the environment
+    file, then the process environment, so a value that is set in more
+    than one place is reported as coming from the last one that set it.
+    """
     from app.config.paths import resolve_config_path, resolve_env_file_path
 
     config_resolution = resolve_config_path(config_path)
-    env_resolution = resolve_env_file_path()
+    env_resolution = resolve_env_file_path(env_file)
 
-    raw: dict[str, Any] = {}
-    toml_raw: dict[str, Any] = {}
+    toml_sections: dict[str, dict[str, Any]] = {}
     if config_resolution.selected and config_resolution.selected.exists:
         with open(config_resolution.selected.path, "rb") as f:
             toml_raw = tomllib.load(f)
         for section_name, section_data in toml_raw.items():
             if isinstance(section_data, dict):
-                for key, value in section_data.items():
-                    raw[key] = value
-                    if section_name != "app":
-                        raw[f"{section_name}_{key}"] = value
-            else:
-                raw[section_name] = section_data
+                toml_sections[section_name] = dict(section_data)
 
     env_file_vars: dict[str, str] = {}
     if env_resolution.selected and env_resolution.selected.exists:
-        with open(env_resolution.selected.path) as f:
-            for line in f:
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                key, _, value = line.partition("=")
-                key = key.strip()
-                value = value.strip()
-                if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
-                    value = value[1:-1]
-                elif len(value) >= 2 and value[0] == "'" and value[-1] == "'":
-                    value = value[1:-1]
-                env_file_vars[key] = value
+        env_file_vars = _read_env_file(env_resolution.selected.path)
 
     os_env_vars: dict[str, str] = {}
     for env_key in _ENV_OVERRIDE_MAP:
@@ -404,32 +465,49 @@ def _build_provenance(
         if val is not None:
             os_env_vars[env_key] = val
 
+    provider = _resolve_ai_provider(toml_sections, env_file_vars, os_env_vars)
+    ai_key_env, ai_key_source = _resolve_ai_key_source(
+        provider, env_file_vars, os_env_vars
+    )
+
     provenance: dict[str, dict[str, Any]] = {}
 
     for section, section_fields in _SECTION_DEFAULTS.items():
+        toml_section = toml_sections.get(section, {})
         for field_name, default_val in section_fields.items():
             field_path = f"{section}.{field_name}"
-            env_var = _ENV_BY_FIELD.get(field_path)
             is_secret = field_path in _SECRET_FIELDS
-
+            env_var: str | None = None
+            env_source: str | None = None
             source = "default"
-            env_source = None
 
-            if env_var and env_var in os_env_vars:
-                source = "env"
-                env_source = "process"
-            elif env_var and env_var in env_file_vars:
-                source = "env"
-                env_source = "env_file"
-            elif field_name in raw:
-                source = "config_file"
-            elif f"{section}_{field_name}" in raw:
-                source = "config_file"
+            if field_path == "ai.api_key":
+                env_var, env_source = ai_key_env, ai_key_source
+                if env_var:
+                    source = "env"
+                elif provider == "opencode_go":
+                    # The variable that would supply the key under this
+                    # provider, even though it is not set.
+                    env_var = "OPENCODE_GO_API_KEY"
+            else:
+                for layer_name, layer_vars in (
+                    ("process", os_env_vars),
+                    ("env_file", env_file_vars),
+                ):
+                    for candidate in _ENV_VARS_BY_FIELD.get(field_path, []):
+                        if candidate in layer_vars:
+                            env_var = candidate
+                            env_source = layer_name
+                    if env_var is not None:
+                        source = "env"
+                        break
+                if source != "env" and field_name in toml_section:
+                    source = "config_file"
 
             provenance[field_path] = {
                 "default": default_val,
                 "source": source,
-                "env_var": env_var,
+                "env_var": env_var or _ENV_BY_FIELD.get(field_path),
                 "env_source": env_source,
                 "is_secret": is_secret,
             }
@@ -598,7 +676,7 @@ def config_show(ctx: click.Context, effective: bool, json_mode: bool) -> None:
     cfg = load_effective_config(config_path=config_path, env_file=env_file)
 
     if effective:
-        provenance = _build_provenance(config_path)
+        provenance = _build_provenance(config_path, env_file)
         config_dict = config_to_dict(cfg, redact_secrets=True)
         output_fields: dict[str, Any] = {}
         for section_name, section_val in config_dict.items():
@@ -670,14 +748,17 @@ def config_explain(ctx: click.Context, field: str) -> None:
     section_data = config_dict.get(section_name, {})
     effective_value = section_data.get(field_name) if isinstance(section_data, dict) else None
 
-    env_var = meta["env_var"]
+    provenance = _build_provenance(cli_ctx.config_path, cli_ctx.env_file)
+    prov = provenance.get(field, {})
+
     details: dict[str, Any] = {
         "field": field,
         "type": meta["type"],
         "default": meta["default"],
         "effective_value": "<redacted>" if meta["is_secret"] else effective_value,
-        "source": "env" if env_var and os.environ.get(env_var) else "config_file",
-        "env_var": env_var,
+        "source": prov.get("source", "default"),
+        "env_var": prov.get("env_var") or meta["env_var"],
+        "env_source": prov.get("env_source"),
         "is_secret": meta["is_secret"],
         "restart_required": field in _PRODUCTION_NOTES,
     }

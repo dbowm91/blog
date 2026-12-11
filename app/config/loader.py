@@ -179,7 +179,6 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "SESSION_COOKIE_SECURE": "session_cookie_secure",
     "PROXY_COUNT": "proxy_count",
     "FLASK_ENV": "flask_env",
-    "FLASK_DEBUG": "flask_debug",
     "TESTING": "testing",
     "APP_TITLE": "app_title",
     "APP_DESCRIPTION": "app_description",
