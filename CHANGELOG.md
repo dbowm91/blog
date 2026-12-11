@@ -936,6 +936,17 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **GitHub mark and the star printed flat while the sheet promised a
+  tide line**. Both were written as solid shapes whose geometry named its
+  own fill, and a `use` element cannot change what the group it draws says
+  it is filled with, so the lower half of each mark kept the ink of the
+  upper one and the cut never reached them: the cat and the star were the
+  only two marks in twenty-five that were not divided. They are drawn in
+  the house's line now, like the rest, and the tide line crosses their
+  strokes instead of slicing a body - in the top bar at sixteen pixels the
+  cat carries 588 pixels of the second ink below the line on the cover and
+  586 on the paper, with 455 and 454 above it. A new contract reads the
+  sheet rather than the attributes, and a mark that paints itself fails it
 - The **navigator drawer came out over the top bar instead of under
   it**. The drawer is a fixed box with a top and a bottom, but it kept
   the height of the column rule it wears on a wide screen, where the tree

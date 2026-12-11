@@ -5436,6 +5436,70 @@ class TestCitronSkin:
                 f"{scheme} accent text on its ground measures {ratio:.2f}:1"
             )
 
+
+def _marks_and_their_halves(sprite: str, prefix: str) -> list[tuple[str, str, list[str]]]:
+    """Every mark in a sheet, with its symbol and the halves that print it."""
+    marks = []
+    for match in re.finditer(
+        r'<symbol\b[^>]*id="' + prefix + r'-([a-z0-9-]+)"[^>]*>(.*?)</symbol>',
+        sprite,
+        re.DOTALL,
+    ):
+        marks.append(
+            (match.group(1), match.group(0), re.findall(r"<use\b[^>]*>", match.group(2)))
+        )
+    return marks
+
+
+def _assert_the_ink_belongs_to_the_halves(sprite: str, prefix: str) -> None:
+    """A mark is one line, and the tide line divides the ink of that line.
+
+    The ink of a half is named by the half: the dry half takes the ink of
+    the ground, the wet half the ink below the tide line. A geometry group
+    that names a paint of its own keeps it - a use element cannot change
+    what the group says it is filled with - so a group that painted itself
+    printed flat while the sheet promised a cut. The cat and the star were
+    written that way, and every mark is now a line in the same hand.
+    """
+    marks = _marks_and_their_halves(sprite, prefix)
+    assert marks, f"the {prefix} sheet draws no marks"
+
+    for name, block, halves in marks:
+        opening = re.match(r"<symbol\b[^>]*>", block).group(0)
+        assert 'fill="none"' in opening and 'stroke="currentColor"' in opening, (
+            f"{name} is not drawn in the house's line: {opening}"
+        )
+        assert len(halves) == 2, f"{name} is not drawn by exactly two halves: {halves}"
+
+        wet = [half for half in halves if "url(#%s-wet)" % prefix in half]
+        dry = [half for half in halves if "url(#%s-dry)" % prefix in half]
+        assert len(wet) == 1 and len(dry) == 1, f"{name} has not one half of each: {halves}"
+
+        inks = [
+            prop
+            for prop in ("fill", "stroke")
+            if '%s="var(--%s-wet' % (prop, prefix) in wet[0]
+        ]
+        assert len(inks) == 1, f"{name} names no second ink below the tide line: {wet[0]}"
+        assert "var(--%s-wet" % prefix not in dry[0], (
+            f"{name} is drawn all in the second ink: {dry[0]}"
+        )
+        assert "stroke-width=" in wet[0] and "stroke-width=" in dry[0], (
+            f"{name} has no line weight: {halves}"
+        )
+
+        group = re.search(
+            r'<g\b[^>]*id="' + prefix + r'-geom-' + re.escape(name) + r'"[^>]*>',
+            sprite,
+        )
+        assert group, f"{name} has no geometry of its own"
+        for attribute, value in re.findall(r'(fill|stroke)="([^"]*)"', group.group(0)):
+            assert value == "none", (
+                f"{name} paints itself {attribute}=\"{value}\"; the ink of a half "
+                f"cannot reach it"
+            )
+
+
 class TestTidemarkSkin:
     """Tidemark is the survey sheet: tide-water teal over a ruled ground,
     chart paper for the chrome, and every mark cut at the waterline.
@@ -5624,6 +5688,16 @@ class TestTidemarkSkin:
         assert including == [self.BASE_TEMPLATE], (
             f"the Tidemark sprite is included outside its base-template branch: {including}"
         )
+
+    def test_the_ink_belongs_to_the_halves_and_not_to_the_geometry(self) -> None:
+        """The sheet promises a cut; the mark must take the ink of its half.
+
+        A geometry group that names a paint of its own keeps it, so a cat
+        and a star written as solid shapes printed flat while every other
+        mark was cut in two. The test reads the sheet rather than the
+        attributes, and fails on a group that paints itself.
+        """
+        _assert_the_ink_belongs_to_the_halves(self.SPRITE.read_text(encoding="utf-8"), "tm")
 
     def test_category_and_status_inks_are_local_and_avoid_the_wet_ink(self) -> None:
         categories = (
@@ -5874,6 +5948,16 @@ class TestBinderySkin:
         assert including == [self.BASE_TEMPLATE], (
             f"the Bindery sprite is included outside its base-template branch: {including}"
         )
+
+    def test_the_ink_belongs_to_the_halves_and_not_to_the_geometry(self) -> None:
+        """The sheet promises a cut; the mark must take the ink of its half.
+
+        A geometry group that names a paint of its own keeps it, so a cat
+        and a star written as solid shapes printed flat while every other
+        mark was cut in two. The test reads the sheet rather than the
+        attributes, and fails on a group that paints itself.
+        """
+        _assert_the_ink_belongs_to_the_halves(self.SPRITE.read_text(encoding="utf-8"), "bd")
 
     def test_the_sheet_declares_the_second_ink_in_both_grounds(self) -> None:
         """The sheet, not the sprite, decides what the wet half of a mark
