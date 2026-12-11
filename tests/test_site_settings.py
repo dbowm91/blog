@@ -38,6 +38,13 @@ def test_validate_site_settings_reads_checkboxes_and_text():
     assert payload.footer_show_posts is True
     assert payload.footer_show_tags is False
     assert payload.show_pages_in_menu is True
+    assert payload.show_github_stars is False
+
+
+def test_validate_site_settings_reads_the_github_stars_switch():
+    payload = validate_site_settings({"show_github_stars": "on"})
+
+    assert payload.show_github_stars is True
 
 
 def test_validate_site_settings_caps_footer_text():
@@ -200,6 +207,42 @@ def test_menu_pages_are_offered_in_the_settings_page(authenticated_client, db):
 
     assert response.status_code == 200
     assert 'value="%d"' % page.id in response.data.decode()
+
+
+def test_the_github_stars_switch_is_off_to_begin_with(db):
+    """The counts are read from GitHub and they drift, so they start off."""
+    settings = SiteSettings.get_instance()
+
+    assert settings.show_github_stars is False
+
+
+def test_the_settings_page_offers_the_github_stars_switch(authenticated_client):
+    response = authenticated_client.get("/admin/settings")
+
+    assert response.status_code == 200
+    assert 'name="show_github_stars"' in response.data.decode()
+
+
+def test_the_github_stars_switch_saves(authenticated_client):
+    response = _post(
+        authenticated_client,
+        "/admin/settings/site",
+        {"footer_text": "Kept", "show_github_stars": "on"},
+    )
+    assert response.status_code in (302, 303)
+
+    settings = SiteSettings.get_instance()
+    assert settings.show_github_stars is True
+
+    response = _post(
+        authenticated_client,
+        "/admin/settings/site",
+        {"footer_text": "Kept"},
+    )
+    assert response.status_code in (302, 303)
+
+    settings = SiteSettings.get_instance()
+    assert settings.show_github_stars is False
 
 
 def _post(client, path: str, data: dict):

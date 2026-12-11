@@ -80,7 +80,7 @@
                 <dd>{{ project.license }}</dd>
             </div>
             {% endif %}
-            {% if project.github_stars %}
+            {% if show_github_stars and project.github_stars %}
             <div class="project-sheet-fact">
                 <dt>Stars</dt>
                 <dd class="is-mono">{{ project.github_stars }}</dd>
@@ -147,7 +147,7 @@
                 <small>
                     {%- if project.language %}{{ project.language | escape }}{% endif -%}
                     {%- if project.license %} · {{ project.license | escape }}{% endif -%}
-                    {%- if project.github_stars %} · {{ project.github_stars }} star{{ '' if project.github_stars == 1 else 's' }}{% endif -%}
+                    {%- if show_github_stars and project.github_stars %} · {{ project.github_stars }} star{{ '' if project.github_stars == 1 else 's' }}{% endif -%}
                     {%- if project.topics %} · {{ project.topics[:3] | join(', ') }}{% endif -%}
                 </small>
             </span>

@@ -323,6 +323,14 @@
             </div>
 
             <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="show_github_stars" {% if settings.show_github_stars %}checked{% endif %}>
+                    Show GitHub stars on projects
+                </label>
+                <p class="form-help">Puts each project's star count on its card, on its own page and in the projects table, and offers the table sorted by stars. Off by default.</p>
+            </div>
+
+            <div class="form-group">
                 <label for="homepage_kind">Homepage</label>
                 <select id="homepage_kind" name="homepage_kind" class="search-input">
                     <option value="blog"{% if homepage_kind == 'blog' %} selected{% endif %}>The blog index</option>

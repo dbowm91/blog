@@ -111,6 +111,7 @@ def get_site_settings() -> dict[str, Any]:
         "footer_show_tags": True,
         "site_layout": "classic",
         "site_skin": "glass",
+        "show_github_stars": False,
     }
 
     try:
@@ -129,6 +130,7 @@ def get_site_settings() -> dict[str, Any]:
         "footer_show_tags": settings.footer_show_tags,
         "site_layout": settings.site_layout or "classic",
         "site_skin": settings.site_skin or "glass",
+        "show_github_stars": bool(settings.show_github_stars),
     }
 
 

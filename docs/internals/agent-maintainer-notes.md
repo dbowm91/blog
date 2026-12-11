@@ -2519,6 +2519,46 @@ word on both grounds.
 
 ---
 
+## The GitHub stars are a switch, and the switch is off (2026-12-11)
+
+A project carries the number of stars its repository has on GitHub. That
+number was drawn in five places: the chip on the project's row in the
+projects table, the badge on the card in the "Selected work" shortlist, the
+"Stars" fact on the project's own page, the "N stars" line under the
+repository link, and the "Stars" order on the projects table. The shell's
+properties panel carried a sixth.
+
+The counts are read from GitHub when the projects are synced, so they drift:
+a project that was busy last month still wears last month's number. A
+number that is out of date is better left off the page than shown, so the
+counts are now a switch and the switch is off.
+
+`SiteSettings.show_github_stars` carries the choice. The column is a
+boolean rather than a removed column, so the counts stay in the database
+and one switch brings them all back. The migration
+`add_github_stars_setting_to_sitesettings` adds it with a server default of
+false, so an existing site keeps its counts hidden without an operator
+action.
+
+**Every place that shows a count asks the same question.** The card, the
+chip, the fact, the repository line and the sort button are all behind
+`{% if show_github_stars %}`, and the switch is read once per request by
+`app/context_processors.py:get_site_settings()`, which exposes it to every
+template as `show_github_stars`. The row's `data-portfolio-stars` key is
+behind the same switch, because a key that sorts by a number the visitor
+cannot see is a puzzle.
+
+**The shell fails closed.** `app/services/shell.py:_stars_are_shown()` reads
+the settings itself, because the properties panel is built by a service
+rather than by a template. A site whose settings cannot be read shows no
+counts. A broken read must not put back a number the owner has turned off.
+
+**The stars order is part of the switch.** The "Stars" chip on the projects
+table is offered only while the counts are shown. Sorting by a number that
+is not on the page is a mystery, and the script
+(`app/static/js/public/shell.js`) keeps the three orders it always had —
+the button that chooses between them is what comes and goes.
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative

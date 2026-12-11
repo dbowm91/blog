@@ -2,7 +2,8 @@
 
 The site settings form owns the comments switch, the footer text, the two
 footer column switches, the pages-in-menu switch, the ordered page menu, the
-projects-menu switch and label, and the homepage selection. Parsing and
+projects-menu switch and label, the GitHub-stars switch and the homepage
+selection. Parsing and
 validation live here so the route never interprets raw form values on its own.
 
 The homepage selection spans two tables, so there is no foreign key to lean
@@ -148,6 +149,7 @@ class SiteSettingsPayload:
     homepage_target_id: Optional[int]
     site_layout: str = DEFAULT_SITE_LAYOUT
     site_skin: str = DEFAULT_SITE_SKIN
+    show_github_stars: bool = False
 
 
 @dataclass(frozen=True)
@@ -352,6 +354,7 @@ def validate_site_settings(form: Mapping[str, str]) -> SiteSettingsPayload:
         homepage_target_id=homepage_target_id,
         site_layout=site_layout,
         site_skin=site_skin,
+        show_github_stars=_checkbox(form, "show_github_stars"),
     )
 
 

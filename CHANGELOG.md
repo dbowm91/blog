@@ -20,6 +20,24 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**GitHub stars on projects**
+- A switch in the admin's Site section, "Show GitHub stars on projects", that
+  puts each project's star count back on the page. It is off by default:
+  the counts are read from GitHub, so they drift, and a count that is out of
+  date is better left off the page than shown
+- With the switch off, no visitor sees a star count anywhere: the chip on
+  the project's row in the projects table, the badge on the card in the
+  "Selected work" shortlist, the "Stars" fact on the project's own page,
+  the "N stars" line under the repository link, the "Stars" row in the
+  shell's properties panel, and the "Stars" order on the projects table.
+  The counts stay in the database, so the switch brings them all back
+- `SiteSettings.show_github_stars` carries the choice, and the migration
+  `add_github_stars_setting_to_sitesettings` adds the column with a server
+  default of false, so an existing site keeps its counts hidden
+- The shell reads the switch from the site settings on every request and
+  fails closed: a site whose settings cannot be read shows no counts, so a
+  broken read cannot put back a number the owner has turned off
+
 **The Bindery skin**
 - A fifteenth shell skin, `bindery`, that dresses the same engineering-shell
   layout as a bound working book: a near-black morocco ground blind-tooled

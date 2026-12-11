@@ -480,6 +480,24 @@ def _build_toolbar(projects: list[Any]) -> tuple[str, tuple[ShellChip, ...], str
     return label, chips, count, ""
 
 
+def _stars_are_shown() -> bool:
+    """Return whether the site shows the projects' GitHub star counts.
+
+    The switch lives in the site settings and is off by default. A site
+    whose settings cannot be read hides the counts: a broken read must not
+    put back a number the owner has turned off.
+    """
+    try:
+        from app.services.site_settings import read_site_settings
+
+        settings = read_site_settings()
+    except Exception:
+        logger.warning("shell: could not read the site settings", exc_info=True)
+        return False
+
+    return bool(getattr(settings, "show_github_stars", False))
+
+
 def _build_properties(
     projects: list[Any],
 ) -> tuple[
@@ -536,7 +554,7 @@ def _build_properties(
             if category:
                 rows.append(ShellProperty(label="Category", value=category_label(category)))
             star_count = int(getattr(project, "github_stars", 0) or 0)
-            if star_count:
+            if star_count and _stars_are_shown():
                 rows.append(ShellProperty(label="Stars", value=str(star_count)))
             year = _project_year(project)
             if year:

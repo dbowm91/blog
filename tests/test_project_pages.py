@@ -106,6 +106,13 @@ def _set_projects_menu(enabled=True, label="Projects"):
     return row
 
 
+def _set_github_stars(enabled=True):
+    row = _settings_row()
+    row.show_github_stars = enabled
+    db.session.commit()
+    return row
+
+
 def _enable_shell(db):
     """Turn the site to the shell layout for the duration of the test."""
     row = _settings_row()
@@ -1420,8 +1427,23 @@ class TestThePortfolioHomepage:
         html = client.get("/projects").get_data(as_text=True)
 
         assert "Rust" in html
-        assert 'title="7 stars on GitHub"' in html
         assert "AI &amp; Agents" in html
+
+    def test_the_portfolio_hides_the_stars_until_the_site_asks_for_them(self, app, client, db):
+        """The star counts are off by default; the switch brings them back."""
+        _require_public_shell(app)
+        _make_project(title="Alpha", slug="alpha", language="Rust", github_stars=7)
+
+        html = client.get("/projects").get_data(as_text=True)
+
+        assert 'title="7 stars on GitHub"' not in html
+        assert "portfolio-bom-chip is-stars" not in html
+
+        _set_github_stars(True)
+
+        html = client.get("/projects").get_data(as_text=True)
+
+        assert 'title="7 stars on GitHub"' in html
 
     def test_an_empty_portfolio_says_so(self, app, client, db):
         _require_public_shell(app)
@@ -2926,17 +2948,27 @@ class TestThePageTransition:
 
 
 class TestTheProjectSorting:
-    """The projects can be put in order by name, by stars and by recency."""
+    """The projects can be put in order by name, by stars and by recency.
 
-    def test_the_table_carries_the_three_orders(self, app, client, db):
+    The stars are an order the site offers only while it is showing the
+    star counts, so the three orders and the two are both correct.
+    """
+
+    def test_the_table_carries_the_orders_the_site_offers(self, app, client, db):
         _require_public_shell(app)
         _make_project(title="Alpha", slug="alpha")
 
         html = client.get("/projects").get_data(as_text=True)
 
         assert 'data-portfolio-sort="recent"' in html
-        assert 'data-portfolio-sort="stars"' in html
         assert 'data-portfolio-sort="name"' in html
+        assert 'data-portfolio-sort="stars"' not in html
+
+        _set_github_stars(True)
+
+        html = client.get("/projects").get_data(as_text=True)
+
+        assert 'data-portfolio-sort="stars"' in html
 
     def test_a_row_carries_the_keys_it_is_ordered_by(self, app, client, db):
         """The order is read off the row, so a filter and a sort compose."""
@@ -2947,8 +2979,15 @@ class TestTheProjectSorting:
 
         row = html.split("data-portfolio-row", 1)[1].split(">", 1)[0]
         assert 'data-portfolio-name="alpha"' in row
-        assert 'data-portfolio-stars="7"' in row
         assert "data-portfolio-updated=" in row
+        assert "data-portfolio-stars=" not in row
+
+        _set_github_stars(True)
+
+        html = client.get("/projects").get_data(as_text=True)
+
+        row = html.split("data-portfolio-row", 1)[1].split(">", 1)[0]
+        assert 'data-portfolio-stars="7"' in row
 
     def test_the_script_reads_the_three_orders(self):
         script = (

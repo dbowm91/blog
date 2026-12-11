@@ -306,7 +306,8 @@ def settings_site() -> ResponseReturnValue:
 
     Methods: POST
     POST: Updates the comments switch, the footer text, the two footer column
-    switches, the page menu, the projects menu and the homepage selection.
+    switches, the page menu, the projects menu, the GitHub-stars switch and the
+    homepage selection.
     Validation is owned by
     `app.services.site_settings.validate_site_settings`.
     Requires: Admin authentication.
@@ -325,6 +326,7 @@ def settings_site() -> ResponseReturnValue:
         site_skin: glass, pixel, pixel-horizon, lucid, aurora, ember, cobalt, basalt,
             meridian, glacier, cardinal, verdant, citron, tidemark or bindery — the
             skin the shell wears
+        show_github_stars: Checkbox — show the projects' GitHub star counts
     """
     try:
         payload = validate_site_settings(request.form)
@@ -347,6 +349,7 @@ def settings_site() -> ResponseReturnValue:
     settings_obj.homepage_target_id = payload.homepage_target_id
     settings_obj.site_layout = payload.site_layout
     settings_obj.site_skin = payload.site_skin
+    settings_obj.show_github_stars = payload.show_github_stars
 
     try:
         db.session.commit()
