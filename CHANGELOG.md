@@ -20,6 +20,45 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**The Citron skin**
+- A thirteenth shell skin, `citron`, that dresses the same engineering-shell
+  layout as a two-colour letterpress: a deep aubergine-black ground under a
+  wash of citron and a second ink of aubergine-violet, chrome printed as an
+  opaque card rather than a pane of glass, and marks printed twice by two
+  plates that do not line up. The Glass default, the two pixel choices,
+  Lucid, Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant
+  and the classic layout are all unchanged
+- `app/static/css/citron.css` is the skin's sheet. It is render-blocking
+  and last in the document, and every rule in it is scoped under
+  `.public-shell.citron-skin`, so the classic layout — the blog's own
+  chrome — is not the skin's business
+- The palette is neither a recolouring of another skin nor a second green:
+  citron and aubergine-violet over aubergine-black, with bronze, gold, paper,
+  steel and clay around them. The gradient runs *inside* the lead ink —
+  bright citron through citron to gold — because a fill that spans two inks
+  cannot carry one readable text colour at both ends, and it is used four
+  times: the brand mark, the primary button, the chosen chip and the
+  subscribe button. It is never a fill behind a paragraph of text
+- The skin carries **both** of its schemes in the sheet — the aubergine-black
+  ground and the citron-tinted paper one — so it follows the site's
+  colour-scheme toggle rather than fighting it
+- A hand-drawn icon sprite of its own at
+  `app/templates/shell/_citron_icons.html`: twenty-five glyphs whose geometry
+  is authored once and printed twice, the second plate offset 2.1 units down
+  and to the right in the second ink. The second plate is a different hue
+  rather than a darker one, so the mark reads as misregistration rather than
+  as a drop shadow
+- The chrome is printed card, not glass: the skin gives the house's glass
+  tokens hard values — `--glass-surface` is the card and `--glass-blur` is
+  `none` — and leaves the rules that consume them alone
+- The categories take Citron's own hues rather than the site's GitHub
+  colours, the tier in each scheme is built to avoid the second ink's hue,
+  and the house's square in front of every filter chip is switched off — a
+  bullet beside an icon says the same thing twice
+- The skin is registered additively: `SITE_SKIN_CITRON` joins `SITE_SKINS`,
+  the context processor grows an `is_citron_skin` flag, and the admin
+  settings offer it beside the site layout
+
 **The Verdant skin**
 - A twelfth shell skin, `verdant`, that dresses the same engineering-shell
   layout as a greenhouse at night: a deep pine ground with one living wash

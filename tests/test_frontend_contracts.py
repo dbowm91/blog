@@ -2860,3 +2860,151 @@ class TestVerdantSkin:
         assert "verdant-skin" not in html, "the Verdant skin reached the classic layout"
         assert "verdant.css" not in html, "the skin's sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"
+
+class TestCitronSkin:
+    """Citron is selected deliberately, gets the last blocking skin sheet,
+    and keeps its own sprite and glyphs out of the classic layout.
+    """
+
+    @staticmethod
+    def _settings(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        return row
+
+    @pytest.fixture
+    def citron(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "citron"
+        db.session.commit()
+        return client
+
+    @staticmethod
+    def _skin_branches(source):
+        pattern = re.compile(
+            r"\{%-?\s*(?:el)?if\s+is_([a-z_]+)_skin\s*-?%\}(.*?)"
+            r"(?=\{%-?\s*(?:(?:el)?if\s+is_[a-z_]+_skin|else|endif)\b.*?-?%\})",
+            re.DOTALL,
+        )
+        return [(match.group(1), match.group(2)) for match in pattern.finditer(source)]
+
+    def test_the_skin_is_registered(self):
+        from app.services.site_settings import SITE_SKIN_CITRON, SITE_SKINS
+
+        assert SITE_SKIN_CITRON == "citron"
+        assert SITE_SKIN_CITRON in SITE_SKINS
+
+    def test_the_context_processor_exposes_false_for_another_skin(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "verdant"
+        db.session.commit()
+
+        with app.test_request_context("/"):
+            context = {}
+            app.update_template_context(context)
+
+        assert "is_citron_skin" in context, "the context processor does not expose Citron state"
+        assert context["is_citron_skin"] is False
+
+    def test_the_citron_body_class_is_worn_only_when_selected(self, citron, db):
+        html = citron.get("/").get_data(as_text=True)
+        body = re.search(r"<body\b[^>]*>", html)
+        assert body and "citron-skin" in body.group(0), "the selected skin is not on the body"
+
+        row = self._settings(db)
+        row.site_skin = "verdant"
+        db.session.commit()
+        other = citron.get("/").get_data(as_text=True)
+        other_body = re.search(r"<body\b[^>]*>", other)
+        assert other_body and "citron-skin" not in other_body.group(0)
+        assert "citron.css" not in other
+
+    def test_the_sheet_is_render_blocking_last_and_has_a_noscript_copy(self, citron):
+        html = citron.get("/").get_data(as_text=True)
+        head = html.split("</head>", 1)[0]
+        links = re.findall(r"<link\b[^>]*>", head)
+        blocking = [
+            link for link in links
+            if "citron.css" in link and 'media="screen"' in link
+        ]
+        assert len(blocking) == 1, f"Citron is not a single render-blocking head link: {blocking}"
+
+        skin_names = {
+            "pixel.css", "pixel-horizon.css", "lucid.css", "aurora.css", "ember.css",
+            "cobalt.css", "basalt.css", "meridian.css", "glacier.css", "cardinal.css",
+            "verdant.css", "citron.css",
+        }
+        sheets = [
+            match.group(1)
+            for link in links
+            if (match := re.search(r"css/([a-z-]+\.css)", link))
+            and match.group(1) in skin_names
+        ]
+        assert sheets and sheets[-1] == "citron.css", f"Citron is not the last skin sheet: {sheets}"
+        assert set(sheets) == {"citron.css"}, f"another skin sheet is loaded: {sheets}"
+
+        noscript = html.split("<noscript>", 1)[1].split("</noscript>", 1)[0]
+        assert "citron.css" in noscript, "the stylesheet has no noscript duplicate"
+
+    def test_the_sprite_include_is_owned_by_the_citron_branch(self, citron):
+        base = read_template("base.html")
+        branches = self._skin_branches(base)
+        citron_bodies = [body for skin, body in branches if skin == "citron"]
+        assert any("shell/_citron_icons.html" in body for body in citron_bodies)
+        for skin, body in branches:
+            if skin != "citron":
+                assert "_citron_icons.html" not in body, f"the {skin} branch includes Citron's sprite"
+
+        references = [
+            path for path in TEMPLATE_DIR.rglob("*.html")
+            if "shell/_citron_icons.html" in path.read_text(encoding="utf-8")
+        ]
+        assert references == [TEMPLATE_DIR / "base.html"], references
+
+        html = citron.get("/").get_data(as_text=True)
+        assert 'class="ct-sprite"' in html, "the inline sprite did not render for Citron"
+        assert 'id="ct-home"' in html and 'href="#ct-' in html
+
+    def test_each_chrome_template_uses_only_its_own_skin_glyphs(self):
+        templates = (
+            ("shell", "_tree_nav.html"),
+            ("shell", "_toolbar.html"),
+            ("shell", "_statusbar.html"),
+            ("shell", "_properties.html"),
+            ("shell", "_command_palette.html"),
+            ("base.html",),
+        )
+        for parts in templates:
+            source = read_template(*parts)
+            branches = self._skin_branches(source)
+            citron_bodies = [body for skin, body in branches if skin == "citron"]
+            path = "/".join(parts)
+            assert citron_bodies, f"{path} has no Citron branch"
+            assert any('href="#ct-' in body for body in citron_bodies), (
+                f"{path} does not render a Citron glyph id"
+            )
+            for skin, body in branches:
+                if skin != "citron":
+                    assert "#ct-" not in body, f"Citron glyph leaked into {skin} branch in {path}"
+
+    def test_the_classic_layout_is_untouched(self, client, db):
+        row = self._settings(db)
+        row.site_layout = "classic"
+        row.site_skin = "citron"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+        body = re.search(r"<body\b[^>]*>", html)
+        assert body and "citron-skin" not in body.group(0)
+        assert "citron.css" not in html
+        assert "public-shell" not in html
+

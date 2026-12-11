@@ -2230,6 +2230,80 @@ The skin was verified in the browser before it was committed: the ground
 in both schemes, the chrome, the padded marks in the toolbar chips, and
 the command palette.
 
+## The Citron skin (2026-12-11)
+
+The thirteenth skin, and the first one that prints. Citron breaks the
+house's grammar in two places at once: its chrome is card rather than
+glass, and its marks are printed twice by two plates that do not line up.
+
+The mark language took the longest to find, because the house has already
+spent the obvious devices. Glass has no sprite, the pixel skins draw
+whole pixels, Lucid cuts its corners, Aurora is round stroke, Ember is
+drafted with mitred corners, Basalt is a machine part taken apart,
+Meridian is a faint fill under a firm outline, Glacier is a line with its
+own echo beside it, Cardinal is a sleeve with the filament inside it and
+Verdant is a single trace that ends in a pad. Four candidates were drawn
+and compared in the browser at 16, 32 and 64 pixels on both grounds, and
+against a dense strip of them at 16 pixels: a single bold mark, a hairline
+second plate, a solid second plate offset, and a solid second plate offset
+the other way.
+
+What survived is the solid second plate, offset 2.1 units down and to the
+right, and the reason it works is that the second plate is a *different
+hue*. The candidates that were dropped all failed for the same reason:
+an offset plate in a darker shade of its own colour reads as a drop
+shadow, and an offset plate in a paler shade of its own colour reads as
+Glacier's echo. A shadow is the same colour and darker; an echo is the
+same colour and paler. A misregistered press is the same *mark* in a
+different *ink*, and the only way to say that with two flat colours is to
+change the hue. The ink is a dusty aubergine-violet against the citron
+lead on the dark ground, and a deep bronze against the aubergine lead on
+the paper one, and the hue changes with the ground because the lead ink
+does.
+
+The mechanics are worth writing down, because they are reusable. The
+sprite authors each geometry once, in `<defs>`, as a `<g
+id="ct-geom-<name>">`; each `<symbol id="ct-<name>">` then draws that
+geometry with two `<use>` elements — the lead plate, and the second plate
+carrying `stroke="var(--ct-second, currentColor)"` and
+`transform="translate(2.1 2.1)"`. A custom property set on the
+instance reaches inside a `<use>`'s shadow tree, so the second plate
+picks up the ink of the ground it is printed on without the sprite
+knowing anything about it. The solid marks — the star and the GitHub
+mark — set `fill="var(--ct-second, currentColor)"` instead, and the RSS
+dot inherits its fill per `<use>`, because a filled mark cannot be
+recoloured by its stroke.
+
+The chrome is card. The house's glass rules still name `--glass-surface`
+and `--glass-blur`, and the skin overrides the *values* of those tokens
+rather than the rules: `--glass-surface: var(--ct-card)` and
+`--glass-blur: none`. The contract test in `tests/test_css_contracts.py`
+binds the rules to the tokens, not the tokens to the rules, so a matte
+skin is legitimate — Ember already proved that. The `--glass-lip` token
+was repurposed rather than left alone: the house uses it as a lit edge
+along the top of a pane, and here it is the press's pressed-in shadow, so
+the card reads as pressed rather than as lit.
+
+Two contrast problems only measurement found. The first was the light
+ground's `--accent-text`: it is a deep bronze on bone paper and clears
+5.63:1, but the first draft of the palette put it at 2.92:1 because the
+bronze had been checked against the dark ground's `--ct-stock` rather
+than against the paper. The second was `--status-experimental`, which
+had been set to the second ink itself — correct for a plate, and wrong
+for a word, because a state badge is read as text. It now takes a lighter
+violet of the same family, which measures 5.19:1 on the card.
+
+The category tier is built to avoid the second ink's hue in each scheme,
+which is a rule with a reason behind it: the filter chip's mark wears the
+category colour as its lead plate and the second ink as its second plate,
+so a category that shared the second ink's hue would print as one blurred
+mark instead of two.
+
+The skin was verified in the browser before it was committed: the ground
+in both schemes, the chrome, the two-plate marks in the toolbar chips, the
+tree navigator and the command palette, and the contrast of every ink that
+is read as a word on both grounds.
+
 ---
 
 ## See Also

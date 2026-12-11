@@ -112,6 +112,17 @@
     'Web & Data': 'cat-web',
     'Core & Utilities': 'cat-core'
 } %}
+{#- The Citron marks: one glyph per category, each printed twice by two
+    plates that do not line up. -#}
+{% set citron_filter_icons = {
+    'AI & Agents': 'cat-agents',
+    'Security': 'cat-security',
+    'Networking': 'cat-network',
+    'Tooling & CLI': 'cat-tooling',
+    'Platform': 'cat-platform',
+    'Web & Data': 'cat-web',
+    'Core & Utilities': 'cat-core'
+} %}
 {% set meridian_filter_icons = {
     'AI & Agents': 'cat-agents',
     'Security': 'cat-security',
@@ -159,6 +170,9 @@
             {% elif is_verdant_skin %}
             {% set filter_icon = verdant_filter_icons.get(chip.label, 'cat-project') %}
             <svg class="vd-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#vd-{{ filter_icon }}"/></svg>
+            {% elif is_citron_skin %}
+            {% set filter_icon = citron_filter_icons.get(chip.label, 'cat-project') %}
+            <svg class="ct-icon shell-chip-icon" width="16" height="16" aria-hidden="true"><use href="#ct-{{ filter_icon }}"/></svg>
             {% endif %}
             {{ chip.label }}
         </button>

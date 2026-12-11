@@ -695,7 +695,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers twelve skins, chosen by the `site_skin` column on
+The shell offers thirteen skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -712,12 +712,13 @@ The shell offers twelve skins, chosen by the `site_skin` column on
 | `glacier` | an abyss-blue ground under three cold washes, glass panes with a cold seam, marks drawn twice — once hard, once an echo |
 | `cardinal` | a blackened oxblood ground under one hot red wash, glass panes with a hot seam, marks drawn as a sleeve with the filament inside it |
 | `verdant` | a deep pine ground under one living green wash, glass panes with a green seam, marks drawn as a trace that ends in a pad |
+| `citron` | an aubergine-black ground under a wash of citron and a second ink, the chrome printed as opaque card, marks printed twice by two plates that do not line up |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other eleven are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other twelve are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
-Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal and Verdant are systems of
-their own rather than variations on the pixel chrome.
+Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant and Citron
+are systems of their own rather than variations on the pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -734,7 +735,7 @@ additional background sheet follows the same first-paint rule.
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
 `media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's, Basalt's, Meridian's,
-Glacier's, Cardinal's and Verdant's sheets are loaded the same way, so no style flashes in after the
+Glacier's, Cardinal's, Verdant's and Citron's sheets are loaded the same way, so no style flashes in after the
 page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
@@ -742,8 +743,8 @@ in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
 `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
-`meridian.css`, `glacier.css`, `cardinal.css` and `verdant.css` follow
-`shell.css` in their own right.
+`meridian.css`, `glacier.css`, `cardinal.css`, `verdant.css` and
+`citron.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
@@ -753,7 +754,8 @@ sheet is scoped under `.public-shell.lucid-skin`, Aurora's under
 Cobalt's under `.public-shell.cobalt-skin`, Basalt's under
 `.public-shell.basalt-skin`, Meridian's under `.public-shell.meridian-skin`,
 Glacier's under `.public-shell.glacier-skin`, Cardinal's under
-`.public-shell.cardinal-skin` and Verdant's under `.public-shell.verdant-skin`.
+`.public-shell.cardinal-skin`, Verdant's under `.public-shell.verdant-skin`
+and Citron's under `.public-shell.citron-skin`.
 The classic layout is the blog's
 own chrome and is not the skin's business.
 
@@ -1371,6 +1373,58 @@ floor on every stop of it.
 **Three voices, all the site's own.** Space Grotesk for the interface,
 Spline Sans Mono for the display headings and JetBrains Mono for the code,
 all three already self-hosted in `app/static/fonts/` and already declared in
+`base.css`, so the skin adds no extra font request.
+
+## The Citron Skin
+
+`citron` dresses the shell as a two-colour letterpress: a deep
+aubergine-black ground washed with citron and with a second ink of
+aubergine-violet, chrome printed as an opaque card rather than a pane of
+glass, and every mark printed twice by two plates that do not line up. It
+is the skin for a blog that wants to look set in type rather than lit by
+software.
+
+**The room is dark and the ink is loud.** The dark ground is an
+aubergine-black very nearly black, and the ink on it is a citron yellow:
+13.07:1 on the ground and 12.06:1 on the card, measured rather than
+estimated. The light ground is citron-tinted bone paper with the deep
+aubergine as its lead ink and a deep bronze as its second, and its accent
+text measures 5.63:1 on the paper and 6.26:1 on the card.
+
+**Two inks, and the second is a different colour.** A press has two inks
+and the misregistration between them is the whole point. The lead ink is
+whichever reads on the current ground; the second ink is the other. The
+category tier in each scheme is built to avoid the second ink's hue,
+because the filter chip's mark wears the category colour as its lead
+plate and the second ink as its second plate, and a collision would read
+as one blurred mark.
+
+**A mark is two plates that do not line up.** Every glyph in the sprite is
+the same geometry printed twice: the lead plate in the lead ink, and a
+second plate offset 2.1 units down and to the right in the second ink. The
+second plate is a different hue rather than a darker one, so the mark
+reads as misregistration rather than as a drop shadow — a shadow is the
+same colour and darker — and it is not Glacier's echo, which is the same
+colour and paler. No other skin prints in two inks. The geometry is
+authored once, in `<defs>`, and each symbol draws it with two `<use>`
+elements.
+
+**The chrome is printed card, not glass.** The skin gives the house's
+glass tokens hard values — `--glass-surface` is the card and
+`--glass-blur` is `none` — and leaves the rules that consume them alone,
+so the panes are opaque sheets of stock and the top edge is the die's
+pressed-in shadow rather than a lit rim.
+
+**One gradient, inside the lead ink.** The gradient runs from the lead
+ink's bright form through the lead to its deep form, and it is used four
+times: the brand mark, the primary button, the chosen chip and the
+subscribe button. It is never a fill behind a paragraph of text, and it
+cannot span two inks, because a fill that does cannot carry one readable
+text colour at both ends.
+
+**Three voices, all the site's own.** IBM Plex Sans for the interface,
+Meslo for the display headings and JetBrains Mono for the code, all three
+already self-hosted in `app/static/fonts/` and already declared in
 `base.css`, so the skin adds no extra font request.
 
 ## The Skin Preview

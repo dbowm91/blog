@@ -67,7 +67,11 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # sleeve and the filament inside it,
 # and Verdant: the greenhouse panel, which lays one living green over a
 # deep pine ground, dresses the chrome in glass with a green seam along its
-# top edge, and draws every mark as a trace that ends in a pad.
+# top edge, and draws every mark as a trace that ends in a pad,
+# and Citron: the press, which lays a citron ink over a blackened aubergine
+# ground, dresses the chrome in printed card rather than glass, and prints
+# every mark twice — once in the lead ink and once in a second ink, a
+# little out of register.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -82,6 +86,7 @@ SITE_SKIN_MERIDIAN = "meridian"
 SITE_SKIN_GLACIER = "glacier"
 SITE_SKIN_CARDINAL = "cardinal"
 SITE_SKIN_VERDANT = "verdant"
+SITE_SKIN_CITRON = "citron"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
@@ -95,6 +100,7 @@ SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLACIER,
     SITE_SKIN_CARDINAL,
     SITE_SKIN_VERDANT,
+    SITE_SKIN_CITRON,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

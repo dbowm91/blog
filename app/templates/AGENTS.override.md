@@ -187,20 +187,20 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn eleven ways beyond the glass it was built
+The shell's chrome can be worn twelve ways beyond the glass it was built
 with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember`, `cobalt`,
-`basalt`, `meridian`, `glacier`, `cardinal` and `verdant`. The skin is a
-site setting (`site_skin`), and it reaches the templates as
+`basalt`, `meridian`, `glacier`, `cardinal`, `verdant` and `citron`. The skin
+is a site setting (`site_skin`), and it reaches the templates as
 `is_pixel_skin`, `is_pixel_horizon_skin`, `is_lucid_skin`,
 `is_aurora_skin`, `is_ember_skin`, `is_cobalt_skin`, `is_basalt_skin`,
-`is_meridian_skin`, `is_glacier_skin`, `is_cardinal_skin` and
-`is_verdant_skin` from `app/context_processors.py`.
+`is_meridian_skin`, `is_glacier_skin`, `is_cardinal_skin`,
+`is_verdant_skin` and `is_citron_skin` from `app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
 otherwise; Lucid, Aurora, Ember, Cobalt, Basalt, Meridian, Glacier,
-Cardinal and Verdant each draw a sprite of their own and use that, so their
-marks carry their geometry. The favicon follows the pixel skins,
+Cardinal, Verdant and Citron each draw a sprite of their own and use that, so
+their marks carry their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
 
 A skin never reaches the classic layout. The context processor returns the
@@ -395,6 +395,24 @@ knowing before a template is touched:
   carries a green hairline; the house's `--glass-lip` stays neutral,
   because the navigator and the properties panel use it as a shadow down
   a side.
+
+Citron is the thirteenth, and it brings a ground of its own, a material of
+its own and a vocabulary of marks of its own. Three decisions are worth
+knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the aubergine-black ground, the citron that leads, the aubergine-violet
+  that prints second and its own category hues — and both schemes are in
+  the sheet, so the skin is a complete design system rather than a
+  recolouring of the active theme.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_citron_icons.html` — every mark one geometry printed twice, the
+  second plate offset down and to the right in the second ink — and the
+  chrome takes its marks from that sprite.
+- **Its chrome is card, not glass.** The skin gives the house's glass
+  tokens hard values — `--glass-surface` is the card and `--glass-blur` is
+  `none` — and leaves the rules that consume them alone, so the panes are
+  opaque sheets of stock.
 
 ## The Shell's Project Pages
 

@@ -137,7 +137,7 @@ they are painted with. The architecture is in
   `portfolio` renders the project directory's landing page at the root.
 - `SiteSettings.site_skin` — `glass` (the default), `pixel`, `pixel-horizon`,
   `lucid`, `aurora`, `ember`, `cobalt`, `basalt`, `meridian`,
-  `glacier`, `cardinal` or `verdant`.
+  `glacier`, `cardinal`, `verdant` or `citron`.
   Both pixel choices use hard-edged chrome, block shadows, sprite icons and
   stepped motion. Pixel Horizon adds a full-colour game-world backdrop in
   `app/static/css/pixel-horizon.css`; Lucid brings the cybrcore design
@@ -149,7 +149,10 @@ they are painted with. The architecture is in
   cold washes with marks drawn as a line and its own echo, Cardinal a
   blackened oxblood ground under one hot red wash with marks drawn as a
   sleeve with the filament inside it, and Verdant a deep pine ground under
-  one living green wash with marks drawn as a trace that ends in a pad,
+  one living green wash with marks drawn as a trace that ends in a pad, and
+  Citron a two-colour letterpress with an aubergine-black ground, chrome
+  printed as opaque card and marks printed twice by two plates that do not
+  line up,
   each in a sheet of its own. Every skin sheet dresses the shell only, so the classic layout
   is untouched.
 - The portfolio landing page is `app/templates/projects/portfolio.html`; its

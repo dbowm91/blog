@@ -1125,6 +1125,7 @@ class TestTheFilterRow:
         "glacier": ("glacier.css", ".public-shell.glacier-skin"),
         "cardinal": ("cardinal.css", ".public-shell.cardinal-skin"),
         "verdant": ("verdant.css", ".public-shell.verdant-skin"),
+        "citron": ("citron.css", ".public-shell.citron-skin"),
     }
 
     def _toolbar_branches(self) -> dict[str, str]:
@@ -5179,3 +5180,206 @@ class TestVerdantSkin:
             for part in rule.selector.split(","):
                 if part.strip().startswith(".prose"):
                     raise AssertionError(f"the skin declares a prose rule: {rule.selector}")
+
+
+class TestCitronSkin:
+    """Citron is the press: citron on aubergine at night, aubergine on paper
+    by day, matte stock for the chrome, and every mark printed twice.
+    """
+
+    SHEET = "citron.css"
+    SCOPE = ".public-shell.citron-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_citron_icons.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def _raw_tokens(self, scheme: str) -> dict[str, str]:
+        raw: dict[str, str] = {}
+        for rule in self._rules():
+            is_light = '[data-color-scheme="light"]' in rule.selector
+            if (scheme == "light") == is_light:
+                raw.update(
+                    {name: value for name, value in rule.declarations().items() if name.startswith("--")}
+                )
+        return raw
+
+    def _tokens(self, scheme: str) -> dict[str, str]:
+        raw = self._raw_tokens(scheme)
+        resolved: dict[str, str] = {}
+
+        def resolve(name: str, seen: frozenset[str] = frozenset()) -> str:
+            if name in resolved:
+                return resolved[name]
+            value = raw.get(name, "")
+            match = re.fullmatch(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)", value)
+            if match and match.group(1) not in seen:
+                value = resolve(match.group(1), seen | {name})
+            resolved[name] = value
+            return value
+
+        for name in raw:
+            resolve(name)
+        return resolved
+
+    def test_the_skin_has_a_sheet_and_stays_in_its_shell(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Citron skin has rules outside the shell: {unscoped}"
+
+    def test_every_var_reference_resolves_in_the_skin_or_shared_sheets(self) -> None:
+        references = set(VAR_REFERENCE_RE.findall(_strip_comments(self._css())))
+        available: set[str] = set()
+        for name in (self.SHEET, "base.css", "shell.css", "critical.css", "projects.css"):
+            available.update(CUSTOM_PROPERTY_RE.findall(_strip_comments(_read(name))))
+        missing = sorted(references - available)
+        assert missing == [], f"Citron references undeclared custom properties: {missing}"
+
+    def test_both_grounds_are_defined_and_washed(self) -> None:
+        rules = {rule.selector: rule for rule in self._rules()}
+        dark_selector = f"{self.SCOPE}::before"
+        light_selector = f'[data-color-scheme="light"] {self.SCOPE}::before'
+        assert dark_selector in rules, "the dark ground is not defined"
+        assert light_selector in rules, "the light ground is not defined"
+        dark = rules[dark_selector].declarations()
+        light = rules[light_selector].declarations()
+        assert dark.get("background-color") == "var(--ct-stock)"
+        assert light.get("background-color") == "var(--ct-paper)"
+        for scheme, declarations in (("dark", dark), ("light", light)):
+            image = declarations.get("background-image", "")
+            assert image.count("radial-gradient") >= 3, (
+                f"the {scheme} ground has fewer than three radial washes: {image}"
+            )
+
+    def test_the_three_type_voices_are_declared(self) -> None:
+        tokens = self._tokens("dark")
+        assert "IBM Plex Sans" in tokens.get("--font-sans", "")
+        assert "JetBrains Mono" in tokens.get("--font-mono", "")
+        assert "MesloLGS Nerd Font" in tokens.get("--ct-display", "")
+
+    def test_the_corner_scale_stays_at_six_pixels_or_less(self) -> None:
+        base = _strip_comments(_read("base.css"))
+        for declaration in ("--radius: 4px;", "--radius-lg: 6px;", "--radius-sm: 3px;"):
+            assert declaration in base, f"the house radius scale changed: {declaration}"
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if "radius" not in prop:
+                    continue
+                for match in re.finditer(r"(?<![\w.-])(\d+(?:\.\d+)?)px\b", value):
+                    if float(match.group(1)) > 6:
+                        offenders.append(f"{rule.selector}: {prop}: {value}")
+        assert offenders == [], f"a Citron corner exceeds 6px: {offenders}"
+
+    def test_muted_and_accent_text_roles_are_kept(self) -> None:
+        assert "var(--text-muted)" not in _strip_comments(self._css()), (
+            "Citron uses the banned muted-text token"
+        )
+        offenders = [
+            rule.selector
+            for rule in self._rules()
+            if any(
+                token in rule.declarations().get("color", "")
+                for token in ("var(--accent)", "var(--accent-hover)")
+            )
+        ]
+        assert offenders == [], f"Citron paints text with the fill accent: {offenders}"
+
+    def test_the_sprite_uses_two_plates_and_is_included_only_by_citron(self) -> None:
+        assert self.SPRITE.is_file(), "the Citron sprite is missing"
+        sprite = self.SPRITE.read_text()
+        symbols = [
+            symbol
+            for symbol in re.findall(r"<symbol\b.*?</symbol>", sprite, re.DOTALL)
+            if re.search(r'\bid="ct-[^"]+"', symbol)
+        ]
+        assert symbols, "the sprite has no Citron symbols"
+        for symbol in symbols:
+            name = re.search(r'\bid="(ct-[^"]+)"', symbol)
+            assert name is not None
+            uses = re.findall(r"<use\b[^>]*>", symbol)
+            assert len(uses) == 2, f"{name.group(1)} is not drawn by exactly two plates"
+            offset_plates = [
+                use for use in uses
+                if "var(--ct-second" in use and "translate(" in use
+            ]
+            assert len(offset_plates) == 1, (
+                f"{name.group(1)} has no unique offset second-ink plate: {uses}"
+            )
+
+        base = self.BASE_TEMPLATE.read_text()
+        branches = re.compile(
+            r"\{%-?\s*(?:el)?if\s+is_([a-z_]+)_skin\s*-?%\}(.*?)"
+            r"(?=\{%-?\s*(?:(?:el)?if\s+is_[a-z_]+_skin|else|endif)\b.*?-?%\})",
+            re.DOTALL,
+        )
+        citron_branches = [body for skin, body in branches.findall(base) if skin == "citron"]
+        assert any("_citron_icons.html" in body for body in citron_branches), (
+            "the sprite include is not inside the Citron branch"
+        )
+        templates = REPO_ROOT / "app" / "templates"
+        including = [
+            path for path in templates.rglob("*.html")
+            if "shell/_citron_icons.html" in path.read_text(encoding="utf-8")
+        ]
+        assert including == [self.BASE_TEMPLATE], (
+            f"the Citron sprite is included outside its base-template branch: {including}"
+        )
+
+    def test_category_and_status_inks_are_local_and_avoid_the_second_ink(self) -> None:
+        categories = (
+            "--cat-agents", "--cat-security", "--cat-network", "--cat-tooling",
+            "--cat-platform", "--cat-web", "--cat-core",
+        )
+        statuses = (
+            "--status-stable", "--status-beta", "--status-alpha", "--status-experimental",
+        )
+        own_value = re.compile(r"(?:#[0-9a-f]{6}|var\(--ct-[a-z0-9-]+\))\Z", re.IGNORECASE)
+        for scheme in ("dark", "light"):
+            raw = self._raw_tokens(scheme)
+            tokens = self._tokens(scheme)
+            second_ink = tokens["--ct-second"].upper()
+            category_hexes = [tokens[name].upper() for name in categories]
+            assert all(own_value.fullmatch(raw.get(name, "")) for name in categories + statuses), (
+                f"{scheme} category/status colours are not Citron-owned"
+            )
+            assert all(re.fullmatch(r"#[0-9A-F]{6}", value) for value in category_hexes), (
+                f"{scheme} category colours did not resolve to hex: {category_hexes}"
+            )
+            assert second_ink not in category_hexes, (
+                f"{scheme} category tier collides with its second ink: {second_ink}"
+            )
+
+    def test_prose_typography_stays_with_base_and_never_gets_a_gradient(self) -> None:
+        prose_rules = [rule for rule in self._rules() if ".prose" in rule.selector]
+        assert prose_rules == [], f"Citron re-owns prose typography: {prose_rules}"
+        gradient_offenders = []
+        for rule in self._rules():
+            if ".prose" not in rule.selector:
+                continue
+            declarations = rule.declarations()
+            if any(
+                "gradient(" in declarations.get(prop, "")
+                for prop in ("background", "background-image")
+            ):
+                gradient_offenders.append(rule.selector)
+        assert gradient_offenders == [], f"a gradient is painted behind prose: {gradient_offenders}"
+
+    def test_chrome_overrides_glass_token_values_not_the_house_rules(self) -> None:
+        css = self._css()
+        assert "--glass-surface: var(--ct-card);" in css
+        assert "--glass-blur: none;" in css
+
+    def test_accent_text_clears_contrast_on_both_grounds(self) -> None:
+        for scheme in ("light", "dark"):
+            tokens = self._tokens(scheme)
+            ground = _parse_color(tokens["--bg"])
+            accent_text = _parse_color(tokens["--accent-text"])
+            ratio = contrast_ratio(accent_text, ground)
+            assert ratio >= MIN_TEXT_CONTRAST, (
+                f"{scheme} accent text on its ground measures {ratio:.2f}:1"
+            )

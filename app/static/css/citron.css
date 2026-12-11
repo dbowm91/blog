@@ -1,0 +1,1543 @@
+/* The Citron skin.
+
+   Citron is the shell dressed as a sheet pulled off a two-colour
+   letterpress. There are two inks and two grounds, and the whole skin
+   is built out of the fact that a press prints the second colour a
+   little out of register with the first.
+
+   **Two inks, and the second one is a different colour.** The lead ink
+   is citron yellow and the second ink is a dusty aubergine-violet. The
+   marks are printed twice: the lead plate carries the shape, and the
+   second plate prints the same shape again a couple of units down and to
+   the right. That is the mark language of this skin, and no other skin
+   does it. Aurora's marks are pure stroke, Ember's are drafted with
+   mitred corners, Cobalt's are solid silhouettes, Basalt's are machine
+   parts taken apart, Meridian's are a faint fill under a firm outline,
+   Glacier's are a line and the echo of that line, Cardinal's are a
+   sleeve with the filament inside it, and Verdant's are a trace that
+   ends in a pad. All of those use one ink. Citron uses two.
+
+   The second plate is a different *colour*, not a fainter copy of the
+   same one, and that is what keeps the mark from reading as a drop
+   shadow: a shadow is the same colour and darker. It is also what keeps
+   it from reading as Glacier's echo: an echo is the same colour and
+   paler. This is a third colour sitting beside the first one.
+
+   **The inks swap places between the grounds.** A mark has to be
+   readable on the ground it is printed on, so the lead ink is the citron
+   on the night stock and the deep aubergine on the paper, and the
+   second ink is whichever of the other two it is not. The sheet declares
+   both for each ground and the mark asks for them by name, so the same
+   sprite prints yellow-on-black in one scheme and ink-on-cream in the
+   other.
+
+   **The chrome is printed card, not glass.** There is no pane and
+   nothing is blurred: the chrome is a sheet of stock laid on the ground
+   with its edges cut, and the light along the top of a card is the
+   shadow of the press's own lip rather than a highlight. The house
+   lights the top edge of a sheet of glass with neutral white; Citron
+   presses it in.
+
+   **Registration marks.** The small light at the head of the navigator
+   and of the properties panel is a crosshair in a box: the mark a
+   printer puts on a sheet to check the plates against each other. It is
+   the one ornament in the skin, and it is the one that says what the
+   skin is.
+
+   **Three voices.** The interface is set in IBM Plex Sans, the display
+   headings in Meslo — a Nerd Font the site already ships and that no
+   other skin wears — and the code in JetBrains Mono. All three are the
+   site's own faces, already self-hosted and already declared in
+   base.css, so the skin costs no extra font request.
+
+   **Soft corners.** Every radius is held to the site's scale: six
+   pixels for a panel, four for a control, three for a tag.
+
+   **Motion is eased and small.** A control brightens, a card lifts a
+   pixel, a chip fills. Nothing slides and nothing performs.
+
+   Two things this sheet does not do. It is not a desktop: there are no
+   fake terminals and no widgets that do nothing. And it does not touch
+   the classic layout — every rule here is scoped to
+   .public-shell.citron-skin, because the skin dresses the shell and the
+   classic chrome keeps the chrome it has always had.
+
+   The sheet is render-blocking, for the same reason the pixel, Lucid,
+   Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal and
+   Verdant sheets are: every other sheet is deferred, and a deferred
+   sheet is not in force at the first paint. The reader would see the
+   glass chrome, and then the chrome would change under them.
+
+   The palette here is the skin's own, so the skin brings its own
+   colours rather than reading them from the active theme. The sheet
+   carries both schemes, so the skin is a complete design system in two
+   grounds rather than a recolouring of someone else's. */
+
+/* --- The palette -------------------------------------------------------- */
+
+/* The dark ground. A blackened aubergine rather than a black: the
+   washes are laid over it, and a wash over a black reads as a stain
+   while the same wash over an aubergine reads as lamplight through a
+   curtain. */
+.public-shell.citron-skin {
+    --ct-stock: #0E0A12;
+    --ct-stock-deep: #07050B;
+    --ct-card: #191324;
+    --ct-card-raised: #211930;
+
+    /* The lead ink: citron. */
+    --ct-lead: #E9D44E;
+    --ct-lead-bright: #F3E46B;
+    --ct-lead-deep: #C9A227;
+
+    /* The second ink: a dusty aubergine-violet. It is a colour in its
+       own right and not a shade of the lead, which is what makes the
+       misregistered plate read as a second plate. */
+    --ct-second: #7C5F96;
+    --ct-second-bright: #B08FD4;
+
+    /* The paper the press prints on, and the ink that goes on it. */
+    --ct-paper: #F2EBD6;
+    --ct-ink: #241A2E;
+
+    /* The gradient. It runs inside the lead ink — citron through gold
+       to bronze — because a gradient is a fill and the ink on it has to
+       be the same ink at every point of the fill. The second ink is not
+       in it; the second ink is in the marks, the rules and the
+       registration crosshairs. */
+    --ct-grad: linear-gradient(112deg, var(--ct-lead-bright) 0%, var(--ct-lead) 44%, var(--ct-lead-deep) 100%);
+
+    /* The grain of the stock: a fine tooth of noise, so that a wide
+       screen does not band. */
+    --ct-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+
+    /* The press's lip: the shadow the die leaves along the top of a card.
+       The house lights the top edge of a sheet of glass; Citron presses
+       it in. */
+    --ct-press: color-mix(in srgb, #000000 46%, transparent);
+
+    /* The cut edge of the stock: a hairline of the paper's own light. */
+    --ct-edge: color-mix(in srgb, var(--ct-paper) 13%, transparent);
+
+    /* The ground's ink. */
+    --bg: var(--ct-stock);
+    --bg-surface: var(--ct-card);
+    --bg-elevated: var(--ct-card-raised);
+    --bg-hover: color-mix(in srgb, var(--ct-lead) 10%, transparent);
+    --border: color-mix(in srgb, var(--ct-paper) 16%, transparent);
+
+    --text: #F5F0E4;
+    --text-secondary: #DAD2E2;
+    --text-muted: #9A8FA8;
+    --text-dim: #8E8398;
+    --text-caption: #C3B9CC;
+
+    /* The ink on the gradient is the ink of the ground. The gradient is
+       the lead ink here, so the mark on it is dark. */
+    --text-on-accent: #150F1C;
+
+    /* The accent is a fill; the readable form of it is the lead ink
+       itself, which clears the floor on the night stock easily. */
+    --accent: var(--ct-lead);
+    --accent-hover: var(--ct-lead-bright);
+    --accent-text: var(--ct-lead);
+    --accent-dim: color-mix(in srgb, var(--ct-lead) 18%, transparent);
+
+    --red: #D07C8A;
+    --red-dim: color-mix(in srgb, #D07C8A 20%, transparent);
+    --green: var(--ct-lead);
+    --yellow: var(--ct-lead-deep);
+    --code-bg: color-mix(in srgb, var(--ct-stock-deep) 88%, var(--ct-second) 12%);
+    --navbar-bg: var(--ct-card);
+    --overlay-bg: color-mix(in srgb, var(--ct-stock-deep) 96%, transparent);
+    --shadow-color: color-mix(in srgb, #000000 82%, transparent);
+
+    /* The categorical palette, brought by the skin. A press has two inks
+       and a great many tints of them, so the categories are tints of the
+       two inks and of the paper rather than a shelf of coloured lights.
+       The base tier is what each category needs on both grounds, and the
+       light scheme deepens the tier only where the colour is read as
+       text. */
+    --cat-agents: var(--ct-lead);
+    --cat-security: #C9A227;
+    --cat-network: var(--ct-paper);
+    --cat-tooling: #9C8630;
+    --cat-platform: #7E93A8;
+    --cat-web: #C97A5E;
+    --cat-core: #8E8398;
+    --status-stable: var(--ct-lead);
+    --status-beta: #C9A227;
+    --status-alpha: var(--ct-second-bright);
+    /* The second ink itself is a plate colour: it clears the floor for a
+       drawn mark but not for a letter. A state badge is read as a word,
+       so the experimental state takes a lighter violet of the same
+       family, which reads on the night stock and on the card alike. */
+    --status-experimental: #9E7AC2;
+
+    /* The ink on a block that carries a category's own colour. */
+    --ct-on-cat: var(--ct-stock-deep);
+}
+
+/* The light ground. The same press, the other way up: citron-tinted
+   paper, the deep aubergine as the lead ink, and the deep bronze as the
+   second. */
+[data-color-scheme="light"] .public-shell.citron-skin {
+    --ct-paper: #F2EBD6;
+    --ct-card: #FBF7EA;
+    --ct-card-raised: #FFFDF4;
+    --ct-ink: #241A2E;
+    --ct-lead: #241A2E;
+    --ct-lead-bright: #3A2A44;
+    --ct-lead-deep: #16101E;
+    --ct-second: #8A7210;
+    --ct-second-bright: #6E5A0C;
+    --ct-press: color-mix(in srgb, #FFFFFF 72%, transparent);
+    --ct-edge: color-mix(in srgb, #241A2E 16%, transparent);
+
+    --bg: var(--ct-paper);
+    --bg-surface: var(--ct-card);
+    --bg-elevated: var(--ct-card-raised);
+    --bg-hover: color-mix(in srgb, var(--ct-ink) 8%, transparent);
+    --border: color-mix(in srgb, #241A2E 20%, transparent);
+
+    --text: #1E1626;
+    --text-secondary: #463A50;
+    --text-muted: #6B5F72;
+    --text-dim: #6B5F72;
+    --text-caption: #57495E;
+
+    /* On paper the gradient is deep, and the ink over it is the light
+       one. */
+    --text-on-accent: #F7F2E6;
+
+    /* The accent is a fill; the readable form of it on paper is the deep
+       bronze, which is the same ink the press lays down second. */
+    --accent: var(--ct-ink);
+    --accent-hover: #16101E;
+    --accent-text: #6E5A0C;
+    --accent-dim: color-mix(in srgb, #6E5A0C 16%, transparent);
+
+    --red: #9E3341;
+    --red-dim: color-mix(in srgb, #9E3341 14%, transparent);
+    --green: #4F6B2A;
+    --yellow: #7A6310;
+    --code-bg: color-mix(in srgb, #FFFDF4 82%, transparent);
+    --navbar-bg: var(--ct-card);
+    --overlay-bg: color-mix(in srgb, var(--ct-paper) 96%, transparent);
+    --shadow-color: color-mix(in srgb, #241A2E 26%, transparent);
+
+    --ct-grad: linear-gradient(112deg, var(--ct-lead-bright) 0%, var(--ct-lead) 48%, var(--ct-lead-deep) 100%);
+
+    /* On paper a category is read as text more often than it is worn as a
+       mark, so the tier deepens. */
+    --cat-agents: #3F3152;
+    --cat-security: #5B3E7A;
+    --cat-network: #46505C;
+    --cat-tooling: #6B3F52;
+    --cat-platform: #2E5A63;
+    --cat-web: #7A4A1E;
+    --cat-core: #575060;
+    --status-stable: #6E5A0C;
+    --status-beta: #7A6310;
+    --status-alpha: #5B3E7A;
+    --status-experimental: #7A4A1E;
+
+    --ct-on-cat: #FBF7EA;
+}
+
+/* --- The ground --------------------------------------------------------- */
+
+/* The dark ground: one wash of citron from the corner, the second ink
+   at the far side, a low band of light under it, and the grain over the
+   top of them. There is no picture — the composition is the light, and
+   the chrome is arranged around it. */
+.public-shell.citron-skin::before {
+    background-color: var(--ct-stock);
+    background-image:
+        radial-gradient(1080px 760px at 5% -13%, color-mix(in srgb, var(--ct-lead) 24%, transparent), transparent 62%),
+        radial-gradient(900px 640px at 95% 1%, color-mix(in srgb, var(--ct-second) 30%, transparent), transparent 60%),
+        radial-gradient(1180px 840px at 54% 107%, color-mix(in srgb, var(--ct-lead) 10%, transparent), transparent 60%),
+        linear-gradient(to bottom, transparent 74%, color-mix(in srgb, var(--ct-lead) 6%, transparent) 86%, transparent 96%),
+        var(--ct-grain);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 160px 160px;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* The light ground: the same press, the other way up — the citron wash
+   thinned onto paper, and the second ink almost gone. */
+[data-color-scheme="light"] .public-shell.citron-skin::before {
+    background-color: var(--ct-paper);
+    background-image:
+        radial-gradient(1000px 720px at 4% -13%, color-mix(in srgb, var(--ct-lead-bright) 14%, transparent), transparent 62%),
+        radial-gradient(860px 620px at 96% -1%, color-mix(in srgb, var(--ct-second) 12%, transparent), transparent 60%),
+        radial-gradient(1100px 780px at 54% 108%, color-mix(in srgb, var(--ct-lead-bright) 8%, transparent), transparent 60%),
+        linear-gradient(to bottom, transparent 74%, color-mix(in srgb, var(--ct-lead-deep) 4%, transparent) 86%, transparent 96%),
+        var(--ct-grain);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 160px 160px;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* --- The card ----------------------------------------------------------- */
+
+/* The chrome is a sheet of stock, not a pane of glass: it is opaque, it
+   does not blur what is behind it, and the light along its top edge is
+   the press's lip rather than a highlight.
+
+   The rules that draw the panes still name the house's glass tokens —
+   that is how a skin dresses the chrome without replacing it — so the
+   skin overrides the *values* of those tokens and not the rules. */
+.public-shell.citron-skin {
+    --glass-fill: 100%;
+    --glass-surface: var(--ct-card);
+    --glass-blur: none;
+    --glass-edge: var(--ct-edge);
+    --glass-lip: var(--ct-press);
+    --glass-tile: var(--ct-card-raised);
+}
+
+[data-color-scheme="light"] .public-shell.citron-skin {
+    --glass-fill: 100%;
+    --glass-surface: var(--ct-card);
+    --glass-blur: none;
+    --glass-edge: var(--ct-edge);
+    --glass-lip: var(--ct-press);
+    --glass-tile: var(--ct-card-raised);
+}
+
+/* --- The type ----------------------------------------------------------- */
+
+/* Three voices: the interface, the display headings and the code. The
+   interface is a humanist sans, the headings are a monospaced face with
+   a printer's slab to it, and the code is a monospaced face with a
+   ligature to it. */
+.public-shell.citron-skin {
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --ct-display: 'MesloLGS Nerd Font', 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* --- The scrollbar ------------------------------------------------------ */
+
+/* Thin, and coloured to the second ink. The colour has to be set on the
+   elements rather than on the shell: the base sheet hands every element
+   its own scrollbar colour, and a value set on an element beats one
+   inherited from its parent. */
+.public-shell.citron-skin,
+.public-shell.citron-skin * {
+    scrollbar-color: color-mix(in srgb, var(--ct-second) 60%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.public-shell.citron-skin ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.public-shell.citron-skin ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.public-shell.citron-skin ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--ct-second) 46%, transparent);
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-clip: padding-box;
+}
+
+.public-shell.citron-skin ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--ct-second) 74%, transparent);
+    background-clip: padding-box;
+}
+
+/* --- The top bar -------------------------------------------------------- */
+
+/* The top bar is a card, and the hairline under it is the cut edge of
+   the sheet. */
+.public-shell.citron-skin .navbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+}
+
+/* The brand mark carries the gradient, and it is the only place in the
+   chrome where the gradient is used at full strength. */
+.public-shell.citron-skin .shell-brand-mark {
+    background: var(--ct-grad);
+    color: var(--text-on-accent);
+    border-radius: var(--radius-sm);
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--ct-paper) 20%, transparent),
+        0 8px 22px -12px color-mix(in srgb, var(--ct-stock-deep) 90%, transparent);
+    font-family: var(--ct-display);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.public-shell.citron-skin .shell-brand-name {
+    font-family: var(--ct-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.public-shell.citron-skin .shell-brand-doc {
+    color: var(--text-caption);
+    letter-spacing: 0.02em;
+}
+
+.public-shell.citron-skin .nav-links a {
+    color: var(--text-secondary);
+    transition: color 160ms ease;
+}
+
+.public-shell.citron-skin .nav-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .nav-link-text {
+    letter-spacing: 0.01em;
+}
+
+/* The search trigger is a control with an edge a reader can see. */
+.public-shell.citron-skin .shell-palette-trigger {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-caption);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+    transition:
+        border-color 160ms ease,
+        color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.citron-skin .shell-palette-trigger:hover {
+    background: var(--ct-card-raised);
+    border-color: color-mix(in srgb, var(--ct-lead) 60%, transparent);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-palette-trigger kbd,
+.public-shell.citron-skin .shell-statusbar kbd {
+    background: var(--ct-card-raised);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    box-shadow: none;
+}
+
+/* An icon button is a block of light on hover and nothing at rest. */
+.public-shell.citron-skin .shell-icon-btn {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.citron-skin .shell-icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-icon-btn[aria-pressed="false"] {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .theme-toggle {
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.citron-skin .theme-toggle:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+/* --- The toolbar -------------------------------------------------------- */
+
+/* The toolbar is a card, and the label at its head is a small uppercase
+   word with a rule beside it. */
+.public-shell.citron-skin .shell-toolbar {
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+}
+
+.public-shell.citron-skin .shell-toolbar-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The rule beside the label is the lead ink. */
+.public-shell.citron-skin .shell-toolbar-label::before {
+    background: var(--ct-lead);
+    border-radius: 2px;
+    opacity: 0.9;
+}
+
+/* A chip is a control with an edge. */
+.public-shell.citron-skin .shell-chip {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.citron-skin .shell-chip:hover {
+    background: var(--ct-card-raised);
+    border-color: color-mix(in srgb, var(--ct-lead) 42%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* The chosen chip is filled, and the fill is the gradient. */
+.public-shell.citron-skin .shell-chip.is-active {
+    background: var(--ct-grad);
+    border-color: transparent;
+    color: var(--text-on-accent);
+    box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--ct-stock-deep) 90%, transparent);
+}
+
+.public-shell.citron-skin .shell-chip.is-active:hover {
+    background: var(--ct-grad);
+    color: var(--text-on-accent);
+}
+
+/* A filter is a bare label with its category's mark on it. The mark
+   takes the category's own colour, which is what the inline `--focus`
+   carries. */
+.public-shell.citron-skin .shell-chip.is-filter {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-inline: 0.5rem;
+}
+
+/* The house draws a small square in front of every filter chip, for the
+   skins that carry no glyph of their own. Beside a mark it says the same
+   thing twice, so the glyph stands alone. */
+.public-shell.citron-skin .shell-chip.is-filter::before {
+    display: none;
+    content: none;
+}
+
+.public-shell.citron-skin .shell-chip.is-filter:hover {
+    background: var(--bg-hover);
+    border-color: transparent;
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-chip.is-filter .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 0.95;
+    transition:
+        opacity 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.citron-skin .shell-chip.is-filter:hover .shell-chip-icon {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+/* A held filter is a soft block of its own colour. */
+.public-shell.citron-skin .shell-chip.is-filter.is-active {
+    background: color-mix(in srgb, var(--focus, var(--accent)) 24%, transparent);
+    border-color: color-mix(in srgb, var(--focus, var(--accent)) 60%, transparent);
+    color: var(--text);
+    box-shadow: none;
+}
+
+.public-shell.citron-skin .shell-chip.is-filter.is-active .shell-chip-icon {
+    color: var(--focus, var(--accent-text));
+    opacity: 1;
+}
+
+.public-shell.citron-skin .shell-toolbar-count {
+    background: var(--ct-card-raised);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-toolbar-note {
+    color: var(--text-dim);
+}
+
+/* The primary button is the gradient. */
+.public-shell.citron-skin .shell-button {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.citron-skin .shell-button:hover {
+    background: var(--ct-card-raised);
+    border-color: color-mix(in srgb, var(--ct-lead) 60%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+.public-shell.citron-skin .shell-button.is-primary {
+    background: var(--ct-grad);
+    border-color: transparent;
+    color: var(--text-on-accent);
+    box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--ct-stock-deep) 90%, transparent);
+}
+
+.public-shell.citron-skin .shell-button.is-primary:hover {
+    background: var(--ct-grad);
+    color: var(--text-on-accent);
+    transform: translateY(-1px);
+}
+
+/* --- The navigator ------------------------------------------------------ */
+
+.public-shell.citron-skin .shell-tree {
+    border-right: 1px solid var(--glass-edge);
+    box-shadow: inset -1px 0 0 var(--ct-press);
+}
+
+.public-shell.citron-skin .shell-tree-head {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The mark at the head of the navigator is a registration crosshair: the
+   mark a printer puts on a sheet to check the plates against each other.
+   It is the one ornament in the skin, and it is the one that says what
+   the skin is. */
+.public-shell.citron-skin .shell-tree-dot {
+    position: relative;
+    width: 9px;
+    height: 9px;
+    background: transparent;
+    border: 1px solid var(--ct-lead);
+    border-radius: 1px;
+    box-shadow: none;
+}
+
+.public-shell.citron-skin .shell-tree-dot::before,
+.public-shell.citron-skin .shell-tree-dot::after {
+    content: "";
+    position: absolute;
+    background: var(--ct-lead);
+}
+
+.public-shell.citron-skin .shell-tree-dot::before {
+    left: 1px;
+    right: 1px;
+    top: 3px;
+    height: 1px;
+}
+
+.public-shell.citron-skin .shell-tree-dot::after {
+    top: 1px;
+    bottom: 1px;
+    left: 3px;
+    width: 1px;
+}
+
+.public-shell.citron-skin .shell-tree-group {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .shell-tree-group::after {
+    background: var(--glass-edge);
+}
+
+.public-shell.citron-skin .shell-tree-group-icon {
+    color: var(--text-dim);
+}
+
+/* A row is a row: quiet at rest, lit under the pointer. */
+.public-shell.citron-skin .shell-tree-item {
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.public-shell.citron-skin .shell-tree-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-tree-item:hover .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+/* The chosen row is a block of the lead ink's own light. */
+.public-shell.citron-skin .shell-tree-item.is-active {
+    background: color-mix(in srgb, var(--ct-lead) 14%, transparent);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-tree-item.is-active .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+.public-shell.citron-skin .shell-tree-item.is-active .shell-tree-meta {
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-tree-label {
+    letter-spacing: 0.005em;
+}
+
+.public-shell.citron-skin .shell-tree-meta {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .shell-tree-item.is-tag {
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.citron-skin .shell-tree-item.is-tag:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.citron-skin .shell-tree-item.is-tag.is-active {
+    background: color-mix(in srgb, var(--ct-lead) 10%, transparent);
+}
+
+.public-shell.citron-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
+    color: var(--accent-text);
+}
+
+/* The filter above the project list is a field with an edge. */
+.public-shell.citron-skin .shell-tree-filter {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.citron-skin .shell-tree-filter:focus-within {
+    border-color: color-mix(in srgb, var(--ct-lead) 55%, transparent);
+    background: var(--ct-card-raised);
+}
+
+.public-shell.citron-skin #shell-tree-filter {
+    color: var(--text);
+}
+
+.public-shell.citron-skin #shell-tree-filter::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .shell-tree-filter-icon {
+    color: var(--text-dim);
+}
+
+/* --- The properties panel ----------------------------------------------- */
+
+.public-shell.citron-skin .shell-properties {
+    border-left: 1px solid var(--glass-edge);
+    box-shadow: inset 1px 0 0 var(--ct-press);
+}
+
+.public-shell.citron-skin .shell-properties-head {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+/* The panel carries the same registration crosshair as the navigator. */
+.public-shell.citron-skin .shell-properties-dot {
+    position: relative;
+    width: 9px;
+    height: 9px;
+    background: transparent;
+    border: 1px solid var(--ct-lead);
+    border-radius: 1px;
+    box-shadow: none;
+}
+
+.public-shell.citron-skin .shell-properties-dot::before,
+.public-shell.citron-skin .shell-properties-dot::after {
+    content: "";
+    position: absolute;
+    background: var(--ct-lead);
+}
+
+.public-shell.citron-skin .shell-properties-dot::before {
+    left: 1px;
+    right: 1px;
+    top: 3px;
+    height: 1px;
+}
+
+.public-shell.citron-skin .shell-properties-dot::after {
+    top: 1px;
+    bottom: 1px;
+    left: 3px;
+    width: 1px;
+}
+
+.public-shell.citron-skin .shell-properties-heading {
+    font-family: var(--ct-display);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-properties-sub,
+.public-shell.citron-skin .shell-properties-note {
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-properties-title {
+    color: var(--text);
+    font-family: var(--ct-display);
+}
+
+/* A section title is a small uppercase word with a short rule beside it.
+   The rule is a mark and not a spine: it is a dash that sits in the line
+   of the text. */
+.public-shell.citron-skin .shell-properties-section-title {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-properties-section-title::before {
+    background: var(--ct-second);
+    border-radius: 2px;
+}
+
+.public-shell.citron-skin .shell-property {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.citron-skin .shell-property dt {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+}
+
+.public-shell.citron-skin .shell-property dd {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-properties-links a {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.citron-skin .shell-properties-links a:hover {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-property-tag {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-featured-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow:
+        inset 0 1px 0 var(--ct-press),
+        0 18px 34px -30px var(--shadow-color);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.public-shell.citron-skin .shell-featured-card:hover,
+.public-shell.citron-skin .shell-featured-card:focus-visible {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ct-lead) 60%, transparent);
+    transform: translateY(-2px);
+    box-shadow:
+        inset 0 1px 0 var(--ct-press),
+        0 24px 44px -28px var(--shadow-color);
+}
+
+/* The code mark on a featured card wears the category's own colour. */
+.public-shell.citron-skin .shell-featured-code {
+    color: var(--cat, var(--accent-text));
+    font-family: var(--font-mono);
+}
+
+.public-shell.citron-skin .shell-featured-code::before {
+    background: var(--cat, var(--accent));
+    border-radius: 2px;
+}
+
+.public-shell.citron-skin .shell-featured-name {
+    font-family: var(--ct-display);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-featured-stars {
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-featured-stars svg {
+    color: var(--ct-lead);
+}
+
+.public-shell.citron-skin .shell-featured-summary {
+    color: var(--text-secondary);
+}
+
+.public-shell.citron-skin .shell-featured-status {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .contact-detail-key {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .contact-fact dt {
+    color: var(--text-dim);
+}
+
+/* --- The status bar ----------------------------------------------------- */
+
+.public-shell.citron-skin .shell-statusbar {
+    border-top: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-status-item {
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-led {
+    background: var(--ct-lead);
+    border-radius: 50%;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--ct-lead) 60%, transparent);
+}
+
+.public-shell.citron-skin .shell-status-item.is-end {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .shell-subscribe-input {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.public-shell.citron-skin .shell-subscribe-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .shell-subscribe-input:focus {
+    background: var(--ct-card-raised);
+    border-color: color-mix(in srgb, var(--ct-lead) 55%, transparent);
+}
+
+.public-shell.citron-skin .shell-subscribe-btn {
+    background: var(--ct-grad);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-on-accent);
+    transition:
+        filter 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.citron-skin .shell-subscribe-btn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.public-shell.citron-skin .shell-status-feed {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.citron-skin .shell-status-feed:hover {
+    color: var(--text);
+}
+
+/* --- The overlays ------------------------------------------------------- */
+
+/* The scrim over the page when the navigator is out on a narrow window. */
+.public-shell.citron-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--ct-stock-deep) 62%, transparent);
+}
+
+/* The command palette is the one surface that has to hide what is behind
+   it, so its stock is heavier and it carries a shadow. */
+.public-shell.citron-skin .shell-palette-box {
+    background: var(--overlay-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow:
+        inset 0 1px 0 var(--ct-press),
+        0 40px 80px -40px var(--shadow-color);
+}
+
+.public-shell.citron-skin .shell-palette-input-wrap {
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.citron-skin .shell-palette-input {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-palette-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .shell-palette-icon {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .shell-palette-esc {
+    background: var(--ct-card-raised);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-palette-item {
+    border-radius: var(--radius-sm);
+    transition: background-color 140ms ease;
+}
+
+.public-shell.citron-skin .shell-palette-item:hover,
+.public-shell.citron-skin .shell-palette-item.is-selected {
+    background: var(--bg-hover);
+}
+
+.public-shell.citron-skin .shell-palette-kind {
+    background: var(--ct-card-raised);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .shell-palette-label {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .shell-palette-meta,
+.public-shell.citron-skin .shell-palette-empty {
+    color: var(--text-dim);
+}
+
+/* --- The page ----------------------------------------------------------- */
+
+.public-shell.citron-skin .shell-main {
+    background: transparent;
+}
+
+/* The headings are the display voice. */
+.public-shell.citron-skin .shell-main h1,
+.public-shell.citron-skin .shell-main h2,
+.public-shell.citron-skin .shell-main h3,
+.public-shell.citron-skin .shell-main h4,
+.public-shell.citron-skin .shell-main h5,
+.public-shell.citron-skin .shell-main h6 {
+    font-family: var(--ct-display);
+    color: var(--text);
+    letter-spacing: -0.015em;
+}
+
+/* A card is a block of stock with an edge a reader can see. */
+.public-shell.citron-skin .post-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow:
+        inset 0 1px 0 var(--ct-press),
+        0 20px 40px -34px var(--shadow-color);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.public-shell.citron-skin .post-card:hover,
+.public-shell.citron-skin .post-card:focus-visible {
+    background: var(--bg-elevated);
+    border-color: color-mix(in srgb, var(--ct-lead) 58%, transparent);
+    transform: translateY(-2px);
+}
+
+/* The hero is two different objects, and the difference is whether the
+   post has a cover.
+
+   A post that has one keeps a band for it. The name is drawn on the
+   page's own ground — the deep aubergine on the dark scheme and the
+   paper on the light one — so that it reads over whatever photograph is
+   behind it, whichever scheme the reader is in.
+
+   A post that has no picture is not given an empty band with a grey
+   placeholder standing in it. Its head becomes a panel of its own: the
+   name, the facts, and a rule of light along the top. A missing cover is
+   a fact about the post, and the page says it with type rather than with
+   a grey shape. */
+.public-shell.citron-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+}
+
+.public-shell.citron-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg) 44%, transparent) 0%,
+        transparent 74%
+    );
+}
+
+.public-shell.citron-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-content {
+    background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        var(--bg) 82%,
+        transparent 100%
+    );
+}
+
+.public-shell.citron-skin .post-hero:has(.post-hero-img.img-placeholder) {
+    height: auto;
+    overflow: visible;
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+}
+
+.public-shell.citron-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-img.img-placeholder,
+.public-shell.citron-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-overlay {
+    display: none;
+}
+
+.public-shell.citron-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 30px 32px 18px;
+}
+
+.public-shell.citron-skin .post-hero-title {
+    font-family: var(--ct-display);
+    font-size: clamp(1.55rem, 2.4vw, 2.1rem);
+    letter-spacing: -0.02em;
+}
+
+.public-shell.citron-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+    margin-bottom: 0;
+}
+
+.public-shell.citron-skin .post-meta,
+.public-shell.citron-skin .reading-time-badge {
+    color: var(--text-caption);
+}
+
+/* A link in the prose is the accent's readable form, and it keeps its
+   underline: an underline is what says the text is a link. */
+.public-shell.citron-skin .page-content a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
+}
+
+.public-shell.citron-skin .page-content a:hover {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 80%, transparent);
+}
+
+/* A quote is a framed block. The frame is complete on every side, which
+   is what makes a callout a card rather than a mark down one edge. */
+.public-shell.citron-skin .page-content blockquote {
+    background: color-mix(in srgb, var(--ct-lead) 8%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+}
+
+.public-shell.citron-skin .page-content pre {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+}
+
+.public-shell.citron-skin .page-content code {
+    font-family: var(--font-mono);
+}
+
+.public-shell.citron-skin .page-content :not(pre) > code {
+    background: var(--code-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+/* The short summary at the head of a post is a card of its own. */
+.public-shell.citron-skin .tldr {
+    background: color-mix(in srgb, var(--ct-lead) 9%, transparent);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--ct-press);
+}
+
+.public-shell.citron-skin .tldr strong {
+    color: var(--text);
+}
+
+/* The share bar is a row of small controls. */
+.public-shell.citron-skin .share-bar {
+    border-top: 1px solid var(--glass-edge);
+    border-bottom: 1px solid var(--glass-edge);
+}
+
+.public-shell.citron-skin .share-label {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.public-shell.citron-skin .share-bar .share-btn {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.public-shell.citron-skin .share-bar .share-btn:hover {
+    background: var(--ct-card-raised);
+    border-color: color-mix(in srgb, var(--ct-lead) 60%, transparent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* A tag is a small chip that wears the accent's readable form. */
+.public-shell.citron-skin a.tag {
+    background: color-mix(in srgb, var(--ct-lead) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ct-lead) 30%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--accent-text);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease;
+}
+
+.public-shell.citron-skin a.tag:hover {
+    background: color-mix(in srgb, var(--ct-lead) 22%, transparent);
+    border-color: color-mix(in srgb, var(--ct-lead) 52%, transparent);
+}
+
+.public-shell.citron-skin .tag.tag-more {
+    background: transparent;
+    border-color: var(--glass-edge);
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .author-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.citron-skin .author-card .author-name {
+    font-family: var(--ct-display);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .author-card .author-avatar {
+    border: 1px solid var(--glass-edge);
+    border-radius: 50%;
+}
+
+.public-shell.citron-skin .post-footer {
+    border-top: 1px solid var(--glass-edge);
+}
+
+.public-shell.citron-skin .back-link {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.citron-skin .back-link:hover {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .breadcrumb {
+    color: var(--text-dim);
+}
+
+.public-shell.citron-skin .breadcrumb-current {
+    color: var(--text-caption);
+}
+
+/* --- The inventory ------------------------------------------------------ */
+
+/* A category chip wears its own colour as a block, with the ground's ink
+   on it. */
+.public-shell.citron-skin .portfolio-bom-chip.is-category {
+    background: color-mix(in srgb, var(--cat, var(--accent)) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cat, var(--accent)) 46%, transparent);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+[data-color-scheme="light"] .public-shell.citron-skin .portfolio-bom-chip.is-category {
+    color: color-mix(in srgb, var(--cat, var(--text-caption)) 74%, var(--ct-paper));
+}
+
+.public-shell.citron-skin .portfolio-bom-chip.is-stars {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-caption);
+}
+
+.public-shell.citron-skin .portfolio-bom {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.citron-skin .portfolio-bom th {
+    background: var(--bg-elevated);
+    border-color: var(--glass-edge);
+    color: var(--text-caption);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.public-shell.citron-skin .portfolio-bom td {
+    border-color: var(--glass-edge);
+    color: var(--text-secondary);
+}
+
+.public-shell.citron-skin .portfolio-bom-row:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.citron-skin .portfolio-bom-state {
+    color: var(--status, var(--text-caption));
+}
+
+.public-shell.citron-skin .portfolio-chip {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease;
+}
+
+.public-shell.citron-skin .portfolio-chip:hover {
+    background: var(--ct-card-raised);
+    border-color: color-mix(in srgb, var(--ct-lead) 60%, transparent);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .portfolio-chip.is-active {
+    background: var(--ct-grad);
+    border-color: transparent;
+    color: var(--text-on-accent);
+}
+
+/* --- The project page --------------------------------------------------- */
+
+.public-shell.citron-skin .project-sheet {
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow:
+        inset 0 1px 0 var(--ct-press),
+        0 24px 48px -38px var(--shadow-color);
+}
+
+.public-shell.citron-skin .project-sheet-title {
+    font-family: var(--ct-display);
+    color: var(--text);
+}
+
+.public-shell.citron-skin .project-sheet-name {
+    font-family: var(--font-mono);
+    color: var(--accent-text);
+    letter-spacing: 0.04em;
+}
+
+.public-shell.citron-skin .project-sheet-facts {
+    border-color: var(--glass-edge);
+}
+
+.public-shell.citron-skin .project-sheet-fact dt {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.public-shell.citron-skin .project-sheet-fact dd {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .project-repo-band {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.citron-skin .project-repo {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .project-repo-icon {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .project-repo-text strong {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .project-repo-go {
+    color: var(--accent-text);
+    transition: color 160ms ease;
+}
+
+.public-shell.citron-skin .project-repo-go:hover {
+    color: var(--text);
+}
+
+.public-shell.citron-skin .lightbox-nav {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+.public-shell.citron-skin select {
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+/* --- The icons ---------------------------------------------------------- */
+
+/* The glyph is never larger than the row that holds it, and it is never
+   larger than a finger's width of ink either.
+
+   The lead plate takes the skin's lead ink rather than the colour of the
+   text around it, because a press prints its marks in its own inks and
+   not in whatever the page happens to be set in. The second plate carries
+   the second ink, which the sheet declares for the ground the reader is
+   in, so the same sprite prints citron-and-violet on the night stock and
+   ink-and-bronze on the paper.
+
+   A filter chip is the one place the mark wears a third colour: the
+   category's own, so that the row still says which category it stands
+   for. The rule for that has more weight than this one, so it wins. */
+.public-shell.citron-skin .ct-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+    color: var(--ct-lead);
+}
+
+/* A button that is switched off is dimmed, and its mark is dimmed with
+   it. */
+.public-shell.citron-skin .shell-icon-btn[aria-pressed="false"] .ct-icon {
+    color: var(--text-dim);
+}
+
+/* --- The motion --------------------------------------------------------- */
+
+/* Small, eased, and never on anything that moves the layout. */
+.public-shell.citron-skin .shell-tree-item,
+.public-shell.citron-skin .shell-chip,
+.public-shell.citron-skin .shell-button,
+.public-shell.citron-skin .post-card,
+.public-shell.citron-skin .shell-featured-card {
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.citron-skin .shell-tree-item,
+    .public-shell.citron-skin .shell-chip,
+    .public-shell.citron-skin .shell-button,
+    .public-shell.citron-skin .post-card,
+    .public-shell.citron-skin .shell-featured-card,
+    .public-shell.citron-skin .share-bar .share-btn,
+    .public-shell.citron-skin .shell-subscribe-btn,
+    .public-shell.citron-skin .shell-chip.is-filter .shell-chip-icon {
+        transition-duration: 0.01ms;
+    }
+
+    .public-shell.citron-skin .shell-chip:hover,
+    .public-shell.citron-skin .shell-button:hover,
+    .public-shell.citron-skin .post-card:hover,
+    .public-shell.citron-skin .shell-featured-card:hover,
+    .public-shell.citron-skin .share-bar .share-btn:hover,
+    .public-shell.citron-skin .shell-subscribe-btn:hover {
+        transform: none;
+    }
+}
