@@ -833,6 +833,15 @@ accumulated for the current version. When the first release is tagged, move the
   from the file too. The sources are now the four the loader uses —
   `default`, `config_file`, `env`, and the environment file — and the
   command says which environment layer supplied a value
+- The **command and the loader could disagree about an empty value**. A
+  variable that is set to an empty value is still set: the loader takes
+  `AI_PROVIDER=` as the provider, and the command took it as unset and
+  fell back to the file, naming a key the loader would never use. The
+  source is resolved the way the loader resolves it now, and the
+  environment file is read with the loader's own parser rather than a
+  copy of it, so the two cannot drift apart on the awkward lines. A test
+  asks both the loader and the command, over ten ways of setting the
+  key, and requires them to name the same variable
 - The **CLI's registry had drifted from the loader's**. It named
   `ADMIN_USERNAME` with the loader's own path, so `config explain
   admin.username` could not say which variable overrides it; it did not
