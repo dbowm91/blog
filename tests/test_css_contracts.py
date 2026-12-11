@@ -5183,8 +5183,9 @@ class TestVerdantSkin:
 
 
 class TestCitronSkin:
-    """Citron is the press: citron on aubergine at night, aubergine on paper
-    by day, matte stock for the chrome, and every mark printed twice.
+    """Citron is the press: citron on warm ink-black at night, deep ink on
+    bone paper by day, matte stock for the chrome, and every mark printed
+    twice.
     """
 
     SHEET = "citron.css"

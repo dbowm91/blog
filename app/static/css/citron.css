@@ -6,7 +6,7 @@
    little out of register with the first.
 
    **Two inks, and the second one is a different colour.** The lead ink
-   is citron yellow and the second ink is a dusty aubergine-violet. The
+   is citron yellow and the second ink is a vermilion red. The
    marks are printed twice: the lead plate carries the shape, and the
    second plate prints the same shape again a couple of units down and to
    the right. That is the mark language of this skin, and no other skin
@@ -23,13 +23,13 @@
    it from reading as Glacier's echo: an echo is the same colour and
    paler. This is a third colour sitting beside the first one.
 
-   **The inks swap places between the grounds.** A mark has to be
+   **The lead ink changes with the ground.** A mark has to be
    readable on the ground it is printed on, so the lead ink is the citron
-   on the night stock and the deep aubergine on the paper, and the
-   second ink is whichever of the other two it is not. The sheet declares
+   on the night stock and the deep ink on the paper, and the second ink
+   is the vermilion in both, deepened for the paper. The sheet declares
    both for each ground and the mark asks for them by name, so the same
-   sprite prints yellow-on-black in one scheme and ink-on-cream in the
-   other.
+   sprite prints yellow-and-red on the night stock and ink-and-red on the
+   paper.
 
    **The chrome is printed card, not glass.** There is no pane and
    nothing is blurred: the chrome is a sheet of stock laid on the ground
@@ -75,30 +75,30 @@
 
 /* --- The palette -------------------------------------------------------- */
 
-/* The dark ground. A blackened aubergine rather than a black: the
-   washes are laid over it, and a wash over a black reads as a stain
-   while the same wash over an aubergine reads as lamplight through a
-   curtain. */
+/* The dark ground. A warm ink-black rather than a true black: the
+   washes are laid over it, and a wash over a flat black reads as a
+   stain while the same wash over a warm ground reads as lamplight on
+   paper. */
 .public-shell.citron-skin {
-    --ct-stock: #0E0A12;
-    --ct-stock-deep: #07050B;
-    --ct-card: #191324;
-    --ct-card-raised: #211930;
+    --ct-stock: #17140F;
+    --ct-stock-deep: #0B0908;
+    --ct-card: #221E18;
+    --ct-card-raised: #2A251E;
 
     /* The lead ink: citron. */
     --ct-lead: #E9D44E;
     --ct-lead-bright: #F3E46B;
     --ct-lead-deep: #C9A227;
 
-    /* The second ink: a dusty aubergine-violet. It is a colour in its
-       own right and not a shade of the lead, which is what makes the
+    /* The second ink: a vermilion red. It is a colour in its own right
+       and not a shade of the lead, which is what makes the
        misregistered plate read as a second plate. */
-    --ct-second: #7C5F96;
-    --ct-second-bright: #B08FD4;
+    --ct-second: #D2542B;
+    --ct-second-bright: #E4693C;
 
     /* The paper the press prints on, and the ink that goes on it. */
     --ct-paper: #F2EBD6;
-    --ct-ink: #241A2E;
+    --ct-ink: #241A12;
 
     /* The gradient. It runs inside the lead ink — citron through gold
        to bronze — because a gradient is a fill and the ink on it has to
@@ -127,14 +127,14 @@
     --border: color-mix(in srgb, var(--ct-paper) 16%, transparent);
 
     --text: #F5F0E4;
-    --text-secondary: #DAD2E2;
-    --text-muted: #9A8FA8;
-    --text-dim: #8E8398;
-    --text-caption: #C3B9CC;
+    --text-secondary: #DED5C6;
+    --text-muted: #9C9182;
+    --text-dim: #968B7B;
+    --text-caption: #C6BCA9;
 
     /* The ink on the gradient is the ink of the ground. The gradient is
        the lead ink here, so the mark on it is dark. */
-    --text-on-accent: #150F1C;
+    --text-on-accent: #1A1206;
 
     /* The accent is a fill; the readable form of it is the lead ink
        itself, which clears the floor on the night stock easily. */
@@ -143,8 +143,8 @@
     --accent-text: var(--ct-lead);
     --accent-dim: color-mix(in srgb, var(--ct-lead) 18%, transparent);
 
-    --red: #D07C8A;
-    --red-dim: color-mix(in srgb, #D07C8A 20%, transparent);
+    --red: #EC6547;
+    --red-dim: color-mix(in srgb, #EC6547 20%, transparent);
     --green: var(--ct-lead);
     --yellow: var(--ct-lead-deep);
     --code-bg: color-mix(in srgb, var(--ct-stock-deep) 88%, var(--ct-second) 12%);
@@ -161,86 +161,86 @@
     --cat-agents: var(--ct-lead);
     --cat-security: #C9A227;
     --cat-network: var(--ct-paper);
-    --cat-tooling: #9C8630;
+    --cat-tooling: #A8913A;
     --cat-platform: #7E93A8;
     --cat-web: #C97A5E;
-    --cat-core: #8E8398;
+    --cat-core: #9A8B74;
     --status-stable: var(--ct-lead);
     --status-beta: #C9A227;
     --status-alpha: var(--ct-second-bright);
     /* The second ink itself is a plate colour: it clears the floor for a
        drawn mark but not for a letter. A state badge is read as a word,
-       so the experimental state takes a lighter violet of the same
-       family, which reads on the night stock and on the card alike. */
-    --status-experimental: #9E7AC2;
+       so the experimental state takes a teal from outside the pair, which
+       reads on the night stock and on the card alike. */
+    --status-experimental: #4FA3A8;
 
     /* The ink on a block that carries a category's own colour. */
     --ct-on-cat: var(--ct-stock-deep);
 }
 
 /* The light ground. The same press, the other way up: citron-tinted
-   paper, the deep aubergine as the lead ink, and the deep bronze as the
+   paper, the deep ink as the lead ink, and the deep vermilion as the
    second. */
 [data-color-scheme="light"] .public-shell.citron-skin {
     --ct-paper: #F2EBD6;
     --ct-card: #FBF7EA;
     --ct-card-raised: #FFFDF4;
-    --ct-ink: #241A2E;
-    --ct-lead: #241A2E;
-    --ct-lead-bright: #3A2A44;
-    --ct-lead-deep: #16101E;
-    --ct-second: #8A7210;
-    --ct-second-bright: #6E5A0C;
+    --ct-ink: #241A12;
+    --ct-lead: #241A12;
+    --ct-lead-bright: #33261C;
+    --ct-lead-deep: #140E08;
+    --ct-second: #A8411C;
+    --ct-second-bright: #8E3414;
     --ct-press: color-mix(in srgb, #FFFFFF 72%, transparent);
-    --ct-edge: color-mix(in srgb, #241A2E 16%, transparent);
+    --ct-edge: color-mix(in srgb, #241A12 16%, transparent);
 
     --bg: var(--ct-paper);
     --bg-surface: var(--ct-card);
     --bg-elevated: var(--ct-card-raised);
     --bg-hover: color-mix(in srgb, var(--ct-ink) 8%, transparent);
-    --border: color-mix(in srgb, #241A2E 20%, transparent);
+    --border: color-mix(in srgb, #241A12 20%, transparent);
 
-    --text: #1E1626;
-    --text-secondary: #463A50;
-    --text-muted: #6B5F72;
-    --text-dim: #6B5F72;
-    --text-caption: #57495E;
+    --text: #1E1811;
+    --text-secondary: #453B2E;
+    --text-muted: #6C6252;
+    --text-dim: #6C6252;
+    --text-caption: #574D3D;
 
     /* On paper the gradient is deep, and the ink over it is the light
        one. */
     --text-on-accent: #F7F2E6;
 
     /* The accent is a fill; the readable form of it on paper is the deep
-       bronze, which is the same ink the press lays down second. */
+       vermilion, which is the same ink the press lays down second. */
     --accent: var(--ct-ink);
-    --accent-hover: #16101E;
-    --accent-text: #6E5A0C;
-    --accent-dim: color-mix(in srgb, #6E5A0C 16%, transparent);
+    --accent-hover: #140E08;
+    --accent-text: #8E3414;
+    --accent-dim: color-mix(in srgb, #8E3414 16%, transparent);
 
-    --red: #9E3341;
-    --red-dim: color-mix(in srgb, #9E3341 14%, transparent);
+    --red: #A33514;
+    --red-dim: color-mix(in srgb, #A33514 14%, transparent);
     --green: #4F6B2A;
     --yellow: #7A6310;
     --code-bg: color-mix(in srgb, #FFFDF4 82%, transparent);
     --navbar-bg: var(--ct-card);
     --overlay-bg: color-mix(in srgb, var(--ct-paper) 96%, transparent);
-    --shadow-color: color-mix(in srgb, #241A2E 26%, transparent);
+    --shadow-color: color-mix(in srgb, #241A12 26%, transparent);
 
     --ct-grad: linear-gradient(112deg, var(--ct-lead-bright) 0%, var(--ct-lead) 48%, var(--ct-lead-deep) 100%);
 
     /* On paper a category is read as text more often than it is worn as a
        mark, so the tier deepens. */
-    --cat-agents: #3F3152;
-    --cat-security: #5B3E7A;
+    --cat-agents: #352A1E;
+    --cat-security: #6E5312;
     --cat-network: #46505C;
-    --cat-tooling: #6B3F52;
+    --cat-tooling: #5A3B22;
     --cat-platform: #2E5A63;
     --cat-web: #7A4A1E;
-    --cat-core: #575060;
-    --status-stable: #6E5A0C;
+    --cat-core: #574F3C;
+    --status-stable: #6E5312;
     --status-beta: #7A6310;
-    --status-alpha: #5B3E7A;
-    --status-experimental: #7A4A1E;
+    --status-alpha: #8E3414;
+    --status-experimental: #14615F;
 
     --ct-on-cat: #FBF7EA;
 }
@@ -1112,7 +1112,7 @@
    post has a cover.
 
    A post that has one keeps a band for it. The name is drawn on the
-   page's own ground — the deep aubergine on the dark scheme and the
+   page's own ground — the deep ink on the dark scheme and the
    paper on the light one — so that it reads over whatever photograph is
    behind it, whichever scheme the reader is in.
 
@@ -1488,8 +1488,8 @@
    text around it, because a press prints its marks in its own inks and
    not in whatever the page happens to be set in. The second plate carries
    the second ink, which the sheet declares for the ground the reader is
-   in, so the same sprite prints citron-and-violet on the night stock and
-   ink-and-bronze on the paper.
+   in, so the same sprite prints citron-and-vermilion on the night stock
+   and ink-and-vermilion on the paper.
 
    A filter chip is the one place the mark wears a third colour: the
    category's own, so that the row still says which category it stands

@@ -691,7 +691,7 @@ Mono — are already self-hosted and already declared in `base.css`, so the
 skin adds no font request.
 
 The Citron skin paints no picture either: its ground is a wash of citron and a
-second ink over an aubergine-black field, all declared in
+second ink over a warm ink-black field, all declared in
 `app/static/css/citron.css` itself. Its three faces — IBM Plex Sans, Meslo
 and JetBrains Mono — are already self-hosted and already declared in
 `base.css`, so the skin adds no font request.

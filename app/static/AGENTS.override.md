@@ -600,8 +600,8 @@ chrome in instead. The skin gives the house's glass tokens hard values —
 the rules that consume them alone, so the panes are opaque sheets of stock
 and the top edge is the die's shadow rather than a lit rim.
 
-**Citron's ground is two inks over aubergine-black.** A wash of citron
-from one corner, a second ink of aubergine-violet at the far side, a low
+**Citron's ground is two inks over warm ink-black.** A wash of citron
+from one corner, a second ink of vermilion at the far side, a low
 band of light under it, and a fine grain over the whole thing so the
 ground does not band on a wide screen. The light ground is the same press
 the other way up: citron-tinted bone paper, and the ink on it is deep.

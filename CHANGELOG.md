@@ -22,8 +22,8 @@ accumulated for the current version. When the first release is tagged, move the
 
 **The Citron skin**
 - A thirteenth shell skin, `citron`, that dresses the same engineering-shell
-  layout as a two-colour letterpress: a deep aubergine-black ground under a
-  wash of citron and a second ink of aubergine-violet, chrome printed as an
+  layout as a two-colour letterpress: a warm ink-black ground under a
+  wash of citron and a second ink of vermilion, chrome printed as an
   opaque card rather than a pane of glass, and marks printed twice by two
   plates that do not line up. The Glass default, the two pixel choices,
   Lucid, Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant
@@ -33,13 +33,13 @@ accumulated for the current version. When the first release is tagged, move the
   `.public-shell.citron-skin`, so the classic layout — the blog's own
   chrome — is not the skin's business
 - The palette is neither a recolouring of another skin nor a second green:
-  citron and aubergine-violet over aubergine-black, with bronze, gold, paper,
+  citron and vermilion over warm ink-black, with bronze, gold, paper,
   steel and clay around them. The gradient runs *inside* the lead ink —
   bright citron through citron to gold — because a fill that spans two inks
   cannot carry one readable text colour at both ends, and it is used four
   times: the brand mark, the primary button, the chosen chip and the
   subscribe button. It is never a fill behind a paragraph of text
-- The skin carries **both** of its schemes in the sheet — the aubergine-black
+- The skin carries **both** of its schemes in the sheet — the warm ink-black
   ground and the citron-tinted paper one — so it follows the site's
   colour-scheme toggle rather than fighting it
 - A hand-drawn icon sprite of its own at

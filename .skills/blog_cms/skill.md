@@ -150,7 +150,7 @@ they are painted with. The architecture is in
   blackened oxblood ground under one hot red wash with marks drawn as a
   sleeve with the filament inside it, and Verdant a deep pine ground under
   one living green wash with marks drawn as a trace that ends in a pad, and
-  Citron a two-colour letterpress with an aubergine-black ground, chrome
+  Citron a two-colour letterpress with a warm ink-black ground, chrome
   printed as opaque card and marks printed twice by two plates that do not
   line up,
   each in a sheet of its own. Every skin sheet dresses the shell only, so the classic layout

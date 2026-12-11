@@ -68,7 +68,7 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # and Verdant: the greenhouse panel, which lays one living green over a
 # deep pine ground, dresses the chrome in glass with a green seam along its
 # top edge, and draws every mark as a trace that ends in a pad,
-# and Citron: the press, which lays a citron ink over a blackened aubergine
+# and Citron: the press, which lays a citron ink over a warm ink-black
 # ground, dresses the chrome in printed card rather than glass, and prints
 # every mark twice — once in the lead ink and once in a second ink, a
 # little out of register.

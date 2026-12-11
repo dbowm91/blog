@@ -712,7 +712,7 @@ The shell offers thirteen skins, chosen by the `site_skin` column on
 | `glacier` | an abyss-blue ground under three cold washes, glass panes with a cold seam, marks drawn twice — once hard, once an echo |
 | `cardinal` | a blackened oxblood ground under one hot red wash, glass panes with a hot seam, marks drawn as a sleeve with the filament inside it |
 | `verdant` | a deep pine ground under one living green wash, glass panes with a green seam, marks drawn as a trace that ends in a pad |
-| `citron` | an aubergine-black ground under a wash of citron and a second ink, the chrome printed as opaque card, marks printed twice by two plates that do not line up |
+| `citron` | a warm ink-black ground under a wash of citron and a second ink of vermilion, the chrome printed as opaque card, marks printed twice by two plates that do not line up |
 
 `glass` remains the default and is the chrome the site has worn since the
 shell was built. The other twelve are opt-in; Pixel Horizon reuses the pixel
@@ -1377,19 +1377,19 @@ all three already self-hosted in `app/static/fonts/` and already declared in
 
 ## The Citron Skin
 
-`citron` dresses the shell as a two-colour letterpress: a deep
-aubergine-black ground washed with citron and with a second ink of
-aubergine-violet, chrome printed as an opaque card rather than a pane of
-glass, and every mark printed twice by two plates that do not line up. It
+`citron` dresses the shell as a two-colour letterpress: a warm ink-black
+ground washed with citron and with a second ink of vermilion, chrome
+printed as an opaque card rather than a pane of glass, and every mark
+printed twice by two plates that do not line up. It
 is the skin for a blog that wants to look set in type rather than lit by
 software.
 
-**The room is dark and the ink is loud.** The dark ground is an
-aubergine-black very nearly black, and the ink on it is a citron yellow:
-13.07:1 on the ground and 12.06:1 on the card, measured rather than
+**The room is dark and the ink is loud.** The dark ground is a warm
+ink-black very nearly black, and the ink on it is a citron yellow:
+12.24:1 on the ground and 11.04:1 on the card, measured rather than
 estimated. The light ground is citron-tinted bone paper with the deep
-aubergine as its lead ink and a deep bronze as its second, and its accent
-text measures 5.63:1 on the paper and 6.26:1 on the card.
+ink as its lead ink and a deep vermilion as its second, and its accent
+text measures 6.65:1 on the paper and 7.39:1 on the card.
 
 **Two inks, and the second is a different colour.** A press has two inks
 and the misregistration between them is the whole point. The lead ink is

@@ -2256,10 +2256,9 @@ shadow, and an offset plate in a paler shade of its own colour reads as
 Glacier's echo. A shadow is the same colour and darker; an echo is the
 same colour and paler. A misregistered press is the same *mark* in a
 different *ink*, and the only way to say that with two flat colours is to
-change the hue. The ink is a dusty aubergine-violet against the citron
-lead on the dark ground, and a deep bronze against the aubergine lead on
-the paper one, and the hue changes with the ground because the lead ink
-does.
+change the hue. The ink is a vermilion against the citron lead on the dark
+ground, and the same vermilion deepened against the deep ink on the
+paper one; the lead ink is what changes with the ground, not the second.
 
 The mechanics are worth writing down, because they are reusable. The
 sprite authors each geometry once, in `<defs>`, as a `<g
@@ -2285,13 +2284,13 @@ along the top of a pane, and here it is the press's pressed-in shadow, so
 the card reads as pressed rather than as lit.
 
 Two contrast problems only measurement found. The first was the light
-ground's `--accent-text`: it is a deep bronze on bone paper and clears
-5.63:1, but the first draft of the palette put it at 2.92:1 because the
-bronze had been checked against the dark ground's `--ct-stock` rather
-than against the paper. The second was `--status-experimental`, which
+ground's `--accent-text`: it is a deep vermilion on bone paper and clears
+6.65:1, but the first draft of the palette put it at 2.92:1 because the
+ink had been checked against the dark ground's `--ct-stock` rather than
+against the paper. The second was `--status-experimental`, which
 had been set to the second ink itself — correct for a plate, and wrong
-for a word, because a state badge is read as text. It now takes a lighter
-violet of the same family, which measures 5.19:1 on the card.
+for a word, because a state badge is read as text. It now takes a teal from
+outside the pair, which measures 5.63:1 on the card.
 
 The category tier is built to avoid the second ink's hue in each scheme,
 which is a rule with a reason behind it: the filter chip's mark wears the

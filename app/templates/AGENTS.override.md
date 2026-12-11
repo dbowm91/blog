@@ -401,7 +401,7 @@ its own and a vocabulary of marks of its own. Three decisions are worth
 knowing before a template is touched:
 
 - **Its palette is its own.** Every colour it paints is one of its own —
-  the aubergine-black ground, the citron that leads, the aubergine-violet
+  the warm ink-black ground, the citron that leads, the vermilion
   that prints second and its own category hues — and both schemes are in
   the sheet, so the skin is a complete design system rather than a
   recolouring of the active theme.
