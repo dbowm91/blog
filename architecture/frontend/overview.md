@@ -714,7 +714,7 @@ The shell offers fifteen skins, chosen by the `site_skin` column on
 | `verdant` | a deep pine ground under one living green wash, glass panes with a green seam, marks drawn as a trace that ends in a pad |
 | `citron` | a warm ink-black ground under a wash of citron and a second ink of vermilion, the chrome printed as opaque card, marks printed twice by two plates that do not line up |
 | `tidemark` | a tide-water teal ground ruled with a chart grid, bone paper for the light scheme, matte panels, a tide line under the top bar, marks cut at the waterline into two inks |
-| `bindery` | a near-black morocco ground blind-tooled with a grey lattice, cool laid paper for the light scheme, opaque boards, a silver and coral headband under the top bar, marks cut from paper with one seal in each |
+| `bindery` | a near-black morocco ground blind-tooled with a grey lattice, cool laid paper for the light scheme, opaque boards, a headband of silver and azure under the top bar that runs out to nothing, marks cut by a tide line into two inks |
 
 `glass` remains the default and is the chrome the site has worn since the
 shell was built. The other fourteen are opt-in; Pixel Horizon reuses the pixel
@@ -1493,10 +1493,10 @@ declared in `base.css`, so the skin adds no extra font request.
 
 `bindery` dresses the shell as a bound working book: a near-black morocco
 ground blind-tooled with a grey lattice, cool laid paper for the light
-scheme, opaque boards instead of panes of glass, and every mark cut from
-paper so that one shape is assembled from flat pieces with a coral seal
-inside it. It is the skin for a blog that wants to look like it was bound
-rather than lit.
+scheme, opaque boards instead of panes of glass, and every mark cut by a
+tide line so that one drawing is printed twice, the half below the line in
+the lead ink. It is the skin for a blog that wants to look like it was
+bound rather than lit.
 
 **The room is dark and the ink is azure.** The dark ground is a cold
 morocco, `#0B0C10`, and the ink on it is an azure, `#4FA8F5`, which
@@ -1513,21 +1513,23 @@ six percent. Three radial washes sit under the tooling: silver at one
 corner, a cool bounce off the azure at the far side, and a warm one off the
 coral seal at the foot of the page. There is no picture.
 
-**A mark is cut from paper.** Every glyph in the sprite is two to four flat
-pieces laid squarely over one another, with hard edges and no stroke at all.
-The pieces take the ink of the surrounding text, and exactly one small piece
-in each mark carries the coral seal. A mark is assembled rather than
-drawn and divided rather than duplicated — it is neither a shadow, nor an
-echo, nor a misregistered plate, nor a shape cut in half, and no other skin
-cuts its marks.
+**A mark is cut by a tide line.** Every glyph in the sprite is one drawing,
+written once in the sprite's `defs` block and printed twice: the half above
+the line takes the ink of the surrounding text, and the half below it is
+printed in the lead ink. The two halves are the same geometry in the same
+place, so a mark is neither a shadow, nor an echo, nor a misregistered
+plate. This is the Tidemark skin's mark language, worn here in the
+Bindery's own inks, so two skins in the house now share one mark
+language.
 
 **The chrome is a board, not a pane.** The skin gives the house's glass
 tokens hard values — `--glass-surface` is the board and `--glass-blur` is
 `none` — and leaves the rules that consume them alone, so the panes are
-opaque boards of stock framed by a cover edge. The one ornament is a headband
-of silver and coral painted into the lower border of the top bar, the way
-a headband runs along the top of a spine, and a silver tack at the head of
-the navigator and the properties panel.
+opaque boards of stock framed by a cover edge. The one ornament is a
+headband of silver and azure painted into the lower border of the top bar
+and run out to nothing as it crosses the page, the way a headband loses
+its colour along the spine, and a silver tack at the head of the navigator
+and the properties panel.
 
 **The brand plate turns over with the ground.** The brand mark is a silver
 plate with the letter cut into it, so the plate and the letter swap inks

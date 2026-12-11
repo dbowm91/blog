@@ -447,10 +447,12 @@ knowing before a template is touched:
   the sheet, so the skin is a complete design system rather than a
   recolouring of the active theme. There is no violet in it at all, and
   the contract test says so.
-- **Its marks are its own.** The skin draws a sprite in
-  `shell/_bindery_icons.html` — every mark two to four flat pieces cut from
-  paper, laid squarely over one another, with exactly one coral seal
-  among them — and the chrome takes its marks from that sprite.
+- **Its marks are the Tidemark chart mark.** The skin draws a sprite in
+  `shell/_bindery_icons.html` — every mark one drawing written once in the
+  sprite's `defs` block and printed twice, cut by a tide line so that the
+  half below the line is printed in the lead ink — and the chrome takes
+  its marks from that sprite. It is the one grammar the house now shares
+  between two skins.
 - **Its chrome is a board, not glass.** The skin gives the house's glass
   tokens hard values — `--glass-surface` is the board and `--glass-blur` is
   `none` — and leaves the rules that consume them alone, so the panes are

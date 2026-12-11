@@ -1,160 +1,310 @@
 {# The Bindery sprite.
 
-   These marks belong to a bound working book: saddle-leather boards,
-   brass fittings, and coloured paper tabs cut to size. The mark language
-   is cut paper. Each glyph is made from a few flat pieces laid squarely
-   over one another; no piece pretends to be a drawn line. The lead pieces
-   take the ink of the surrounding text, and exactly one small piece in
-   each mark carries the seal ink.
+   These marks belong to a bound working book. Each glyph is one
+   drawing, cut by a tide line: the part above the line stays in the
+   ink of the text around it, and the part below it is printed in the
+   skin's second ink. Both halves are the same geometry in the same
+   place. Nothing shifts, doubles, or falls behind the mark; the line
+   only divides its ink.
 
-   That is the whole grammar of this sheet. The toolbar's seven category
-   marks stay distinct in silhouette: a nut, a spanner, stacked slabs,
-   joined nodes, a globe, a shield, a gear for agents, and a folded map
-   for projects. The paper edges stay hard, and the geometry does the
-   work rather than a change of colour. #}
+   The drawing is the chart mark of the Tidemark skin, worn here in
+   the Bindery's own inks. The geometry is written once in the defs
+   block and printed twice, by the tide line, with a use element for
+   each half. The lower impression is in the lead ink, and it never
+   moves away from the upper one or becomes its shadow.
 
-<svg class="bd-sprite" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden">
-    <symbol id="bd-home" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="3,10 12,3 21,10 18,10 12,5.3 6,10"/>
-        <rect x="5" y="10" width="14" height="10"/>
-        <rect x="10.7" y="15" width="2.6" height="5" fill="var(--bd-seal, currentColor)"/>
+   The sheet supplies the lead ink for the ground the reader is in, so
+   the same sprite prints silver and azure on the cover and slate and
+   azure on the paper, without the reader having to know which one they
+   are on. #}
+
+<svg class="bd-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The geometry ---------------------------------------------------- #}
+    <defs>
+        <clipPath id="bd-dry"><rect x="0" y="0" width="24" height="12"/></clipPath>
+        <clipPath id="bd-wet"><rect x="0" y="12" width="24" height="12"/></clipPath>
+
+        {# A house: a roof line, a body and a door set squarely beneath the ridge.#}
+        <g id="bd-geom-home" fill="none">
+            <path d="M4 10 12 3.8 20 10"/>
+            <path d="M6 9.5V20h12V9.5"/>
+            <path d="M10 20v-5.2a2 2 0 0 1 4 0V20"/>
+        </g>
+
+        {# A page of writing: a ruled sheet with its corner folded back.#}
+        <g id="bd-geom-posts" fill="none">
+            <path d="M6 4.2h7.8L18 8.4v11.4H6z"/>
+            <path d="M13.8 4.4v4h4"/>
+            <path d="M9 11.8h6M9 15h6M9 18.2h4"/>
+        </g>
+
+        {# A folder: a tabbed case with a broad front and one ruled edge.#}
+        <g id="bd-geom-folder" fill="none">
+            <path d="M4 6.2h5l2 2h9v11.6H4z"/>
+            <path d="M4 12h16"/>
+        </g>
+
+        {# A sheet: a plain page with one folded corner, kept spare beside the ruled posts.#}
+        <g id="bd-geom-doc" fill="none">
+            <path d="M7 3.8h6.8l4.2 4.2v12.2H7z"/>
+            <path d="M13.8 4v4h4"/>
+        </g>
+
+        {# A repository: a case with a spine and short branch marks on its right.#}
+        <g id="bd-geom-repo" fill="none">
+            <path d="M4.5 4.5h15v15h-15z"/>
+            <path d="M9 4.5v15M12.4 8.2h3.4M12.4 12h2.5"/>
+        </g>
+
+        {# A lens: a round glass on a handle, with enough open glass to read at chart scale.#}
+        <g id="bd-geom-search" fill="none">
+            <circle cx="10.2" cy="10.2" r="6.2"/>
+            <path d="m14.8 14.8 4.6 4.6"/>
+        </g>
+
+        {# A person: a head above a pair of shoulders, drawn as two quiet arcs.#}
+        <g id="bd-geom-user" fill="none">
+            <circle cx="12" cy="7.5" r="3.6"/>
+            <path d="M5 20a7 7 0 0 1 14 0"/>
+        </g>
+
+        {# A letter: an envelope with its two flap lines meeting at the centre.#}
+        <g id="bd-geom-mail" fill="none">
+            <path d="M3.8 5.8h16.4v12.4H3.8z"/>
+            <path d="m4 6.6 8 6.1 8-6.1"/>
+        </g>
+
+        {# A star: five filled points around one small centre of gravity.#}
+        <g id="bd-geom-star" fill="currentColor">
+            <path d="m12 3.2 2.6 5.5 6.1.8-4.5 4.2 1.2 6.1-5.4-2.9-5.4 2.9 1.2-6.1-4.5-4.2 6.1-.8z"/>
+        </g>
+
+        {# The Octocat: pointed ears, a seated body and its curled tail.#}
+        <g id="bd-geom-github" fill="currentColor">
+            <path d="M8.2 4.8 5.1 3.2l.5 5C3.9 9.8 3 11.8 3 14c0 3.4 2.3 5.8 6 6.9v-2c-1.2.1-2.1-.4-2.8-1.4-.5-.7-.9-1.2-1.4-1.3-.6-.1-.7.5-.2 1 .7.6.8 1.4 1.7 1.9.8.5 1.8.6 2.7.4v1.2h6v-1.2c3.7-1.1 6-3.5 6-6.9 0-2.2-.9-4.2-2.6-5.8l.5-5-3.1 1.6a9.4 9.4 0 0 0-7.6 0z"/>
+            <path d="M16.7 20.1c1.7-.1 2.7.4 3.3 1.4.4.7 1.1.9 1.6.4.5-.5.3-1.1-.2-1.6-.6-.7-1.1-1.3-1.8-1.7-.8-.5-1.8-.6-2.9-.4z"/>
+        </g>
+
+        {# A broadcast: a small origin dot and two arcs opening toward the horizon.#}
+        <g id="bd-geom-rss" fill="none">
+            <path d="M5 12.2a6.8 6.8 0 0 1 6.8 6.8"/>
+            <path d="M5 5.2a13.8 13.8 0 0 1 13.8 13.8"/>
+            <circle cx="5.2" cy="18.8" r="1.1"/>
+        </g>
+
+        {# Three sounding lines, evenly spaced across the sheet.#}
+        <g id="bd-geom-menu" fill="none">
+            <path d="M4 6.5h16M4 12h16M4 17.5h16"/>
+        </g>
+
+        {# A framed panel with its narrow bay drawn on the left.#}
+        <g id="bd-geom-panel-left" fill="none">
+            <path d="M3.5 4.5h17v15h-17z"/>
+            <path d="M9 4.5v15"/>
+        </g>
+
+        {# The same framed chart, with the narrow bay on the right.#}
+        <g id="bd-geom-panel-right" fill="none">
+            <path d="M3.5 4.5h17v15h-17z"/>
+            <path d="M15 4.5v15"/>
+        </g>
+
+        {# A compass: two straight bearings meeting in a clean point toward the right.#}
+        <g id="bd-geom-compass" fill="none">
+            <circle cx="12" cy="12" r="8"/>
+            <path d="m9.2 14.8 2-5.6 3.6-2-2 5.6z"/>
+            <path d="M12 3.8v1.6"/>
+        </g>
+
+        {# A chevron: open at the left and balanced around its point.#}
+        <g id="bd-geom-chevron" fill="none">
+            <path d="m9 5.5 6.8 6.5L9 18.5"/>
+        </g>
+
+        {# An arrow leaves its open-corner frame without taking the frame with it.#}
+        <g id="bd-geom-external" fill="none">
+            <path d="M13 4.5h6.5V11M19.5 4.5l-8 8"/>
+            <path d="M17.5 13.5v5H4.5V6h5.8"/>
+        </g>
+
+        {# A core: a circular hub with an inner ring and four short survey ticks.#}
+        <g id="bd-geom-cat-core" fill="none">
+            <circle cx="12" cy="12" r="7.4"/>
+            <circle cx="12" cy="12" r="3.1"/>
+            <path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2"/>
+        </g>
+
+        {# A wrench: its jaw at the top and its handle on a slant.#}
+        <g id="bd-geom-cat-tooling" fill="none">
+            <path d="M19.2 5a5.2 5.2 0 0 0-6.4 6.4l-6.7 6.7a1.8 1.8 0 1 0 2.6 2.6l6.7-6.7A5.2 5.2 0 0 0 21 7.6l-3.1 3.1-2.3-.5-.5-2.3z"/>
+        </g>
+
+        {# Three stacked instrument plates, each held within its own rail.#}
+        <g id="bd-geom-cat-platform" fill="none">
+            <path d="M4.5 5.2h15v4.1h-15zM4.5 10h15v4.1h-15zM4.5 14.8h15v4.1h-15z"/>
+            <path d="M7.6 6.4v1.7M7.6 11.2v1.7M7.6 16v1.7"/>
+        </g>
+
+        {# Three stations make a triangular network, linked edge to edge.#}
+        <g id="bd-geom-cat-network" fill="none">
+            <path d="m7 6.2 10 0M17 6.2l-5 11.2M12 17.4 7 6.2"/>
+            <circle cx="7" cy="6.2" r="2.1"/>
+            <circle cx="17" cy="6.2" r="2.1"/>
+            <circle cx="12" cy="17.4" r="2.1"/>
+        </g>
+
+        {# A globe: one equator and a bowed meridian through its centre.#}
+        <g id="bd-geom-cat-web" fill="none">
+            <circle cx="12" cy="12" r="8.2"/>
+            <path d="M3.8 12h16.4M12 3.8a12.5 12.5 0 0 1 0 16.4 12.5 12.5 0 0 1 0-16.4z"/>
+        </g>
+
+        {# A shield: a narrow keyhole marks the protected centre.#}
+        <g id="bd-geom-cat-security" fill="none">
+            <path d="M12 3.6 19 6v5.3c0 4.2-2.8 7.4-7 9.1-4.2-1.7-7-4.9-7-9.1V6z"/>
+            <circle cx="12" cy="10.5" r="1.4"/>
+            <path d="M12 11.9v3"/>
+        </g>
+
+        {# One upper station divides into two lower agents on a branching trace.#}
+        <g id="bd-geom-cat-agents" fill="none">
+            <path d="M12 8v4M12 12l-5.5 5M12 12l5.5 5"/>
+            <circle cx="12" cy="5.5" r="2.5"/>
+            <circle cx="6.5" cy="18.5" r="2.5"/>
+            <circle cx="17.5" cy="18.5" r="2.5"/>
+        </g>
+
+        {# A survey flag on a straight pole, its swallow cut pointing into the page.#}
+        <g id="bd-geom-cat-project" fill="none">
+            <path d="M6 3.5v17"/>
+            <path d="M6 5.2h12l-2.8 3.2 2.8 3.2H6z"/>
+        </g>
+    </defs>
+
+    {# --- The marks ------------------------------------------------------- #}
+    <symbol id="bd-home" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-home" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-home" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-posts" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="5,3 14,3 19,8 19,21 5,21"/>
-        <polygon points="14,3 14,8 19,8"/>
-        <rect x="8.5" y="12" width="7.5" height="1"/>
-        <rect x="8.5" y="15.5" width="8" height="1" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-posts" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-posts" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-posts" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-folder" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="3.5,7 9,7 11,9 20,9 20,20 3.5,20"/>
-        <polygon points="4,9 9,9 11,11 20,11 20,19 4,19"/>
-        <rect x="12" y="13" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-folder" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-folder" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-doc" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="6,3 14,3 19,8 19,21 6,21"/>
-        <polygon points="14,3 14,8 19,8"/>
-        <rect x="9" y="15" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-doc" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-doc" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-repo" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="4,8 20,8 20,20 4,20"/>
-        <polygon points="4,5 20,5 20,9 4,9"/>
-        <rect x="10.5" y="8.5" width="3" height="3" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-repo" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-repo" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-repo" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-search" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M9.8 3.2a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2Zm0 3.1a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z" fill-rule="evenodd"/>
-        <polygon points="14.3,14.3 15.8,12.8 21,18 19.5,19.5" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-search" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-search" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-search" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-user" viewBox="0 0 24 24" fill="currentColor">
-        <circle cx="12" cy="7.4" r="3.4"/>
-        <polygon points="4,20 5.5,15.5 9,13.5 12,16 15,13.5 18.5,15.5 20,20"/>
-        <rect x="11.2" y="16.4" width="1.6" height="1.6" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-user" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-user" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-user" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-mail" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="3.5,5.5 20.5,5.5 20.5,19 3.5,19"/>
-        <polygon points="3.5,6 12,13 20.5,6" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-mail" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-mail" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-star" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="10.5,3 13.2,8.6 19.4,9.4 14.8,13.7 16,20 10.5,17 5,20 6.2,13.7 1.6,9.4 7.8,8.6"/>
-        <rect x="19.5" y="4.5" width="2.2" height="2.2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#bd-geom-star" fill="currentColor" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-star" fill="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-github" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M7 4 4.5 2.8 5 7.2C3.7 8.4 3 10 3 12.2c0 3.5 2.1 5.7 5.5 6.6v-1.6c-1.2.1-2.2-.3-2.7-1.2-.5-.8-1.1-1.2-1.6-1.3-.6-.1-.7.5-.2 1 .7.6.8 1.3 1.6 1.8.8.5 1.8.6 2.9.3V20h6v-2.2c3.4-.9 5.5-3.1 5.5-6.6 0-2.2-.9-4-2.5-5.4l.5-4.4L15.2 4A9 9 0 0 0 7 4Z"/>
-        <rect x="20.5" y="3.5" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#bd-geom-github" fill="currentColor" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-github" fill="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-rss" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M5 12.5a5.5 5.5 0 0 1 5.5 5.5H8.7A3.7 3.7 0 0 0 5 14.3Z"/>
-        <path d="M5 7a11 11 0 0 1 11 11h-2.2A8.8 8.8 0 0 0 5 9.2Z"/>
-        <circle cx="5" cy="18" r="1.5" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-rss" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-rss" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-menu" viewBox="0 0 24 24" fill="currentColor">
-        <rect x="4" y="5" width="16" height="3"/>
-        <rect x="4" y="10.5" width="16" height="3" fill="var(--bd-seal, currentColor)"/>
-        <rect x="4" y="16" width="16" height="3"/>
+    <symbol id="bd-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-menu" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-menu" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-panel-left" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M3 4h18v16H3Zm2 2v12h14V6Z" fill-rule="evenodd"/>
-        <rect x="5.2" y="6.2" width="3.8" height="11.6"/>
-        <rect x="6.4" y="11.3" width="1.6" height="1.6" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-panel-left" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-panel-left" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-panel-right" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M3 4h18v16H3Zm2 2v12h14V6Z" fill-rule="evenodd"/>
-        <rect x="15" y="6.2" width="3.8" height="11.6"/>
-        <rect x="16" y="11.3" width="1.6" height="1.6" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-panel-right" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-panel-right" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-compass" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="12,3.5 15,12 12,20.5 9,12"/>
-        <circle cx="12" cy="12" r="1.3" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-compass" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-compass" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-chevron" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="7,4 11,4 18,12 11,20 7,20 14,12"/>
-        <rect x="3.5" y="5" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-chevron" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-chevron" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-external" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M4 8h7v3H7v6h9v-3h3v6H4Z"/>
-        <polygon points="8,14 15,7 17,9 10,16"/>
-        <polygon points="14,4 20,4 20,10" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-external" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-external" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-core" viewBox="0 0 24 24" fill="currentColor">
-        <path d="m12 3 6.8 3.9v7.8L12 18.6l-6.8-3.9V6.9Z M12 7a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill-rule="evenodd"/>
-        <rect x="19.5" y="4.5" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-core" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-core" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-core" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-tooling" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="14,3 21,3 21,6 16,6 14,8 16,10 21,10 21,13 14,13 10,8"/>
-        <polygon points="7,12 10,9 17,16 14,19"/>
-        <rect x="6.5" y="14.5" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-tooling" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-tooling" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-tooling" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-platform" viewBox="0 0 24 24" fill="currentColor">
-        <rect x="4" y="5" width="16" height="5"/>
-        <rect x="4" y="13" width="16" height="5"/>
-        <rect x="7" y="6.5" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-platform" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-platform" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-platform" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-network" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M7.2 7.2h9.6V8.8H7.2Z M6.6 8.2 8.1 9l4.8 8-1.4.8Z M15.9 8.2l1.5.8-4.9 8.8-1.4-.8Z"/>
-        <circle cx="6" cy="7" r="2"/>
-        <circle cx="18" cy="7" r="2"/>
-        <circle cx="12" cy="18" r="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-network" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-network" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-network" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-web" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm0 2a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z" fill-rule="evenodd"/>
-        <path d="M12 3.5c5.3 4.1 5.3 12.9 0 17-5.3-4.1-5.3-12.9 0-17Z"/>
-        <rect x="11.2" y="11.2" width="1.6" height="1.6" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-web" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-web" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-web" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-security" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="12,3.5 19,6 19,11 17.8,15.3 15.3,18 12,20.3 8.7,18 6.2,15.3 5,11 5,6"/>
-        <rect x="11" y="11" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-security" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-security" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-security" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-agents" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M10 2.8h4v2.3l2.2.9 1.6-1.6 2.8 2.8L19 8.8l.9 2.2H22v4h-2.1L19 17.2l1.6 1.6-2.8 2.8-1.6-1.6-2.2.9v2.3h-4v-2.3l-2.2-.9-1.6 1.6-2.8-2.8L5 17.2l-.9-2.2H2v-4h2.1L5 8.8 3.4 7.2l2.8-2.8 1.6 1.6 2.2-.9Z M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill-rule="evenodd"/>
-        <circle cx="12" cy="12" r="1.5" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-agents" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-agents" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-agents" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
-
-    <symbol id="bd-cat-project" viewBox="0 0 24 24" fill="currentColor">
-        <polygon points="3,6 9,8 9,19 3,17"/>
-        <polygon points="9,8 15,6 15,17 9,19"/>
-        <polygon points="15,6 21,8 21,19 15,17"/>
-        <rect x="17" y="10" width="2" height="2" fill="var(--bd-seal, currentColor)"/>
+    <symbol id="bd-cat-project" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bd-geom-cat-project" stroke-width="2" clip-path="url(#bd-dry)"/>
+        <use href="#bd-geom-cat-project" stroke-width="2" stroke="var(--bd-wet, currentColor)" clip-path="url(#bd-wet)"/>
     </symbol>
 </svg>

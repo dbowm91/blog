@@ -2396,11 +2396,15 @@ as a word on both grounds.
 
 ## The Bindery skin (2026-12-11)
 
-The fifteenth skin, and the one that binds a book. Bindery breaks the
+The fifteenth skin, and the one that binds a book. Bindery broke the
 house's grammar in three places at once: the ground is a near-black board
 that none of the other skins owns, the chrome is a board laid on the cover
-rather than a pane of glass, and the marks are cut from paper rather than
-drawn, duplicated or divided.
+rather than a pane of glass, and the marks were cut from paper rather than
+drawn, duplicated or divided. The marks are no longer cut from paper: the
+skin now wears the Tidemark chart mark, cut by a tide line, so that two
+skins in the house share one mark language. That is a change of house
+grammar, and it is written down here rather than left to be found in a
+diff.
 
 The skin was re-inked the same day it went out, and the reason is worth
 keeping. It first went out warm — a saddle-leather board, a verdigris lead,
@@ -2436,21 +2440,33 @@ firm outline, Glacier draws a line with its echo beside it, Cardinal keeps
 a sleeve around the filament, Verdant is a trace that ends in a pad, Citron
 prints two misregistered plates and Tidemark cuts one shape in half.
 
-What was left was to *assemble* a mark rather than to draw one or to divide
-one. A cut-paper mark is two to four flat pieces laid squarely over one
-another, with hard edges and no stroke at all, and exactly one small piece
-among them carries the seal ink. It reads as a shape made of paper tabs,
-which is the book's own vocabulary, and it is the one grammar none of the
-fourteen uses.
+What was left at the time was to *assemble* a mark rather than to draw one
+or to divide one. A cut-paper mark is two to four flat pieces laid squarely
+over one another, with hard edges and no stroke at all, and exactly one
+small piece among them carries the seal ink. It read as a shape made of
+paper tabs, which was the book's own vocabulary, and it was the one
+grammar none of the fourteen used.
+
+That is no longer the grammar. The skin wears the Tidemark chart mark
+instead: one drawing, written once in the sprite's `defs` block and printed
+twice, the half above the line in the ink of the text and the half below it
+in the lead ink. The geometry is the Tidemark skin's own, copied into the
+Bindery's namespace — `#bd-geom-*` for the drawings, `#bd-dry` and
+`#bd-wet` for the two clips — so the two sprites are the same drawing and
+cannot drift apart silently. The house has no other pair of skins that
+share a mark language.
 
 The mechanics are worth writing down, because they are reusable. The
-geometry is flat by design — `polygon`, `rect`, `circle` and `ellipse`
-pieces, and no `stroke` anywhere, which is what "cut" means. The pieces
-inherit `currentColor` from the symbol, so a mark takes the ink of the text
-around it, and the one seal piece is written
-`fill="var(--bd-seal, currentColor)"` — a custom property with a fallback,
-so a mark stays legible on a ground that has not declared the seal. No hex
-literal appears in the sprite, and the contract test says so.
+geometry is stroke, and every symbol prints it twice: once with the
+`#bd-dry` clip and no colour of its own, so it inherits `currentColor` and
+takes the ink of the text around it, and once with the `#bd-wet` clip and
+`stroke="var(--bd-wet, currentColor)"`, so that the half below the line is
+printed in the second ink. The second ink is declared by the sheet and not
+by the sprite, so the same sprite prints silver and azure on the cover and
+slate and azure on the paper, and `--bd-wet` resolves to the lead ink in
+both grounds. The custom property carries a fallback, so a mark stays
+legible on a ground that has not declared it. No hex literal appears in
+the sprite, and the contract test says so.
 
 The tooling on the ground is carried by a token, `--bd-tooling`, rather
 than written into the rule, because a literal `linear-gradient` in the
@@ -2497,7 +2513,7 @@ the brightest wash of the ground it still measures 6.44:1 and 5.01:1.
 
 The skin was verified in the browser before it was committed: the ground in
 both schemes, the blind tooling, the headband under the top bar, the silver
-tack at the head of the panels, the cut-paper marks in the toolbar chips
+tack at the head of the panels, the tide-line marks in the toolbar chips
 and in the tree navigator, and the contrast of every ink that is read as a
 word on both grounds.
 

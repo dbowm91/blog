@@ -24,8 +24,8 @@ accumulated for the current version. When the first release is tagged, move the
 - A fifteenth shell skin, `bindery`, that dresses the same engineering-shell
   layout as a bound working book: a near-black morocco ground blind-tooled
   with a grey lattice, cool laid paper for the light scheme, opaque boards
-  instead of panes of glass, and every mark cut from paper so that one
-  shape is assembled from flat pieces with a coral seal inside it. The Glass
+  instead of panes of glass, and every mark cut by a tide line so that one
+  drawing is printed twice, the half below the line in the lead ink. The Glass
   default, the two pixel choices, Lucid, Aurora, Ember, Cobalt, Basalt,
   Meridian, Glacier, Cardinal, Verdant, Citron, Tidemark and the classic
   layout are all unchanged
@@ -41,18 +41,18 @@ accumulated for the current version. When the first release is tagged, move the
 - The skin carries **both** of its schemes in the sheet — the cover and the
   laid paper one — so it follows the site's colour-scheme toggle rather than
   fighting it
-- A hand-drawn icon sprite of its own at
-  `app/templates/shell/_bindery_icons.html`: twenty-five glyphs, each cut
-  from two to four flat pieces of paper with hard edges and no stroke, and
-  with exactly one coral seal among the pieces. A mark is assembled
-  rather than drawn or divided, which is the one grammar none of the other
-  fourteen skins uses
+- An icon sprite of its own at
+  `app/templates/shell/_bindery_icons.html`: twenty-five glyphs, each one
+  drawing written once in the sprite's `defs` block and printed twice, cut
+  by a tide line so that the half above the line takes the ink of the text
+  and the half below it is printed in the lead ink. This is the Tidemark
+  skin's mark language, so two skins in the house now share one
 - The chrome is a board, not glass: the skin gives the house's glass tokens
   hard values — `--glass-surface` is the board and `--glass-blur` is
   `none` — and leaves the rules that consume them alone. The one ornament
-  is a headband of silver and coral painted into the lower border of the
-  top bar, with a silver tack at the head of the navigator and the properties
-  panel
+  is a headband of silver and azure painted into the lower border of the
+  top bar and run out to nothing as it crosses the page, with a silver tack
+  at the head of the navigator and the properties panel
 - The brand mark is a silver plate with the letter cut into it, and the plate
   and the letter swap inks between the schemes so that the letter reads in
   both: 13.04:1 on the dark plate and 5.68:1 on the light one

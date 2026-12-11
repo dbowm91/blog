@@ -76,10 +76,10 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # ruled ground, dresses the chrome in chart paper framed with a hairline,
 # and cuts every mark at the waterline, so that the part of the mark below
 # the water is printed in the water's own colour,
-# and Bindery: the bound book, which lays a saddle-leather brown over a
-# blind-tooled ground, dresses the chrome in boards with a brass line
-# along their top edge, and cuts every mark from paper - two or three
-# flat pieces, one of them printed in the second ink.
+# and Bindery: the bound book, which lays a near-black morocco cover over
+# a blind-tooled ground, dresses the chrome in boards with a silver line
+# along their top edge, and cuts every mark by a tide line - one drawing
+# printed twice, the half below the line in the lead ink.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"

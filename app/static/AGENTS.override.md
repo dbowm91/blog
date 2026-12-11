@@ -662,12 +662,11 @@ by day: cool laid paper with the washes thinned onto it and the tooling
 ruled in grey. The lattice is carried by a token, so each ground rules its
 own.
 
-**Bindery's marks are cut from paper.** Every glyph in the sprite is two to
-four flat pieces laid squarely over one another, with hard edges and no
-stroke at all; the pieces take the ink of the surrounding text, and exactly
-one small piece in each mark carries the coral seal. A mark is
-assembled rather than drawn and divided rather than duplicated, and no other
-skin cuts its marks.
+**Bindery's marks are cut by a tide line.** Every glyph in the sprite is one
+drawing, written once in the sprite's `defs` block and printed twice: the
+half above the line takes the ink of the surrounding text, and the half
+below it is printed in the lead ink. This is the Tidemark skin's mark
+language, so the two skins share a grammar rather than each owning one.
 
 **Bindery's faces are the site's faces.** IBM Plex Sans for the interface,
 IBM Plex Mono for the display headings and Cascadia Code for the code — all

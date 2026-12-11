@@ -5632,9 +5632,9 @@ class TestTidemarkSkin:
 
 
 class TestBinderySkin:
-    """Bindery is the bound book: saddle leather and brass over a
-    blind-tooled ground, boards instead of glass, and every mark cut
-    from paper in two inks.
+    """Bindery is the bound book: a near-black morocco over a blind-tooled
+    ground, boards instead of glass, and every mark cut by a tide line
+    into two inks.
     """
 
     SHEET = "bindery.css"
@@ -5745,8 +5745,8 @@ class TestBinderySkin:
         assert offenders == [], f"Bindery paints text with the fill accent: {offenders}"
 
     def test_the_palette_carries_no_violet(self) -> None:
-        """A bound book has no violet in it: the leather, the inks and
-        the category tier are brown, verdigris, vermilion and brass.
+        """A bound book has no violet in it: the cover, the inks and
+        the category tier are black, azure, coral and silver.
         """
         offenders = []
         for rule in self._rules():
@@ -5773,19 +5773,36 @@ class TestBinderySkin:
                         offenders.append(f"{rule.selector}: #{hex_value} at {hue:.0f} degrees")
         assert offenders == [], f"a violet found its way into the palette: {offenders}"
 
-    def test_the_marks_are_cut_from_paper(self) -> None:
+    def test_the_marks_are_cut_by_the_tide_line(self) -> None:
+        """A mark is one drawing divided by a tide line: the half above it
+        takes the ink of the text around it, the half below it the lead.
+        """
         assert self.SPRITE.is_file(), "the Bindery sprite is missing"
         sprite = self.SPRITE.read_text(encoding="utf-8")
-        symbols = re.findall(
-            r"<symbol\b[^>]*id=\"bd-([a-z0-9-]+)\"[^>]*>(.*?)</symbol>", sprite, re.DOTALL
-        )
+        clips = re.findall(r'<clipPath\b[^>]*id="(bd-[a-z-]+)"', sprite)
+        assert sorted(clips) == ["bd-dry", "bd-wet"], f"the tide line clips are wrong: {clips}"
+
+        geometry = re.findall(r'<g\b[^>]*id="bd-geom-([a-z0-9-]+)"', sprite)
+        symbols = re.findall(r'<symbol\b[^>]*id="bd-([a-z0-9-]+)"', sprite)
         assert len(symbols) == 25, f"Bindery draws {len(symbols)} marks, not 25"
-        for name, body in symbols:
-            pieces = re.findall(r"<(?:path|rect|circle|polygon|ellipse)\b[^>]*>", body)
-            assert 2 <= len(pieces) <= 4, f"the {name} mark is not cut from two to four pieces"
-            seals = [piece for piece in pieces if "var(--bd-seal" in piece]
-            assert len(seals) == 1, f"the {name} mark has {len(seals)} seals, not one"
-            assert "stroke" not in body, f"the {name} mark is drawn, not cut"
+        assert sorted(geometry) == sorted(symbols), "a mark is not written once in the geometry"
+
+        for name in symbols:
+            block = re.search(
+                r'<symbol\b[^>]*id="bd-' + re.escape(name) + r'"[^>]*>.*?</symbol>',
+                sprite,
+                re.DOTALL,
+            )
+            assert block, f"the {name} mark has no symbol"
+            uses = re.findall(r"<use\b[^>]*>", block.group(0))
+            assert len(uses) == 2, f"{name} is not drawn by exactly two halves: {uses}"
+            dry = [use for use in uses if "url(#bd-dry)" in use]
+            wet = [use for use in uses if "url(#bd-wet)" in use]
+            assert len(dry) == 1, f"{name} has no dry half: {uses}"
+            assert len(wet) == 1, f"{name} has no wet half: {uses}"
+            assert "var(--bd-wet" not in dry[0], f"{name} is drawn all in the second ink: {dry}"
+            assert "var(--bd-wet" in wet[0], f"{name} has no second ink below the tide line: {wet}"
+
         assert not re.search(r"#[0-9a-fA-F]{6}\b", sprite), "the sprite names a colour of its own"
         assert not re.search(r'(?:fill|stroke|stop-color)="[^"]*#[0-9a-fA-F]{3,8}',
                              sprite), "the sprite names a colour of its own"
@@ -5807,6 +5824,47 @@ class TestBinderySkin:
         ]
         assert including == [self.BASE_TEMPLATE], (
             f"the Bindery sprite is included outside its base-template branch: {including}"
+        )
+
+    def test_the_sheet_declares_the_second_ink_in_both_grounds(self) -> None:
+        """The sheet, not the sprite, decides what the wet half of a mark
+        is printed in, and it decides it for each ground.
+        """
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            assert "--bd-wet" in tokens, f"the {scheme} ground declares no second ink"
+            assert re.fullmatch(r"#[0-9A-F]{6}", tokens["--bd-wet"].upper()), (
+                f"the {scheme} second ink did not resolve to a hex: {tokens['--bd-wet']}"
+            )
+            assert tokens["--bd-wet"].upper() == tokens["--bd-lead"].upper(), (
+                f"the {scheme} second ink is not the lead ink: {tokens}"
+            )
+
+    def test_the_headband_is_a_tide_line_and_not_a_striped_rule(self) -> None:
+        """The one ornament runs out to nothing, and the old stripe is
+        gone from the sheet.
+        """
+        rules = {rule.selector: rule for rule in self._rules()}
+        navbar = rules.get(f"{self.SCOPE} .navbar")
+        assert navbar, "the Bindery navbar is not styled"
+        declarations = navbar.declarations()
+        image = declarations.get("background-image", "")
+        assert "linear-gradient(90deg" in image, f"the headband is not a tide line: {image}"
+        assert "transparent" in image, f"the headband does not run out to nothing: {image}"
+        assert declarations.get("border-bottom") == "3px solid transparent", declarations
+
+        for selector in (
+            f"{self.SCOPE} .shell-toolbar-label::before",
+            f"{self.SCOPE} .shell-properties-section-title::before",
+        ):
+            rule = rules.get(selector)
+            assert rule, f"{selector} is missing"
+            background = rule.declarations().get("background", "")
+            assert background.startswith("linear-gradient(90deg"), background
+            assert "transparent" in background, background
+
+        assert "repeating-linear-gradient(90deg" not in _strip_comments(self._css()), (
+            "a striped rule is still in the sheet"
         )
 
     def test_the_category_and_status_tiers_are_local_and_distinct(self) -> None:

@@ -17,20 +17,19 @@
    is a cold carbon under a green ink. What none of them has is a cold
    black board with an azure ink on it, and a black cover is the one
    ground that takes a cold ink without any of it being lost. The lead
-   ink is that azure; the second ink is the coral of a wax stamp; the
-   fittings are silver. Nothing in this palette is violet.
+   ink is that azure; the seal is the coral of a wax stamp, kept for the
+   categories and the states; the fittings are silver. Nothing in this
+   palette is violet.
 
-   **The mark language.** Every glyph is cut from paper: two to four
-   flat pieces with hard edges, laid one over another, and exactly one
-   small piece of the second ink among them - the seal. It is not a
-   stroke (Aurora), not a drafted line (Ember), not a silhouette
-   (Cobalt), not parts taken apart (Basalt), not a fill under an
-   outline (Meridian), not an echo (Glacier), not a sleeve around a
-   filament (Cardinal), not a trace that ends in a pad (Verdant), not
-   two plates printed out of register (Citron) and not one shape cut
-   in half (Tidemark). A cut-paper mark is the one thing none of them
-   does: a shape assembled from flat pieces, with a second colour
-   somewhere inside it.
+   **The mark language.** Every glyph is one drawing, cut by a tide
+   line: the half above the line takes the ink of the text around it,
+   and the half below it is printed in the lead ink. The geometry is
+   written once in the sprite's defs block and printed twice, by the
+   line, so the two halves never move away from one another. This is
+   the Tidemark skin's chart mark, worn here in the Bindery's own
+   inks, so the two skins share a mark language - the first time two
+   skins have done so, and it is said here rather than left to be
+   found.
 
    **The chrome is a board, not a pane.** There is no glass and
    nothing is blurred: the chrome is a board laid on the cover, with
@@ -38,11 +37,12 @@
    light catches the bevel. The house lights the top edge of a pane of
    glass with neutral white; a board is not lit, it is edged.
 
-   **The headband.** The one ornament in the skin is a band of silver
-   and coral running along the lower edge of the top bar, the way a
-   headband runs along the top of a spine. The small light at the head
-   of the navigator and of the properties panel is a silver tack, the
-   stud that holds a cover down.
+   **The headband.** The one ornament in the skin is a headband run
+   out along the lower edge of the top bar: silver at the left, the
+   lead ink a third of the way across, and nothing at all by the time
+   it reaches the other side. The small light at the head of the
+   navigator and of the properties panel is a silver tack, the stud
+   that holds a cover down.
 
    **The tooled ground.** The cover is not plain: it carries a blind-
    tooled lattice, a diaper of two diagonal rules, the pattern a
@@ -114,6 +114,11 @@
     --bd-seal-bright: #FF8DA0;
     --bd-pewter: #C6D1E0;
     --bd-pewter-deep: #8E9CB2;
+
+    /* The second ink of the marks: the half of every glyph that sits
+       below the tide line is printed in the lead ink, so a mark reads
+       as one drawing in two inks. */
+    --bd-wet: var(--bd-lead);
 
     /* The brand plate: a fitting of silver with the letter cut into it.
        On the dark board the silver is bright and the letter is cut in the
@@ -208,6 +213,10 @@
     --bd-seal-bright: #D4405E;
     --bd-pewter: #4E5D74;
     --bd-pewter-deep: #2C3648;
+
+    /* On paper the wet half of a mark is the deep azure, read against
+       the slate of the dry half. */
+    --bd-wet: var(--bd-lead);
 
     /* On paper the silver is a deep slate, so the letter cut into it is
        the paper's own colour rather than a dark ink. */
@@ -373,8 +382,9 @@
 /* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is a board, and the headband runs along its lower edge:
-   silver and coral in short lengths, the way a headband is wound
-   round the top of a spine. It is the one ornament in the skin.
+   silver at the left, the lead ink a third of the way across, and
+   nothing at all by the time it reaches the other side. It is the one
+   ornament in the skin.
 
    The band is drawn as a border that carries a gradient, so the bar
    keeps the house's own box and the rule is painted into the edge
@@ -383,7 +393,7 @@
     background-color: var(--bd-panel);
     background-image:
         linear-gradient(var(--bd-panel), var(--bd-panel)),
-        repeating-linear-gradient(90deg, var(--bd-pewter) 0 3px, var(--bd-seal) 3px 6px);
+        linear-gradient(90deg, var(--bd-pewter) 0%, var(--bd-lead) 34%, var(--bd-lead-deep) 58%, transparent 92%);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     border-bottom: 3px solid transparent;
@@ -394,7 +404,7 @@
     background-color: var(--bd-panel);
     background-image:
         linear-gradient(var(--bd-panel), var(--bd-panel)),
-        repeating-linear-gradient(90deg, var(--bd-pewter-deep) 0 3px, var(--bd-seal) 3px 6px);
+        linear-gradient(90deg, var(--bd-lead) 0%, color-mix(in srgb, var(--bd-lead) 45%, transparent) 26%, transparent 68%);
     border-bottom: 3px solid transparent;
 }
 
@@ -525,7 +535,7 @@
     width: 16px;
     height: 3px;
     flex: 0 0 16px;
-    background: repeating-linear-gradient(90deg, var(--bd-pewter) 0 3px, var(--bd-seal) 3px 6px);
+    background: linear-gradient(90deg, var(--bd-pewter) 0%, var(--bd-lead) 58%, transparent 100%);
 }
 
 /* A chip is a control with an edge. */
@@ -560,7 +570,7 @@
 }
 
 /* A filter is a bare label with its category's mark on it. The mark is
-   the skin's own glyph, cut from paper. */
+   the skin's own glyph, cut by the tide line. */
 .public-shell.bindery-skin .shell-chip.is-filter {
     --focus: var(--bd-lead);
     display: inline-flex;
@@ -839,7 +849,7 @@
     width: 12px;
     height: 3px;
     flex: 0 0 12px;
-    background: repeating-linear-gradient(90deg, var(--bd-pewter) 0 3px, var(--bd-seal) 3px 6px);
+    background: linear-gradient(90deg, var(--bd-pewter) 0%, var(--bd-lead) 52%, transparent 100%);
 }
 
 .public-shell.bindery-skin .shell-property {
@@ -1502,11 +1512,11 @@
 /* The glyph is never larger than the row that holds it, and it is never
    larger than a finger's width of ink either.
 
-   A mark is cut from paper: the pieces inherit the colour of the text
-   around them, and the seal - the one small piece in every glyph - is
-   printed in the skin's second ink. The sheet declares that ink for
-   the ground the reader is in, so the same sprite prints pale ink and
-   coral on the cover and dark ink and coral on the paper.
+   A mark is one drawing cut by a tide line: the half above the line
+   takes the colour of the text around it, and the half below it is
+   printed in the lead ink. The sheet declares that ink for the ground
+   the reader is in, so the same sprite prints silver and azure on the
+   cover and slate and azure on the paper.
 
    A filter chip is the one place the mark takes a shape of its own:
    the category's own glyph, so that the row still says which category

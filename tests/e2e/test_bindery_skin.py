@@ -131,20 +131,24 @@ class TestBinderySkin:
         assert marks, "the navigator draws no glyphs"
         assert all(href and href.startswith("#bd-") for href in marks), marks
 
-    def test_every_mark_is_cut_from_paper(self, bindery):
+    def test_every_mark_is_cut_by_the_tide_line(self, bindery):
         marks = bindery.evaluate(
             """() => {
               const symbol = document.querySelector('#bd-home');
               if (!symbol) return [];
               return Array.from(symbol.children).map((child) => ({
                 tag: child.tagName.toLowerCase(),
-                fill: child.getAttribute('fill') || '',
+                stroke: child.getAttribute('stroke') || '',
+                clip: child.getAttribute('clip-path') || '',
               }));
             }"""
         )
-        assert 2 <= len(marks) <= 4, f"the home mark is not cut from two to four pieces: {marks}"
-        seals = [mark for mark in marks if "--bd-seal" in mark["fill"]]
-        assert len(seals) == 1, f"the home mark has {len(seals)} seals, not one: {marks}"
+        assert len(marks) == 2, f"the home mark is not drawn in two halves: {marks}"
+        assert all(mark["tag"] == "use" for mark in marks), marks
+        assert any("bd-dry" in mark["clip"] for mark in marks), marks
+        assert any("bd-wet" in mark["clip"] for mark in marks), marks
+        wet = [mark for mark in marks if "bd-wet" in mark["clip"]]
+        assert "--bd-wet" in wet[0]["stroke"], wet
 
     def test_the_filter_row_has_one_category_glyph_per_chip(self, bindery):
         bindery.goto(f"{bindery.bindery_base}/projects")
