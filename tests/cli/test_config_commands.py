@@ -736,3 +736,306 @@ class TestTheRegistryMatchesTheModel:
                 if registry_defaults[field_name] != value:
                     mismatches.append((name, field_name, value, registry_defaults[field_name]))
         assert mismatches == [], mismatches
+
+class TestTheAiKeyProvenance:
+    """The key comes from the environment, and the command says which part.
+
+    The loader never reads the key from the configuration file, and under
+    the opencode_go provider it takes a different variable from the one
+    the ordinary provider uses. A command that names the wrong source
+    sends a reader looking in the wrong place, and a command that names
+    the configuration file sends them looking where the key never is.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _no_ambient_ai_variables(self, monkeypatch):
+        """The machine's own environment must not decide what these say."""
+        for name in (
+            "AI_PROVIDER",
+            "AI_MODEL",
+            "AI_BASE_URL",
+            "AI_TIMEOUT_SECONDS",
+            "AI_RATE_LIMIT_PER_USER",
+            "AI_API_KEY",
+            "OPENCODE_GO_API_KEY",
+            "ADMIN_USERNAME",
+        ):
+            monkeypatch.delenv(name, raising=False)
+
+    def _config(self, tmp_path, ai_section=""):
+        return _write_config(tmp_path / "config.toml", _minimal_toml() + ai_section)
+
+    def _explain(self, runner, config_file, env_file, field, env=None):
+        result = runner.invoke(
+            main,
+            [
+                "--config",
+                str(config_file),
+                "--env-file",
+                str(env_file),
+                "--json",
+                "config",
+                "explain",
+                field,
+            ],
+            env=env,
+        )
+        assert result.exit_code == 0, result.output
+        return result
+
+    def test_the_opencode_key_is_named_when_the_provider_uses_it(self, runner, tmp_path):
+        """The provider decides which variable holds the key."""
+        config_file = self._config(tmp_path, '\n[ai]\nprovider = "opencode_go"\n')
+        env_file = _write_config(tmp_path / ".env", "")
+        result = self._explain(
+            runner,
+            config_file,
+            env_file,
+            "ai.api_key",
+            env={"OPENCODE_GO_API_KEY": "sk-opencode-1234567890"},
+        )
+        data = json.loads(result.output)
+        assert data["details"]["source"] == "env"
+        assert data["details"]["env_var"] == "OPENCODE_GO_API_KEY"
+        assert data["details"]["env_source"] == "process"
+        assert data["details"]["effective_value"] == "<redacted>"
+        assert "sk-opencode" not in result.output
+
+    def test_the_key_is_never_attributed_to_the_config_file(self, runner, tmp_path):
+        """The loader ignores the key in the file, and so does the command."""
+        config_file = self._config(tmp_path, '\n[ai]\napi_key = "sk-in-a-file-1234567890"\n')
+        env_file = _write_config(tmp_path / ".env", "")
+        result = self._explain(runner, config_file, env_file, "ai.api_key")
+        data = json.loads(result.output)
+        assert data["details"]["source"] == "default"
+        assert data["details"]["env_source"] is None
+        assert data["details"]["effective_value"] == "<redacted>"
+        assert "sk-in-a-file" not in result.output
+
+    def test_the_key_in_the_environment_file_is_named(self, runner, tmp_path):
+        """A key set in the environment file is still the environment."""
+        config_file = self._config(tmp_path, '\n[ai]\nprovider = "opencode_go"\n')
+        env_file = _write_config(
+            tmp_path / ".env",
+            "OPENCODE_GO_API_KEY=sk-from-the-file-1234567890\n",
+        )
+        result = self._explain(runner, config_file, env_file, "ai.api_key")
+        data = json.loads(result.output)
+        assert data["details"]["source"] == "env"
+        assert data["details"]["env_var"] == "OPENCODE_GO_API_KEY"
+        assert data["details"]["env_source"] == "env_file"
+        assert "sk-from-the-file" not in result.output
+
+    def test_the_opencode_key_wins_over_the_ordinary_one(self, runner, tmp_path):
+        """Under that provider the loader takes its own key, wherever it is."""
+        config_file = self._config(tmp_path, '\n[ai]\nprovider = "opencode_go"\n')
+        env_file = _write_config(
+            tmp_path / ".env",
+            "OPENCODE_GO_API_KEY=sk-from-the-file-1234567890\n",
+        )
+        result = self._explain(
+            runner,
+            config_file,
+            env_file,
+            "ai.api_key",
+            env={"AI_API_KEY": "sk-ordinary-1234567890"},
+        )
+        data = json.loads(result.output)
+        assert data["details"]["env_var"] == "OPENCODE_GO_API_KEY"
+        assert data["details"]["env_source"] == "env_file"
+
+    def test_the_opencode_key_is_ignored_for_another_provider(self, runner, tmp_path):
+        """Another provider never looks at that variable."""
+        config_file = self._config(tmp_path, "")
+        env_file = _write_config(tmp_path / ".env", "")
+        result = self._explain(
+            runner,
+            config_file,
+            env_file,
+            "ai.api_key",
+            env={"OPENCODE_GO_API_KEY": "sk-opencode-1234567890"},
+        )
+        data = json.loads(result.output)
+        assert data["details"]["source"] == "default"
+        assert data["details"]["env_var"] == "AI_API_KEY"
+
+    def test_show_effective_names_the_opencode_key(self, runner, tmp_path):
+        """The same answer, from the command that lists every field."""
+        config_file = self._config(tmp_path, '\n[ai]\nprovider = "opencode_go"\n')
+        env_file = _write_config(tmp_path / ".env", "")
+        result = runner.invoke(
+            main,
+            [
+                "--config",
+                str(config_file),
+                "--env-file",
+                str(env_file),
+                "--json",
+                "config",
+                "show",
+                "--effective",
+            ],
+            env={"OPENCODE_GO_API_KEY": "sk-opencode-1234567890"},
+        )
+        assert result.exit_code == 0, result.output
+        field = json.loads(result.output)["details"]["ai"]["api_key"]
+        assert field["source"] == "env"
+        assert field["env_var"] == "OPENCODE_GO_API_KEY"
+        assert field["env_source"] == "process"
+        assert "sk-opencode-1234567890" not in result.output
+
+    def test_explain_names_the_variable_that_overrides_the_admin_username(self, runner, tmp_path):
+        """The variable was named by the loader's own path, not the registry's."""
+        config_file = self._config(tmp_path, "")
+        env_file = _write_config(tmp_path / ".env", "")
+        result = self._explain(
+            runner,
+            config_file,
+            env_file,
+            "admin.username",
+            env={"ADMIN_USERNAME": "root"},
+        )
+        data = json.loads(result.output)
+        assert data["details"]["env_var"] == "ADMIN_USERNAME"
+        assert data["details"]["source"] == "env"
+
+    def test_explain_names_the_variable_that_overrides_the_ai_rate_limit(self, runner, tmp_path):
+        """The loader reads this one; the registry did not know it."""
+        config_file = self._config(tmp_path, "")
+        env_file = _write_config(tmp_path / ".env", "")
+        result = self._explain(
+            runner,
+            config_file,
+            env_file,
+            "ai.rate_limit_per_user",
+            env={"AI_RATE_LIMIT_PER_USER": "12"},
+        )
+        data = json.loads(result.output)
+        assert data["details"]["env_var"] == "AI_RATE_LIMIT_PER_USER"
+        assert data["details"]["source"] == "env"
+
+
+class TestTheRegistryMatchesTheLoader:
+    """The CLI keeps its own copy of the environment variables as well.
+
+    The CLI holds the map from a variable to the field it writes rather
+    than reading the loader's. A variable one side knows and the other
+    does not is a setting the CLI either cannot explain or explains
+    wrongly, so the two are compared here.
+    """
+
+    # The loader keeps the opencode_go key in a slot of its own and folds
+    # it into ai.api_key when the provider asks for it. It is the one
+    # loader path that is not a field of the model.
+    PSEUDO_FIELDS = {"ai_opencode_go_api_key": "ai.opencode_go_api_key"}
+
+    @staticmethod
+    def _model_sections() -> dict[str, set[str]]:
+        from dataclasses import fields, is_dataclass
+
+        from app.config.model import DevLogConfig
+
+        config = DevLogConfig()
+        sections: dict[str, set[str]] = {}
+        for f in fields(DevLogConfig):
+            value = getattr(config, f.name)
+            if is_dataclass(value):
+                sections[f.name] = {sf.name for sf in fields(value)}
+        return sections
+
+    @staticmethod
+    def _top_level_fields() -> set[str]:
+        from dataclasses import fields, is_dataclass
+
+        from app.config.model import DevLogConfig
+
+        config = DevLogConfig()
+        return {
+            f.name
+            for f in fields(DevLogConfig)
+            if not is_dataclass(getattr(config, f.name))
+        }
+
+    @classmethod
+    def _as_field(cls, path: str) -> str | None:
+        """Turn a loader path into the field it writes."""
+        if path in cls.PSEUDO_FIELDS:
+            return cls.PSEUDO_FIELDS[path]
+        if path in cls._top_level_fields():
+            return path
+        for section, names in cls._model_sections().items():
+            for name in names:
+                if path == f"{section}_{name}":
+                    return f"{section}.{name}"
+        return None
+
+    @classmethod
+    def _loader_fields(cls) -> dict[str, str]:
+        from app.config.loader import _ENV_OVERRIDE_MAP
+
+        fields_by_var: dict[str, str] = {}
+        for var, path in _ENV_OVERRIDE_MAP.items():
+            field = cls._as_field(path)
+            assert field is not None, f"the loader's {path} is not a field of the model"
+            fields_by_var[var] = field
+        return fields_by_var
+
+    def test_every_variable_the_loader_reads_is_in_the_registry(self) -> None:
+        from devlog_cli.commands.config import _ENV_OVERRIDE_MAP
+
+        missing = sorted(set(self._loader_fields()) - set(_ENV_OVERRIDE_MAP))
+        assert missing == [], missing
+
+    def test_the_registry_reads_no_variable_the_loader_does_not(self) -> None:
+        from devlog_cli.commands.config import _ENV_OVERRIDE_MAP
+
+        extra = sorted(set(_ENV_OVERRIDE_MAP) - set(self._loader_fields()))
+        assert extra == [], extra
+
+    def test_the_two_agree_on_the_field_each_variable_writes(self) -> None:
+        from devlog_cli.commands.config import _ENV_OVERRIDE_MAP
+
+        loader_fields = self._loader_fields()
+        mismatches = [
+            (var, loader_fields[var], _ENV_OVERRIDE_MAP[var])
+            for var in sorted(loader_fields)
+            if var in _ENV_OVERRIDE_MAP and loader_fields[var] != _ENV_OVERRIDE_MAP[var]
+        ]
+        assert mismatches == [], mismatches
+
+    def test_every_variable_in_the_registry_points_at_a_field_that_exists(self) -> None:
+        from devlog_cli.commands.config import _ENV_OVERRIDE_MAP
+
+        known = {f"{s}.{n}" for s, names in self._model_sections().items() for n in names}
+        known |= self._top_level_fields()
+        known |= set(self.PSEUDO_FIELDS.values())
+        unknown = sorted(
+            f"{var} -> {path}"
+            for var, path in _ENV_OVERRIDE_MAP.items()
+            if path not in known
+        )
+        assert unknown == [], unknown
+
+    def test_the_secret_fields_are_the_same_on_both_sides(self) -> None:
+        from app.config.loader import _SECRET_FIELDS as LOADER_SECRETS
+        from devlog_cli.commands.config import _SECRET_FIELDS as REGISTRY_SECRETS
+
+        loader_secrets = {self._as_field(path) for path in LOADER_SECRETS}
+        assert None not in loader_secrets
+        assert sorted(loader_secrets) == sorted(REGISTRY_SECRETS)
+
+    def test_no_loader_path_can_name_two_fields(self) -> None:
+        """A path that could be read two ways would be read one way by accident."""
+        from app.config.loader import _ENV_OVERRIDE_MAP
+
+        ambiguous = []
+        for path in sorted(set(_ENV_OVERRIDE_MAP.values())):
+            matches = [
+                f"{section}.{name}"
+                for section, names in self._model_sections().items()
+                for name in names
+                if path == f"{section}_{name}"
+            ]
+            if len(matches) > 1:
+                ambiguous.append((path, matches))
+        assert ambiguous == [], ambiguous
