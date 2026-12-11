@@ -296,6 +296,20 @@ class TestConfigShow:
         assert data["code"] == "config.show"
         assert "details" in data
 
+    def test_show_redacts_the_ai_key(self, runner, tmp_path):
+        """The key is redacted in the listing of the configuration."""
+        config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
+        secret = "sk-live-a-secret-value-that-must-not-be-printed"
+        result = runner.invoke(
+            main,
+            ["--config", str(config_file), "--json", "config", "show"],
+            env={"AI_API_KEY": secret},
+        )
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert data["details"]["ai"]["api_key"] != secret
+        assert secret not in result.output
+
     def test_show_effective(self, runner, tmp_path):
         config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
         result = runner.invoke(
@@ -358,6 +372,36 @@ class TestConfigExplain:
         assert data["details"]["default"] == ""
         assert data["details"]["env_var"] == "DEVLOG_UPLOADS_DIR"
         assert data["details"]["is_secret"] is False
+
+    def test_explain_an_ai_field(self, runner, tmp_path):
+        """The ai section is configuration the loader reads, so it explains."""
+        config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
+        result = runner.invoke(
+            main,
+            ["--config", str(config_file), "--json", "config", "explain", "ai.provider"],
+        )
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert data["details"]["field"] == "ai.provider"
+        assert data["details"]["type"] == "str"
+        assert data["details"]["default"] == "openai_compatible"
+        assert data["details"]["env_var"] == "AI_PROVIDER"
+
+    def test_explain_the_ai_key_names_its_source_without_printing_it(self, runner, tmp_path):
+        """The key is a secret: the command says where it came from, not what it is."""
+        config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
+        secret = "sk-live-a-secret-value-that-must-not-be-printed"
+        result = runner.invoke(
+            main,
+            ["--config", str(config_file), "--json", "config", "explain", "ai.api_key"],
+            env={"AI_API_KEY": secret},
+        )
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert data["details"]["is_secret"] is True
+        assert data["details"]["effective_value"] == "<redacted>"
+        assert data["details"]["env_var"] == "AI_API_KEY"
+        assert secret not in result.output
 
     def test_explain_json_output(self, runner, tmp_path):
         config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
@@ -647,3 +691,48 @@ class TestConfigGlobalOptions:
             ["--no-color", "config", "check", "--config", str(config_file), "--no-filesystem"],
         )
         assert result.exit_code == 0
+
+
+class TestTheRegistryMatchesTheModel:
+    """The CLI keeps its own copy of the configuration, so it has to keep up.
+
+    ``devlog_cli/commands/config.py`` holds the defaults rather than reading
+    them from the model. A section the model gains and the copy does not is
+    a field ``config explain`` answers "Unknown config field" for, so the two
+    are compared here instead of being left to be found by a user.
+    """
+
+    def test_every_section_of_the_model_is_in_the_registry(self) -> None:
+        from dataclasses import fields, is_dataclass
+
+        from app.config.model import DevLogConfig
+        from devlog_cli.commands.config import _SECTION_DEFAULTS
+
+        config = DevLogConfig()
+        model_sections = [
+            f.name
+            for f in fields(DevLogConfig)
+            if is_dataclass(getattr(config, f.name))
+        ]
+        assert sorted(_SECTION_DEFAULTS) == sorted(model_sections)
+
+    def test_every_default_in_the_registry_matches_the_model(self) -> None:
+        from dataclasses import fields, is_dataclass
+
+        from app.config.model import DevLogConfig
+        from devlog_cli.commands.config import _SECTION_DEFAULTS
+
+        config = DevLogConfig()
+        mismatches = []
+        for name, registry_defaults in _SECTION_DEFAULTS.items():
+            section = getattr(config, name, None)
+            if not is_dataclass(section):
+                continue
+            model_defaults = {f.name: getattr(section, f.name) for f in fields(section)}
+            if set(registry_defaults) != set(model_defaults):
+                mismatches.append((name, "fields", sorted(model_defaults), sorted(registry_defaults)))
+                continue
+            for field_name, value in model_defaults.items():
+                if registry_defaults[field_name] != value:
+                    mismatches.append((name, field_name, value, registry_defaults[field_name]))
+        assert mismatches == [], mismatches

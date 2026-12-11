@@ -818,6 +818,12 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **`config explain` did not know the AI settings**. The CLI's registry
+  had never been given the model's `ai` section, so
+  `devlog config explain ai.provider` answered "Unknown config field" for
+  settings the application reads. The section and its variables are in the
+  registry now, and the key it carries is named as a secret: the command
+  says where the key came from and never prints it
 - The **`config explain` did not know where the installation keeps its
   files**. The CLI keeps its own snapshot of the configuration sections
   rather than reading the model, and the snapshot had never been given
