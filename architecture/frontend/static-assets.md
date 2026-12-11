@@ -703,10 +703,10 @@ scheme is the same chart on bone paper, all declared in
 Hyperlegible, Space Grotesk and IBM Plex Mono — are already self-hosted and
 already declared in `base.css`, so the skin adds no font request.
 
-The Bindery skin paints no picture either: its ground is a saddle-leather field
-with a blind-tooled lattice ruled over it in two directions, and the light
-scheme is the same board by day with cream laid paper over it, all declared
-in `app/static/css/bindery.css` itself. Its three faces — IBM Plex Sans, IBM
+The Bindery skin paints no picture either: its ground is a near-black morocco
+field with a blind-tooled lattice ruled over it in two directions in a
+slight grey, and the light scheme is the same board by day with cool laid
+paper over it, all declared in `app/static/css/bindery.css` itself. Its three faces — IBM Plex Sans, IBM
 Plex Mono and Cascadia Code — are already self-hosted and already declared
 in `base.css`, so the skin adds no font request.
 

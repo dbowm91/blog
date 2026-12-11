@@ -22,10 +22,10 @@ accumulated for the current version. When the first release is tagged, move the
 
 **The Bindery skin**
 - A fifteenth shell skin, `bindery`, that dresses the same engineering-shell
-  layout as a bound working book: a saddle-leather ground blind-tooled with a
-  lattice, cream laid paper for the light scheme, opaque boards instead of
-  panes of glass, and every mark cut from paper so that one shape is
-  assembled from flat pieces with a vermilion seal inside it. The Glass
+  layout as a bound working book: a near-black morocco ground blind-tooled
+  with a grey lattice, cool laid paper for the light scheme, opaque boards
+  instead of panes of glass, and every mark cut from paper so that one
+  shape is assembled from flat pieces with a coral seal inside it. The Glass
   default, the two pixel choices, Lucid, Aurora, Ember, Cobalt, Basalt,
   Meridian, Glacier, Cardinal, Verdant, Citron, Tidemark and the classic
   layout are all unchanged
@@ -33,28 +33,29 @@ accumulated for the current version. When the first release is tagged, move the
   and last in the document, and every rule in it is scoped under
   `.public-shell.bindery-skin`, so the classic layout — the blog's own
   chrome — is not the skin's business
-- The palette is a hue family no other skin owns: a brown leather ground
-  with a verdigris lead ink, a vermilion seal and brass fittings, and a
-  category tier of cyan, steel, jade, sand, coral and verdigris. There is no
-  violet in it, and `tests/test_css_contracts.py` audits the sheet for one
-- The skin carries **both** of its schemes in the sheet — the leather and the
+- The palette is a pairing no other skin owns: a cold black cover with an
+  azure lead ink, a coral seal and silver fittings, a category tier of
+  cyan, coral, periwinkle, jade, pale steel, teal and azure, and a blind
+  tooling ruled in a slight grey rather than in an ink. There is no violet
+  in it, and `tests/test_css_contracts.py` audits the sheet for one
+- The skin carries **both** of its schemes in the sheet — the cover and the
   laid paper one — so it follows the site's colour-scheme toggle rather than
   fighting it
 - A hand-drawn icon sprite of its own at
   `app/templates/shell/_bindery_icons.html`: twenty-five glyphs, each cut
   from two to four flat pieces of paper with hard edges and no stroke, and
-  with exactly one vermilion seal among the pieces. A mark is assembled
+  with exactly one coral seal among the pieces. A mark is assembled
   rather than drawn or divided, which is the one grammar none of the other
   fourteen skins uses
 - The chrome is a board, not glass: the skin gives the house's glass tokens
   hard values — `--glass-surface` is the board and `--glass-blur` is
   `none` — and leaves the rules that consume them alone. The one ornament
-  is a headband of brass and vermilion painted into the lower border of the
-  top bar, with a brass tack at the head of the navigator and the properties
+  is a headband of silver and coral painted into the lower border of the
+  top bar, with a silver tack at the head of the navigator and the properties
   panel
-- The brand mark is a brass plate with the letter cut into it, and the plate
+- The brand mark is a silver plate with the letter cut into it, and the plate
   and the letter swap inks between the schemes so that the letter reads in
-  both: 9.80:1 on the dark plate and 4.87:1 on the light one
+  both: 13.04:1 on the dark plate and 5.68:1 on the light one
 - The skin is registered additively: `SITE_SKIN_BINDERY` joins
   `SITE_SKINS`, the context processor grows an `is_bindery_skin` flag,
   and the admin settings offer it beside the site layout

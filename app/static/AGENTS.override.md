@@ -647,24 +647,25 @@ declared in `base.css`, so the skin costs no extra font request.
 
 **Bindery's chrome is a board, not a pane.** The house lights the top edge
 of a sheet of glass and blurs what is behind it; Bindery lays a board on the
-leather. The skin gives the house's glass tokens hard values —
+cover. The skin gives the house's glass tokens hard values —
 `--glass-surface` is the board and `--glass-blur` is `none` — and leaves the
 rules that consume them alone, so the panes are opaque boards of stock with a
 cover edge around them.
 
-**Bindery's ground is leather with a blind tooling over it.** The dark ground
-is a saddle leather under three washes — brass at one corner, a cool bounce
-off the copper fittings at the far side, and a warm one off the vermilion at
-the foot of the page — and a diaper of two diagonal rules ruled over all of
-it, the pattern a binder stamps into a cover with a heated tool. The light
-ground is the same board by day: cream laid paper with the washes thinned
-onto it and the tooling ruled in the ink itself. The lattice is carried by a
-token, so each ground rules its own.
+**Bindery's ground is a near-black cover with a blind tooling over it.** The
+dark ground is a cold morocco board under three washes — silver at one
+corner, a cool bounce off the azure that leads at the far side, and a warm
+one off the coral seal at the foot of the page — and a diaper of two
+diagonal rules ruled over all of it in a slight grey, the pattern a binder
+stamps into a cover with a heated tool. The light ground is the same board
+by day: cool laid paper with the washes thinned onto it and the tooling
+ruled in grey. The lattice is carried by a token, so each ground rules its
+own.
 
 **Bindery's marks are cut from paper.** Every glyph in the sprite is two to
 four flat pieces laid squarely over one another, with hard edges and no
 stroke at all; the pieces take the ink of the surrounding text, and exactly
-one small piece in each mark carries the vermilion seal. A mark is
+one small piece in each mark carries the coral seal. A mark is
 assembled rather than drawn and divided rather than duplicated, and no other
 skin cuts its marks.
 

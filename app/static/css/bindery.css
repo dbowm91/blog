@@ -1,23 +1,24 @@
 /* The Bindery skin.
 
-   Bindery is the shell dressed as a bound working book: saddle-leather
-   boards, brass fittings, and coloured paper tabs cut to size.
+   Bindery is the shell dressed as a bound working book: a near-black
+   morocco cover, silver fittings, and coloured paper tabs cut to size.
 
    **The world.** A book is a stack of things - a cover, a spine, a
    block of pages, a headband along the top of the spine, and tabs cut
    into the edge so that a reader can find a section without hunting
-   for it. This skin is arranged the same way. The ground is the
-   leather board; the chrome is the boards that hold the pages; the top
-   bar carries the headband; and the categories are tabs, each cut from
+   for it. This skin is arranged the same way. The ground is the cover
+   board; the chrome is the boards that hold the pages; the top bar
+   carries the headband; and the categories are tabs, each cut from
    its own paper.
 
-   **The palette.** A warm brown is the one ground hue the house had
-   left - teal, navy, pine, oxblood, indigo, petrol, abyss and
-   espresso are all spoken for - and a brown board is the one colour
-   that takes a cool ink beautifully. The lead ink is verdigris, the
-   green oxide that settles on old copper; the second ink is
-   vermilion; the fittings are brass. Nothing in this palette is
-   violet.
+   **The palette.** The cover is a near-black morocco, cold rather than
+   warm, and the other near-black grounds in the house are spoken for:
+   Ember's is a warm espresso, Citron's a warm ink-black, and Basalt's
+   is a cold carbon under a green ink. What none of them has is a cold
+   black board with an azure ink on it, and a black cover is the one
+   ground that takes a cold ink without any of it being lost. The lead
+   ink is that azure; the second ink is the coral of a wax stamp; the
+   fittings are silver. Nothing in this palette is violet.
 
    **The mark language.** Every glyph is cut from paper: two to four
    flat pieces with hard edges, laid one over another, and exactly one
@@ -32,21 +33,23 @@
    somewhere inside it.
 
    **The chrome is a board, not a pane.** There is no glass and
-   nothing is blurred: the chrome is a board laid on the leather, with
-   a cover edge around it and a line of brass along the top where the
+   nothing is blurred: the chrome is a board laid on the cover, with
+   a cover edge around it and a line of silver along the top where the
    light catches the bevel. The house lights the top edge of a pane of
    glass with neutral white; a board is not lit, it is edged.
 
-   **The headband.** The one ornament in the skin is a band of brass
-   and vermilion running along the lower edge of the top bar, the way a
+   **The headband.** The one ornament in the skin is a band of silver
+   and coral running along the lower edge of the top bar, the way a
    headband runs along the top of a spine. The small light at the head
-   of the navigator and of the properties panel is a brass tack, the
+   of the navigator and of the properties panel is a silver tack, the
    stud that holds a cover down.
 
-   **The tooled ground.** The leather is not plain: it carries a
-   blind-tooled lattice, a diaper of two diagonal rules, the pattern a
+   **The tooled ground.** The cover is not plain: it carries a blind-
+   tooled lattice, a diaper of two diagonal rules, the pattern a
    binder stamps into a cover with a heated tool. The lattice is
-   carried by a token, so each ground rules its own.
+   carried by a token, so each ground rules its own, and it is ruled
+   in a grey so slight that it reads as the grain of the board rather
+   than as a pattern drawn on top of it.
 
    **Three voices.** The interface is set in IBM Plex Sans, the display
    headings in IBM Plex Mono, and the code in Cascadia Code. The
@@ -82,52 +85,55 @@
 
 /* --- The palette -------------------------------------------------------- */
 
-/* The dark ground. A saddle leather: warm, saturated and clearly
-   brown, which is a colour the other skins do not own. Ember's ground
-   is an espresso so near black that it reads as one, and Citron's is
-   a warm ink-black; this one is a board of leather you can see the
-   colour of. */
+/* The dark ground. A near-black morocco: cold rather than warm, and a
+   shade above true black so that the board has a colour to be seen
+   by. The other near-black grounds in the house are warm - Ember's
+   espresso and Citron's ink-black - or cold with a green ink on them,
+   which is Basalt's carbon; what none of them has is a cold black
+   board with an azure ink on it. */
 .public-shell.bindery-skin {
-    --bd-stock: #22150C;
-    --bd-stock-deep: #150D06;
+    --bd-stock: #0B0C10;
+    --bd-stock-deep: #06070A;
 
     /* The boards that hold the pages. */
-    --bd-panel: #2E1E12;
-    --bd-panel-raised: #3C2817;
+    --bd-panel: #14171D;
+    --bd-panel-raised: #1E222B;
 
     /* The cover edge: the dark line around a board. */
-    --bd-edge: #4A3220;
-    /* The brass line along the top of a board, where the light catches
+    --bd-edge: #2C323E;
+    /* The silver line along the top of a board, where the light catches
        the bevel. */
-    --bd-lip: color-mix(in srgb, var(--bd-brass) 34%, transparent);
+    --bd-lip: color-mix(in srgb, var(--bd-pewter) 34%, transparent);
 
-    /* The inks. The lead ink is verdigris, the green oxide that settles
-       on old copper; the seal is vermilion; the fittings are brass. */
-    --bd-lead: #46CDB4;
-    --bd-lead-bright: #74E6D0;
-    --bd-lead-deep: #1F8E7C;
-    --bd-seal: #E2603F;
-    --bd-seal-bright: #F4866A;
-    --bd-brass: #E7B04A;
-    --bd-brass-deep: #B9822A;
+    /* The inks. The lead ink is a cold azure; the seal is the coral of a
+       wax stamp; the fittings are silver. */
+    --bd-lead: #4FA8F5;
+    --bd-lead-bright: #7CC4FF;
+    --bd-lead-deep: #1E6FBF;
+    --bd-seal: #F0637A;
+    --bd-seal-bright: #FF8DA0;
+    --bd-pewter: #C6D1E0;
+    --bd-pewter-deep: #8E9CB2;
 
-    /* The brand plate: a fitting of brass with the letter cut into it.
-       On the dark board the brass is bright and the letter is cut in
-       the deep ink of the leather; on the paper the brass is a deep
-       bronze and the letter is cut in the paper's own colour. Either
-       way the letter is cut, so it has to be readable. */
-    --bd-plate: var(--bd-brass);
+    /* The brand plate: a fitting of silver with the letter cut into it.
+       On the dark board the silver is bright and the letter is cut in the
+       deep ink of the cover; on the paper the silver is a deep slate and
+       the letter is cut in the paper's own colour. Either way the letter
+       is cut, so it has to be readable. */
+    --bd-plate: var(--bd-pewter);
     --bd-plate-ink: var(--bd-stock-deep);
-    --bd-steel: #7C9BD8;
-    --bd-cyan: #45B8D6;
-    --bd-jade: #6FBF86;
-    --bd-rose: #EE6A85;
-    --bd-sand: #C9B296;
+    --bd-steel: #9AA9E6;
+    --bd-cyan: #2FD3DB;
+    --bd-jade: #57C97E;
+    --bd-teal: #2EBBA4;
+    --bd-ice: #A9C4DE;
 
     /* The blind tooling: a diaper of two diagonal rules, the pattern a
-       binder stamps into a cover with a heated tool. */
-    --bd-tooling: repeating-linear-gradient(45deg, color-mix(in srgb, var(--bd-brass) 6%, transparent) 0 1px, transparent 1px 16px),
-                  repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bd-brass) 6%, transparent) 0 1px, transparent 1px 16px);
+       binder stamps into a cover with a heated tool. The rules are ruled
+       in a slight grey, so the lattice reads as the grain of the board
+       rather than as a pattern drawn on top of it. */
+    --bd-tooling: repeating-linear-gradient(45deg, color-mix(in srgb, #8B95A8 6%, transparent) 0 1px, transparent 1px 16px),
+                  repeating-linear-gradient(-45deg, color-mix(in srgb, #8B95A8 6%, transparent) 0 1px, transparent 1px 16px);
     --bd-tooling-size: 16px 16px;
 
     /* The ground's ink. */
@@ -137,16 +143,16 @@
     --bg-hover: color-mix(in srgb, var(--bd-lead) 9%, transparent);
     --border: var(--bd-edge);
 
-    --text: #F7EBD9;
-    --text-secondary: #DCC7AC;
-    --text-dim: #B29A80;
-    --text-caption: #C9B296;
+    --text: #EEF3FA;
+    --text-secondary: #C3CEDF;
+    --text-dim: #98A6BC;
+    --text-caption: #AEBCCC;
 
-    /* The ink on the lead ink is the ink of the leather. */
-    --text-on-accent: #1B1008;
+    /* The ink on the lead ink is the ink of the cover. */
+    --text-on-accent: #06101C;
 
     /* The accent is a fill; the readable form of it is the lead ink
-       itself, which clears the floor on the leather easily. */
+       itself, which clears the floor on the cover easily. */
     --accent: var(--bd-lead);
     --accent-hover: var(--bd-lead-bright);
     --accent-text: var(--bd-lead);
@@ -155,67 +161,67 @@
     --red: var(--bd-seal);
     --red-dim: color-mix(in srgb, var(--bd-seal) 18%, transparent);
     --green: var(--bd-jade);
-    --yellow: var(--bd-brass);
-    --code-bg: color-mix(in srgb, var(--bd-stock-deep) 88%, var(--bd-brass) 12%);
+    --yellow: var(--bd-pewter);
+    --code-bg: color-mix(in srgb, var(--bd-stock-deep) 88%, var(--bd-pewter) 12%);
     --navbar-bg: var(--bd-panel);
     --overlay-bg: color-mix(in srgb, var(--bd-stock-deep) 96%, transparent);
     --shadow-color: color-mix(in srgb, #000000 76%, transparent);
 
     /* The categorical palette, brought by the skin. A binder has a
        drawer of coloured papers, and each kind of work gets its own:
-       cyan for the agents, vermilion for the warning, steel for the
-       network, jade for the tooling, sand for the platform, coral for
-       the web, and the skin's own verdigris for the core. */
+       cyan for the agents, the wax coral for the warning, periwinkle for
+       the network, green for the tooling, a pale steel for the platform,
+       teal for the web, and the skin's own azure for the core. */
     --cat-agents: var(--bd-cyan);
     --cat-security: var(--bd-seal);
     --cat-network: var(--bd-steel);
     --cat-tooling: var(--bd-jade);
-    --cat-platform: var(--bd-sand);
-    --cat-web: var(--bd-rose);
+    --cat-platform: var(--bd-ice);
+    --cat-web: var(--bd-teal);
     --cat-core: var(--bd-lead);
     --status-stable: var(--bd-jade);
-    --status-beta: var(--bd-brass);
+    --status-beta: var(--bd-lead);
     --status-alpha: var(--bd-seal);
-    --status-experimental: var(--bd-rose);
+    --status-experimental: var(--bd-cyan);
 
     /* The ink on a block that carries a category's own colour. */
-    --bd-on-cat: #1B1008;
+    --bd-on-cat: #06101C;
 }
 
-/* The light ground. The book opened: a sheet of cream laid paper, the
-   leather under it, and the same inks deepened for reading. */
+/* The light ground. The book opened: a sheet of cool laid paper, the
+   cover under it, and the same inks deepened for reading. */
 [data-color-scheme="light"] .public-shell.bindery-skin {
     /* The paper the book is open to. */
-    --bd-paper: #F3E8D4;
-    --bd-panel: #FAF2E2;
-    --bd-panel-raised: #FFFBF1;
-    --bd-edge: #D8C7AC;
-    --bd-lip: color-mix(in srgb, var(--bd-brass-deep) 26%, transparent);
+    --bd-paper: #E8EDF4;
+    --bd-panel: #F4F7FB;
+    --bd-panel-raised: #FFFFFF;
+    --bd-edge: #C4CEDC;
+    --bd-lip: color-mix(in srgb, var(--bd-pewter-deep) 26%, transparent);
 
-    /* On paper the verdigris is a deep teal, and the seal is a burnt
-       vermilion; both are darkened, because a paper is a bright
-       ground and a bright ink on it does not read. */
-    --bd-lead: #0B6F62;
-    --bd-lead-bright: #0A8072;
-    --bd-lead-deep: #084F46;
-    --bd-seal: #B03A1C;
-    --bd-seal-bright: #C9491F;
-    --bd-brass: #8A5A12;
-    --bd-brass-deep: #6B450D;
+    /* On paper the azure is a deep blue, and the seal is a deep coral;
+       both are darkened, because a paper is a bright ground and a bright
+       ink on it does not read. */
+    --bd-lead: #0B62B8;
+    --bd-lead-bright: #0A7CD1;
+    --bd-lead-deep: #084B87;
+    --bd-seal: #B5243F;
+    --bd-seal-bright: #D4405E;
+    --bd-pewter: #4E5D74;
+    --bd-pewter-deep: #2C3648;
 
-    /* On paper the brass is a deep bronze, so the letter cut into it is
+    /* On paper the silver is a deep slate, so the letter cut into it is
        the paper's own colour rather than a dark ink. */
-    --bd-plate: var(--bd-brass);
+    --bd-plate: var(--bd-pewter);
     --bd-plate-ink: var(--bd-paper);
-    --bd-steel: #2A4E8C;
-    --bd-cyan: #0B6A80;
-    --bd-jade: #2C6B4B;
-    --bd-rose: #A8344B;
-    --bd-sand: #6B5330;
+    --bd-steel: #3F4C8C;
+    --bd-cyan: #0B6C78;
+    --bd-jade: #2A6E45;
+    --bd-teal: #0C6A5E;
+    --bd-ice: #4E6E8C;
 
-    /* On paper the tooling is ruled in the ink itself, faintly. */
-    --bd-tooling: repeating-linear-gradient(45deg, color-mix(in srgb, var(--bd-lead) 7%, transparent) 0 1px, transparent 1px 16px),
-                  repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bd-lead) 7%, transparent) 0 1px, transparent 1px 16px);
+    /* On paper the tooling is ruled in a grey, faintly. */
+    --bd-tooling: repeating-linear-gradient(45deg, color-mix(in srgb, #6B7688 6%, transparent) 0 1px, transparent 1px 16px),
+                  repeating-linear-gradient(-45deg, color-mix(in srgb, #6B7688 6%, transparent) 0 1px, transparent 1px 16px);
 
     --bg: var(--bd-paper);
     --bg-surface: var(--bd-panel);
@@ -223,14 +229,14 @@
     --bg-hover: color-mix(in srgb, var(--bd-lead) 8%, transparent);
     --border: var(--bd-edge);
 
-    --text: #241609;
-    --text-secondary: #4A3722;
-    --text-dim: #6E5537;
-    --text-caption: #5A4529;
+    --text: #101823;
+    --text-secondary: #2B3A4E;
+    --text-dim: #4E5D74;
+    --text-caption: #46566E;
 
     /* On paper the lead ink is dark, so the ink over it is the light
        one. */
-    --text-on-accent: #F7EBD9;
+    --text-on-accent: #F2F7FC;
 
     --accent: var(--bd-lead);
     --accent-hover: var(--bd-lead-deep);
@@ -240,7 +246,7 @@
     --red: var(--bd-seal);
     --red-dim: color-mix(in srgb, var(--bd-seal) 14%, transparent);
     --green: var(--bd-jade);
-    --yellow: var(--bd-brass);
+    --yellow: var(--bd-pewter);
     --code-bg: color-mix(in srgb, #FFFFFF 84%, transparent);
     --navbar-bg: var(--bd-panel);
     --overlay-bg: color-mix(in srgb, var(--bd-paper) 96%, transparent);
@@ -252,30 +258,30 @@
     --cat-security: var(--bd-seal);
     --cat-network: var(--bd-steel);
     --cat-tooling: var(--bd-jade);
-    --cat-platform: var(--bd-sand);
-    --cat-web: var(--bd-rose);
+    --cat-platform: var(--bd-ice);
+    --cat-web: var(--bd-teal);
     --cat-core: var(--bd-lead);
     --status-stable: var(--bd-jade);
-    --status-beta: var(--bd-brass);
+    --status-beta: var(--bd-lead);
     --status-alpha: var(--bd-seal);
-    --status-experimental: var(--bd-rose);
+    --status-experimental: var(--bd-cyan);
 
-    --bd-on-cat: #F7EBD9;
+    --bd-on-cat: #F2F7FC;
 }
 
 /* --- The ground --------------------------------------------------------- */
 
-/* The dark ground: the leather board, lit from the top left, with a
-   cool bounce off the copper fittings at the far side and a warm one
-   off the vermilion at the foot of the page. The blind tooling is over
+/* The dark ground: the cover board, lit from the top left, with a
+   cool bounce off the silver fittings at the far side and a warm one
+   off the wax coral at the foot of the page. The blind tooling is over
    the top of all of them. There is no picture - the composition is the
    light and the tooling, and the chrome is arranged around it. */
 .public-shell.bindery-skin::before {
     background-color: var(--bd-stock);
     background-image:
-        radial-gradient(1120px 820px at 4% -14%, color-mix(in srgb, var(--bd-brass) 17%, transparent), transparent 62%),
-        radial-gradient(940px 700px at 97% 2%, color-mix(in srgb, var(--bd-lead) 15%, transparent), transparent 60%),
-        radial-gradient(1220px 880px at 50% 108%, color-mix(in srgb, var(--bd-seal) 13%, transparent), transparent 62%),
+        radial-gradient(1120px 820px at 4% -14%, color-mix(in srgb, var(--bd-pewter) 9%, transparent), transparent 62%),
+        radial-gradient(940px 700px at 97% 2%, color-mix(in srgb, var(--bd-lead) 10%, transparent), transparent 60%),
+        radial-gradient(1220px 880px at 50% 108%, color-mix(in srgb, var(--bd-seal) 7%, transparent), transparent 62%),
         var(--bd-tooling);
     background-size: 100% 100%, 100% 100%, 100% 100%, var(--bd-tooling-size);
     background-repeat: no-repeat, no-repeat, no-repeat, repeat;
@@ -283,13 +289,13 @@
 }
 
 /* The light ground: the same board by day, the washes thinned onto
-   the paper and the tooling ruled in the ink. */
+   the paper and the tooling ruled in a grey. */
 [data-color-scheme="light"] .public-shell.bindery-skin::before {
     background-color: var(--bd-paper);
     background-image:
-        radial-gradient(1020px 760px at 4% -12%, color-mix(in srgb, var(--bd-brass) 12%, transparent), transparent 62%),
-        radial-gradient(900px 680px at 97% 1%, color-mix(in srgb, var(--bd-lead) 9%, transparent), transparent 60%),
-        radial-gradient(1140px 840px at 50% 107%, color-mix(in srgb, var(--bd-seal) 7%, transparent), transparent 62%),
+        radial-gradient(1020px 760px at 4% -12%, color-mix(in srgb, var(--bd-pewter) 7%, transparent), transparent 62%),
+        radial-gradient(900px 680px at 97% 1%, color-mix(in srgb, var(--bd-lead) 6%, transparent), transparent 60%),
+        radial-gradient(1140px 840px at 50% 107%, color-mix(in srgb, var(--bd-seal) 4%, transparent), transparent 62%),
         var(--bd-tooling);
     background-size: 100% 100%, 100% 100%, 100% 100%, var(--bd-tooling-size);
     background-repeat: no-repeat, no-repeat, no-repeat, repeat;
@@ -298,7 +304,7 @@
 
 /* --- The boards --------------------------------------------------------- */
 
-/* The chrome is a board laid on the leather, not a pane of glass: it
+/* The chrome is a board laid on the cover, not a pane of glass: it
    is opaque, it does not blur what is behind it, and it has a cover
    edge around it.
 
@@ -333,13 +339,13 @@
 
 /* --- The scrollbar ------------------------------------------------------ */
 
-/* Thin, and coloured to the brass. The colour has to be set on the
+/* Thin, and coloured to the silver. The colour has to be set on the
    elements rather than on the shell: the base sheet hands every
    element its own scrollbar colour, and a value set on an element
    beats one inherited from its parent. */
 .public-shell.bindery-skin,
 .public-shell.bindery-skin * {
-    scrollbar-color: color-mix(in srgb, var(--bd-brass) 62%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--bd-pewter) 62%, transparent) transparent;
     scrollbar-width: thin;
 }
 
@@ -353,21 +359,21 @@
 }
 
 .public-shell.bindery-skin ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--bd-brass) 48%, transparent);
+    background: color-mix(in srgb, var(--bd-pewter) 48%, transparent);
     border: 2px solid transparent;
     border-radius: 4px;
     background-clip: padding-box;
 }
 
 .public-shell.bindery-skin ::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--bd-brass) 76%, transparent);
+    background: color-mix(in srgb, var(--bd-pewter) 76%, transparent);
     background-clip: padding-box;
 }
 
 /* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is a board, and the headband runs along its lower edge:
-   brass and vermilion in short lengths, the way a headband is wound
+   silver and coral in short lengths, the way a headband is wound
    round the top of a spine. It is the one ornament in the skin.
 
    The band is drawn as a border that carries a gradient, so the bar
@@ -377,7 +383,7 @@
     background-color: var(--bd-panel);
     background-image:
         linear-gradient(var(--bd-panel), var(--bd-panel)),
-        repeating-linear-gradient(90deg, var(--bd-brass) 0 3px, var(--bd-seal) 3px 6px);
+        repeating-linear-gradient(90deg, var(--bd-pewter) 0 3px, var(--bd-seal) 3px 6px);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     border-bottom: 3px solid transparent;
@@ -388,11 +394,11 @@
     background-color: var(--bd-panel);
     background-image:
         linear-gradient(var(--bd-panel), var(--bd-panel)),
-        repeating-linear-gradient(90deg, var(--bd-brass-deep) 0 3px, var(--bd-seal) 3px 6px);
+        repeating-linear-gradient(90deg, var(--bd-pewter-deep) 0 3px, var(--bd-seal) 3px 6px);
     border-bottom: 3px solid transparent;
 }
 
-/* The brand mark is a brass plate, with the letter cut into it. The
+/* The brand mark is a silver plate, with the letter cut into it. The
    plate is the fittings colour and the letter is cut out of it, so
    the pair of inks turns over between the grounds: a bright plate
    with a dark letter on the board, a deep plate with a light letter
@@ -425,7 +431,7 @@
 
 .public-shell.bindery-skin .nav-links a:hover {
     color: var(--text);
-    box-shadow: inset 0 -2px 0 var(--bd-brass);
+    box-shadow: inset 0 -2px 0 var(--bd-pewter);
 }
 
 .public-shell.bindery-skin .nav-link-text {
@@ -445,7 +451,7 @@
 }
 
 .public-shell.bindery-skin .shell-palette-trigger:hover {
-    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 58%, transparent);
     color: var(--text-secondary);
 }
 
@@ -469,8 +475,8 @@
 }
 
 .public-shell.bindery-skin .shell-icon-btn:hover {
-    border-color: color-mix(in srgb, var(--bd-brass) 48%, transparent);
-    color: var(--bd-brass);
+    border-color: color-mix(in srgb, var(--bd-pewter) 48%, transparent);
+    color: var(--bd-pewter);
     background: var(--bg-hover);
 }
 
@@ -487,8 +493,8 @@
 }
 
 .public-shell.bindery-skin .theme-toggle:hover {
-    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
-    color: var(--bd-brass);
+    border-color: color-mix(in srgb, var(--bd-pewter) 58%, transparent);
+    color: var(--bd-pewter);
 }
 
 /* --- The toolbar -------------------------------------------------------- */
@@ -519,7 +525,7 @@
     width: 16px;
     height: 3px;
     flex: 0 0 16px;
-    background: repeating-linear-gradient(90deg, var(--bd-brass) 0 3px, var(--bd-seal) 3px 6px);
+    background: repeating-linear-gradient(90deg, var(--bd-pewter) 0 3px, var(--bd-seal) 3px 6px);
 }
 
 /* A chip is a control with an edge. */
@@ -536,7 +542,7 @@
 
 .public-shell.bindery-skin .shell-chip:hover {
     color: var(--text);
-    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 52%, transparent);
 }
 
 /* The chosen chip is the current reading, and it is filled with the
@@ -625,7 +631,7 @@
 
 .public-shell.bindery-skin .shell-button:hover {
     color: var(--text);
-    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 58%, transparent);
 }
 
 .public-shell.bindery-skin .shell-button.is-primary {
@@ -657,7 +663,7 @@
     color: var(--text-dim);
 }
 
-/* The small light at the head of the navigator is a brass tack: the
+/* The small light at the head of the navigator is a silver tack: the
    stud that holds a cover down, with the light on it. It is the mark
    language of the skin said in one small object. */
 .public-shell.bindery-skin .shell-tree-dot {
@@ -665,7 +671,7 @@
     height: 9px;
     flex: 0 0 9px;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 28%, var(--bd-lead-bright) 0%, var(--bd-brass) 62%, var(--bd-brass-deep) 100%);
+    background: radial-gradient(circle at 34% 28%, var(--bd-lead-bright) 0%, var(--bd-pewter) 62%, var(--bd-pewter-deep) 100%);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--bd-stock-deep) 55%, transparent);
 }
 
@@ -737,7 +743,7 @@
 }
 
 .public-shell.bindery-skin .shell-tree-item.is-tag:hover {
-    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 52%, transparent);
     background: var(--bg-hover);
 }
 
@@ -759,7 +765,7 @@
 }
 
 .public-shell.bindery-skin .shell-tree-filter:focus-within {
-    border-color: color-mix(in srgb, var(--bd-brass) 62%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 62%, transparent);
 }
 
 .public-shell.bindery-skin #shell-tree-filter {
@@ -785,13 +791,13 @@
     border-left: 1px solid var(--glass-edge);
 }
 
-/* The panel carries the same brass tack as the navigator. */
+/* The panel carries the same silver tack as the navigator. */
 .public-shell.bindery-skin .shell-properties-dot {
     width: 9px;
     height: 9px;
     flex: 0 0 9px;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 28%, var(--bd-lead-bright) 0%, var(--bd-brass) 62%, var(--bd-brass-deep) 100%);
+    background: radial-gradient(circle at 34% 28%, var(--bd-lead-bright) 0%, var(--bd-pewter) 62%, var(--bd-pewter-deep) 100%);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--bd-stock-deep) 55%, transparent);
 }
 
@@ -833,7 +839,7 @@
     width: 12px;
     height: 3px;
     flex: 0 0 12px;
-    background: repeating-linear-gradient(90deg, var(--bd-brass) 0 3px, var(--bd-seal) 3px 6px);
+    background: repeating-linear-gradient(90deg, var(--bd-pewter) 0 3px, var(--bd-seal) 3px 6px);
 }
 
 .public-shell.bindery-skin .shell-property {
@@ -883,7 +889,7 @@
 
 .public-shell.bindery-skin .shell-featured-card:hover,
 .public-shell.bindery-skin .shell-featured-card:focus-visible {
-    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 58%, transparent);
     transform: translateY(-1px);
     box-shadow: 0 6px 18px -12px var(--shadow-color);
 }
@@ -907,7 +913,7 @@
 }
 
 .public-shell.bindery-skin .shell-featured-stars svg {
-    color: var(--bd-brass);
+    color: var(--bd-pewter);
 }
 
 .public-shell.bindery-skin .shell-featured-summary {
@@ -983,7 +989,7 @@
 }
 
 .public-shell.bindery-skin .shell-subscribe-input:focus {
-    border-color: color-mix(in srgb, var(--bd-brass) 62%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 62%, transparent);
     outline: none;
 }
 
@@ -1021,7 +1027,7 @@
    behind it, so it is opaque and it carries a shadow. */
 .public-shell.bindery-skin .shell-palette-box {
     background: var(--bd-panel);
-    border: 1px solid color-mix(in srgb, var(--bd-brass) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--bd-pewter) 30%, transparent);
     border-radius: var(--radius-lg);
     box-shadow: 0 26px 60px -28px var(--shadow-color);
     backdrop-filter: none;
@@ -1109,7 +1115,7 @@
 
 .public-shell.bindery-skin .post-card:hover,
 .public-shell.bindery-skin .post-card:focus-visible {
-    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 52%, transparent);
     transform: translateY(-1px);
     box-shadow: 0 8px 20px -14px var(--shadow-color);
 }
@@ -1268,8 +1274,8 @@
 }
 
 .public-shell.bindery-skin .share-bar .share-btn:hover {
-    color: var(--bd-brass);
-    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    color: var(--bd-pewter);
+    border-color: color-mix(in srgb, var(--bd-pewter) 58%, transparent);
     transform: translateY(-1px);
 }
 
@@ -1284,7 +1290,7 @@
 
 .public-shell.bindery-skin a.tag:hover {
     color: var(--bd-lead);
-    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 58%, transparent);
 }
 
 .public-shell.bindery-skin .tag.tag-more {
@@ -1335,7 +1341,7 @@
 
 /* --- The inventory ------------------------------------------------------ */
 
-/* A category chip wears its own colour as a block, with the leather's
+/* A category chip wears its own colour as a block, with the cover's
    ink on top of it. */
 .public-shell.bindery-skin .portfolio-bom-chip.is-category {
     background: var(--focus, var(--bd-lead));
@@ -1351,7 +1357,7 @@
 }
 
 .public-shell.bindery-skin .portfolio-bom-chip.is-stars {
-    color: var(--bd-brass);
+    color: var(--bd-pewter);
     font-family: var(--font-mono);
     font-size: 0.62rem;
 }
@@ -1399,7 +1405,7 @@
 
 .public-shell.bindery-skin .portfolio-chip:hover {
     color: var(--text);
-    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+    border-color: color-mix(in srgb, var(--bd-pewter) 52%, transparent);
 }
 
 .public-shell.bindery-skin .portfolio-chip.is-active {
@@ -1499,8 +1505,8 @@
    A mark is cut from paper: the pieces inherit the colour of the text
    around them, and the seal - the one small piece in every glyph - is
    printed in the skin's second ink. The sheet declares that ink for
-   the ground the reader is in, so the same sprite prints cream and
-   vermilion on the leather and ink and vermilion on the paper.
+   the ground the reader is in, so the same sprite prints pale ink and
+   coral on the cover and dark ink and coral on the paper.
 
    A filter chip is the one place the mark takes a shape of its own:
    the category's own glyph, so that the row still says which category

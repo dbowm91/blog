@@ -442,20 +442,20 @@ its own and a vocabulary of marks of its own. Four decisions are worth
 knowing before a template is touched:
 
 - **Its palette is its own.** Every colour it paints is one of its own —
-  the saddle leather ground, the verdigris that leads, the vermilion seal,
-  the brass fittings and its own category hues — and both schemes are in
+  the near-black cover ground, the azure that leads, the coral seal,
+  the silver fittings and its own category hues — and both schemes are in
   the sheet, so the skin is a complete design system rather than a
   recolouring of the active theme. There is no violet in it at all, and
   the contract test says so.
 - **Its marks are its own.** The skin draws a sprite in
   `shell/_bindery_icons.html` — every mark two to four flat pieces cut from
-  paper, laid squarely over one another, with exactly one vermilion seal
+  paper, laid squarely over one another, with exactly one coral seal
   among them — and the chrome takes its marks from that sprite.
 - **Its chrome is a board, not glass.** The skin gives the house's glass
   tokens hard values — `--glass-surface` is the board and `--glass-blur` is
   `none` — and leaves the rules that consume them alone, so the panes are
   opaque boards of stock.
-- **Its brand plate turns over with the ground.** The brand mark is a brass
+- **Its brand plate turns over with the ground.** The brand mark is a silver
   plate with the letter cut into it, so the plate and the letter swap inks
   between the schemes: a bright plate with a dark letter on the board, a
   deep plate with a light letter on the paper. The pair is a pair of

@@ -2397,23 +2397,36 @@ as a word on both grounds.
 ## The Bindery skin (2026-12-11)
 
 The fifteenth skin, and the one that binds a book. Bindery breaks the
-house's grammar in three places at once: the ground is a brown board that
-none of the other skins owns, the chrome is a board laid on the leather
+house's grammar in three places at once: the ground is a near-black board
+that none of the other skins owns, the chrome is a board laid on the cover
 rather than a pane of glass, and the marks are cut from paper rather than
 drawn, duplicated or divided.
 
-Brown was the one major hue the house had left. Teal, navy, pine, oxblood,
-indigo, petrol, abyss and espresso are all spoken for — Ember's ground is
-an espresso so near black that it reads as black, and Citron's is a warm
-ink-black — so a saddle leather is the one ground that is visibly brown.
-And a brown board is the one ground that takes a cool ink beautifully: the
-lead is verdigris, the green oxide that settles on old copper, where Ember
-already owns the warm copper and the brass.
+The skin was re-inked the same day it went out, and the reason is worth
+keeping. It first went out warm — a saddle-leather board, a verdigris lead,
+vermilion and brass — and it read as a brown book with orange and yellow
+fittings. Brown was the one major ground hue the house had left: teal, navy,
+pine, oxblood, indigo, petrol, abyss and espresso are all spoken for,
+Ember's ground is an espresso so near black that it reads as black, and
+Citron's is a warm ink-black. But a brown ground with brass and vermilion
+alongside it is a pairing the house does not want, and the verdict was that
+the book should be cool instead. The cover is now a cold morocco, `#0B0C10`;
+the ink on it is an azure, `#4FA8F5`; the seal is the coral of a wax stamp,
+`#F0637A`; and the fittings are silver, `#C6D1E0`. What no other skin has
+is a cold black board with an azure ink on it: Basalt's ground is a cold
+carbon too, but under a green ink.
+
+The tooling stays a blind tooling — a diaper of two diagonal rules — but it
+is now ruled in a slight grey rather than in an ink: `#8B95A8` at six
+percent on the dark cover and `#6B7688` at six percent on the paper, so the
+lattice reads as the grain of the board rather than as a pattern drawn on
+top of it. Blind tooling carries no metal by definition, so a silver fitting
+and a grey lattice turn out to be one idea, which the warm palette never was.
 
 The palette is a category tier of seven distinct hues and a status tier of
-four — cyan, vermilion, steel, jade, sand, coral and verdigris for the
-categories, jade, brass, vermilion and coral for the states — and none of
-them is violet, which `tests/test_css_contracts.py` audits for.
+four — cyan, coral, periwinkle, jade, pale steel, teal and azure for the
+categories, jade, azure, coral and cyan for the states — and none of them
+is violet, which `tests/test_css_contracts.py` audits for.
 
 The mark language was the hard part, for the same reason it was for Citron
 and Tidemark: the house had already spent the obvious devices. Aurora is
@@ -2447,35 +2460,43 @@ the test resolves it. The column seams use `var(--glass-edge)`, because
 the house bans a coloured one-sided `border-left` unless the rule is part
 of a complete frame — and a seam between two panes is not a frame.
 
-The one defect worth recording is the brand mark. It is a brass plate with
-the letter "DB" cut into it, and the brass is a different ink in the two
-schemes: on the dark board it is a bright `#E7B04A` and the letter is cut
-in the deep ink of the leather, but on the paper the brass has to be a
-readable `#8A5A12`, and a near-black letter on a dark bronze plate
-measures 3.25:1 — below the floor, and the one thing on the page that a
-reader of the light scheme could not read.
+The one defect worth recording is the brand mark. It is a plate with the
+letter "DB" cut into it, and the plate is a different ink in the two
+schemes: on the dark board it is the bright silver `#C6D1E0` and the letter
+is cut in the deep ink of the cover, but on the paper the plate has to be a
+readable deep slate, and a near-black letter cut into that slate measured
+3.25:1 — below the floor, and the one thing on the page that a reader of the
+light scheme could not read.
 
 The fix is a pair of tokens that turn over together: `--bd-plate` and
-`--bd-plate-ink`. On the dark board the plate is the bright brass and the
-letter is the deep ink; on the paper the plate is the deep brass and the
-letter is the paper's own colour, `#F3E8D4`. The letter now measures
-9.80:1 on the dark plate and 4.87:1 on the light one, and the contract test
+`--bd-plate-ink`. On the dark board the plate is the bright silver and the
+letter is the deep ink; on the paper the plate is the deep slate and the
+letter is the paper's own colour, `#E8EDF4`. The letter now measures
+13.04:1 on the dark plate and 5.68:1 on the light one, and the contract test
 holds the pair to the text floor in both grounds so it cannot drift back.
 
 The lesson is worth keeping: a skin that reuses one of its own inks as a
-*surface* has to own the ink that sits on it as well. The brass is an ink
+*surface* has to own the ink that sits on it as well. The silver is an ink
 in one scheme and a plate in the other, and the same word cannot be both.
+
+A second, smaller thing came out of the re-ink, and it is the reason a
+re-ink is worth doing rather than a fresh sheet. The dim ink of the light
+scheme was `#54637A`, which measured 4.78:1 on the tooled paper — below the
+floor, had any word been set on the bare ground of that scheme. It is now
+`#4E5D74`, and the dimmest role measures 5.01:1 even on the brightest wash
+of the ground.
 
 Measured rather than estimated, on the rendered page: swept across every
 text element on the home page and on the projects page, in either ground,
-the lowest contrast any text reached was 4.56:1 in the dark and 4.87:1 in
-the light. The four state badges measure 4.56:1, 7.06:1, 5.37:1 and 7.23:1
-on the dark boards and 5.44:1, 5.87:1, 5.79:1 and 5.70:1 on the light ones.
-The dimmest text role measures 5.97:1 on the dark board and 6.25:1 on the
-light one.
+the lowest contrast any text reached was 5.79:1 in the dark and 5.25:1 in
+the light, and nothing on either page fell below the 4.5:1 floor. The four
+state badges measure 5.79:1, 6.26:1, 6.26:1 and 9.80:1 on the dark boards
+and 5.94:1, 5.66:1, 5.72:1 and 5.70:1 on the light ones. The dimmest text
+role measures 7.28:1 on the dark board and 6.22:1 on the light one, and on
+the brightest wash of the ground it still measures 6.44:1 and 5.01:1.
 
 The skin was verified in the browser before it was committed: the ground in
-both schemes, the blind tooling, the headband under the top bar, the brass
+both schemes, the blind tooling, the headband under the top bar, the silver
 tack at the head of the panels, the cut-paper marks in the toolbar chips
 and in the tree navigator, and the contrast of every ink that is read as a
 word on both grounds.

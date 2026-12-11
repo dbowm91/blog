@@ -714,7 +714,7 @@ The shell offers fifteen skins, chosen by the `site_skin` column on
 | `verdant` | a deep pine ground under one living green wash, glass panes with a green seam, marks drawn as a trace that ends in a pad |
 | `citron` | a warm ink-black ground under a wash of citron and a second ink of vermilion, the chrome printed as opaque card, marks printed twice by two plates that do not line up |
 | `tidemark` | a tide-water teal ground ruled with a chart grid, bone paper for the light scheme, matte panels, a tide line under the top bar, marks cut at the waterline into two inks |
-| `bindery` | a saddle-leather ground blind-tooled with a lattice, cream laid paper for the light scheme, opaque boards, a brass and vermilion headband under the top bar, marks cut from paper with one seal in each |
+| `bindery` | a near-black morocco ground blind-tooled with a grey lattice, cool laid paper for the light scheme, opaque boards, a silver and coral headband under the top bar, marks cut from paper with one seal in each |
 
 `glass` remains the default and is the chrome the site has worn since the
 shell was built. The other fourteen are opt-in; Pixel Horizon reuses the pixel
@@ -1491,31 +1491,32 @@ declared in `base.css`, so the skin adds no extra font request.
 
 ## The Bindery Skin
 
-`bindery` dresses the shell as a bound working book: a saddle-leather ground
-blind-tooled with a lattice, cream laid paper for the light scheme, opaque
-boards instead of panes of glass, and every mark cut from paper so that one
-shape is assembled from flat pieces with a vermilion seal inside it. It is
-the skin for a blog that wants to look like it was bound rather than lit.
+`bindery` dresses the shell as a bound working book: a near-black morocco
+ground blind-tooled with a grey lattice, cool laid paper for the light
+scheme, opaque boards instead of panes of glass, and every mark cut from
+paper so that one shape is assembled from flat pieces with a coral seal
+inside it. It is the skin for a blog that wants to look like it was bound
+rather than lit.
 
-**The room is dark and the ink is verdigris.** The dark ground is a saddle
-leather, `#22150C`, and the ink on it is a verdigris, `#46CDB4`, which
-measures 9.02:1 on the ground and 8.13:1 on the board. The light ground is
-cream laid paper, `#F3E8D4`, ruled in the ink itself, and its readable
-accent is a deep verdigris, `#0B6F62`, at 4.99:1 on the paper and 5.45:1 on
-the board.
+**The room is dark and the ink is azure.** The dark ground is a cold
+morocco, `#0B0C10`, and the ink on it is an azure, `#4FA8F5`, which
+measures 7.68:1 on the ground and 7.05:1 on the board. The light ground is
+cool laid paper, `#E8EDF4`, and its readable accent is a deep blue,
+`#0B62B8`, at 5.17:1 on the paper and 5.66:1 on the board.
 
-**The leather is tooled.** A diaper of two diagonal rules lies over the whole
+**The cover is tooled.** A diaper of two diagonal rules lies over the whole
 ground, the pattern a binder stamps into a cover with a heated tool, drawn in
 two `repeating-linear-gradient`s and carried by the `--bd-tooling` token so
-that each ground rules its own — faintly in the brass on the leather, faintly
-in the ink on the paper. Three radial washes sit under the tooling: brass at
-one corner, a cool bounce off the copper fittings at the far side, and a warm
-one off the vermilion at the foot of the page. There is no picture.
+that each ground rules its own — in a slight grey on the near-black cover,
+`#8B95A8` at six percent, and in a deeper grey on the paper, `#6B7688` at
+six percent. Three radial washes sit under the tooling: silver at one
+corner, a cool bounce off the azure at the far side, and a warm one off the
+coral seal at the foot of the page. There is no picture.
 
 **A mark is cut from paper.** Every glyph in the sprite is two to four flat
 pieces laid squarely over one another, with hard edges and no stroke at all.
 The pieces take the ink of the surrounding text, and exactly one small piece
-in each mark carries the vermilion seal. A mark is assembled rather than
+in each mark carries the coral seal. A mark is assembled rather than
 drawn and divided rather than duplicated — it is neither a shadow, nor an
 echo, nor a misregistered plate, nor a shape cut in half, and no other skin
 cuts its marks.
@@ -1524,32 +1525,28 @@ cuts its marks.
 tokens hard values — `--glass-surface` is the board and `--glass-blur` is
 `none` — and leaves the rules that consume them alone, so the panes are
 opaque boards of stock framed by a cover edge. The one ornament is a headband
-of brass and vermilion painted into the lower border of the top bar, the way
-a headband runs along the top of a spine, and a brass tack at the head of
+of silver and coral painted into the lower border of the top bar, the way
+a headband runs along the top of a spine, and a silver tack at the head of
 the navigator and the properties panel.
 
-**The brand plate turns over with the ground.** The brand mark is a brass
+**The brand plate turns over with the ground.** The brand mark is a silver
 plate with the letter cut into it, so the plate and the letter swap inks
 between the schemes: a bright plate with a dark letter on the board, a deep
-plate with a light letter on the paper. The letter measures 9.80:1 on the
-dark plate and 4.87:1 on the light one.
+plate with a light letter on the paper. The letter measures 13.04:1 on the
+dark plate and 5.68:1 on the light one.
 
 **Measured on the rendered page, in both grounds.** Swept across every text
 element on the home page and on the projects page, the lowest contrast any
-text reached was 4.56:1 in the dark and 4.87:1 in the light — the dark one
-is the vermilion of an "Alpha" badge on the board, the light one the letter
-cut into the brand plate. The four state badges measure 4.56:1, 7.06:1,
-5.37:1 and 7.23:1 on the dark boards — Alpha, Beta, Experimental and Stable
-— and 5.44:1, 5.87:1, 5.79:1 and 5.70:1 on the light ones. The dimmest text
-role, `--text-dim`, measures 5.97:1 on the dark board and 6.25:1 on the
-light one, and the body text measures 13.61:1 and 15.80:1. On the brightest
-wash of the ground the dimmest role falls to 4.70:1 in the dark and 4.77:1
-in the light.
-
-**Three voices, all the site's own.** IBM Plex Sans for the interface, IBM
-Plex Mono for the display headings and Cascadia Code for the code, all three
-already self-hosted in `app/static/fonts/` and already declared in
-`base.css`, so the skin adds no extra font request.
+text reached was 5.79:1 in the dark and 5.25:1 in the light — the dark one
+is the coral of an "Alpha" badge on the board, the light one the azure of a
+section eyebrow on the paper — and nothing on either page fell below the
+4.5:1 floor. The four state badges measure 5.79:1, 6.26:1, 6.26:1 and
+9.80:1 on the dark boards — Alpha, Beta, Stable and Experimental — and
+5.94:1, 5.66:1, 5.72:1 and 5.70:1 on the light ones. The dimmest text role,
+`--text-dim`, measures 7.28:1 on the dark board and 6.22:1 on the light
+one, and the body text measures 17.53:1 and 15.17:1 on the two grounds. On
+the brightest wash of the ground the dimmest role still measures 6.44:1 in
+the dark and 5.01:1 in the light.
 
 ## The Skin Preview
 
