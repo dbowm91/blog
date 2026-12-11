@@ -538,9 +538,10 @@ thing so the ground does not band on a wide screen. The light ground
 mirrors it on pale paper.
 
 **Cardinal's ground is dark and its highlights are loud.** The dark
-ground is a blackened oxblood near black and the ink on it is a
+ground is a blackened oxblood very nearly black, and the ink on it is a
 near-white, and the seam, the borders and the glass are held further out
-of the ground than they were, so the red carries the page. The light
+of the ground than they were, so the red carries the page. The washes
+were lifted to match the black, so the light in the room survives it. The light
 ground stays paper — what changed there is the ink, the border and the
 category tier, which are deeper.
 
@@ -569,9 +570,10 @@ a deep pine ground, with a fine grain over the whole thing so the ground
 does not band on a wide screen. The light ground mirrors it on pale paper.
 
 **Verdant's ground is dark and its highlights are loud.** The dark ground
-is a pine black and the ink on it is a near-white, and the seam, the
-borders and the glass are held further out of the ground than they were,
-so the green carries the page. The light ground stays paper — what changed
+is a pine black very nearly black, and the ink on it is a near-white, and
+the seam, the borders and the glass are held further out of the ground
+than they were, so the green carries the page. The washes were lifted to
+match the black, so the light in the room survives it. The light ground stays paper — what changed
 there is the ink, the border and the category tier, which are deeper.
 
 **Verdant's marks are a trace that ends in a pad.** Every glyph in the

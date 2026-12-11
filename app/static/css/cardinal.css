@@ -72,8 +72,8 @@
    are laid over it, and a wash over a black reads as a stain while the
    same wash over an oxblood reads as light through a red curtain. */
 .public-shell.cardinal-skin {
-    --cd-ground: #070103;
-    --cd-ground-deep: #020001;
+    --cd-ground: #020101;
+    --cd-ground-deep: #010000;
     --cd-crimson: #FF3F54;
     --cd-crimson-bright: #FF9AA3;
     --cd-scarlet: #EC2A4C;
@@ -94,20 +94,20 @@
     --cd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
 
     /* The seam. The hot light along the top of a horizontal pane. */
-    --cd-seam: color-mix(in srgb, var(--cd-crimson-bright) 38%, transparent);
+    --cd-seam: color-mix(in srgb, var(--cd-crimson-bright) 44%, transparent);
 
     /* The ground's ink. */
     --bg: var(--cd-ground);
-    --bg-surface: color-mix(in srgb, #FFFFFF 7%, transparent);
-    --bg-elevated: color-mix(in srgb, #FFFFFF 11%, transparent);
+    --bg-surface: color-mix(in srgb, #FFFFFF 9%, transparent);
+    --bg-elevated: color-mix(in srgb, #FFFFFF 13%, transparent);
     --bg-hover: color-mix(in srgb, var(--cd-crimson) 20%, transparent);
-    --border: color-mix(in srgb, #FFFFFF 19%, transparent);
+    --border: color-mix(in srgb, #FFFFFF 24%, transparent);
 
-    --text: #FDF4F5;
-    --text-secondary: #E8D2D4;
+    --text: #FFF8F9;
+    --text-secondary: #EFDCDD;
     --text-muted: #C0A5A9;
     --text-dim: #A3878B;
-    --text-caption: #DDC4C6;
+    --text-caption: #E4D1D3;
 
     /* The ink on the gradient is the ink of the ground. The gradient is
        hot here — a current — so the mark on it is dark. */
@@ -118,16 +118,16 @@
     --accent: var(--cd-crimson);
     --accent-hover: var(--cd-crimson-bright);
     --accent-text: var(--cd-crimson-bright);
-    --accent-dim: color-mix(in srgb, var(--cd-crimson) 30%, transparent);
+    --accent-dim: color-mix(in srgb, var(--cd-crimson) 36%, transparent);
 
     --red: #FF6B78;
     --red-dim: color-mix(in srgb, #FF6B78 20%, transparent);
     --green: var(--cd-jade);
     --yellow: var(--cd-amber);
     --code-bg: color-mix(in srgb, var(--cd-ground-deep) 86%, var(--cd-crimson) 14%);
-    --navbar-bg: color-mix(in srgb, var(--cd-ground) 66%, transparent);
-    --overlay-bg: color-mix(in srgb, var(--cd-ground-deep) 84%, transparent);
-    --shadow-color: color-mix(in srgb, #000000 72%, transparent);
+    --navbar-bg: color-mix(in srgb, var(--cd-ground) 74%, transparent);
+    --overlay-bg: color-mix(in srgb, var(--cd-ground-deep) 90%, transparent);
+    --shadow-color: color-mix(in srgb, #000000 78%, transparent);
 
     /* The categorical palette, brought by the skin. A category is a mark
        before it is a word: a glyph on a chip, a dot on a card, a tint on
@@ -227,10 +227,10 @@
 .public-shell.cardinal-skin::before {
     background-color: var(--cd-ground);
     background-image:
-        radial-gradient(1080px 760px at 5% -13%, color-mix(in srgb, var(--cd-crimson) 26%, transparent), transparent 62%),
-        radial-gradient(900px 640px at 95% 1%, color-mix(in srgb, var(--cd-ember) 16%, transparent), transparent 60%),
-        radial-gradient(1180px 840px at 54% 107%, color-mix(in srgb, var(--cd-scarlet) 13%, transparent), transparent 60%),
-        linear-gradient(to bottom, transparent 74%, color-mix(in srgb, var(--cd-crimson) 7%, transparent) 86%, transparent 96%),
+        radial-gradient(1080px 760px at 5% -13%, color-mix(in srgb, var(--cd-crimson) 32%, transparent), transparent 62%),
+        radial-gradient(900px 640px at 95% 1%, color-mix(in srgb, var(--cd-ember) 20%, transparent), transparent 60%),
+        radial-gradient(1180px 840px at 54% 107%, color-mix(in srgb, var(--cd-scarlet) 17%, transparent), transparent 60%),
+        linear-gradient(to bottom, transparent 74%, color-mix(in srgb, var(--cd-crimson) 9%, transparent) 86%, transparent 96%),
         var(--cd-grain);
     background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 160px 160px;
     background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
@@ -262,11 +262,11 @@
    because red that has been through glass is still red — a red that has
    been through a neutral film is only pink. */
 .public-shell.cardinal-skin {
-    --glass-fill: 66%;
+    --glass-fill: 72%;
     --glass-surface: color-mix(in srgb, var(--cd-ground) 58%, transparent);
     --glass-blur: blur(18px) saturate(128%);
-    --glass-edge: color-mix(in srgb, #FFFFFF 17%, transparent);
-    --glass-lip: color-mix(in srgb, #FFFFFF 12%, transparent);
+    --glass-edge: color-mix(in srgb, #FFFFFF 20%, transparent);
+    --glass-lip: color-mix(in srgb, #FFFFFF 15%, transparent);
     --glass-tile: color-mix(in srgb, var(--cd-ground) 72%, transparent);
 }
 

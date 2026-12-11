@@ -4572,7 +4572,8 @@ class TestCardinalSkin:
         """
         css = self._css()
         for token, value in (
-            ("--cd-ground", "#070103"),
+            ("--cd-ground", "#020101"),
+            ("--cd-ground-deep", "#010000"),
             ("--cd-crimson", "#FF3F54"),
             ("--cd-crimson-bright", "#FF9AA3"),
             ("--cd-scarlet", "#EC2A4C"),
@@ -4591,7 +4592,7 @@ class TestCardinalSkin:
         """
         for sheet in self.OTHERS:
             other = _read(sheet)
-            for value in ("#070103", "#FF3F54", "#FF9AA3", "#EC2A4C", "#F4E7E4"):
+            for value in ("#020101", "#010000", "#FF3F54", "#FF9AA3", "#EC2A4C", "#F4E7E4"):
                 assert value not in other, f"{value} is {sheet}'s colour too"
 
     def test_the_skin_carries_two_grounds(self) -> None:
@@ -4602,7 +4603,7 @@ class TestCardinalSkin:
         css = self._css()
         assert '[data-color-scheme="light"] .public-shell.cardinal-skin' in css
         assert "--cd-paper: #F4E7E4;" in css, "the paper ground is not the skin's"
-        assert "--text: #FDF4F5;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #FFF8F9;" in css, "the dark ground's ink is not the skin's"
         assert "--text: #110608;" in css, "the paper's ink is not the skin's"
 
     def test_the_ground_is_washed_and_lit(self) -> None:
@@ -4722,7 +4723,7 @@ class TestCardinalSkin:
         knows it.
         """
         css = self._css()
-        assert "--cd-seam: color-mix(in srgb, var(--cd-crimson-bright) 38%, transparent);" in css, (
+        assert "--cd-seam: color-mix(in srgb, var(--cd-crimson-bright) 44%, transparent);" in css, (
             "the seam is not the skin's hot one"
         )
         hot = [
@@ -4742,7 +4743,7 @@ class TestCardinalSkin:
         """
         dark = relative_luminance(_parse_color(self._tokens("dark")["--bg"]))
         paper = relative_luminance(_parse_color(self._tokens("light")["--bg"]))
-        assert dark < 0.01, f"the dark ground is not dark: {dark:.4f}"
+        assert dark < 0.005, f"the dark ground is not near-black: {dark:.5f}"
         assert paper > 0.6, f"the paper ground is not a light ground: {paper:.4f}"
 
         for scheme in ("dark", "light"):
@@ -4896,7 +4897,8 @@ class TestVerdantSkin:
         """
         css = self._css()
         for token, value in (
-            ("--vd-ground", "#030C08"),
+            ("--vd-ground", "#000301"),
+            ("--vd-ground-deep", "#000100"),
             ("--vd-sprout", "#35E87E"),
             ("--vd-sprout-bright", "#A4FFC6"),
             ("--vd-moss", "#0E9C55"),
@@ -4914,7 +4916,7 @@ class TestVerdantSkin:
         """
         for sheet in self.OTHERS:
             other = _read(sheet)
-            for value in ("#030C08", "#35E87E", "#A4FFC6", "#0E9C55", "#E9F1E2"):
+            for value in ("#000301", "#000100", "#35E87E", "#A4FFC6", "#0E9C55", "#E9F1E2"):
                 assert value not in other, f"{value} is {sheet}'s colour too"
 
     def test_the_skin_carries_two_grounds(self) -> None:
@@ -4925,7 +4927,7 @@ class TestVerdantSkin:
         css = self._css()
         assert '[data-color-scheme="light"] .public-shell.verdant-skin' in css
         assert "--vd-paper: #E9F1E2;" in css, "the paper ground is not the skin's"
-        assert "--text: #F3FBF5;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #F8FDF9;" in css, "the dark ground's ink is not the skin's"
         assert "--text: #09140F;" in css, "the paper's ink is not the skin's"
 
     def test_the_ground_is_washed_and_lit(self) -> None:
@@ -5071,7 +5073,7 @@ class TestVerdantSkin:
         knows it.
         """
         css = self._css()
-        assert "--vd-seam: color-mix(in srgb, var(--vd-sprout-bright) 36%, transparent);" in css, (
+        assert "--vd-seam: color-mix(in srgb, var(--vd-sprout-bright) 42%, transparent);" in css, (
             "the seam is not the skin's green one"
         )
         hot = [
@@ -5091,7 +5093,7 @@ class TestVerdantSkin:
         """
         dark = relative_luminance(_parse_color(self._tokens("dark")["--bg"]))
         paper = relative_luminance(_parse_color(self._tokens("light")["--bg"]))
-        assert dark < 0.01, f"the dark ground is not dark: {dark:.4f}"
+        assert dark < 0.005, f"the dark ground is not near-black: {dark:.5f}"
         assert paper > 0.6, f"the paper ground is not a light ground: {paper:.4f}"
 
         for scheme in ("dark", "light"):

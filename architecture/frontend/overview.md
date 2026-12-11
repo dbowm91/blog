@@ -1264,9 +1264,11 @@ wants to look warm and expensive rather than cold, and for a product demo
 that should read as a piece of hardware with the lights on.
 
 **The room is dark and the red is loud.** A contrast pass took the
-ground down to a blackened oxblood and the ink up to a near-white, and it
-brought the seam, the borders and the glass further out of the ground, so
-the red is the only bright thing on the page. The light ground keeps its
+ground down to a blackened oxblood that is very nearly black, and the ink
+up to a near-white, and it brought the seam, the borders and the glass
+further out of the ground, so the red is the only bright thing on the page.
+The washes were lifted to match the black, so the light in the room
+survives it. The light ground keeps its
 paper — it is still paper — but its inks, its borders and its category
 colours are deeper than they were, and the gradient there is a deep wine
 rather than a wash.
@@ -1322,9 +1324,11 @@ look alive and modern rather than cold, and for a product demo that should
 read as a board with the lights on.
 
 **The room is dark and the green is loud.** A contrast pass took the
-ground down to a pine black and the ink up to a near-white, and it brought
-the seam, the borders and the glass further out of the ground, so the green
-is the only bright thing on the page. The light ground keeps its paper — it
+ground down to a pine black that is very nearly black, and the ink up to a
+near-white, and it brought the seam, the borders and the glass further out
+of the ground, so the green is the only bright thing on the page. The
+washes were lifted to match the black, so the light in the room survives
+it. The light ground keeps its paper — it
 is still paper — but its inks, its borders and its category colours are
 deeper than they were, and the gradient there is a deep green rather than a
 wash.

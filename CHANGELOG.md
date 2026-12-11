@@ -459,6 +459,20 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **Verdant and Cardinal grounds went the rest of the way to black.**
+  The contrast pass stopped at a dark ground; this one takes it to the
+  floor. Verdant's pine is now a green-black of a luminance of 0.0007 and
+  Cardinal's oxblood a red-black of 0.0004 — the colour left in each is the
+  tint the wash is laid over, and nothing else. The washes were lifted to
+  match, so the light in the room survives the black; the seams went to
+  forty-two and forty-four per cent; the borders and the glass came further
+  out of the ground. The signal keeps its hue and gets louder in practice:
+  Verdant's green, Cardinal's red, each the only bright thing on the page.
+  The light ground does not move at all — the paper is still paper — and
+  every ink was measured again against its ground and against the stops of
+  the gradient: on the near-black grounds the tightest is 6.35:1, and
+  nothing in that set falls under 4.8:1
+
 - The **Verdant and Cardinal skins went darker, with louder colour.** Both
   skins were raised for contrast. The dark grounds went down — Verdant's pine
   to a pine black, Cardinal's oxblood to a blackened oxblood near black — and
