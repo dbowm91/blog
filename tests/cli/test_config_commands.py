@@ -197,6 +197,19 @@ class TestConfigCheck:
         )
         assert result.exit_code == 0
 
+    def test_check_reads_the_config_named_by_the_group(self, runner, tmp_path):
+        """`devlog --config PATH config check` checks PATH.
+
+        The group and the command both offer --config. The command's own
+        value wins; without one the group's applies.
+        """
+        config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
+        result = runner.invoke(
+            main,
+            ["--config", str(config_file), "config", "check", "--no-filesystem"],
+        )
+        assert result.exit_code == 0, result.output
+
     def test_check_missing_secret_key(self, runner, tmp_path):
         toml = _minimal_toml()
         config_file = _write_config(tmp_path / "config.toml", toml)

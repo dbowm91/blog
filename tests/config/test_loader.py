@@ -252,7 +252,19 @@ class TestLoadEffectiveConfig:
         )
         assert config.app.title == "CLI Title"
 
-    def test_no_config_file_returns_defaults(self, patched_env: None) -> None:
+    def test_no_config_file_returns_defaults(
+        self, patched_env: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Nothing to read anywhere means the defaults stand.
+
+        The candidate chain ends at the current directory and at the user's
+        home, so the test stands somewhere empty and points the environment
+        at files that are not there. Otherwise it reads whatever the
+        machine happens to keep and reports that as the configuration.
+        """
+        monkeypatch.setenv("DEVLOG_CONFIG", str(tmp_path / "absent.toml"))
+        monkeypatch.setenv("DEVLOG_ENV_FILE", str(tmp_path / "absent.env"))
+        monkeypatch.chdir(tmp_path)
         config = load_effective_config(
             config_path=Path("/nonexistent/config.toml"), skip_env_file=True
         )

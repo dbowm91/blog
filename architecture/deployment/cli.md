@@ -58,6 +58,11 @@ Because these are options of the root group, they must appear **before** the sub
 `devlog --json admin list`, not `devlog admin list --json`. Most groups additionally define their
 own `--json` option, which is OR-ed with the global one — see [Notes and Gotchas](#notes-and-gotchas).
 
+A command that defines its own `--config` or `--env-file` uses its own value when one is given and
+falls back to the global one otherwise. `config check` follows this rule, as `config migrate`
+already did, so `devlog --config PATH config check` checks `PATH` rather than falling back on
+whatever configuration the working directory holds.
+
 ### Top-level surface
 
 | Command | Kind | Purpose |

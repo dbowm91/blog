@@ -96,6 +96,11 @@ def post_with_cover(app, app_server):
 
     yield post_id
 
+    # The uploads directory is shared with the rest of the session, and a
+    # file left behind in it is an orphan to every test that scans for
+    # them. The post that referenced it goes with the session's database.
+    storage.delete(SOURCE_FILENAME)
+
 
 @pytest.fixture(scope="session")
 def post_without_cover(app, app_server):

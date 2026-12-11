@@ -42,6 +42,17 @@ def app(tmp_path_factory):
             "CSRF_ENABLED": False,
         }
     )
+
+    # The storage backend is a process-wide singleton, and it binds to the
+    # first application the process creates. Without this, an application
+    # built by an earlier test would keep that binding and this
+    # application's uploads would be written to another application's
+    # folder.
+    from app.storage import rebind_storage
+
+    with app.app_context():
+        rebind_storage()
+
     # Disable page view buffer in tests
     import app.config as _app_config
 

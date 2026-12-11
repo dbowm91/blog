@@ -35,7 +35,12 @@ class TestColorSchemeBootstrap:
 
 
 class TestColorSchemeToggle:
-    """Verify the toggle button cycles through schemes."""
+    """Verify the toggle button switches the appearance in effect.
+
+    The toggle moves between the two appearances rather than walking the
+    three stored preferences, so a click never stores "system" and the
+    reader's first click is always meaningful.
+    """
 
     def test_toggle_exists(self, page, app_server):
         page.goto(f"{app_server}/")
@@ -50,19 +55,26 @@ class TestColorSchemeToggle:
         label = toggle.get_attribute("aria-label")
         assert label and "Color scheme:" in label
 
-    def test_toggle_cycles_system_to_dark(self, page, app_server):
+    def test_toggle_from_a_system_preference_lands_on_the_other_appearance(
+        self, page, app_server
+    ):
+        """A stored "system" resolves to the OS appearance; the click moves to the other one."""
         page.goto(f"{app_server}/")
         page.evaluate("localStorage.setItem('blog-color-scheme', 'system')")
         page.reload()
         page.wait_for_timeout(500)
 
+        prefers_dark = page.evaluate(
+            "window.matchMedia('(prefers-color-scheme: dark)').matches"
+        )
+
         page.locator("button.theme-toggle").click()
         page.wait_for_timeout(200)
 
         stored = page.evaluate("localStorage.getItem('blog-color-scheme')")
-        assert stored == "dark"
+        assert stored == ("light" if prefers_dark else "dark")
 
-    def test_toggle_cycles_dark_to_light(self, page, app_server):
+    def test_toggle_switches_dark_to_light(self, page, app_server):
         page.goto(f"{app_server}/")
         page.evaluate("localStorage.setItem('blog-color-scheme', 'dark')")
         page.reload()
@@ -74,7 +86,8 @@ class TestColorSchemeToggle:
         stored = page.evaluate("localStorage.getItem('blog-color-scheme')")
         assert stored == "light"
 
-    def test_toggle_cycles_light_to_system(self, page, app_server):
+    def test_toggle_switches_light_to_dark(self, page, app_server):
+        """A stored light preference flips to dark on the first click."""
         page.goto(f"{app_server}/")
         page.evaluate("localStorage.setItem('blog-color-scheme', 'light')")
         page.reload()
@@ -84,7 +97,9 @@ class TestColorSchemeToggle:
         page.wait_for_timeout(200)
 
         stored = page.evaluate("localStorage.getItem('blog-color-scheme')")
-        assert stored == "system"
+        assert stored == "dark"
+        scheme = page.evaluate("document.documentElement.getAttribute('data-color-scheme')")
+        assert scheme == "dark"
 
     def test_toggle_updates_aria_label(self, page, app_server):
         page.goto(f"{app_server}/")

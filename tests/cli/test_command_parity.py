@@ -209,6 +209,15 @@ class TestDataParity:
 
 
 class TestMediaParity:
+    @pytest.fixture(autouse=True)
+    def _own_uploads(self, isolated_uploads):
+        """The media assertions are about a store with nothing in it.
+
+        The uploads directory belongs to the whole session, so the store
+        this class reads is one of its own rather than whatever the rest of
+        the suite has left in the shared folder.
+        """
+
     def test_service_scan(self, app, db):
         from app.services.operations.media import scan_orphaned_media
 
@@ -244,6 +253,24 @@ class TestMediaParity:
             assert result.code == "media.cleanup.complete"
             assert result.orphaned_deleted == 0
             assert result.missing_cleared == 0
+
+    def test_the_cleanup_reads_the_folder_the_app_was_pointed_at(self, app, db):
+        """The cleanup follows the configured upload folder.
+
+        The isolation this class relies on is only sound if the service
+        follows the configuration, so the orphan is planted in the folder
+        the application was pointed at and must be found there.
+        """
+        from app.services.operations.media import apply_orphaned_media_cleanup
+        from app.storage import get_storage
+
+        with app.app_context():
+            storage = get_storage()
+            storage.save("orphan-for-parity.png", bytes.fromhex("89504e470d0a1a0a") + b"0" * 16)
+            result = apply_orphaned_media_cleanup()
+            assert result.ok
+            assert result.orphaned_deleted == 1
+            assert not storage.exists("orphan-for-parity.png")
 
     def test_devlog_media_cleanup_dry_run(self, runner):
         result = runner.invoke(main, ["media", "cleanup"])
