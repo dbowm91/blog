@@ -818,6 +818,14 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **configuration check called the application's own settings
+  unknown**. The validator's schema had not kept up with the loader: it
+  knew no `[paths]` section and no `session_cookie_secure`, so a
+  configuration that set where the installation keeps its files or how
+  its cookies are sent — both documented, both read by the application —
+  was reported as unrecognised and failed the check. The schema now knows
+  the section and the keys the loader reads beside the sections, and a
+  misspelt path is still an error
 - The **media cleanup was reading a folder it did not own**. The uploads
   directory belongs to the whole session: the browser tests leave their
   fixtures in it, and a session that was interrupted left them there for

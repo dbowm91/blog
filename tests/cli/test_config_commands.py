@@ -210,6 +210,33 @@ class TestConfigCheck:
         )
         assert result.exit_code == 0, result.output
 
+    def test_check_accepts_the_paths_section_and_the_top_level_scalars(self, runner, tmp_path):
+        """`[paths]` and `session_cookie_secure` are configuration the loader reads.
+
+        The schema check reported both as unknown, and a versioned file with
+        an unknown key fails the check outright.
+        """
+        toml = _minimal_toml().replace(
+            "config_version = 1\n",
+            "config_version = 1\nsession_cookie_secure = false\n",
+            1,
+        ) + (
+            "\n[paths]\n"
+            'data_dir = "/srv/data"\n'
+            'log_dir = "/srv/logs"\n'
+            'runtime_dir = "/srv/run"\n'
+            'uploads_dir = "/srv/data/uploads"\n'
+        )
+        config_file = _write_config(tmp_path / "config.toml", toml)
+        result = runner.invoke(
+            main,
+            ["--json", "config", "check", "--config", str(config_file), "--no-filesystem"],
+        )
+        data = json.loads(result.output)
+        codes = [f["code"] for f in data["details"]["findings"]]
+        assert [c for c in codes if c.startswith("schema.unknown")] == []
+        assert result.exit_code != 3, data
+
     def test_check_missing_secret_key(self, runner, tmp_path):
         toml = _minimal_toml()
         config_file = _write_config(tmp_path / "config.toml", toml)
