@@ -15,12 +15,19 @@
    chrome is fixed and the columns scroll inside it. The status bar is the
    de facto footer — it is always on screen — so the document itself never
    scrolls and there is no bottom of the outer page to reach. */
-.public-shell {
+:root {
     /* The height of the bar along the top. The navigator drawer comes out
        below it, and the script measures the bar and corrects the value when
-       the bar has wrapped. */
-    --shell-topbar-h: 46px;
+       the bar has wrapped.
 
+       The value is declared on the root and not on the shell, because the
+       script writes its measurement to the root element. A declaration on
+       the shell would shadow it - the shell is the body - and the drawer
+       would open under a bar that is not the height of the bar. */
+    --shell-topbar-h: 46px;
+}
+
+.public-shell {
     /* The shell is exactly one viewport tall, so the unit is the whole
        argument. `vh` is the height of the window with the browser's own
        bars out of the way — on a phone that is taller than the part of the
@@ -1660,6 +1667,13 @@ input[type="search"].shell-tree-filter-input::placeholder {
         bottom: 0;
         left: 0;
         width: min(300px, 84vw);
+        /* The tree is a column of the frame on a wide screen, where it
+           fills the height. As a drawer it is a box with a top and a
+           bottom, and the height of the column rule would make it taller
+           than the space between them - over-constrained, and the top
+           would be dropped, so the drawer would come out over the bar
+           instead of below it. */
+        height: auto;
         z-index: 120;
         box-shadow: 0 0 36px var(--shadow-color);
     }

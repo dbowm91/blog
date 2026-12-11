@@ -432,6 +432,55 @@ class TestMobileNavOwnership:
         assert '.mobile-menu-toggle[aria-expanded="true"] .mobile-menu-icon-close' in selectors
 
 
+class TestNavigatorDrawerPlacement:
+    """The navigator drawer opens below the bar, and not over it.
+
+    The drawer is a fixed box with a top and a bottom. The height that
+    gives the tree its full column belongs to the wide screen, where the
+    tree is a column of the frame; a drawer that keeps that height is taller
+    than the space between its own top and bottom, and the browser drops the
+    top, so the drawer comes out over the bar instead of below it - and the
+    head of the drawer covers the button that opened it.
+    """
+
+    def _drawer_rules(self) -> list[StyleRule]:
+        return [
+            rule
+            for rule in _parse_rules(_read("shell.css"))
+            if "shell-drawer-open" in rule.selector and "shell-tree" in rule.selector
+        ]
+
+    def test_the_drawer_does_not_keep_the_column_height(self) -> None:
+        rules = self._drawer_rules()
+        assert rules, "shell.css has no rule for the open navigator drawer"
+        for rule in rules:
+            height = rule.declarations().get("height")
+            assert height == "auto", (
+                "the open drawer must set its own height, or the height of "
+                f"the column makes it over-constrained: {rule.selector} "
+                f"declares height {height!r}"
+            )
+
+    def test_the_bar_height_is_declared_where_the_script_writes_it(self) -> None:
+        """The script measures the bar and writes the value to the root.
+
+        The shell is the body, so a declaration of the same name on the
+        shell shadows the measurement, and the drawer opens under a bar that
+        is not the height of the bar.
+        """
+        declaring = [
+            rule
+            for rule in _parse_rules(_read("shell.css"))
+            if "--shell-topbar-h" in rule.declarations()
+        ]
+        assert declaring, "shell.css never declares --shell-topbar-h"
+        for rule in declaring:
+            assert ":root" in rule.selector, (
+                "--shell-topbar-h must be declared on the root, where the "
+                f"script writes its measurement; it is declared on {rule.selector}"
+            )
+
+
 class TestAnchorBaseline:
     def test_base_css_declares_bare_anchor_rule(self) -> None:
         bare_anchors = [

@@ -936,6 +936,20 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **navigator drawer came out over the top bar instead of under
+  it**. The drawer is a fixed box with a top and a bottom, but it kept
+  the height of the column rule it wears on a wide screen, where the tree
+  fills the frame: taller than the space between its own top and its
+  bottom, the box was over-constrained and the browser dropped the top,
+  so the drawer began at the top of the window and its head covered the
+  button that had opened it. The bar's height was declared on the shell,
+  which is the body, and so shadowed the value `shell.js` measures onto
+  the root element - the drawer never knew that the bar had grown. The
+  height belongs to the root now, and the drawer sets its own: it opens
+  below the bar at every width from 320 pixels up, with the button that
+  opened it still under the reader's thumb. A test asks the drawer where
+  it opens at a 390-pixel viewport, and a second asks the button to close
+  the drawer it opened
 - The **`config explain` blamed the wrong file for the AI key**. The
   application never reads the key from `config.toml` — the loader skips
   it there, and the validator calls it an error — and under the
