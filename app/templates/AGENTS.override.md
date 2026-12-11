@@ -187,21 +187,21 @@ into `--shell-topbar-h`.
 
 ## The Skins
 
-The shell's chrome can be worn thirteen ways beyond the glass it was built
+The shell's chrome can be worn fourteen ways beyond the glass it was built
 with: `pixel`, `pixel-horizon`, `lucid`, `aurora`, `ember`, `cobalt`,
-`basalt`, `meridian`, `glacier`, `cardinal`, `verdant`, `citron` and
-`tidemark`. The skin
+`basalt`, `meridian`, `glacier`, `cardinal`, `verdant`, `citron`, `tidemark` and
+`bindery`. The skin
 is a site setting (`site_skin`), and it reaches the templates as
 `is_pixel_skin`, `is_pixel_horizon_skin`, `is_lucid_skin`,
 `is_aurora_skin`, `is_ember_skin`, `is_cobalt_skin`, `is_basalt_skin`,
 `is_meridian_skin`, `is_glacier_skin`, `is_cardinal_skin`,
-`is_verdant_skin`, `is_citron_skin` and `is_tidemark_skin` from
+`is_verdant_skin`, `is_citron_skin`, `is_tidemark_skin` and `is_bindery_skin` from
 `app/context_processors.py`.
 
 Two things in the markup are skin-conditional. The navigator's glyphs are a
 sprite when the site wears one of the pixel skins and the stroked set
 otherwise; Lucid, Aurora, Ember, Cobalt, Basalt, Meridian, Glacier,
-Cardinal, Verdant, Citron and Tidemark each draw a sprite of their own and use
+Cardinal, Verdant, Citron, Tidemark and Bindery each draw a sprite of their own and use
 that, so
 their marks carry their geometry. The favicon follows the pixel skins,
 whose sprite has a mark of its own.
@@ -436,6 +436,31 @@ knowing before a template is touched:
   tokens hard values — `--glass-surface` is the panel and `--glass-blur` is
   `none` — and leaves the rules that consume them alone, so the panes are
   opaque panels of stock.
+
+Bindery is the fifteenth, and it brings a ground of its own, a material of
+its own and a vocabulary of marks of its own. Four decisions are worth
+knowing before a template is touched:
+
+- **Its palette is its own.** Every colour it paints is one of its own —
+  the saddle leather ground, the verdigris that leads, the vermilion seal,
+  the brass fittings and its own category hues — and both schemes are in
+  the sheet, so the skin is a complete design system rather than a
+  recolouring of the active theme. There is no violet in it at all, and
+  the contract test says so.
+- **Its marks are its own.** The skin draws a sprite in
+  `shell/_bindery_icons.html` — every mark two to four flat pieces cut from
+  paper, laid squarely over one another, with exactly one vermilion seal
+  among them — and the chrome takes its marks from that sprite.
+- **Its chrome is a board, not glass.** The skin gives the house's glass
+  tokens hard values — `--glass-surface` is the board and `--glass-blur` is
+  `none` — and leaves the rules that consume them alone, so the panes are
+  opaque boards of stock.
+- **Its brand plate turns over with the ground.** The brand mark is a brass
+  plate with the letter cut into it, so the plate and the letter swap inks
+  between the schemes: a bright plate with a dark letter on the board, a
+  deep plate with a light letter on the paper. The pair is a pair of
+  tokens — `--bd-plate` and `--bd-plate-ink` — and the contract test holds
+  them to the text floor in both.
 
 ## The Shell's Project Pages
 

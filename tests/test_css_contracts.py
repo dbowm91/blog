@@ -1127,6 +1127,7 @@ class TestTheFilterRow:
         "verdant": ("verdant.css", ".public-shell.verdant-skin"),
         "citron": ("citron.css", ".public-shell.citron-skin"),
         "tidemark": ("tidemark.css", ".public-shell.tidemark-skin"),
+        "bindery": ("bindery.css", ".public-shell.bindery-skin"),
     }
 
     def _toolbar_branches(self) -> dict[str, str]:
@@ -5627,4 +5628,272 @@ class TestTidemarkSkin:
             ratio = contrast_ratio(accent_text, ground)
             assert ratio >= MIN_TEXT_CONTRAST, (
                 f"{scheme} accent text on its ground measures {ratio:.2f}:1"
+            )
+
+
+class TestBinderySkin:
+    """Bindery is the bound book: saddle leather and brass over a
+    blind-tooled ground, boards instead of glass, and every mark cut
+    from paper in two inks.
+    """
+
+    SHEET = "bindery.css"
+    SCOPE = ".public-shell.bindery-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_bindery_icons.html"
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def _raw_tokens(self, scheme: str) -> dict[str, str]:
+        raw: dict[str, str] = {}
+        for rule in self._rules():
+            is_light = '[data-color-scheme="light"]' in rule.selector
+            if (scheme == "light") == is_light:
+                raw.update(
+                    {name: value for name, value in rule.declarations().items() if name.startswith("--")}
+                )
+        return raw
+
+    def _tokens(self, scheme: str) -> dict[str, str]:
+        raw = self._raw_tokens(scheme)
+        resolved: dict[str, str] = {}
+
+        def resolve(name: str, seen: frozenset[str] = frozenset()) -> str:
+            if name in resolved:
+                return resolved[name]
+            value = raw.get(name, "")
+            match = re.fullmatch(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)", value)
+            if match and match.group(1) not in seen:
+                value = resolve(match.group(1), seen | {name})
+            resolved[name] = value
+            return value
+
+        for name in raw:
+            resolve(name)
+        return resolved
+
+    def test_the_skin_has_a_sheet_and_stays_in_its_shell(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Bindery skin has rules outside the shell: {unscoped}"
+
+    def test_every_var_reference_resolves_in_the_skin_or_shared_sheets(self) -> None:
+        references = set(VAR_REFERENCE_RE.findall(_strip_comments(self._css())))
+        available: set[str] = set()
+        for name in (self.SHEET, "base.css", "shell.css", "critical.css", "projects.css"):
+            available.update(CUSTOM_PROPERTY_RE.findall(_strip_comments(_read(name))))
+        missing = sorted(references - available)
+        assert missing == [], f"Bindery references undeclared custom properties: {missing}"
+
+    def test_both_grounds_are_defined_and_tooled(self) -> None:
+        rules = {rule.selector: rule for rule in self._rules()}
+        dark_selector = f"{self.SCOPE}::before"
+        light_selector = f'[data-color-scheme="light"] {self.SCOPE}::before'
+        assert dark_selector in rules, "the dark ground is not defined"
+        assert light_selector in rules, "the light ground is not defined"
+        dark = rules[dark_selector].declarations()
+        light = rules[light_selector].declarations()
+        assert dark.get("background-color") == "var(--bd-stock)"
+        assert light.get("background-color") == "var(--bd-paper)"
+        for scheme, declarations in (("dark", dark), ("light", light)):
+            image = declarations.get("background-image", "")
+            assert image.count("radial-gradient") >= 3, (
+                f"the {scheme} ground has fewer than three radial washes: {image}"
+            )
+            assert "var(--bd-tooling)" in image, f"the {scheme} ground is not tooled: {image}"
+            tooling = self._tokens(scheme)["--bd-tooling"]
+            assert tooling.count("repeating-linear-gradient") == 2, (
+                f"the {scheme} tooling is not a diaper of two rules: {tooling}"
+            )
+
+    def test_the_three_type_voices_are_declared(self) -> None:
+        tokens = self._tokens("dark")
+        assert "IBM Plex Sans" in tokens.get("--font-sans", "")
+        assert "Cascadia Code" in tokens.get("--font-mono", "")
+        assert "IBM Plex Mono" in tokens.get("--bd-display", "")
+
+    def test_the_corner_scale_stays_at_six_pixels_or_less(self) -> None:
+        base = _strip_comments(_read("base.css"))
+        for declaration in ("--radius: 4px;", "--radius-lg: 6px;", "--radius-sm: 3px;"):
+            assert declaration in base, f"the house radius scale changed: {declaration}"
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if "radius" not in prop:
+                    continue
+                for match in re.finditer(r"(?<![\w.-])(\d+(?:\.\d+)?)px\b", value):
+                    if float(match.group(1)) > 6:
+                        offenders.append(f"{rule.selector}: {prop}: {value}")
+        assert offenders == [], f"a Bindery corner exceeds 6px: {offenders}"
+
+    def test_muted_and_accent_text_roles_are_kept(self) -> None:
+        assert "var(--text-muted)" not in _strip_comments(self._css()), (
+            "Bindery uses the banned muted-text token"
+        )
+        offenders = [
+            rule.selector
+            for rule in self._rules()
+            if any(
+                token in rule.declarations().get("color", "")
+                for token in ("var(--accent)", "var(--accent-hover)")
+            )
+        ]
+        assert offenders == [], f"Bindery paints text with the fill accent: {offenders}"
+
+    def test_the_palette_carries_no_violet(self) -> None:
+        """A bound book has no violet in it: the leather, the inks and
+        the category tier are brown, verdigris, vermilion and brass.
+        """
+        offenders = []
+        for rule in self._rules():
+            for value in rule.declarations().values():
+                for hex_value in re.findall(r"#([0-9a-f]{6})\b", value.lower()):
+                    red = int(hex_value[0:2], 16) / 255
+                    green = int(hex_value[2:4], 16) / 255
+                    blue = int(hex_value[4:6], 16) / 255
+                    high = max(red, green, blue)
+                    low = min(red, green, blue)
+                    if high == low:
+                        continue
+                    saturation = (high - low) / high
+                    if saturation < 0.12:
+                        continue
+                    hue = 60 * (
+                        (green - blue) / (high - low)
+                        if high == red
+                        else (2 + (blue - red) / (high - low)) if high == green
+                        else (4 + (red - green) / (high - low))
+                    )
+                    hue %= 360
+                    if 255 <= hue <= 340:
+                        offenders.append(f"{rule.selector}: #{hex_value} at {hue:.0f} degrees")
+        assert offenders == [], f"a violet found its way into the palette: {offenders}"
+
+    def test_the_marks_are_cut_from_paper(self) -> None:
+        assert self.SPRITE.is_file(), "the Bindery sprite is missing"
+        sprite = self.SPRITE.read_text(encoding="utf-8")
+        symbols = re.findall(
+            r"<symbol\b[^>]*id=\"bd-([a-z0-9-]+)\"[^>]*>(.*?)</symbol>", sprite, re.DOTALL
+        )
+        assert len(symbols) == 25, f"Bindery draws {len(symbols)} marks, not 25"
+        for name, body in symbols:
+            pieces = re.findall(r"<(?:path|rect|circle|polygon|ellipse)\b[^>]*>", body)
+            assert 2 <= len(pieces) <= 4, f"the {name} mark is not cut from two to four pieces"
+            seals = [piece for piece in pieces if "var(--bd-seal" in piece]
+            assert len(seals) == 1, f"the {name} mark has {len(seals)} seals, not one"
+            assert "stroke" not in body, f"the {name} mark is drawn, not cut"
+        assert not re.search(r"#[0-9a-fA-F]{6}\b", sprite), "the sprite names a colour of its own"
+        assert not re.search(r'(?:fill|stroke|stop-color)="[^"]*#[0-9a-fA-F]{3,8}',
+                             sprite), "the sprite names a colour of its own"
+
+        base = self.BASE_TEMPLATE.read_text()
+        branches = re.compile(
+            r"\{%-?\s*(?:el)?if\s+is_([a-z_]+)_skin\s*-?%\}(.*?)"
+            r"(?=\{%-?\s*(?:(?:el)?if\s+is_[a-z_]+_skin|else|endif)\b.*?-?%\})",
+            re.DOTALL,
+        )
+        bindery_branches = [body for skin, body in branches.findall(base) if skin == "bindery"]
+        assert any("_bindery_icons.html" in body for body in bindery_branches), (
+            "the sprite include is not inside the Bindery branch"
+        )
+        templates = REPO_ROOT / "app" / "templates"
+        including = [
+            path for path in templates.rglob("*.html")
+            if "shell/_bindery_icons.html" in path.read_text(encoding="utf-8")
+        ]
+        assert including == [self.BASE_TEMPLATE], (
+            f"the Bindery sprite is included outside its base-template branch: {including}"
+        )
+
+    def test_the_category_and_status_tiers_are_local_and_distinct(self) -> None:
+        categories = (
+            "--cat-agents", "--cat-security", "--cat-network", "--cat-tooling",
+            "--cat-platform", "--cat-web", "--cat-core",
+        )
+        statuses = (
+            "--status-stable", "--status-beta", "--status-alpha", "--status-experimental",
+        )
+        own_value = re.compile(r"(?:#[0-9a-f]{6}|var\(--bd-[a-z0-9-]+\))\Z", re.IGNORECASE)
+        for scheme in ("dark", "light"):
+            raw = self._raw_tokens(scheme)
+            tokens = self._tokens(scheme)
+            assert all(own_value.fullmatch(raw.get(name, "")) for name in categories + statuses), (
+                f"{scheme} category/status colours are not Bindery-owned"
+            )
+            category_hexes = [tokens[name].upper() for name in categories]
+            status_hexes = [tokens[name].upper() for name in statuses]
+            assert all(re.fullmatch(r"#[0-9A-F]{6}", value) for value in category_hexes), (
+                f"{scheme} category colours did not resolve to hex: {category_hexes}"
+            )
+            assert all(re.fullmatch(r"#[0-9A-F]{6}", value) for value in status_hexes), (
+                f"{scheme} status colours did not resolve to hex: {status_hexes}"
+            )
+            assert len(set(category_hexes)) == len(category_hexes), (
+                f"{scheme} two categories share an ink: {category_hexes}"
+            )
+            assert len(set(status_hexes)) == len(status_hexes), (
+                f"{scheme} two states share an ink: {status_hexes}"
+            )
+            assert tokens["--bd-seal"].upper() != tokens["--bd-lead"].upper(), (
+                "the seal and the lead ink are the same colour"
+            )
+
+    def test_prose_typography_stays_with_base_and_never_gets_a_gradient(self) -> None:
+        prose_rules = [rule for rule in self._rules() if ".prose" in rule.selector]
+        assert prose_rules == [], f"Bindery re-owns prose typography: {prose_rules}"
+        gradient_offenders = []
+        for rule in self._rules():
+            if ".prose" not in rule.selector:
+                continue
+            declarations = rule.declarations()
+            if any(
+                "gradient(" in declarations.get(prop, "")
+                for prop in ("background", "background-image")
+            ):
+                gradient_offenders.append(rule.selector)
+        assert gradient_offenders == [], f"a gradient is painted behind prose: {gradient_offenders}"
+
+    def test_chrome_overrides_glass_token_values_not_the_house_rules(self) -> None:
+        css = self._css()
+        assert "--glass-surface: var(--bd-panel);" in css
+        assert "--glass-blur: none;" in css
+
+    def test_accent_text_clears_contrast_on_both_grounds(self) -> None:
+        for scheme in ("light", "dark"):
+            tokens = self._tokens(scheme)
+            ground = _parse_color(tokens["--bg"])
+            accent_text = _parse_color(tokens["--accent-text"])
+            ratio = contrast_ratio(accent_text, ground)
+            assert ratio >= MIN_TEXT_CONTRAST, (
+                f"{scheme} accent text on its ground measures {ratio:.2f}:1"
+            )
+
+    def test_the_brand_plate_carries_its_letter_in_both_schemes(self) -> None:
+        """The brand mark is a fitting of brass with the letter cut into
+        it, so the plate and the letter turn over together between the
+        grounds: a bright plate with a dark letter on the board, a deep
+        plate with a light letter on the paper. The letter is small, so
+        it has to clear the floor in both.
+        """
+        rules = {rule.selector: rule for rule in self._rules()}
+        mark = rules.get(f"{self.SCOPE} .shell-brand-mark")
+        assert mark is not None, "the skin does not draw the brand plate"
+        declarations = mark.declarations()
+        assert declarations.get("background") == "var(--bd-plate)", (
+            f"the brand plate is not the fitting's brass: {declarations.get('background')}"
+        )
+        assert declarations.get("color") == "var(--bd-plate-ink)", (
+            f"the letter is not cut out of the plate: {declarations.get('color')}"
+        )
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            plate = _parse_color(tokens["--bd-plate"])
+            ink = _parse_color(tokens["--bd-plate-ink"])
+            ratio = contrast_ratio(ink, plate)
+            assert ratio >= MIN_TEXT_CONTRAST, (
+                f"{scheme} the letter on the brand plate measures {ratio:.2f}:1"
             )

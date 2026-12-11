@@ -1,0 +1,1555 @@
+/* The Bindery skin.
+
+   Bindery is the shell dressed as a bound working book: saddle-leather
+   boards, brass fittings, and coloured paper tabs cut to size.
+
+   **The world.** A book is a stack of things - a cover, a spine, a
+   block of pages, a headband along the top of the spine, and tabs cut
+   into the edge so that a reader can find a section without hunting
+   for it. This skin is arranged the same way. The ground is the
+   leather board; the chrome is the boards that hold the pages; the top
+   bar carries the headband; and the categories are tabs, each cut from
+   its own paper.
+
+   **The palette.** A warm brown is the one ground hue the house had
+   left - teal, navy, pine, oxblood, indigo, petrol, abyss and
+   espresso are all spoken for - and a brown board is the one colour
+   that takes a cool ink beautifully. The lead ink is verdigris, the
+   green oxide that settles on old copper; the second ink is
+   vermilion; the fittings are brass. Nothing in this palette is
+   violet.
+
+   **The mark language.** Every glyph is cut from paper: two to four
+   flat pieces with hard edges, laid one over another, and exactly one
+   small piece of the second ink among them - the seal. It is not a
+   stroke (Aurora), not a drafted line (Ember), not a silhouette
+   (Cobalt), not parts taken apart (Basalt), not a fill under an
+   outline (Meridian), not an echo (Glacier), not a sleeve around a
+   filament (Cardinal), not a trace that ends in a pad (Verdant), not
+   two plates printed out of register (Citron) and not one shape cut
+   in half (Tidemark). A cut-paper mark is the one thing none of them
+   does: a shape assembled from flat pieces, with a second colour
+   somewhere inside it.
+
+   **The chrome is a board, not a pane.** There is no glass and
+   nothing is blurred: the chrome is a board laid on the leather, with
+   a cover edge around it and a line of brass along the top where the
+   light catches the bevel. The house lights the top edge of a pane of
+   glass with neutral white; a board is not lit, it is edged.
+
+   **The headband.** The one ornament in the skin is a band of brass
+   and vermilion running along the lower edge of the top bar, the way a
+   headband runs along the top of a spine. The small light at the head
+   of the navigator and of the properties panel is a brass tack, the
+   stud that holds a cover down.
+
+   **The tooled ground.** The leather is not plain: it carries a
+   blind-tooled lattice, a diaper of two diagonal rules, the pattern a
+   binder stamps into a cover with a heated tool. The lattice is
+   carried by a token, so each ground rules its own.
+
+   **Three voices.** The interface is set in IBM Plex Sans, the display
+   headings in IBM Plex Mono, and the code in Cascadia Code. The
+   headings are set like a ledger - a monospaced face that lines up
+   column by column - and all three are the site's own faces, already
+   self-hosted and already declared in base.css, so the skin costs no
+   extra font request.
+
+   **Corners.** Every radius is held to the site's scale, and held
+   tighter than most: four pixels for a panel, three for a control,
+   two for a tag. A board is not round.
+
+   **Motion is eased and small.** A control brightens, a card lifts a
+   pixel, a chip fills. Nothing slides and nothing performs.
+
+   Two things this sheet does not do. It is not a desktop: there are
+   no fake terminals and no widgets that do nothing. And it does not
+   touch the classic layout - every rule here is scoped to
+   .public-shell.bindery-skin, because the skin dresses the shell and
+   the classic chrome keeps the chrome it has always had.
+
+   The sheet is render-blocking, for the same reason the pixel, Lucid,
+   Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal,
+   Verdant, Citron and Tidemark sheets are: every other sheet is
+   deferred, and a deferred sheet is not in force at the first paint.
+   The reader would see the glass chrome, and then the chrome would
+   change under them.
+
+   The palette here is the skin's own, so the skin brings its own
+   colours rather than reading them from the active theme. The sheet
+   carries both schemes, so the skin is a complete design system in
+   two grounds rather than a recolouring of someone else's. */
+
+/* --- The palette -------------------------------------------------------- */
+
+/* The dark ground. A saddle leather: warm, saturated and clearly
+   brown, which is a colour the other skins do not own. Ember's ground
+   is an espresso so near black that it reads as one, and Citron's is
+   a warm ink-black; this one is a board of leather you can see the
+   colour of. */
+.public-shell.bindery-skin {
+    --bd-stock: #22150C;
+    --bd-stock-deep: #150D06;
+
+    /* The boards that hold the pages. */
+    --bd-panel: #2E1E12;
+    --bd-panel-raised: #3C2817;
+
+    /* The cover edge: the dark line around a board. */
+    --bd-edge: #4A3220;
+    /* The brass line along the top of a board, where the light catches
+       the bevel. */
+    --bd-lip: color-mix(in srgb, var(--bd-brass) 34%, transparent);
+
+    /* The inks. The lead ink is verdigris, the green oxide that settles
+       on old copper; the seal is vermilion; the fittings are brass. */
+    --bd-lead: #46CDB4;
+    --bd-lead-bright: #74E6D0;
+    --bd-lead-deep: #1F8E7C;
+    --bd-seal: #E2603F;
+    --bd-seal-bright: #F4866A;
+    --bd-brass: #E7B04A;
+    --bd-brass-deep: #B9822A;
+
+    /* The brand plate: a fitting of brass with the letter cut into it.
+       On the dark board the brass is bright and the letter is cut in
+       the deep ink of the leather; on the paper the brass is a deep
+       bronze and the letter is cut in the paper's own colour. Either
+       way the letter is cut, so it has to be readable. */
+    --bd-plate: var(--bd-brass);
+    --bd-plate-ink: var(--bd-stock-deep);
+    --bd-steel: #7C9BD8;
+    --bd-cyan: #45B8D6;
+    --bd-jade: #6FBF86;
+    --bd-rose: #EE6A85;
+    --bd-sand: #C9B296;
+
+    /* The blind tooling: a diaper of two diagonal rules, the pattern a
+       binder stamps into a cover with a heated tool. */
+    --bd-tooling: repeating-linear-gradient(45deg, color-mix(in srgb, var(--bd-brass) 6%, transparent) 0 1px, transparent 1px 16px),
+                  repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bd-brass) 6%, transparent) 0 1px, transparent 1px 16px);
+    --bd-tooling-size: 16px 16px;
+
+    /* The ground's ink. */
+    --bg: var(--bd-stock);
+    --bg-surface: var(--bd-panel);
+    --bg-elevated: var(--bd-panel-raised);
+    --bg-hover: color-mix(in srgb, var(--bd-lead) 9%, transparent);
+    --border: var(--bd-edge);
+
+    --text: #F7EBD9;
+    --text-secondary: #DCC7AC;
+    --text-dim: #B29A80;
+    --text-caption: #C9B296;
+
+    /* The ink on the lead ink is the ink of the leather. */
+    --text-on-accent: #1B1008;
+
+    /* The accent is a fill; the readable form of it is the lead ink
+       itself, which clears the floor on the leather easily. */
+    --accent: var(--bd-lead);
+    --accent-hover: var(--bd-lead-bright);
+    --accent-text: var(--bd-lead);
+    --accent-dim: color-mix(in srgb, var(--bd-lead) 16%, transparent);
+
+    --red: var(--bd-seal);
+    --red-dim: color-mix(in srgb, var(--bd-seal) 18%, transparent);
+    --green: var(--bd-jade);
+    --yellow: var(--bd-brass);
+    --code-bg: color-mix(in srgb, var(--bd-stock-deep) 88%, var(--bd-brass) 12%);
+    --navbar-bg: var(--bd-panel);
+    --overlay-bg: color-mix(in srgb, var(--bd-stock-deep) 96%, transparent);
+    --shadow-color: color-mix(in srgb, #000000 76%, transparent);
+
+    /* The categorical palette, brought by the skin. A binder has a
+       drawer of coloured papers, and each kind of work gets its own:
+       cyan for the agents, vermilion for the warning, steel for the
+       network, jade for the tooling, sand for the platform, coral for
+       the web, and the skin's own verdigris for the core. */
+    --cat-agents: var(--bd-cyan);
+    --cat-security: var(--bd-seal);
+    --cat-network: var(--bd-steel);
+    --cat-tooling: var(--bd-jade);
+    --cat-platform: var(--bd-sand);
+    --cat-web: var(--bd-rose);
+    --cat-core: var(--bd-lead);
+    --status-stable: var(--bd-jade);
+    --status-beta: var(--bd-brass);
+    --status-alpha: var(--bd-seal);
+    --status-experimental: var(--bd-rose);
+
+    /* The ink on a block that carries a category's own colour. */
+    --bd-on-cat: #1B1008;
+}
+
+/* The light ground. The book opened: a sheet of cream laid paper, the
+   leather under it, and the same inks deepened for reading. */
+[data-color-scheme="light"] .public-shell.bindery-skin {
+    /* The paper the book is open to. */
+    --bd-paper: #F3E8D4;
+    --bd-panel: #FAF2E2;
+    --bd-panel-raised: #FFFBF1;
+    --bd-edge: #D8C7AC;
+    --bd-lip: color-mix(in srgb, var(--bd-brass-deep) 26%, transparent);
+
+    /* On paper the verdigris is a deep teal, and the seal is a burnt
+       vermilion; both are darkened, because a paper is a bright
+       ground and a bright ink on it does not read. */
+    --bd-lead: #0B6F62;
+    --bd-lead-bright: #0A8072;
+    --bd-lead-deep: #084F46;
+    --bd-seal: #B03A1C;
+    --bd-seal-bright: #C9491F;
+    --bd-brass: #8A5A12;
+    --bd-brass-deep: #6B450D;
+
+    /* On paper the brass is a deep bronze, so the letter cut into it is
+       the paper's own colour rather than a dark ink. */
+    --bd-plate: var(--bd-brass);
+    --bd-plate-ink: var(--bd-paper);
+    --bd-steel: #2A4E8C;
+    --bd-cyan: #0B6A80;
+    --bd-jade: #2C6B4B;
+    --bd-rose: #A8344B;
+    --bd-sand: #6B5330;
+
+    /* On paper the tooling is ruled in the ink itself, faintly. */
+    --bd-tooling: repeating-linear-gradient(45deg, color-mix(in srgb, var(--bd-lead) 7%, transparent) 0 1px, transparent 1px 16px),
+                  repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bd-lead) 7%, transparent) 0 1px, transparent 1px 16px);
+
+    --bg: var(--bd-paper);
+    --bg-surface: var(--bd-panel);
+    --bg-elevated: var(--bd-panel-raised);
+    --bg-hover: color-mix(in srgb, var(--bd-lead) 8%, transparent);
+    --border: var(--bd-edge);
+
+    --text: #241609;
+    --text-secondary: #4A3722;
+    --text-dim: #6E5537;
+    --text-caption: #5A4529;
+
+    /* On paper the lead ink is dark, so the ink over it is the light
+       one. */
+    --text-on-accent: #F7EBD9;
+
+    --accent: var(--bd-lead);
+    --accent-hover: var(--bd-lead-deep);
+    --accent-text: var(--bd-lead);
+    --accent-dim: color-mix(in srgb, var(--bd-lead) 14%, transparent);
+
+    --red: var(--bd-seal);
+    --red-dim: color-mix(in srgb, var(--bd-seal) 14%, transparent);
+    --green: var(--bd-jade);
+    --yellow: var(--bd-brass);
+    --code-bg: color-mix(in srgb, #FFFFFF 84%, transparent);
+    --navbar-bg: var(--bd-panel);
+    --overlay-bg: color-mix(in srgb, var(--bd-paper) 96%, transparent);
+    --shadow-color: color-mix(in srgb, var(--bd-lead-deep) 26%, transparent);
+
+    /* On paper a category is read as text more often than it is worn as
+       a mark, so the tier deepens. */
+    --cat-agents: var(--bd-cyan);
+    --cat-security: var(--bd-seal);
+    --cat-network: var(--bd-steel);
+    --cat-tooling: var(--bd-jade);
+    --cat-platform: var(--bd-sand);
+    --cat-web: var(--bd-rose);
+    --cat-core: var(--bd-lead);
+    --status-stable: var(--bd-jade);
+    --status-beta: var(--bd-brass);
+    --status-alpha: var(--bd-seal);
+    --status-experimental: var(--bd-rose);
+
+    --bd-on-cat: #F7EBD9;
+}
+
+/* --- The ground --------------------------------------------------------- */
+
+/* The dark ground: the leather board, lit from the top left, with a
+   cool bounce off the copper fittings at the far side and a warm one
+   off the vermilion at the foot of the page. The blind tooling is over
+   the top of all of them. There is no picture - the composition is the
+   light and the tooling, and the chrome is arranged around it. */
+.public-shell.bindery-skin::before {
+    background-color: var(--bd-stock);
+    background-image:
+        radial-gradient(1120px 820px at 4% -14%, color-mix(in srgb, var(--bd-brass) 17%, transparent), transparent 62%),
+        radial-gradient(940px 700px at 97% 2%, color-mix(in srgb, var(--bd-lead) 15%, transparent), transparent 60%),
+        radial-gradient(1220px 880px at 50% 108%, color-mix(in srgb, var(--bd-seal) 13%, transparent), transparent 62%),
+        var(--bd-tooling);
+    background-size: 100% 100%, 100% 100%, 100% 100%, var(--bd-tooling-size);
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0;
+}
+
+/* The light ground: the same board by day, the washes thinned onto
+   the paper and the tooling ruled in the ink. */
+[data-color-scheme="light"] .public-shell.bindery-skin::before {
+    background-color: var(--bd-paper);
+    background-image:
+        radial-gradient(1020px 760px at 4% -12%, color-mix(in srgb, var(--bd-brass) 12%, transparent), transparent 62%),
+        radial-gradient(900px 680px at 97% 1%, color-mix(in srgb, var(--bd-lead) 9%, transparent), transparent 60%),
+        radial-gradient(1140px 840px at 50% 107%, color-mix(in srgb, var(--bd-seal) 7%, transparent), transparent 62%),
+        var(--bd-tooling);
+    background-size: 100% 100%, 100% 100%, 100% 100%, var(--bd-tooling-size);
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 0, 0 0;
+}
+
+/* --- The boards --------------------------------------------------------- */
+
+/* The chrome is a board laid on the leather, not a pane of glass: it
+   is opaque, it does not blur what is behind it, and it has a cover
+   edge around it.
+
+   The rules that draw the panes still name the house's glass tokens -
+   that is how a skin dresses the chrome without replacing it - so the
+   skin overrides the *values* of those tokens and not the rules. */
+.public-shell.bindery-skin {
+    --glass-fill: 100%;
+    --glass-surface: var(--bd-panel);
+    --glass-blur: none;
+    --glass-edge: var(--bd-edge);
+    --glass-lip: var(--bd-lip);
+    --glass-tile: var(--bd-panel-raised);
+
+    /* The corners of a board are barely rounded. */
+    --radius: 3px;
+    --radius-lg: 4px;
+    --radius-sm: 2px;
+}
+
+/* --- The type ----------------------------------------------------------- */
+
+/* Three voices: the interface, the display headings and the code. The
+   interface is a workman's sans, the headings are set like a ledger
+   with a monospaced face, and the code is a plain monospace of its
+   own. */
+.public-shell.bindery-skin {
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'Cascadia Code', ui-monospace, monospace;
+    --bd-display: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* --- The scrollbar ------------------------------------------------------ */
+
+/* Thin, and coloured to the brass. The colour has to be set on the
+   elements rather than on the shell: the base sheet hands every
+   element its own scrollbar colour, and a value set on an element
+   beats one inherited from its parent. */
+.public-shell.bindery-skin,
+.public-shell.bindery-skin * {
+    scrollbar-color: color-mix(in srgb, var(--bd-brass) 62%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.public-shell.bindery-skin ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.public-shell.bindery-skin ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.public-shell.bindery-skin ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--bd-brass) 48%, transparent);
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background-clip: padding-box;
+}
+
+.public-shell.bindery-skin ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--bd-brass) 76%, transparent);
+    background-clip: padding-box;
+}
+
+/* --- The top bar -------------------------------------------------------- */
+
+/* The top bar is a board, and the headband runs along its lower edge:
+   brass and vermilion in short lengths, the way a headband is wound
+   round the top of a spine. It is the one ornament in the skin.
+
+   The band is drawn as a border that carries a gradient, so the bar
+   keeps the house's own box and the rule is painted into the edge
+   rather than laid over it. */
+.public-shell.bindery-skin .navbar {
+    background-color: var(--bd-panel);
+    background-image:
+        linear-gradient(var(--bd-panel), var(--bd-panel)),
+        repeating-linear-gradient(90deg, var(--bd-brass) 0 3px, var(--bd-seal) 3px 6px);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border-bottom: 3px solid transparent;
+    box-shadow: none;
+}
+
+[data-color-scheme="light"] .public-shell.bindery-skin .navbar {
+    background-color: var(--bd-panel);
+    background-image:
+        linear-gradient(var(--bd-panel), var(--bd-panel)),
+        repeating-linear-gradient(90deg, var(--bd-brass-deep) 0 3px, var(--bd-seal) 3px 6px);
+    border-bottom: 3px solid transparent;
+}
+
+/* The brand mark is a brass plate, with the letter cut into it. The
+   plate is the fittings colour and the letter is cut out of it, so
+   the pair of inks turns over between the grounds: a bright plate
+   with a dark letter on the board, a deep plate with a light letter
+   on the paper. */
+.public-shell.bindery-skin .shell-brand-mark {
+    background: var(--bd-plate);
+    border-radius: 2px;
+    color: var(--bd-plate-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bd-plate-ink) 38%, transparent);
+}
+
+.public-shell.bindery-skin .shell-brand-name {
+    font-family: var(--bd-display);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.public-shell.bindery-skin .shell-brand-doc {
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+}
+
+.public-shell.bindery-skin .nav-links a {
+    color: var(--text-secondary);
+    transition: color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.public-shell.bindery-skin .nav-links a:hover {
+    color: var(--text);
+    box-shadow: inset 0 -2px 0 var(--bd-brass);
+}
+
+.public-shell.bindery-skin .nav-link-text {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* The search trigger is a field with an edge a reader can see. */
+.public-shell.bindery-skin .shell-palette-trigger {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+    color: var(--text-dim);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-palette-trigger:hover {
+    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    color: var(--text-secondary);
+}
+
+.public-shell.bindery-skin .shell-palette-trigger kbd,
+.public-shell.bindery-skin .shell-statusbar kbd {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--bd-edge);
+    border-radius: 2px;
+    padding: 1px 4px;
+}
+
+/* An icon button is a frame a reader can see, and nothing at rest. */
+.public-shell.bindery-skin .shell-icon-btn {
+    border: 1px solid transparent;
+    border-radius: 3px;
+    color: var(--text-secondary);
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-icon-btn:hover {
+    border-color: color-mix(in srgb, var(--bd-brass) 48%, transparent);
+    color: var(--bd-brass);
+    background: var(--bg-hover);
+}
+
+.public-shell.bindery-skin .shell-icon-btn[aria-pressed="false"] {
+    color: var(--text-dim);
+}
+
+/* The theme toggle carries the same frame as every other control. */
+.public-shell.bindery-skin .theme-toggle {
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+    color: var(--text-secondary);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.bindery-skin .theme-toggle:hover {
+    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    color: var(--bd-brass);
+}
+
+/* --- The toolbar -------------------------------------------------------- */
+
+/* The toolbar is a board of its own, ruled off from the page above it
+   by the cover edge. */
+.public-shell.bindery-skin .shell-toolbar {
+    background: var(--bd-panel);
+    border-bottom: 1px solid var(--bd-edge);
+    box-shadow: inset 0 1px 0 var(--bd-lip);
+}
+
+/* The label at the head of the bar is a small uppercase word with a
+   short rule beside it: the headband, in miniature. */
+.public-shell.bindery-skin .shell-toolbar-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--text-caption);
+}
+
+.public-shell.bindery-skin .shell-toolbar-label::before {
+    content: '';
+    width: 16px;
+    height: 3px;
+    flex: 0 0 16px;
+    background: repeating-linear-gradient(90deg, var(--bd-brass) 0 3px, var(--bd-seal) 3px 6px);
+}
+
+/* A chip is a control with an edge. */
+.public-shell.bindery-skin .shell-chip {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-chip:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+}
+
+/* The chosen chip is the current reading, and it is filled with the
+   lead ink: the only flat fill on the bar. */
+.public-shell.bindery-skin .shell-chip.is-active {
+    color: var(--text-on-accent);
+    background: var(--bd-lead);
+    border-color: transparent;
+}
+
+.public-shell.bindery-skin .shell-chip.is-active:hover {
+    color: var(--text-on-accent);
+    border-color: transparent;
+    background: var(--bd-lead);
+}
+
+/* A filter is a bare label with its category's mark on it. The mark is
+   the skin's own glyph, cut from paper. */
+.public-shell.bindery-skin .shell-chip.is-filter {
+    --focus: var(--bd-lead);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    background: transparent;
+    border-color: transparent;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+/* The house draws a small square in front of every filter chip, for
+   the skins that carry no glyph of their own. This skin draws its
+   own, so the square would say the same thing twice. */
+.public-shell.bindery-skin .shell-chip.is-filter::before {
+    display: none;
+}
+
+.public-shell.bindery-skin .shell-chip.is-filter:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--focus) 55%, transparent);
+    background: color-mix(in srgb, var(--focus) 8%, transparent);
+}
+
+.public-shell.bindery-skin .shell-chip.is-filter .shell-chip-icon {
+    color: var(--focus);
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+}
+
+.public-shell.bindery-skin .shell-chip.is-filter:hover .shell-chip-icon {
+    color: var(--focus);
+}
+
+/* A held filter is a soft block of its own colour. */
+.public-shell.bindery-skin .shell-chip.is-filter.is-active {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--focus) 55%, transparent);
+    background: color-mix(in srgb, var(--focus) 16%, transparent);
+}
+
+.public-shell.bindery-skin .shell-chip.is-filter.is-active .shell-chip-icon {
+    color: var(--focus);
+}
+
+.public-shell.bindery-skin .shell-toolbar-count,
+.public-shell.bindery-skin .shell-toolbar-note {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+}
+
+/* The primary button is the lead ink. */
+.public-shell.bindery-skin .shell-button {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-button:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+}
+
+.public-shell.bindery-skin .shell-button.is-primary {
+    color: var(--text-on-accent);
+    background: var(--bd-lead);
+    border-color: transparent;
+}
+
+.public-shell.bindery-skin .shell-button.is-primary:hover {
+    color: var(--text-on-accent);
+    background: var(--bd-lead);
+    transform: translateY(-1px);
+}
+
+/* --- The navigator ------------------------------------------------------ */
+
+/* The navigator is a board: the project list is ruled off from the page
+   beside it by the cover edge. */
+.public-shell.bindery-skin .shell-tree {
+    background: var(--bd-panel);
+    border-right: 1px solid var(--glass-edge);
+}
+
+.public-shell.bindery-skin .shell-tree-head {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+/* The small light at the head of the navigator is a brass tack: the
+   stud that holds a cover down, with the light on it. It is the mark
+   language of the skin said in one small object. */
+.public-shell.bindery-skin .shell-tree-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, var(--bd-lead-bright) 0%, var(--bd-brass) 62%, var(--bd-brass-deep) 100%);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--bd-stock-deep) 55%, transparent);
+}
+
+.public-shell.bindery-skin .shell-tree-group {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-tree-group::after {
+    background: var(--bd-edge);
+}
+
+.public-shell.bindery-skin .shell-tree-group-icon {
+    color: var(--text-dim);
+}
+
+/* A row is a row: quiet at rest, lit under the pointer. */
+.public-shell.bindery-skin .shell-tree-item {
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.public-shell.bindery-skin .shell-tree-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .shell-tree-item:hover .shell-tree-icon {
+    color: var(--accent-text);
+}
+
+/* The chosen row is a block of the lead ink's own light. */
+.public-shell.bindery-skin .shell-tree-item.is-active {
+    background: color-mix(in srgb, var(--bd-lead) 13%, transparent);
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .shell-tree-item.is-active .shell-tree-icon {
+    color: var(--bd-lead);
+}
+
+.public-shell.bindery-skin .shell-tree-item.is-active .shell-tree-meta {
+    color: var(--bd-lead);
+}
+
+.public-shell.bindery-skin .shell-tree-label {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+}
+
+.public-shell.bindery-skin .shell-tree-meta {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-dim);
+}
+
+/* A tag is a small slip of paper with a word on it. */
+.public-shell.bindery-skin .shell-tree-item.is-tag {
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+    background: var(--bd-panel-raised);
+}
+
+.public-shell.bindery-skin .shell-tree-item.is-tag:hover {
+    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+    background: var(--bg-hover);
+}
+
+.public-shell.bindery-skin .shell-tree-item.is-tag.is-active {
+    border-color: color-mix(in srgb, var(--bd-lead) 52%, transparent);
+    background: color-mix(in srgb, var(--bd-lead) 13%, transparent);
+}
+
+.public-shell.bindery-skin .shell-tree-item.is-tag.is-active .shell-tree-tag-icon {
+    color: var(--bd-lead);
+}
+
+/* The filter above the project list is a field with an edge. */
+.public-shell.bindery-skin .shell-tree-filter {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-tree-filter:focus-within {
+    border-color: color-mix(in srgb, var(--bd-brass) 62%, transparent);
+}
+
+.public-shell.bindery-skin #shell-tree-filter {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--text);
+}
+
+.public-shell.bindery-skin #shell-tree-filter::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-tree-filter-icon {
+    color: var(--text-dim);
+}
+
+/* --- The properties panel ----------------------------------------------- */
+
+/* The panel is a board of its own, ruled off from the page on the
+   other side by the cover edge. */
+.public-shell.bindery-skin .shell-properties {
+    background: var(--bd-panel);
+    border-left: 1px solid var(--glass-edge);
+}
+
+/* The panel carries the same brass tack as the navigator. */
+.public-shell.bindery-skin .shell-properties-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, var(--bd-lead-bright) 0%, var(--bd-brass) 62%, var(--bd-brass-deep) 100%);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--bd-stock-deep) 55%, transparent);
+}
+
+.public-shell.bindery-skin .shell-properties-heading {
+    font-family: var(--bd-display);
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.public-shell.bindery-skin .shell-properties-sub,
+.public-shell.bindery-skin .shell-properties-note {
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-properties-title {
+    font-family: var(--bd-display);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* A section title is a small uppercase word with a short rule beside
+   it. The rule is the headband, in miniature. */
+.public-shell.bindery-skin .shell-properties-section-title {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-properties-section-title::before {
+    content: '';
+    width: 12px;
+    height: 3px;
+    flex: 0 0 12px;
+    background: repeating-linear-gradient(90deg, var(--bd-brass) 0 3px, var(--bd-seal) 3px 6px);
+}
+
+.public-shell.bindery-skin .shell-property {
+    border-top: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .shell-property dt {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-property dd {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
+.public-shell.bindery-skin .shell-properties-links a {
+    color: var(--accent-text);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-properties-links a:hover {
+    border-bottom-color: color-mix(in srgb, var(--accent-text) 60%, transparent);
+}
+
+.public-shell.bindery-skin .shell-property-tag {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text-secondary);
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+}
+
+/* The featured card is a board laid over the page. */
+.public-shell.bindery-skin .shell-featured-card {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-featured-card:hover,
+.public-shell.bindery-skin .shell-featured-card:focus-visible {
+    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px -12px var(--shadow-color);
+}
+
+/* The code mark on a featured card wears the category's own colour. */
+.public-shell.bindery-skin .shell-featured-code::before {
+    background: var(--focus, var(--bd-lead));
+    border-radius: 1px;
+}
+
+.public-shell.bindery-skin .shell-featured-code {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-featured-name {
+    font-family: var(--bd-display);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.public-shell.bindery-skin .shell-featured-stars svg {
+    color: var(--bd-brass);
+}
+
+.public-shell.bindery-skin .shell-featured-summary {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+}
+
+.public-shell.bindery-skin .shell-featured-status {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--bd-lead);
+    border: 1px solid color-mix(in srgb, var(--bd-lead) 34%, transparent);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.bindery-skin .contact-detail-key {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .contact-fact dt {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+/* --- The status bar ----------------------------------------------------- */
+
+/* The status bar is the last line of the book, ruled off from the page
+   above it. */
+.public-shell.bindery-skin .shell-statusbar {
+    background: var(--bd-panel);
+    border-top: 1px solid var(--bd-edge);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+}
+
+.public-shell.bindery-skin .shell-status-item {
+    color: var(--text-dim);
+}
+
+/* The led is the one light on the board, and it is the lead ink. */
+.public-shell.bindery-skin .shell-led {
+    background: var(--bd-lead);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bd-lead) 18%, transparent);
+}
+
+.public-shell.bindery-skin .shell-status-item.is-end {
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-subscribe-input {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-subscribe-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-subscribe-input:focus {
+    border-color: color-mix(in srgb, var(--bd-brass) 62%, transparent);
+    outline: none;
+}
+
+.public-shell.bindery-skin .shell-subscribe-btn {
+    background: var(--bd-lead);
+    color: var(--text-on-accent);
+    border: 1px solid transparent;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    transition: transform 0.15s ease;
+}
+
+.public-shell.bindery-skin .shell-subscribe-btn:hover {
+    transform: translateY(-1px);
+}
+
+.public-shell.bindery-skin .shell-status-feed {
+    color: var(--accent-text);
+}
+
+.public-shell.bindery-skin .shell-status-feed:hover {
+    color: var(--text);
+}
+
+/* --- The overlays ------------------------------------------------------- */
+
+/* The scrim over the page when the navigator is out on a narrow
+   window. */
+.public-shell.bindery-skin .shell-drawer-scrim {
+    background: color-mix(in srgb, var(--bd-stock-deep) 72%, transparent);
+}
+
+/* The command palette is the one surface that has to hide what is
+   behind it, so it is opaque and it carries a shadow. */
+.public-shell.bindery-skin .shell-palette-box {
+    background: var(--bd-panel);
+    border: 1px solid color-mix(in srgb, var(--bd-brass) 30%, transparent);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 26px 60px -28px var(--shadow-color);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.public-shell.bindery-skin .shell-palette-input-wrap {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+}
+
+.public-shell.bindery-skin .shell-palette-input {
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .shell-palette-input::placeholder {
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .shell-palette-icon {
+    color: var(--bd-lead);
+}
+
+.public-shell.bindery-skin .shell-palette-esc {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    border: 1px solid var(--bd-edge);
+    border-radius: 2px;
+}
+
+.public-shell.bindery-skin .shell-palette-item {
+    border-radius: var(--radius-sm);
+    transition: background-color 140ms ease;
+}
+
+.public-shell.bindery-skin .shell-palette-item:hover,
+.public-shell.bindery-skin .shell-palette-item.is-selected {
+    background: color-mix(in srgb, var(--bd-lead) 13%, transparent);
+}
+
+.public-shell.bindery-skin .shell-palette-kind {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bd-lead);
+}
+
+.public-shell.bindery-skin .shell-palette-label {
+    font-size: 0.85rem;
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .shell-palette-meta,
+.public-shell.bindery-skin .shell-palette-empty {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-dim);
+}
+
+/* --- The page ----------------------------------------------------------- */
+
+/* The headings are the display voice: a ledger, set in monospace. */
+.public-shell.bindery-skin .shell-main h1,
+.public-shell.bindery-skin .shell-main h2,
+.public-shell.bindery-skin .shell-main h3,
+.public-shell.bindery-skin .shell-main h4,
+.public-shell.bindery-skin .shell-main h5,
+.public-shell.bindery-skin .shell-main h6 {
+    font-family: var(--bd-display);
+    letter-spacing: -0.01em;
+}
+
+/* A card is a board with an edge a reader can see. */
+.public-shell.bindery-skin .post-card {
+    background: var(--bd-panel);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.public-shell.bindery-skin .post-card:hover,
+.public-shell.bindery-skin .post-card:focus-visible {
+    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -14px var(--shadow-color);
+}
+
+/* The hero is two different objects, and the difference is whether the
+   post has a cover.
+
+   A post that has one keeps a band for it, and the name is drawn on the
+   page's own ground so that it reads over whatever photograph is behind
+   it, whichever scheme the reader is in.
+
+   A post that has no picture is not given an empty band with a grey
+   placeholder standing in it. Its head becomes a panel of its own: the
+   name, the facts, and a hairline along the top. A missing cover is a
+   fact about the post, and the page says it with type rather than with a
+   grey shape. */
+.public-shell.bindery-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+}
+
+.public-shell.bindery-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-overlay {
+    background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--bg) 44%, transparent) 0%,
+        transparent 74%
+    );
+}
+
+.public-shell.bindery-skin .post-hero:not(:has(.post-hero-img.img-placeholder)) .post-hero-content {
+    background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        var(--bg) 82%,
+        transparent 100%
+    );
+}
+
+.public-shell.bindery-skin .post-hero:has(.post-hero-img.img-placeholder) {
+    height: auto;
+    overflow: visible;
+    background: var(--bd-panel);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--bd-lip);
+}
+
+.public-shell.bindery-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-img.img-placeholder,
+.public-shell.bindery-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-overlay {
+    display: none;
+}
+
+.public-shell.bindery-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 30px 32px 18px;
+}
+
+.public-shell.bindery-skin .post-hero-title {
+    font-family: var(--bd-display);
+    font-size: clamp(1.45rem, 2.3vw, 2rem);
+    letter-spacing: -0.02em;
+}
+
+.public-shell.bindery-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+    margin-bottom: 0;
+}
+
+.public-shell.bindery-skin .post-meta,
+.public-shell.bindery-skin .reading-time-badge {
+    color: var(--text-caption);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+}
+
+/* A link in the prose is the accent's readable form, and it keeps its
+   underline: an underline is what says the text is a link. */
+.public-shell.bindery-skin .page-content a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
+}
+
+.public-shell.bindery-skin .page-content a:hover {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 80%, transparent);
+}
+
+/* A quote is a framed block. The frame is complete on every side,
+   which is what a frame is. */
+.public-shell.bindery-skin .page-content blockquote {
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--bd-panel) 70%, transparent);
+    color: var(--text-secondary);
+}
+
+.public-shell.bindery-skin .page-content pre {
+    background: var(--code-bg);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.bindery-skin .page-content code {
+    font-family: var(--font-mono);
+}
+
+.public-shell.bindery-skin .page-content :not(pre) > code {
+    background: var(--code-bg);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+}
+
+/* The short summary at the head of a post is a card of its own. */
+.public-shell.bindery-skin .tldr {
+    background: var(--bd-panel);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+}
+
+.public-shell.bindery-skin .tldr strong {
+    color: var(--bd-lead);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+/* The share bar is a row of small controls. */
+.public-shell.bindery-skin .share-bar {
+    gap: 8px;
+}
+
+.public-shell.bindery-skin .share-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .share-bar .share-btn {
+    color: var(--text-secondary);
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: 3px;
+    transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.public-shell.bindery-skin .share-bar .share-btn:hover {
+    color: var(--bd-brass);
+    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+    transform: translateY(-1px);
+}
+
+/* A tag is a small slip that wears the accent's readable form. */
+.public-shell.bindery-skin a.tag {
+    color: var(--accent-text);
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.bindery-skin a.tag:hover {
+    color: var(--bd-lead);
+    border-color: color-mix(in srgb, var(--bd-brass) 58%, transparent);
+}
+
+.public-shell.bindery-skin .tag.tag-more {
+    color: var(--text-dim);
+    border-style: dashed;
+}
+
+.public-shell.bindery-skin .author-card {
+    background: var(--bd-panel);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.bindery-skin .author-card .author-name {
+    font-family: var(--bd-display);
+    font-weight: 600;
+}
+
+.public-shell.bindery-skin .author-card .author-avatar {
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.bindery-skin .post-footer {
+    border-top: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .back-link {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+}
+
+.public-shell.bindery-skin .back-link:hover {
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .breadcrumb-current {
+    color: var(--text-secondary);
+}
+
+/* --- The inventory ------------------------------------------------------ */
+
+/* A category chip wears its own colour as a block, with the leather's
+   ink on top of it. */
+.public-shell.bindery-skin .portfolio-bom-chip.is-category {
+    background: var(--focus, var(--bd-lead));
+    color: var(--bd-on-cat);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+}
+
+[data-color-scheme="light"] .public-shell.bindery-skin .portfolio-bom-chip.is-category {
+    color: var(--bd-on-cat);
+}
+
+.public-shell.bindery-skin .portfolio-bom-chip.is-stars {
+    color: var(--bd-brass);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+}
+
+.public-shell.bindery-skin .portfolio-bom {
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+    background: var(--bd-panel);
+}
+
+.public-shell.bindery-skin .portfolio-bom th {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .portfolio-bom td {
+    border-bottom: 1px solid var(--bd-edge);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.public-shell.bindery-skin .portfolio-bom-row:hover {
+    background: var(--bg-hover);
+}
+
+.public-shell.bindery-skin .portfolio-bom-state {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+}
+
+/* --- The project page --------------------------------------------------- */
+
+.public-shell.bindery-skin .portfolio-chip {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.public-shell.bindery-skin .portfolio-chip:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--bd-brass) 52%, transparent);
+}
+
+.public-shell.bindery-skin .portfolio-chip.is-active {
+    color: var(--bd-lead);
+    border-color: color-mix(in srgb, var(--bd-lead) 58%, transparent);
+    background: color-mix(in srgb, var(--bd-lead) 13%, transparent);
+}
+
+.public-shell.bindery-skin .project-sheet {
+    background: var(--bd-panel);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-lg);
+}
+
+.public-shell.bindery-skin .project-sheet-title {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .project-sheet-name {
+    font-family: var(--bd-display);
+    font-size: clamp(1.35rem, 2.1vw, 1.85rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.public-shell.bindery-skin .project-sheet-facts {
+    border-top: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .project-sheet-fact dt {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .project-sheet-fact dd {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.public-shell.bindery-skin .project-repo-band {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.bindery-skin .project-repo {
+    color: var(--text-secondary);
+}
+
+.public-shell.bindery-skin .project-repo-icon {
+    color: var(--bd-lead);
+}
+
+.public-shell.bindery-skin .project-repo-text strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
+}
+
+.public-shell.bindery-skin .project-repo-go {
+    color: var(--accent-text);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.15s ease;
+}
+
+.public-shell.bindery-skin .project-repo-go:hover {
+    border-bottom-color: color-mix(in srgb, var(--accent-text) 60%, transparent);
+}
+
+.public-shell.bindery-skin .lightbox-nav {
+    background: color-mix(in srgb, var(--bd-stock-deep) 86%, transparent);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+    color: var(--bd-lead);
+}
+
+.public-shell.bindery-skin select {
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-sans);
+}
+
+/* --- The icons ---------------------------------------------------------- */
+
+/* The glyph is never larger than the row that holds it, and it is never
+   larger than a finger's width of ink either.
+
+   A mark is cut from paper: the pieces inherit the colour of the text
+   around them, and the seal - the one small piece in every glyph - is
+   printed in the skin's second ink. The sheet declares that ink for
+   the ground the reader is in, so the same sprite prints cream and
+   vermilion on the leather and ink and vermilion on the paper.
+
+   A filter chip is the one place the mark takes a shape of its own:
+   the category's own glyph, so that the row still says which category
+   it stands for. It is still printed in the skin's two inks - the
+   category's colour is the chip's focus ring, and nothing more. */
+.public-shell.bindery-skin .bd-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+    color: var(--text-secondary);
+}
+
+/* A button that is switched off is dimmed, and its mark is dimmed with
+   it. */
+.public-shell.bindery-skin .shell-icon-btn[aria-pressed="false"] .bd-icon {
+    color: var(--text-dim);
+}
+
+/* --- The motion --------------------------------------------------------- */
+
+/* Small, eased, and never on anything that moves the layout. */
+.public-shell.bindery-skin .shell-tree-item,
+.public-shell.bindery-skin .shell-chip,
+.public-shell.bindery-skin .shell-button,
+.public-shell.bindery-skin .post-card,
+.public-shell.bindery-skin .shell-featured-card {
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-shell.bindery-skin .shell-tree-item,
+    .public-shell.bindery-skin .shell-chip,
+    .public-shell.bindery-skin .shell-button,
+    .public-shell.bindery-skin .post-card,
+    .public-shell.bindery-skin .shell-featured-card,
+    .public-shell.bindery-skin .share-bar .share-btn,
+    .public-shell.bindery-skin .shell-subscribe-btn,
+    .public-shell.bindery-skin .shell-chip.is-filter .shell-chip-icon {
+        transition-duration: 0.01ms;
+    }
+
+    .public-shell.bindery-skin .shell-chip:hover,
+    .public-shell.bindery-skin .shell-button:hover,
+    .public-shell.bindery-skin .post-card:hover,
+    .public-shell.bindery-skin .shell-featured-card:hover,
+    .public-shell.bindery-skin .share-bar .share-btn:hover,
+    .public-shell.bindery-skin .shell-subscribe-btn:hover {
+        transform: none;
+    }
+}

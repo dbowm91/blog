@@ -137,7 +137,7 @@ they are painted with. The architecture is in
   `portfolio` renders the project directory's landing page at the root.
 - `SiteSettings.site_skin` — `glass` (the default), `pixel`, `pixel-horizon`,
   `lucid`, `aurora`, `ember`, `cobalt`, `basalt`, `meridian`,
-  `glacier`, `cardinal`, `verdant`, `citron` or `tidemark`.
+  `glacier`, `cardinal`, `verdant`, `citron`, `tidemark` or `bindery`.
   Both pixel choices use hard-edged chrome, block shadows, sprite icons and
   stepped motion. Pixel Horizon adds a full-colour game-world backdrop in
   `app/static/css/pixel-horizon.css`; Lucid brings the cybrcore design

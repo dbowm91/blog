@@ -3156,3 +3156,151 @@ class TestTidemarkSkin:
         assert body and "tidemark-skin" not in body.group(0)
         assert "tidemark.css" not in html
         assert "public-shell" not in html
+
+
+class TestBinderySkin:
+    """Bindery is selected deliberately, gets the last blocking skin
+    sheet, and keeps its own sprite and glyphs out of the classic layout.
+    """
+
+    @staticmethod
+    def _settings(db):
+        from app.models import SiteSettings
+
+        row = db.session.execute(
+            db.select(SiteSettings).order_by(SiteSettings.id).limit(1)
+        ).scalar_one_or_none()
+        if row is None:
+            row = SiteSettings()
+            db.session.add(row)
+            db.session.commit()
+        return row
+
+    @pytest.fixture
+    def bindery(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "bindery"
+        db.session.commit()
+        return client
+
+    @staticmethod
+    def _skin_branches(source):
+        pattern = re.compile(
+            r"\{%-?\s*(?:el)?if\s+is_([a-z_]+)_skin\s*-?%\}(.*?)"
+            r"(?=\{%-?\s*(?:(?:el)?if\s+is_[a-z_]+_skin|else|endif)\b.*?-?%\})",
+            re.DOTALL,
+        )
+        return [(match.group(1), match.group(2)) for match in pattern.finditer(source)]
+
+    def test_the_skin_is_registered(self):
+        from app.services.site_settings import SITE_SKIN_BINDERY, SITE_SKINS
+
+        assert SITE_SKIN_BINDERY == "bindery"
+        assert SITE_SKIN_BINDERY in SITE_SKINS
+
+    def test_the_context_processor_exposes_false_for_another_skin(self, app, client, db):
+        row = self._settings(db)
+        row.site_layout = "shell"
+        row.site_skin = "citron"
+        db.session.commit()
+
+        with app.test_request_context("/"):
+            context = {}
+            app.update_template_context(context)
+
+        assert "is_bindery_skin" in context, "the context processor does not expose Bindery state"
+        assert context["is_bindery_skin"] is False
+
+    def test_the_bindery_body_class_is_worn_only_when_selected(self, bindery, db):
+        html = bindery.get("/").get_data(as_text=True)
+        body = re.search(r"<body\b[^>]*>", html)
+        assert body and "bindery-skin" in body.group(0), "the selected skin is not on the body"
+
+        row = self._settings(db)
+        row.site_skin = "citron"
+        db.session.commit()
+        other = bindery.get("/").get_data(as_text=True)
+        other_body = re.search(r"<body\b[^>]*>", other)
+        assert other_body and "bindery-skin" not in other_body.group(0)
+        assert "bindery.css" not in other
+
+    def test_the_sheet_is_render_blocking_last_and_has_a_noscript_copy(self, bindery):
+        html = bindery.get("/").get_data(as_text=True)
+        head = html.split("</head>", 1)[0]
+        links = re.findall(r"<link\b[^>]*>", head)
+        blocking = [
+            link for link in links
+            if "bindery.css" in link and 'media="screen"' in link
+        ]
+        assert len(blocking) == 1, f"Bindery is not a single render-blocking head link: {blocking}"
+
+        skin_names = {
+            "pixel.css", "pixel-horizon.css", "lucid.css", "aurora.css", "ember.css",
+            "cobalt.css", "basalt.css", "meridian.css", "glacier.css", "cardinal.css",
+            "verdant.css", "citron.css", "tidemark.css", "bindery.css",
+        }
+        sheets = [
+            match.group(1)
+            for link in links
+            if (match := re.search(r"css/([a-z-]+\.css)", link))
+            and match.group(1) in skin_names
+        ]
+        assert sheets and sheets[-1] == "bindery.css", f"Bindery is not the last skin sheet: {sheets}"
+        assert set(sheets) == {"bindery.css"}, f"another skin sheet is loaded: {sheets}"
+
+        noscript = html.split("<noscript>", 1)[1].split("</noscript>", 1)[0]
+        assert "bindery.css" in noscript, "the stylesheet has no noscript duplicate"
+
+    def test_the_sprite_include_is_owned_by_the_bindery_branch(self, bindery):
+        base = read_template("base.html")
+        branches = self._skin_branches(base)
+        bindery_bodies = [body for skin, body in branches if skin == "bindery"]
+        assert any("shell/_bindery_icons.html" in body for body in bindery_bodies)
+        for skin, body in branches:
+            if skin != "bindery":
+                assert "_bindery_icons.html" not in body, f"the {skin} branch includes Bindery's sprite"
+
+        references = [
+            path for path in TEMPLATE_DIR.rglob("*.html")
+            if "shell/_bindery_icons.html" in path.read_text(encoding="utf-8")
+        ]
+        assert references == [TEMPLATE_DIR / "base.html"], references
+
+        html = bindery.get("/").get_data(as_text=True)
+        assert 'class="bd-sprite"' in html, "the inline sprite did not render for Bindery"
+        assert 'id="bd-home"' in html and 'href="#bd-' in html
+
+    def test_each_chrome_template_uses_only_its_own_skin_glyphs(self):
+        templates = (
+            ("shell", "_tree_nav.html"),
+            ("shell", "_toolbar.html"),
+            ("shell", "_statusbar.html"),
+            ("shell", "_properties.html"),
+            ("shell", "_command_palette.html"),
+            ("base.html",),
+        )
+        for parts in templates:
+            source = read_template(*parts)
+            branches = self._skin_branches(source)
+            bindery_bodies = [body for skin, body in branches if skin == "bindery"]
+            path = "/".join(parts)
+            assert bindery_bodies, f"{path} has no Bindery branch"
+            assert any('href="#bd-' in body for body in bindery_bodies), (
+                f"{path} does not render a Bindery glyph id"
+            )
+            for skin, body in branches:
+                if skin != "bindery":
+                    assert "#bd-" not in body, f"Bindery glyph leaked into {skin} branch in {path}"
+
+    def test_the_classic_layout_is_untouched(self, client, db):
+        row = self._settings(db)
+        row.site_layout = "classic"
+        row.site_skin = "bindery"
+        db.session.commit()
+
+        html = client.get("/").get_data(as_text=True)
+        body = re.search(r"<body\b[^>]*>", html)
+        assert body and "bindery-skin" not in body.group(0)
+        assert "bindery.css" not in html
+        assert "public-shell" not in html

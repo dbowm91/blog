@@ -318,7 +318,7 @@ another, and the reader would see the page fade twice.
 
 ### The Pixel Skin
 
-The shell offers fourteen skins. `glass` is the default chrome: panes of frosted
+The shell offers fifteen skins. `glass` is the default chrome: panes of frosted
 glass over a lit ground, hairline edges, rounded corners, soft shadows,
 stroked icons and motion that eases. `pixel` uses hard edges, opaque panes,
 block shadows, cut corners, sprite icons and stepped motion. `pixel-horizon`
@@ -342,10 +342,10 @@ look the site has been built towards over several rounds.
 
 `app/static/css/pixel.css` is the shared shape layer. Pixel Horizon adds a
 single background override in `pixel-horizon.css`. Lucid, Aurora, Ember,
-Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant, Citron and Tidemark are
+Cobalt, Basalt, Meridian, Glacier, Cardinal, Verdant, Citron, Tidemark and Bindery are
 sheets in their own right — `lucid.css`, `aurora.css`, `ember.css`,
 `cobalt.css`, `basalt.css`, `meridian.css`, `glacier.css`, `cardinal.css`,
-`verdant.css`, `citron.css` and `tidemark.css` — and each brings its own
+`verdant.css`, `citron.css`, `tidemark.css` and `bindery.css` — and each brings its own
 palette rather than reading its colours from the active theme.
 
 **Every active skin sheet is render-blocking.** Every other public sheet is
@@ -354,13 +354,13 @@ and a deferred sheet is not in force at the first paint. The shared pixel
 sheet, Pixel Horizon's background sheet, Lucid's sheet, Aurora's sheet,
 Ember's sheet, Cobalt's sheet, Basalt's sheet, Meridian's sheet,
 Glacier's sheet, Cardinal's sheet, Verdant's sheet, Citron's sheet and
-Tidemark's sheet all use `media="screen"` when active.
+Tidemark's sheet and Bindery's sheet all use `media="screen"` when active.
 
 **The sheets follow the shell in the cascade.** `pixel.css` follows
 `shell.css`; the Pixel Horizon override is linked immediately after it;
 `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
 `meridian.css`, `glacier.css`, `cardinal.css`, `verdant.css`,
-`citron.css` and `tidemark.css` follow `shell.css` in their own right.
+`citron.css`, `tidemark.css` and `bindery.css` follow `shell.css` in their own right.
 
 **Every rule is scoped to the chrome it dresses.** Rules in `pixel.css` use
 `.public-shell.pixel-skin`; the background override uses
@@ -370,8 +370,8 @@ Tidemark's sheet all use `media="screen"` when active.
 `.public-shell.basalt-skin`, Meridian's `.public-shell.meridian-skin` and
 Glacier's `.public-shell.glacier-skin`, Cardinal's
 `.public-shell.cardinal-skin`, Verdant's `.public-shell.verdant-skin`,
-Citron's `.public-shell.citron-skin` and Tidemark's
-`.public-shell.tidemark-skin`.
+Citron's `.public-shell.citron-skin`, Tidemark's
+`.public-shell.tidemark-skin` and Bindery's `.public-shell.bindery-skin`.
 The classic layout is the blog's own chrome and stays outside every sheet.
 
 **A skin that draws its own mark does not also wear the house's.** The house
@@ -380,7 +380,7 @@ carry no glyph of their own. A skin whose toolbar draws the category's own
 glyph switches that square off (`.shell-chip.is-filter::before`), because a
 bullet beside an icon says the same thing twice. Pixel Horizon and Lucid
 already did; Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal,
-Verdant, Citron and Tidemark do the same.
+Verdant, Citron, Tidemark and Bindery do the same.
 `tests/test_css_contracts.py` holds the map of the skins that draw a glyph
 against the toolbar template that draws them.
 
@@ -644,6 +644,34 @@ one drawing half dry and half wet. No other skin cuts its marks.
 interface, Space Grotesk for the display headings and IBM Plex Mono for
 the code — all three already self-hosted in `app/static/fonts/` and already
 declared in `base.css`, so the skin costs no extra font request.
+
+**Bindery's chrome is a board, not a pane.** The house lights the top edge
+of a sheet of glass and blurs what is behind it; Bindery lays a board on the
+leather. The skin gives the house's glass tokens hard values —
+`--glass-surface` is the board and `--glass-blur` is `none` — and leaves the
+rules that consume them alone, so the panes are opaque boards of stock with a
+cover edge around them.
+
+**Bindery's ground is leather with a blind tooling over it.** The dark ground
+is a saddle leather under three washes — brass at one corner, a cool bounce
+off the copper fittings at the far side, and a warm one off the vermilion at
+the foot of the page — and a diaper of two diagonal rules ruled over all of
+it, the pattern a binder stamps into a cover with a heated tool. The light
+ground is the same board by day: cream laid paper with the washes thinned
+onto it and the tooling ruled in the ink itself. The lattice is carried by a
+token, so each ground rules its own.
+
+**Bindery's marks are cut from paper.** Every glyph in the sprite is two to
+four flat pieces laid squarely over one another, with hard edges and no
+stroke at all; the pieces take the ink of the surrounding text, and exactly
+one small piece in each mark carries the vermilion seal. A mark is
+assembled rather than drawn and divided rather than duplicated, and no other
+skin cuts its marks.
+
+**Bindery's faces are the site's faces.** IBM Plex Sans for the interface,
+IBM Plex Mono for the display headings and Cascadia Code for the code — all
+three already self-hosted in `app/static/fonts/` and already declared in
+`base.css`, so the skin costs no extra font request.
 
 **The prose is not the skin's.** The prose's typography is owned by one
 sheet — `base.css`, so that the admin's live preview and the published page

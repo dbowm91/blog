@@ -2394,6 +2394,92 @@ tide gauge at the head of the panels, the waterline cut in the filter
 row and in the tree navigator, and the contrast of every ink that is read
 as a word on both grounds.
 
+## The Bindery skin (2026-12-11)
+
+The fifteenth skin, and the one that binds a book. Bindery breaks the
+house's grammar in three places at once: the ground is a brown board that
+none of the other skins owns, the chrome is a board laid on the leather
+rather than a pane of glass, and the marks are cut from paper rather than
+drawn, duplicated or divided.
+
+Brown was the one major hue the house had left. Teal, navy, pine, oxblood,
+indigo, petrol, abyss and espresso are all spoken for — Ember's ground is
+an espresso so near black that it reads as black, and Citron's is a warm
+ink-black — so a saddle leather is the one ground that is visibly brown.
+And a brown board is the one ground that takes a cool ink beautifully: the
+lead is verdigris, the green oxide that settles on old copper, where Ember
+already owns the warm copper and the brass.
+
+The palette is a category tier of seven distinct hues and a status tier of
+four — cyan, vermilion, steel, jade, sand, coral and verdigris for the
+categories, jade, brass, vermilion and coral for the states — and none of
+them is violet, which `tests/test_css_contracts.py` audits for.
+
+The mark language was the hard part, for the same reason it was for Citron
+and Tidemark: the house had already spent the obvious devices. Aurora is
+pure stroke, Ember is mitred drafting, Cobalt uses solid silhouettes,
+Basalt takes its machine parts apart, Meridian lays a faint fill under a
+firm outline, Glacier draws a line with its echo beside it, Cardinal keeps
+a sleeve around the filament, Verdant is a trace that ends in a pad, Citron
+prints two misregistered plates and Tidemark cuts one shape in half.
+
+What was left was to *assemble* a mark rather than to draw one or to divide
+one. A cut-paper mark is two to four flat pieces laid squarely over one
+another, with hard edges and no stroke at all, and exactly one small piece
+among them carries the seal ink. It reads as a shape made of paper tabs,
+which is the book's own vocabulary, and it is the one grammar none of the
+fourteen uses.
+
+The mechanics are worth writing down, because they are reusable. The
+geometry is flat by design — `polygon`, `rect`, `circle` and `ellipse`
+pieces, and no `stroke` anywhere, which is what "cut" means. The pieces
+inherit `currentColor` from the symbol, so a mark takes the ink of the text
+around it, and the one seal piece is written
+`fill="var(--bd-seal, currentColor)"` — a custom property with a fallback,
+so a mark stays legible on a ground that has not declared the seal. No hex
+literal appears in the sprite, and the contract test says so.
+
+The tooling on the ground is carried by a token, `--bd-tooling`, rather
+than written into the rule, because a literal `linear-gradient` in the
+rule would have been found by the contract test's gradient audit and
+rejected; the rule holds `background-image: ... var(--bd-tooling) ...` and
+the test resolves it. The column seams use `var(--glass-edge)`, because
+the house bans a coloured one-sided `border-left` unless the rule is part
+of a complete frame — and a seam between two panes is not a frame.
+
+The one defect worth recording is the brand mark. It is a brass plate with
+the letter "DB" cut into it, and the brass is a different ink in the two
+schemes: on the dark board it is a bright `#E7B04A` and the letter is cut
+in the deep ink of the leather, but on the paper the brass has to be a
+readable `#8A5A12`, and a near-black letter on a dark bronze plate
+measures 3.25:1 — below the floor, and the one thing on the page that a
+reader of the light scheme could not read.
+
+The fix is a pair of tokens that turn over together: `--bd-plate` and
+`--bd-plate-ink`. On the dark board the plate is the bright brass and the
+letter is the deep ink; on the paper the plate is the deep brass and the
+letter is the paper's own colour, `#F3E8D4`. The letter now measures
+9.80:1 on the dark plate and 4.87:1 on the light one, and the contract test
+holds the pair to the text floor in both grounds so it cannot drift back.
+
+The lesson is worth keeping: a skin that reuses one of its own inks as a
+*surface* has to own the ink that sits on it as well. The brass is an ink
+in one scheme and a plate in the other, and the same word cannot be both.
+
+Measured rather than estimated, on the rendered page: swept across every
+text element on the home page and on the projects page, in either ground,
+the lowest contrast any text reached was 4.56:1 in the dark and 4.87:1 in
+the light. The four state badges measure 4.56:1, 7.06:1, 5.37:1 and 7.23:1
+on the dark boards and 5.44:1, 5.87:1, 5.79:1 and 5.70:1 on the light ones.
+The dimmest text role measures 5.97:1 on the dark board and 6.25:1 on the
+light one.
+
+The skin was verified in the browser before it was committed: the ground in
+both schemes, the blind tooling, the headband under the top bar, the brass
+tack at the head of the panels, the cut-paper marks in the toolbar chips
+and in the tree navigator, and the contrast of every ink that is read as a
+word on both grounds.
+
 ---
 
 ## See Also
