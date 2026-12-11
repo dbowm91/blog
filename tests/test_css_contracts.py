@@ -1124,6 +1124,7 @@ class TestTheFilterRow:
         "meridian": ("meridian.css", ".public-shell.meridian-skin"),
         "glacier": ("glacier.css", ".public-shell.glacier-skin"),
         "cardinal": ("cardinal.css", ".public-shell.cardinal-skin"),
+        "verdant": ("verdant.css", ".public-shell.verdant-skin"),
     }
 
     def _toolbar_branches(self) -> dict[str, str]:
@@ -4786,6 +4787,333 @@ class TestCardinalSkin:
 
     def test_the_signal_reads_on_the_ground_in_both_grounds(self) -> None:
         """The accent text is the readable form of the red, and it has to
+        clear the floor on the ground it is read against.
+        """
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            ground = _parse_color(tokens["--bg"])
+            signal = _parse_color(tokens["--accent-text"])
+            ratio = contrast_ratio(signal, ground)
+            assert ratio >= MIN_TEXT_CONTRAST, (
+                f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
+            )
+
+    def test_the_skin_leaves_the_prose_to_the_house(self) -> None:
+        """The prose typography belongs to base.css, because the admin
+        live preview renders it too.
+        """
+        for rule in self._rules():
+            for part in rule.selector.split(","):
+                if part.strip().startswith(".prose"):
+                    raise AssertionError(f"the skin declares a prose rule: {rule.selector}")
+
+
+class TestVerdantSkin:
+    """Verdant is the greenhouse panel: one living green washed over a deep
+    pine ground, glass with a green seam along its top edge, and marks
+    that are a trace on a board ending in a pad.
+
+    Where the pixel skin is a *rendering* of the shell's chrome in whole
+    pixels, Lucid is a system with a palette and a geometry of its own,
+    Aurora is a system with a ground of its own, Ember's chrome is solid,
+    Cobalt's is tinted, Meridian's is lit from one corner, Glacier's marks
+    are *split* beside themselves and Cardinal's are *nested* — a casing
+    and the current inside it — Verdant is the system whose marks are
+    *terminated*: a single trace that ends in a pad. These contracts hold
+    those things, and the scope the sheet has to keep.
+    """
+
+    SHEET = "verdant.css"
+    SCOPE = ".public-shell.verdant-skin"
+    BASE_TEMPLATE = REPO_ROOT / "app" / "templates" / "base.html"
+    SPRITE = REPO_ROOT / "app" / "templates" / "shell" / "_verdant_icons.html"
+
+    #: The skins that came before. Verdant is a new colour scheme and not
+    #: a green Basalt, so none of their colours may be its own.
+    OTHERS = (
+        "aurora.css",
+        "ember.css",
+        "cobalt.css",
+        "basalt.css",
+        "meridian.css",
+        "glacier.css",
+        "cardinal.css",
+    )
+
+    def _css(self) -> str:
+        return _read(self.SHEET)
+
+    def _rules(self) -> list[StyleRule]:
+        return _parse_rules(self._css())
+
+    def test_the_skin_has_a_sheet(self) -> None:
+        assert (CSS_DIR / self.SHEET).is_file(), "the skin has no stylesheet"
+
+    def test_every_rule_is_scoped_to_the_shell(self) -> None:
+        """A rule that could reach the classic layout is a rule that could
+        break it. The scope is stated on every rule rather than on the
+        sheet.
+        """
+        unscoped = [rule.selector for rule in self._rules() if self.SCOPE not in rule.selector]
+        assert unscoped == [], f"the Verdant skin has rules outside the shell: {unscoped}"
+
+    def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
+        template = self.BASE_TEMPLATE.read_text()
+        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/verdant.css" in link]
+        assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
+        blocking = [link for link in links if 'media="screen"' in link]
+        assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
+        assert template.index("css/shell.css") < template.index("css/verdant.css")
+        assert template.index("css/cardinal.css") < template.index("css/verdant.css"), (
+            "the Verdant sheet is not last in the document"
+        )
+
+    def test_the_skin_carries_its_own_palette(self) -> None:
+        """The palette is the skin's, so the skin brings its own colours
+        rather than reading them from the active theme.
+        """
+        css = self._css()
+        for token, value in (
+            ("--vd-ground", "#07130D"),
+            ("--vd-sprout", "#3ED37F"),
+            ("--vd-sprout-bright", "#8CF5B0"),
+            ("--vd-moss", "#199A5E"),
+            ("--vd-lime", "#B6E04E"),
+            ("--vd-teal", "#3FC7C0"),
+            ("--vd-slate", "#93A79B"),
+            ("--vd-bone", "#E7E3D3"),
+            ("--vd-amber", "#E9B64C"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the Verdant colour"
+
+    def test_the_green_is_the_skin_s_own(self) -> None:
+        """A skin that borrowed another skin's colours would be a
+        recolouring of it, and the house has enough of those already.
+        """
+        for sheet in self.OTHERS:
+            other = _read(sheet)
+            for value in ("#07130D", "#3ED37F", "#8CF5B0", "#199A5E", "#F1F6EE"):
+                assert value not in other, f"{value} is {sheet}'s colour too"
+
+    def test_the_skin_carries_two_grounds(self) -> None:
+        """The skin is a complete system in two grounds rather than a
+        recolouring of the active theme, so the light scheme is the
+        skin's own and not the theme's.
+        """
+        css = self._css()
+        assert '[data-color-scheme="light"] .public-shell.verdant-skin' in css
+        assert "--vd-paper: #F1F6EE;" in css, "the paper ground is not the skin's"
+        assert "--text: #E8F4EA;" in css, "the dark ground's ink is not the skin's"
+        assert "--text: #10201A;" in css, "the paper's ink is not the skin's"
+
+    def test_the_ground_is_washed_and_lit(self) -> None:
+        """The growth is in the room: one wash of green from the corner,
+        the aqua at the far side, and a low band of light under it.
+        """
+        grounds = [
+            rule
+            for rule in self._rules()
+            if "::before" in rule.selector and self.SCOPE in rule.selector
+        ]
+        assert grounds, "the skin has no ground"
+        ground = grounds[0].declarations()
+        washes = ground.get("background-image", "")
+        assert washes.count("radial-gradient") >= 3, f"the ground is not washed: {washes}"
+        assert ground.get("background-color") == "var(--vd-ground)", (
+            f"the ground is not the skin's own pine: {ground}"
+        )
+
+    def test_the_skin_has_three_voices(self) -> None:
+        """The interface, the headings and the code each want a different
+        voice, so the skin brings three.
+        """
+        css = self._css()
+        assert "--font-sans: 'Space Grotesk'" in css
+        assert "--font-mono: 'JetBrains Mono'" in css
+        assert "--vd-display: 'Spline Sans Mono'" in css
+
+    def test_the_skin_draws_its_own_glyphs(self) -> None:
+        assert self.SPRITE.is_file(), "the skin has no sprite"
+        sprite = self.SPRITE.read_text()
+        for symbol in (
+            "vd-home", "vd-posts", "vd-repo", "vd-user", "vd-mail",
+            "vd-folder", "vd-compass", "vd-doc", "vd-search", "vd-menu",
+            "vd-panel-left", "vd-panel-right", "vd-star", "vd-rss",
+            "vd-github", "vd-cat-agents", "vd-cat-security", "vd-cat-network",
+            "vd-cat-tooling", "vd-cat-platform", "vd-cat-web", "vd-cat-core",
+            "vd-cat-project",
+        ):
+            assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
+
+    def test_the_glyphs_are_a_trace_that_ends_in_a_pad(self) -> None:
+        """A Verdant mark is a trace on a board: one weight, straight runs,
+        and a solid pad where the trace ends.
+
+        Aurora's marks are pure stroke, Cobalt's are solid silhouettes,
+        Ember's are drafted, Meridian's are a faint fill under a firm
+        outline, Glacier's are a line and the echo of that line, and
+        Cardinal's are a sleeve with a filament inside it — so a mark drawn
+        twice, or drawn twice over itself, is a mark that came from
+        somewhere else.
+        """
+        sprite = self.SPRITE.read_text()
+        symbols = re.findall(r"<symbol\b.*?</symbol>", sprite, re.DOTALL)
+        assert symbols, "the sprite draws no marks"
+        geometry = dict(
+            re.findall(r'<g id="vd-geom-([a-z-]+)"[^>]*>(.*?)</g>', sprite, re.DOTALL)
+        )
+        assert geometry, "the sprite has no geometry"
+        for symbol in symbols:
+            name = re.search(r'id="(vd-[a-z-]+)"', symbol)
+            assert name is not None, f"a mark has no name: {symbol[:90]}"
+            name = name.group(1)
+            uses = re.findall(r"<use\b[^>]*/?>", symbol)
+            assert len(uses) == 1, f"a mark is not drawn once: {name}"
+            assert "translate(" not in uses[0] and "transform=" not in uses[0], (
+                f"the mark is not drawn in one place: {name}"
+            )
+            assert f'href="#vd-geom-{name[3:]}"' in uses[0], (
+                f"the mark does not draw its own geometry: {name}"
+            )
+            assert name[3:] in geometry, f"the mark has no geometry: {name}"
+
+    def test_every_trace_ends_in_one_pad(self) -> None:
+        """The pad is the mark's signature, so every trace carries exactly
+        one of them — the two solid marks are the house's exception and
+        carry none.
+        """
+        sprite = self.SPRITE.read_text()
+        groups = re.findall(r'<g id="vd-geom-([a-z-]+)"[^>]*>(.*?)</g>', sprite, re.DOTALL)
+        assert groups, "the sprite has no geometry"
+        solid = {"star", "github"}
+        for name, body in groups:
+            pads = re.findall(r'<circle[^>]*fill="currentColor"[^>]*/>', body)
+            if name in solid:
+                assert pads == [], f"the solid mark {name} carries a pad"
+                continue
+            assert len(pads) == 1, f"the trace {name} does not end in exactly one pad: {pads}"
+
+    def test_the_marks_are_straight_and_round_capped(self) -> None:
+        """A trace on a board runs straight and turns at right angles, and
+        it is capped round — the way copper is.
+        """
+        sprite = self.SPRITE.read_text()
+        assert 'stroke-linecap="round"' in sprite
+        assert 'stroke-linejoin="round"' in sprite
+        assert 'stroke-linecap="square"' not in sprite
+        assert 'stroke-linecap="butt"' not in sprite
+        assert 'stroke-linejoin="miter"' not in sprite
+        assert " rx=" not in sprite, "a glyph carries a rounded corner"
+
+    def test_the_corners_stay_on_the_scale(self) -> None:
+        """Six pixels for a panel, four for a control, three for a tag."""
+        offenders = []
+        for rule in self._rules():
+            for prop, value in rule.declarations().items():
+                if prop != "border-radius":
+                    continue
+                for part in value.split():
+                    if part.endswith("%") or part.startswith("var("):
+                        continue
+                    pixels = int(part.removesuffix("px"))
+                    if pixels > 6:
+                        offenders.append(f"{rule.selector} -> {value}")
+        assert offenders == [], f"a corner is larger than the scale: {offenders}"
+
+    def test_the_categories_are_the_skin_s_own(self) -> None:
+        css = self._css()
+        for token, value in (
+            ("--cat-agents", "var(--vd-sprout)"),
+            ("--cat-security", "var(--vd-teal)"),
+            ("--cat-network", "var(--vd-amber)"),
+            ("--cat-tooling", "var(--vd-clay)"),
+            ("--cat-platform", "var(--vd-slate)"),
+            ("--cat-web", "var(--vd-bone)"),
+            ("--cat-core", "var(--vd-lime)"),
+        ):
+            assert f"{token}: {value};" in css, f"{token} is not the skin's colour"
+
+    def test_the_gradient_is_a_mark_and_not_a_paragraph(self) -> None:
+        """The gradient is the brand mark, the primary button, the chosen
+        chip and the subscribe button. It is never behind the prose.
+        """
+        for rule in self._rules():
+            if "var(--vd-grad)" not in rule.body:
+                continue
+            assert "prose" not in rule.selector, rule.selector
+            assert "post-content" not in rule.selector, rule.selector
+
+    def test_the_seam_is_green(self) -> None:
+        """The light along the top of a pane is the green of the ground's
+        own light here, because this room is lit through leaves and a pane
+        knows it.
+        """
+        css = self._css()
+        assert "--vd-seam: color-mix(in srgb, var(--vd-sprout-bright) 22%, transparent);" in css, (
+            "the seam is not the skin's green one"
+        )
+        hot = [
+            rule
+            for rule in self._rules()
+            if "inset 0 1px 0 var(--vd-seam)" in rule.declarations().get("box-shadow", "")
+        ]
+        assert hot, "no pane carries the green seam"
+
+    def _tokens(self, scheme: str) -> dict[str, str]:
+        """The skin's own custom properties for one scheme, resolved
+        through the var() chains the sheet declares.
+        """
+        raw: dict[str, str] = {}
+        for rule in self._rules():
+            is_light = '[data-color-scheme="light"]' in rule.selector
+            if scheme == "light" and is_light:
+                raw.update(
+                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
+                )
+            elif scheme == "dark" and not is_light:
+                raw.update(
+                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
+                )
+
+        resolved: dict[str, str] = {}
+
+        def resolve(name: str, seen: frozenset[str] = frozenset()) -> str:
+            if name in resolved:
+                return resolved[name]
+            value = raw.get(name, "")
+            match = re.fullmatch(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)", value)
+            if match and match.group(1) not in seen:
+                value = resolve(match.group(1), seen | {name})
+            resolved[name] = value
+            return value
+
+        for name in list(raw):
+            resolve(name)
+        return resolved
+
+    def test_the_ink_on_the_gradient_clears_the_floor_in_both_grounds(self) -> None:
+        """The gradient is a young leaf on the dark ground and a deep green
+        on the paper, so the ink over it is dark in the first and light in
+        the second.
+
+        Every stop of the gradient is a fill the ink is actually painted
+        on, so every stop has to clear the floor.
+        """
+        for scheme in ("dark", "light"):
+            tokens = self._tokens(scheme)
+            ink = _parse_color(tokens["--text-on-accent"])
+            gradient = tokens["--vd-grad"]
+            stops = re.findall(r"var\((--[A-Za-z0-9_-]+)\)", gradient)
+            assert len(stops) >= 3, f"the gradient is not a journey: {gradient}"
+            for stop in stops:
+                fill = _parse_color(tokens[stop])
+                ratio = contrast_ratio(ink, fill)
+                assert ratio >= MIN_TEXT_CONTRAST, (
+                    f"{scheme} scheme: the ink on {stop} measures {ratio:.2f}:1"
+                )
+
+    def test_the_signal_reads_on_the_ground_in_both_grounds(self) -> None:
+        """The accent text is the readable form of the green, and it has to
         clear the floor on the ground it is read against.
         """
         for scheme in ("dark", "light"):

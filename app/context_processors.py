@@ -41,6 +41,7 @@ from app.services.site_settings import (
     SITE_SKIN_MERIDIAN,
     SITE_SKIN_GLACIER,
     SITE_SKIN_CARDINAL,
+    SITE_SKIN_VERDANT,
     invalidate_site_settings_cache,
     read_site_settings,
     resolve_homepage_target,
@@ -382,6 +383,7 @@ def register_context_processors(app: Any) -> None:
                 "is_meridian_skin": False,
                 "is_glacier_skin": False,
                 "is_cardinal_skin": False,
+                "is_verdant_skin": False,
                 **preview_state,
             }
 
@@ -405,6 +407,7 @@ def register_context_processors(app: Any) -> None:
                 "is_meridian_skin": False,
                 "is_glacier_skin": False,
                 "is_cardinal_skin": False,
+                "is_verdant_skin": False,
                 **preview_state,
             }
 
@@ -424,6 +427,7 @@ def register_context_processors(app: Any) -> None:
                 "is_meridian_skin": False,
                 "is_glacier_skin": False,
                 "is_cardinal_skin": False,
+                "is_verdant_skin": False,
                 **preview_state,
             }
 
@@ -443,6 +447,7 @@ def register_context_processors(app: Any) -> None:
         is_meridian_skin = site_skin == SITE_SKIN_MERIDIAN
         is_glacier_skin = site_skin == SITE_SKIN_GLACIER
         is_cardinal_skin = site_skin == SITE_SKIN_CARDINAL
+        is_verdant_skin = site_skin == SITE_SKIN_VERDANT
 
         try:
             from app.services.shell import resolve_shell_model
@@ -463,6 +468,7 @@ def register_context_processors(app: Any) -> None:
                 "is_meridian_skin": is_meridian_skin,
                 "is_glacier_skin": is_glacier_skin,
                 "is_cardinal_skin": is_cardinal_skin,
+            "is_verdant_skin": is_verdant_skin,
                 **preview_state,
             }
 
@@ -479,5 +485,6 @@ def register_context_processors(app: Any) -> None:
             "is_meridian_skin": is_meridian_skin,
             "is_glacier_skin": is_glacier_skin,
             "is_cardinal_skin": is_cardinal_skin,
+                "is_verdant_skin": is_verdant_skin,
             **preview_state,
         }

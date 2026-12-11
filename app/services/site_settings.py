@@ -64,7 +64,10 @@ DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 # and Cardinal: the red panel, which lays one hot wash of cardinal red over
 # a blackened oxblood ground, dresses the chrome in glass with a hot seam
 # along its top edge, and draws every mark twice in the same place — a
-# sleeve and the filament inside it.
+# sleeve and the filament inside it,
+# and Verdant: the greenhouse panel, which lays one living green over a
+# deep pine ground, dresses the chrome in glass with a green seam along its
+# top edge, and draws every mark as a trace that ends in a pad.
 # The skin dresses the shell, so the classic layout keeps its own chrome
 # either way.
 SITE_SKIN_GLASS = "glass"
@@ -78,6 +81,7 @@ SITE_SKIN_BASALT = "basalt"
 SITE_SKIN_MERIDIAN = "meridian"
 SITE_SKIN_GLACIER = "glacier"
 SITE_SKIN_CARDINAL = "cardinal"
+SITE_SKIN_VERDANT = "verdant"
 SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_GLASS,
     SITE_SKIN_PIXEL,
@@ -90,6 +94,7 @@ SITE_SKINS: tuple[str, ...] = (
     SITE_SKIN_MERIDIAN,
     SITE_SKIN_GLACIER,
     SITE_SKIN_CARDINAL,
+    SITE_SKIN_VERDANT,
 )
 DEFAULT_SITE_SKIN = SITE_SKIN_GLASS
 

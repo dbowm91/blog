@@ -684,6 +684,12 @@ cardinal red over a blackened oxblood field, all declared in
 Spline Sans Mono and Fira Code — are already self-hosted and already declared
 in `base.css`, so the skin adds no font request.
 
+The Verdant skin paints no picture either: its ground is one living wash of
+green over a deep pine field, all declared in `app/static/css/verdant.css`
+itself. Its three faces — Space Grotesk, Spline Sans Mono and JetBrains
+Mono — are already self-hosted and already declared in `base.css`, so the
+skin adds no font request.
+
 ### Syntax Highlighting Themes
 
 There is no syntax theme setting any more. The `SiteSettings.syntax_theme`

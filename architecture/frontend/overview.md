@@ -695,7 +695,7 @@ keeps the backdrop it has always worn.
 
 ## The Pixel Skin
 
-The shell offers eleven skins, chosen by the `site_skin` column on
+The shell offers twelve skins, chosen by the `site_skin` column on
 `SiteSettings` and set in the admin beside the site layout.
 
 | Skin | Shape |
@@ -711,12 +711,13 @@ The shell offers eleven skins, chosen by the `site_skin` column on
 | `meridian` | a petrol ground with one warm gold wash, glass panes with a warm seam, marks drawn twice over |
 | `glacier` | an abyss-blue ground under three cold washes, glass panes with a cold seam, marks drawn twice — once hard, once an echo |
 | `cardinal` | a blackened oxblood ground under one hot red wash, glass panes with a hot seam, marks drawn as a sleeve with the filament inside it |
+| `verdant` | a deep pine ground under one living green wash, glass panes with a green seam, marks drawn as a trace that ends in a pad |
 
 `glass` remains the default and is the chrome the site has worn since the
-shell was built. The other ten are opt-in; Pixel Horizon reuses the pixel
+shell was built. The other eleven are opt-in; Pixel Horizon reuses the pixel
 skin's sprite and adds `pixel-horizon.css` only for that choice, and Lucid,
-Aurora, Ember, Cobalt, Basalt, Meridian, Glacier and Cardinal are systems of their own
-rather than variations on the pixel chrome.
+Aurora, Ember, Cobalt, Basalt, Meridian, Glacier, Cardinal and Verdant are systems of
+their own rather than variations on the pixel chrome.
 
 **A skin is a sheet, not a theme.** A theme is a palette: it can change what
 colour the chrome is, and nothing else. The shape of the chrome — whether a
@@ -733,7 +734,7 @@ additional background sheet follows the same first-paint rule.
 is not in force at the first paint. The pixel skin's sheet is loaded with
 `media="screen"`; Pixel Horizon's extra background sheet is also loaded with
 `media="screen"`, and Lucid's, Aurora's, Ember's, Cobalt's, Basalt's, Meridian's,
-Glacier's and Cardinal's sheets are loaded the same way, so no style flashes in after the
+Glacier's, Cardinal's and Verdant's sheets are loaded the same way, so no style flashes in after the
 page paints.
 
 **The skin sheets follow the shell in the cascade.** A stylesheet's place
@@ -741,8 +742,8 @@ in the cascade is its place in the document, not the order it happens to
 arrive in. The shared `pixel.css` follows `shell.css`; Pixel Horizon's
 optional background sheet is linked immediately after `pixel.css`, and
 `lucid.css`, `aurora.css`, `ember.css`, `cobalt.css`, `basalt.css`,
-`meridian.css`, `glacier.css` and `cardinal.css` follow `shell.css` in their
-own right.
+`meridian.css`, `glacier.css`, `cardinal.css` and `verdant.css` follow
+`shell.css` in their own right.
 
 **Every rule is scoped to the shell skin it dresses.** The shared sheet is
 scoped under `.public-shell.pixel-skin`; Pixel Horizon's extra background
@@ -751,8 +752,8 @@ sheet is scoped under `.public-shell.lucid-skin`, Aurora's under
 `.public-shell.aurora-skin`, Ember's under `.public-shell.ember-skin` and
 Cobalt's under `.public-shell.cobalt-skin`, Basalt's under
 `.public-shell.basalt-skin`, Meridian's under `.public-shell.meridian-skin`,
-Glacier's under `.public-shell.glacier-skin` and Cardinal's under
-`.public-shell.cardinal-skin`.
+Glacier's under `.public-shell.glacier-skin`, Cardinal's under
+`.public-shell.cardinal-skin` and Verdant's under `.public-shell.verdant-skin`.
 The classic layout is the blog's
 own chrome and is not the skin's business.
 
@@ -1301,6 +1302,55 @@ contrast floor on every stop of it.
 **Three voices, all the site's own.** IBM Plex Sans for the interface,
 Spline Sans Mono for the display headings and Fira Code for the code, all
 three already self-hosted in `app/static/fonts/` and already declared in
+`base.css`, so the skin adds no extra font request.
+
+## The Verdant Skin
+
+`verdant` dresses the shell as a greenhouse at night: a deep pine ground with
+one living wash of green behind it, glass panes that carry that light on to
+the reader, a green seam along their top edge, and marks drawn as a trace
+on a board that ends in a pad. It is the skin for a tech blog that wants to
+look alive and modern rather than cold, and for a product demo that should
+read as a board with the lights on.
+
+It borrows Aurora's grammar and none of its colour. Aurora lays violet,
+magenta and rose over an indigo ground and lets the colour be the room;
+Verdant lays one living green over a pine ground and lets the growth be the
+room. The gradient runs from a young bright leaf through the green to the
+deep shade at the root, which is a plant doing something, where Aurora's is
+a sky doing something.
+
+**The skin carries its own palette.** Every colour it paints is one of its
+own — the pine ground, the green that leads, the moss that deepens and the
+seven category hues — and both schemes are in the sheet, so it is a complete
+design system in two grounds rather than a recolouring of the active theme.
+
+**A mark is a trace that ends in a pad.** Every glyph in the sprite is drawn
+in one weight, in straight runs joined at right angles, and it terminates in
+a solid disc — the pad, the way a copper trace ends in a land pad. Aurora's
+marks are pure stroke, Cobalt's are solid silhouettes, Ember's are drafted,
+Basalt's are parts taken apart, Meridian's are a faint fill under a firm
+outline, Glacier's are a line and the echo of that line and Cardinal's are
+a sleeve with the filament inside it, so the trace-and-pad grammar is the
+skin's own.
+
+**The seam along the top of a pane is green.** The house lights the top edge
+of a sheet of glass with neutral white; here it is the green of the ground's
+own light, faintly, because this room is lit through leaves and a pane knows
+it. The `--glass-lip` stays neutral, because the navigator and the
+properties panel use that token as a shadow down a side.
+
+**One gradient, used sparingly.** The Verdant gradient is the brand mark, the
+primary button, the chosen chip and the subscribe button. It is never a fill
+behind a paragraph of text, and the readable ink over it is always the plain
+ink of the ground — near-black on the bright gradient of the dark ground,
+white on the deepened gradient of the light one. Each scheme keeps the
+gradient inside one brightness band, so a single ink clears the contrast
+floor on every stop of it.
+
+**Three voices, all the site's own.** Space Grotesk for the interface,
+Spline Sans Mono for the display headings and JetBrains Mono for the code,
+all three already self-hosted in `app/static/fonts/` and already declared in
 `base.css`, so the skin adds no extra font request.
 
 ## The Skin Preview

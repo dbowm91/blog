@@ -2176,6 +2176,60 @@ The skin was verified in the browser before it was committed: the ground
 in both schemes, the chrome, the sleeved marks in the toolbar chips, and
 the command palette.
 
+## The Verdant skin (2026-12-10)
+
+The twelfth skin, and the first green one. Verdant keeps Aurora's grammar
+for the fourth time — soft washes over a deep ground, glass panes, one
+gradient doing the work that a palette of loud colours would do badly,
+three voices of type — and changes everything that makes a skin
+recognisable: the ground is a deep pine rather than an indigo, the light
+in it is green rather than violet, the gradient runs from a young bright
+leaf through the green to the deep shade at the root rather than violet to
+magenta to rose, and the marks are a trace that ends in a pad rather than
+pure stroke.
+
+The vocabulary of the marks is the interesting decision, and it is the
+hardest one to find, because the house has already spent the obvious
+devices. Glass has no sprite, the pixel skins draw whole pixels, Lucid
+cuts its corners, Aurora is round stroke, Ember is drafted with mitred
+corners, Basalt is a machine part taken apart, Meridian is a faint fill
+under a firm outline, Glacier is a line with its own echo beside it and
+Cardinal is a sleeve with the filament inside it. Verdant's is neither a
+doubling nor an echo: every glyph in `shell/_verdant_icons.html` is a
+single trace drawn once, in one weight, in straight runs joined at right
+angles, and it terminates in a solid disc — the pad, the way a copper
+trace ends in a land pad. The geometry is authored once, in the sprite,
+and each symbol draws it with a single `<use>` element, so the mark is
+structural rather than copied. The joints are round, because a trace that
+joins with a corner reads as a broken wire. The two solid marks the house
+allows — the star and the GitHub mark — are the exception, and they carry
+no pad.
+
+Basalt already had a green in it — one machine-green signal on a carbon
+ground — so the risk was that Verdant would read as Basalt in a warmer
+light. It does not, because Basalt's green is a signal on carbon while
+Verdant's green is the ground itself, and because the mark languages are
+unrelated: a machine part taken apart against a trace on a board.
+
+The green seam is the small thing that gives the skin its feel. The house
+lights the top edge of a pane with neutral white; Verdant lights it with
+the green of the ground's own light, faintly, on the theory that this room
+is lit through leaves and a pane knows what is on the other side of it.
+The `--glass-lip` token stays neutral, because the navigator and the
+properties panel use that token as a shadow down a side, and a bright edge
+there would read as a spine.
+
+The gradient is used four times — the brand mark, the primary button, the
+chosen chip and the subscribe button — and never behind a paragraph. Both
+schemes keep the gradient inside one brightness band, so a single ink
+(`--text-on-accent`) clears the AA floor on every stop of it: near-black on
+the bright gradient of the dark scheme, white on the deepened gradient of
+the light one. The contract test checks both.
+
+The skin was verified in the browser before it was committed: the ground
+in both schemes, the chrome, the padded marks in the toolbar chips, and
+the command palette.
+
 ---
 
 ## See Also

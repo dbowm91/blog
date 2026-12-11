@@ -1,0 +1,303 @@
+{# The Verdant sprite.
+
+   A mark here is a trace laid down on a board: one weight, one color,
+   corners where a route turns, and a little pad where the pen lifts. The
+   line is the route; the filled disc is the point it was meant to reach.
+   At the size of a small icon, that last stop should still be visible.
+
+   Verdant is not the other skins' way of drawing. Aurora is pure stroke,
+   Cobalt is solid silhouettes, Ember drafts mitred corners, Basalt takes
+   its parts apart, Meridian lays a faint fill under a firm outline,
+   Glacier draws a line and its echo, and Cardinal keeps a filament inside
+   a sleeve. Verdant's marks are a trace ending in a pad.
+
+   Each trace is written once in the geometry and given one symbol to
+   carry it. The two solid exceptions are the star and the Octocat: neither
+   is a route across the board, so neither needs a pad. #}
+
+<svg class="vd-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+
+    {# --- The geometry ---------------------------------------------------- #}
+
+    {# A house: two roof runs, a wall trace and a squared door. #}
+    <g id="vd-geom-home" fill="none">
+        <path d="M4 10 12 4 20 10"/>
+        <path d="M6 9.5V20H18V9.5"/>
+        <path d="M10 20V15H14V20"/>
+        <circle cx="18" cy="9.5" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A page with its corner folded and a few ruled lines. #}
+    <g id="vd-geom-posts" fill="none">
+        <path d="M6 4H14L18 8V20H6Z"/>
+        <path d="M14 4V8H18"/>
+        <path d="M9 12H15M9 15H15M9 18H13"/>
+        <circle cx="6" cy="4" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A repository box with its spine and two short branches. #}
+    <g id="vd-geom-repo" fill="none">
+        <path d="M4 4H20V20H4Z"/>
+        <path d="M8 4V20"/>
+        <path d="M12 9H17M12 14H16"/>
+        <circle cx="4" cy="4" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A round head above shoulders built from square steps. #}
+    <g id="vd-geom-user" fill="none">
+        <path d="M15.5 7.5A3.5 3.5 0 1 1 8.5 7.5A3.5 3.5 0 1 1 15.5 7.5"/>
+        <path d="M4 20V18H7V17H9V16H15V17H17V18H20V20Z"/>
+        <circle cx="4" cy="20" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# An envelope, its flap and the folds that meet at the bottom. #}
+    <g id="vd-geom-mail" fill="none">
+        <path d="M4 6H20V19H4Z"/>
+        <path d="M4 7L12 13L20 7"/>
+        <path d="M4 18L9 13M20 18L15 13"/>
+        <circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A folder with a raised tab and a straight-sided body. #}
+    <g id="vd-geom-folder" fill="none">
+        <path d="M4 8V5H10L12 8H20V10H4Z"/>
+        <path d="M4 9H20V19H4Z"/>
+        <circle cx="4" cy="9" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A compass rose on a diamond, with a needle across the board. #}
+    <g id="vd-geom-compass" fill="none">
+        <path d="M12 3.5L20.5 12L12 20.5L3.5 12Z"/>
+        <path d="M8 16L16 8"/>
+        <circle cx="12" cy="3.5" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A second sheet, folded over and marked with a short rule. #}
+    <g id="vd-geom-doc" fill="none">
+        <path d="M6 4H14L18 8V20H6Z"/>
+        <path d="M14 4V8H18"/>
+        <path d="M9 13H15M9 16H14"/>
+        <circle cx="6" cy="4" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A square lens and a handle that leaves its lower corner. #}
+    <g id="vd-geom-search" fill="none">
+        <path d="M5 5H14V14H5Z M13 13L20 20"/>
+        <circle cx="20" cy="20" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# Three unequal signals; the longest has the terminal pad. #}
+    <g id="vd-geom-menu" fill="none">
+        <path d="M4 6H20"/>
+        <path d="M4 12H16"/>
+        <path d="M4 18H11"/>
+        <circle cx="20" cy="6" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A frame split in two, with a live bar in its left bay. #}
+    <g id="vd-geom-panel-left" fill="none">
+        <path d="M3.5 4H20.5V20H3.5Z"/>
+        <path d="M9 4V20"/>
+        <path d="M6 9V15"/>
+        <circle cx="3.5" cy="4" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# The same frame, now with its right bay marked. #}
+    <g id="vd-geom-panel-right" fill="none">
+        <path d="M3.5 4H20.5V20H3.5Z"/>
+        <path d="M15 4V20"/>
+        <path d="M18 9V15"/>
+        <circle cx="3.5" cy="4" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A stepped chevron heading right; the pad sits at its lower tip. #}
+    <g id="vd-geom-chevron" fill="none">
+        <path d="M7 5H11V9H17V15H11V19H7"/>
+        <circle cx="7" cy="19" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A box with its upper corner open for an arrow to leave through. #}
+    <g id="vd-geom-external" fill="none">
+        <path d="M13 4H5V20H19V13 M15 5H19V9 M9 15L19 5"/>
+        <circle cx="19" cy="5" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A five-point star is a solid mark, not a route. #}
+    <g id="vd-geom-star">
+        <path d="M12 3L14.1 8.8L20.3 9L15.5 12.8L17.2 19L12 15.5L6.8 19L8.5 12.8L3.7 9L9.9 8.8Z" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# The feed has its own origin dot, two arcs and a pad at the far arc. #}
+    <g id="vd-geom-rss" fill="none">
+        <path d="M5 11A8 8 0 0 1 13 19"/>
+        <path d="M5 5A14 14 0 0 1 19 19"/>
+        <path d="M4.7 19A0.3 0.3 0 1 0 5.3 19A0.3 0.3 0 1 0 4.7 19"/>
+        <circle cx="19" cy="19" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A hand-drawn Octocat: pointed ears, body, feet and tail to the right. #}
+    <g id="vd-geom-github">
+        <path d="M6 9L5 3L10 6A8 8 0 0 1 14 6L19 3L18 9A8 8 0 0 1 20 14C20 17 18 19 15 20V22H13V20H11V22H9V20C6 19 4 17 4 14A8 8 0 0 1 6 9Z M16 18C18 18 19 19 20 21L22 22L20 23L18 21L16 20" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# Three stations and their links make this little constellation. #}
+    <g id="vd-geom-cat-agents" fill="none">
+        <path d="M5 6H12V12H19M12 12V19"/>
+        <path d="M18 11V13"/>
+        <rect x="4" y="5" width="2" height="2" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A shield of stepped sides, with a narrow keyhole slot. #}
+    <g id="vd-geom-cat-security" fill="none">
+        <path d="M5 5H19V11H17V16H14V20H10V18H7V14H5Z"/>
+        <path d="M12 9V11H11V14H13V11H12"/>
+        <circle cx="5" cy="5" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A mesh in a rectangular field, with links between its corners. #}
+    <g id="vd-geom-cat-network" fill="none">
+        <path d="M4 5H20V19H4Z"/>
+        <path d="M4 5L20 19M20 5L4 19M12 5V19M4 12H20"/>
+        <path d="M3 4H5V6H3ZM19 4H21V6H19ZM3 18H5V20H3ZM19 18H21V20H19Z"/>
+        <circle cx="20" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A stepped open jaw and its straight handle make a board-side wrench. #}
+    <g id="vd-geom-cat-tooling" fill="none">
+        <path d="M19 5H16V8H13V11H16V14H19 M13 11V20"/>
+        <circle cx="13" cy="20" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# Three equal plates, tied together at one end. #}
+    <g id="vd-geom-cat-platform" fill="none">
+        <path d="M5 6H19"/>
+        <path d="M5 12H19"/>
+        <path d="M5 18H19"/>
+        <path d="M5 6V18"/>
+        <circle cx="19" cy="6" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A globe, with its meridian and two straight latitude chords. #}
+    <g id="vd-geom-cat-web" fill="none">
+        <path d="M12 3.5A8.5 8.5 0 1 1 12 20.5A8.5 8.5 0 1 1 12 3.5"/>
+        <path d="M12 3.5V20.5"/>
+        <path d="M4.3 9H19.7M4.3 15H19.7"/>
+        <circle cx="12" cy="3.5" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# The cube's six-sided frame and three edges meet at its centre. #}
+    <g id="vd-geom-cat-core" fill="none">
+        <path d="M12 3.5L19.5 7.7V16.3L12 20.5L4.5 16.3V7.7Z"/>
+        <path d="M12 12V3.5M12 12L4.5 7.7M12 12L19.5 7.7"/>
+        <circle cx="12" cy="3.5" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# A box receives an arrow from its lower-left corner. #}
+    <g id="vd-geom-cat-project" fill="none">
+        <path d="M9 6H19V16H9Z M9 11H13V15 M4 20L13 11"/>
+        <circle cx="13" cy="11" r="1.5" fill="currentColor" stroke="none"/>
+    </g>
+
+    {# --- The symbols ----------------------------------------------------- #}
+
+    <symbol id="vd-home" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-home"/>
+    </symbol>
+    <symbol id="vd-posts" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-posts"/>
+    </symbol>
+    <symbol id="vd-repo" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-repo"/>
+    </symbol>
+    <symbol id="vd-user" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-user"/>
+    </symbol>
+    <symbol id="vd-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-mail"/>
+    </symbol>
+    <symbol id="vd-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-folder"/>
+    </symbol>
+    <symbol id="vd-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-compass"/>
+    </symbol>
+    <symbol id="vd-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-doc"/>
+    </symbol>
+    <symbol id="vd-search" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-search"/>
+    </symbol>
+    <symbol id="vd-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-menu"/>
+    </symbol>
+    <symbol id="vd-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-panel-left"/>
+    </symbol>
+    <symbol id="vd-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-panel-right"/>
+    </symbol>
+    <symbol id="vd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-chevron"/>
+    </symbol>
+    <symbol id="vd-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-external"/>
+    </symbol>
+    <symbol id="vd-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#vd-geom-star"/>
+    </symbol>
+    <symbol id="vd-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-rss"/>
+    </symbol>
+    <symbol id="vd-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <use href="#vd-geom-github"/>
+    </symbol>
+    <symbol id="vd-cat-agents" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-agents"/>
+    </symbol>
+    <symbol id="vd-cat-security" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-security"/>
+    </symbol>
+    <symbol id="vd-cat-network" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-network"/>
+    </symbol>
+    <symbol id="vd-cat-tooling" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-tooling"/>
+    </symbol>
+    <symbol id="vd-cat-platform" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-platform"/>
+    </symbol>
+    <symbol id="vd-cat-web" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-web"/>
+    </symbol>
+    <symbol id="vd-cat-core" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-core"/>
+    </symbol>
+    <symbol id="vd-cat-project" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#vd-geom-cat-project"/>
+    </symbol>
+</svg>
