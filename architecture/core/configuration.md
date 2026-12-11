@@ -316,6 +316,11 @@ Finding codes:
 - `schema.unknown_field` — unrecognized field in a known section
 - `schema.unknown_top_level_key` — unrecognized top-level key
 
+The schema knows every section the loader reads, and the keys it reads beside them. A `[paths]`
+section, and the top-level `secret_key`, `admin_password`, `session_cookie_secure`,
+`proxy_count`, `flask_env` and `testing`, are configuration rather than typos; a field the
+application has no name for is still an error.
+
 This policy is enforced by `validate_schema(raw_toml, strict=...)` in `app/config/validation.py`. The `strict=True` parameter forces ERROR severity for all unknown keys. Production mode (`validate_all(..., production=True)`) passes `strict=True` automatically.
 
 Unknown keys never silently influence defaults — they are always reported and never consumed by the loader.

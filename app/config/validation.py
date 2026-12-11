@@ -25,6 +25,22 @@ VALID_AI_PROVIDER = frozenset({"openai_compatible", "opencode_go"})
 VALID_STORAGE_BACKEND = frozenset({"local", "s3"})
 VALID_LOGGING_LEVEL = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 
+# The keys the loader reads at the top level of the file, beside the
+# sections. They are named here so the schema check does not report a
+# configuration the application understands as an unknown one.
+TOP_LEVEL_KEYS = frozenset(
+    {
+        "version",
+        "config_version",
+        "secret_key",
+        "admin_password",
+        "session_cookie_secure",
+        "proxy_count",
+        "flask_env",
+        "testing",
+    }
+)
+
 SECTION_FIELD_TYPES: dict[str, dict[str, type | tuple[type, ...]]] = {
     "app": {
         "title": str,
@@ -155,6 +171,16 @@ SECTION_FIELD_TYPES: dict[str, dict[str, type | tuple[type, ...]]] = {
         "timeout_seconds": int,
         "rate_limit_per_user": str,
         "api_key": str,
+    },
+    "paths": {
+        "data_dir": str,
+        "log_dir": str,
+        "runtime_dir": str,
+        "database_path": str,
+        "uploads_dir": str,
+        "themes_dir": str,
+        "backups_dir": str,
+        "exports_dir": str,
     },
 }
 
@@ -308,7 +334,7 @@ def validate_schema(raw_toml: dict, *, strict: bool = False) -> list[Finding]:
                 )
             )
 
-    known_top_level = set(SECTION_FIELD_TYPES) | {"version", "config_version"}
+    known_top_level = set(SECTION_FIELD_TYPES) | TOP_LEVEL_KEYS
     for key in raw_toml:
         if key not in known_top_level:
             findings.append(
