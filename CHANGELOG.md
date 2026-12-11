@@ -818,6 +818,13 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **`config explain` did not know where the installation keeps its
+  files**. The CLI keeps its own snapshot of the configuration sections
+  rather than reading the model, and the snapshot had never been given
+  the `[paths]` section — so `devlog config explain paths.data_dir`
+  answered "Unknown config field" for a setting the application reads and
+  the documentation lists. The section and the `DEVLOG_*` variables that
+  override it are in the registry now
 - The **configuration check called the application's own settings
   unknown**. The validator's schema had not kept up with the loader: it
   knew no `[paths]` section and no `session_cookie_secure`, so a
