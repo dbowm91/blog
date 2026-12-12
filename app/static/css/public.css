@@ -1838,3 +1838,40 @@ a.related-card {
         width: 100%;
     }
 }
+
+/* --- Comments --- */
+.comment + .comment {
+    margin-top: var(--space-lg);
+}
+
+.comment-replies {
+    margin: var(--space-md) 0 0 var(--space-md);
+    padding-left: var(--space-md);
+    border-left: 1px solid var(--border);
+}
+
+.comment-reply-link {
+    display: inline-block;
+    margin-top: var(--space-sm-md);
+    padding: 4px 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.comment-reply-link:hover {
+    color: var(--text);
+}
+
+.comment-reply-form {
+    margin-top: var(--space-sm-md);
+    padding: var(--space-md);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.comment-reply-heading {
+    margin: 0 0 var(--space-sm-md);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}

@@ -20,6 +20,30 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**Threaded replies**
+- Comments already carried a `parent_id` and the post page already drew the
+  thread, but nothing on the page let a reader answer a comment. A comment now
+  carries a Reply link that opens the form inside the comment being answered,
+  at `/post/<slug>?reply_to=<id>#comment-<id>`
+- The form is one per page rather than one under every comment: a
+  fifty-comment thread carries the three fields the reader is using and
+  nothing else, the link needs no script, and the URL can be kept or shared
+- A thread stops at three levels (`MAX_COMMENT_DEPTH`). The deepest comment
+  carries no Reply link, and a reply posted at that depth is attached to the
+  nearest ancestor that still has room instead of being refused, so the limit
+  never costs a reader what they typed. `Comment.depth` walks the chain with
+  a bound and a seen set, so a hand-edited row that points at itself reports a
+  depth instead of hanging the page
+- A reply attaches only to an approved comment on the same post. A comment
+  awaiting moderation is not a target, so a guessed `?reply_to=` cannot
+  confirm that a held comment exists, and a reply aimed at one starts its own
+  thread
+- After a reply the reader lands on `#comment-<parent>` rather than the top
+  of the post
+- 15 tests for the reader-facing half, covering the target on the page and on
+  the submit path, the depth clamp, the two forms' field ids, the closed
+  comments case and the anchor, plus two for the bounded depth walk
+
 **Comment moderation rules**
 - A rule is a regular expression with one of three actions: hold the comment
   in the queue with a reason, mark it as spam, or drop it silently, the same

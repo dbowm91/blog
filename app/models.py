@@ -844,6 +844,9 @@ class PostSeries(db.Model):  # type: ignore[name-defined]
         return f"<PostSeries series_id={self.series_id} post_id={self.post_id} order={self.order_index}>"
 
 
+MAX_COMMENT_DEPTH = 3
+
+
 class Comment(db.Model):  # type: ignore[name-defined]
     __tablename__ = "comments"
 
@@ -874,6 +877,23 @@ class Comment(db.Model):  # type: ignore[name-defined]
         db.Index("ix_comments_parent_id", "parent_id"),
         db.Index("ix_comments_is_spam", "is_spam"),
     )
+
+    @property
+    def depth(self) -> int:
+        """How many comments sit above this one in its thread.
+
+        The walk is bounded and cycle-safe: a thread is capped at
+        MAX_COMMENT_DEPTH when it is written, but a hand-edited row could
+        still point at itself.
+        """
+        level = 0
+        node = self.parent
+        seen = {self.id}
+        while node is not None and node.id not in seen and level < 32:
+            seen.add(node.id)
+            level += 1
+            node = node.parent
+        return level
 
     def __repr__(self) -> str:
         return f"<Comment post_id={self.post_id} approved={self.approved} is_spam={self.is_spam}>"

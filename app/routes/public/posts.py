@@ -21,7 +21,7 @@ from sqlalchemy.orm import joinedload, QueryableAttribute
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
-from app.models import Post, ShareEvent, PostSeries, Comment
+from app.models import MAX_COMMENT_DEPTH, Post, ShareEvent, PostSeries, Comment
 from app.config import MAX_VIEWED_POSTS, BASE_URL
 from app import limiter
 from app.middleware.rate_limit import PUBLIC_READ_LIMIT
@@ -110,6 +110,25 @@ def _safe_redirect_url() -> str:
     return url_for("public.index")
 
 
+def _reply_target(post: Post) -> Comment | None:
+    """Return the comment a reader asked to reply to, when it can be answered.
+
+    A pending comment is not a target: it is not on the page, so a link to it
+    must not reveal that it exists. A comment at the deepest level has no room
+    for a reply either, which is the same cut-off the page uses to draw the
+    link.
+    """
+    comment_id = request.args.get("reply_to", type=int)
+    if not comment_id:
+        return None
+    comment = db.session.get(Comment, comment_id)
+    if comment is None or comment.post_id != post.id or not comment.approved:
+        return None
+    if comment.depth + 1 >= MAX_COMMENT_DEPTH:
+        return None
+    return comment
+
+
 def register_post_routes(public: Any) -> None:
     """Register post-related routes on the Blueprint."""
 
@@ -178,6 +197,8 @@ def register_post_routes(public: Any) -> None:
             post=post_obj,
             related=related,
             comments=list(comments),
+            reply_target=_reply_target(post_obj),
+            max_reply_depth=MAX_COMMENT_DEPTH,
             series_nav=_build_series_nav(post_obj),
             share_url=share_url,
             short_code=short_code,

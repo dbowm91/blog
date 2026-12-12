@@ -569,6 +569,42 @@ published.
   `parent_id` and the reply is promoted to a top-level comment on the public
   page.
 
+### Reader-facing replies
+
+A reply is an ordinary comment with a `parent_id`. The reader reaches the form
+through a link, not through a script.
+
+- `MAX_COMMENT_DEPTH = 3` in `app/models.py` caps a thread at three levels
+  (depths 0, 1 and 2). `Comment.depth` walks the parent chain with a `seen`
+  set and a 32-step bound, so a hand-edited row that points at itself reports a
+  depth instead of looping. The cap is a safety bound as much as a layout
+  choice: `render_comments()` recurses, so an uncapped chain would exhaust the
+  recursion limit and 500 the post page.
+- The post route reads `?reply_to=<id>` through `_reply_target()` in
+  `app/routes/public/posts.py`. The target must be approved, must belong to the
+  post being viewed, and must not sit at the deepest level, so a link to a
+  pending comment never confirms that the comment exists. `post.html` passes
+  `reply_target` and `max_reply_depth` into the macros.
+- `render_comments(comments, level=0)` draws the Reply link at levels 0 and 1
+  only, and renders the form inside the target comment when `reply_target.id`
+  matches. One form per page, no JavaScript, and the link is shareable: this is
+  why the form is not a `<details>` under every comment.
+- `comment_form()` takes `field_prefix` and `submit_label`. The reply form uses
+  the `reply-` prefix so the two forms keep distinct input ids while both post
+  the same field names to the same route.
+- `resolve_reply_parent()` in `app/routes/public/comments.py` is the submit-side
+  counterpart. An unknown id, a comment on another post or a pending comment
+  makes the submission top-level, which is what the route did before threading
+  existed. A parent deeper than the cap is clamped to the nearest ancestor with
+  room, so a crafted POST never loses the reader's text.
+- `post_after_comment_url()` returns the reader to `#comment-<parent>`, so the
+  flash message is read in the thread they took part in.
+- The thread styling is the `/* --- Comments --- */` block at the end of
+  `app/static/css/public.css`: a neutral seam (`1px solid var(--border)`) and
+  `var(--space-md)` per level, `var(--space-lg)` between siblings. CSS is served
+  from source with a `?v=` content hash, so a stylesheet change needs no
+  rebuild; only `app/static/js/**` needs `npm run build` and a restart.
+
 ---
 
 ## Deprecated Implementations
