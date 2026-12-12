@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import Post, Comment
+from app.models import MAX_COMMENT_DEPTH, Post, Comment
 from app.routes.public import public
 from app import limiter
 from app.config import (
@@ -72,6 +72,42 @@ def compute_spam_score(content: str, author_name: str, author_email: str) -> flo
     return min(score, 1.0)
 
 
+def resolve_reply_parent(post: Post, comment_id: int | None) -> Comment | None:
+    """Return the comment a reply attaches to, or None for a new thread.
+
+    A reply can only join an approved comment on the same post, because a
+    comment the reader cannot see must not collect replies. A reply that would
+    sit deeper than the thread allows is attached to the nearest ancestor that
+    still has room, so the limit never costs a reader their text. The comment
+    that is landed on is checked again, because a chain that was written by
+    hand can climb into a comment this post cannot show.
+    """
+    if not comment_id:
+        return None
+    parent = db.session.get(Comment, comment_id)
+    if parent is None or parent.post_id != post.id or not parent.approved:
+        return None
+    depth = parent.depth
+    target_depth = min(depth, MAX_COMMENT_DEPTH - 2)
+    while depth > target_depth and parent.parent is not None:
+        parent = parent.parent
+        depth -= 1
+    if parent.post_id != post.id or not parent.approved:
+        return None
+    return parent
+
+
+def post_after_comment_url(slug: str, parent: Comment | None) -> str:
+    """Return the post page a reader lands on after submitting a comment.
+
+    A reader who answered a specific comment is returned to that comment, so
+    the flash message is read in the thread they were taking part in instead
+    of at the top of a long post.
+    """
+    url = url_for("public.post", slug=slug)
+    return f"{url}#comment-{parent.id}" if parent else url
+
+
 @public.route("/post/<slug>/comment", methods=["POST"])
 @limiter.limit(COMMENT_RATE_LIMIT_PER_IP, key_func=get_client_ip)
 @limiter.limit(COMMENT_RATE_LIMIT_PER_POST, key_func=get_per_post_comment_key)
@@ -113,12 +149,7 @@ def add_comment(slug: str) -> ResponseReturnValue:
         flash("Please provide a valid email address.", "error")
         return redirect(url_for("public.post", slug=slug))
 
-    if parent_id is not None:
-        parent = db.session.execute(
-            select(Comment).filter(Comment.id == parent_id)
-        ).scalar_one_or_none()
-        if not parent or parent.post_id != post.id:
-            parent_id = None
+    parent = resolve_reply_parent(post, parent_id)
 
     # Content length validation
     if len(content) < COMMENT_MIN_LENGTH:
@@ -134,7 +165,7 @@ def add_comment(slug: str) -> ResponseReturnValue:
     verdict = evaluate_comment(content)
     if verdict.blocks:
         flash("Comment submitted and awaiting approval.", "success")
-        return redirect(url_for("public.post", slug=slug))
+        return redirect(post_after_comment_url(slug, parent))
 
     # Auto-quarantine if spam score is high, or if a rule says so
     is_spam = spam_score >= 0.7 or verdict.is_spam
@@ -144,7 +175,7 @@ def add_comment(slug: str) -> ResponseReturnValue:
 
     comment = Comment(
         post_id=post.id,
-        parent_id=parent_id if parent_id else None,
+        parent_id=parent.id if parent else None,
         author_name=author_name,
         author_email=author_email,
         content=content,
@@ -171,4 +202,4 @@ def add_comment(slug: str) -> ResponseReturnValue:
             pass
 
     flash("Comment submitted and awaiting approval.", "success")
-    return redirect(url_for("public.post", slug=slug))
+    return redirect(post_after_comment_url(slug, parent))

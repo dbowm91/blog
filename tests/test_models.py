@@ -1,4 +1,4 @@
-from app.models import User, Post, Tag, Subscriber
+from app.models import User, Post, Tag, Subscriber, Comment
 from app.utils import generate_slug
 
 
@@ -28,6 +28,58 @@ def test_generate_slug_util():
     assert generate_slug("Hello World") == "hello-world"
     assert generate_slug("  Spaces  ") == "spaces"
     assert generate_slug("Multiple   Spaces") == "multiple-spaces"
+
+
+def test_comment_depth_follows_the_parent_chain(db):
+    """Test that a comment's depth counts the comments above it."""
+    post = Post(title="Threaded", slug="threaded", body="Body text", published=True)
+    db.session.add(post)
+    db.session.commit()
+    root = Comment(
+        post_id=post.id,
+        author_name="Root",
+        author_email="root@example.com",
+        content="Root",
+    )
+    db.session.add(root)
+    db.session.commit()
+    child = Comment(
+        post_id=post.id,
+        parent_id=root.id,
+        author_name="Child",
+        author_email="child@example.com",
+        content="Child",
+    )
+    db.session.add(child)
+    db.session.commit()
+    assert root.depth == 0
+    assert child.depth == 1
+
+
+def test_comment_depth_terminates_on_a_cycle(db):
+    """Test that a hand-edited loop in the parent chain still reports a depth."""
+    post = Post(title="Loop", slug="loop", body="Body text", published=True)
+    db.session.add(post)
+    db.session.commit()
+    root = Comment(
+        post_id=post.id,
+        author_name="Root",
+        author_email="root@example.com",
+        content="Root",
+    )
+    child = Comment(
+        post_id=post.id,
+        author_name="Child",
+        author_email="child@example.com",
+        content="Child",
+    )
+    db.session.add_all([root, child])
+    db.session.commit()
+    root.parent_id = child.id
+    child.parent_id = root.id
+    db.session.commit()
+    assert root.depth == 1
+    assert child.depth == 1
 
 
 def test_tag_creation(db):
