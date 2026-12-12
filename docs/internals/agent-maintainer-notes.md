@@ -536,18 +536,32 @@ published.
   `note`, `created_at`. `Comment.moderation_reason` records why a comment was
   held.
 - Service: `app/services/comment_moderation.py` owns validation and
-  evaluation: `validate_rule_form()`, `compile_pattern()`,
-  `evaluate_comment()` and `test_rules()`.
+  evaluation: `compile_pattern()`, `validate_action_note()`,
+  `parse_rule_lines()`, `evaluate_comment()` and `test_rules()`.
 - Actions: `hold` keeps the comment in the queue with a reason; `spam` also
   sets `is_spam`; `block` accepts the submission and stores nothing, the same
   silent path as the honeypot.
 - A pattern matches the comment body only, case-insensitively. It is capped at
   200 characters, and the body is truncated to 4000 characters before it is
-  scanned. A group that repeats while it already contains an unbounded repeat
-  is refused: Python's `re` has no match timeout, so `(a+)+` could otherwise
-  stall a worker on the submit path.
-- Evaluation fails open. A pattern that cannot compile, or a table that cannot
-  be read, leaves the comment to the heuristic and the queue.
+  scanned.
+- Matching runs in a child interpreter (`_GUARD_PROGRAM`), never in the
+  request process. Python's `re` has no match timeout and a match already
+  running cannot be interrupted, so `(a|aa)+` against a long body would
+  otherwise wedge a worker. `_run_guard()` writes the body and the patterns
+  to the child's stdin, reads one JSON record per rule from its stdout, and
+  kills the child at `GUARD_TIMEOUT_SECONDS` (0.25s; a normal start and scan
+  measures 18ms). Records written before the kill stay usable, so the rules
+  that finished still decide the verdict. The child also stops cleanly at
+  `GUARD_SOFT_LIMIT_SECONDS` (0.15s) between rules, which is how the test box
+  can report a rule as stopped rather than unmatched.
+- The structural check `_repeats_a_repeated_group()` is a save-time
+  guardrail, not the safety mechanism: it refuses `(a+)+` and `(a{2,})+`
+  when a pattern is added, while the deadline is what bounds the public path.
+- The admin form takes one pattern per line (`parse_rule_lines()`) and applies
+  one action and one reason to the batch; the table deletes the selected rules
+  in one request.
+- Evaluation fails open. A pattern that cannot compile, a table that cannot be
+  read, or a guard that cannot start leaves the comment to the heuristic.
 - The admin surface is `/admin/comments/rules`, linked from the queue page and
   the admin chrome. Its test box runs every rule against sample text.
 - Deleting a comment deletes its replies: `Comment.replies` carries

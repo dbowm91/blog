@@ -26,10 +26,17 @@ accumulated for the current version. When the first release is tagged, move the
   way the honeypot does. Rules are managed at `/admin/comments/rules`, which
   also carries a test box that runs every rule against sample text
 - Patterns match the comment body, case-insensitively. A pattern is capped at
-  200 characters and the body is scanned up to 4000 characters. A group that
-  repeats while it already contains an unbounded repeat is refused, because
-  Python's regex engine has no match timeout: `(a+)+` against a long body
-  could otherwise stall a worker on the submit path
+  200 characters and the body is scanned up to 4000 characters. Matching runs
+  in a separate interpreter that is stopped after 250ms, so a pattern that
+  backtracks, such as `(a|aa)+`, delays one submission by that limit and
+  cannot hold a worker. A group that repeats while it already contains an
+  unbounded repeat is refused when it is saved, which keeps the obvious
+  mistake out of the table
+- The rules page takes a pasted list, one pattern per line with one action for
+  the list. Lines that are refused or that already have a rule are counted in
+  the message and the rest are still added
+- Rules can be selected and deleted together, beside the per-row enable and
+  delete controls
 - Evaluation fails open. A rule that cannot compile, or a table that cannot be
   read, leaves the comment to the existing heuristic and the queue
 - `Comment.moderation_reason` records why a comment was held, and the queue

@@ -2109,6 +2109,21 @@
     align-items: start;
 }
 
+.patterns-input {
+    min-height: 132px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.7;
+    resize: vertical;
+}
+
+.rules-table .rule-select {
+    width: 40px;
+    padding-right: 0;
+    text-align: center;
+    vertical-align: middle;
+}
+
 .rule-pattern-input,
 .rule-pattern {
     font-family: var(--font-mono);
@@ -2231,6 +2246,10 @@
 
     .comment-item {
         padding: var(--space-sm-md);
+    }
+
+    .rules-grid {
+        grid-template-columns: 1fr;
     }
 }
 

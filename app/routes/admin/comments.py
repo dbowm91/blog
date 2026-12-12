@@ -16,9 +16,12 @@ from app.routes.admin.helpers import logger
 from app.services.comment_moderation import (
     ACTION_LABELS,
     ACTIONS,
+    MAX_PATTERNS_PER_SUBMIT,
     RuleValidationError,
+    compile_pattern,
+    parse_rule_lines,
     test_rules,
-    validate_rule_form,
+    validate_action_note,
 )
 
 BULK_ACTIONS: dict[str, str] = {
@@ -57,6 +60,25 @@ def _audit(
             ip_address=request.remote_addr,
         )
     )
+
+
+def _skipped_note(duplicates: int, refused: list[str]) -> str:
+    """Explain the lines that did not become rules, without listing all of them."""
+    parts: list[str] = []
+    if duplicates:
+        noun = "line" if duplicates == 1 else "lines"
+        parts.append(f"{duplicates} {noun} already had a rule")
+    if refused:
+        shown = refused[:3]
+        rest = len(refused) - len(shown)
+        detail = "; ".join(shown)
+        if rest > 0:
+            detail = f"{detail}; and {rest} more"
+        noun = "line was" if len(refused) == 1 else "lines were"
+        parts.append(f"{len(refused)} {noun} refused: {detail}")
+    if not parts:
+        return ""
+    return ". ".join(parts) + "."
 
 
 def _commit(action: str) -> bool:
@@ -266,7 +288,7 @@ def _render_rules_page(test_text: str = "", test_results: Any = None) -> Any:
 @admin_required
 def comment_rules() -> Any:
     """
-    List the keyword rules that decide how a comment is handled.
+    List the patterns that decide how a comment is handled.
 
     Methods: GET
     GET: Renders the rule list, the add form and the test box.
@@ -278,28 +300,59 @@ def comment_rules() -> Any:
 @admin.route("/comments/rules", methods=["POST"])
 @admin_required
 def add_comment_rule() -> Any:
-    """Add a rule, refusing a pattern that cannot be safely used."""
+    """Add every pattern in the submitted text, one rule per line.
+
+    A pasted list is one submission, so a list of twenty words does not take
+    twenty saves. A line that is refused or already stored is reported by
+    count, and the remaining lines still land.
+    """
+    submitted = request.form.get("patterns") or request.form.get("pattern") or ""
+    patterns = parse_rule_lines(submitted)
+    if not patterns:
+        flash("Add at least one pattern, one per line.", "error")
+        return redirect(url_for("admin.comment_rules"))
+    if len(patterns) > MAX_PATTERNS_PER_SUBMIT:
+        flash(
+            f"Add at most {MAX_PATTERNS_PER_SUBMIT} patterns at a time.",
+            "error",
+        )
+        return redirect(url_for("admin.comment_rules"))
+
     try:
-        pattern, action, note = validate_rule_form(request.form)
+        action, note = validate_action_note(request.form)
     except RuleValidationError as error:
         flash(str(error), "error")
         return redirect(url_for("admin.comment_rules"))
 
-    duplicate = db.session.execute(
-        select(CommentRule).where(CommentRule.pattern == pattern)
-    ).scalar_one_or_none()
-    if duplicate is not None:
-        flash("That pattern already has a rule.", "error")
+    existing = set(db.session.execute(select(CommentRule.pattern)).scalars().all())
+    added: list[str] = []
+    duplicates = 0
+    refused: list[str] = []
+    for pattern in patterns:
+        try:
+            stored = compile_pattern(pattern).pattern
+        except RuleValidationError as error:
+            refused.append(f"{pattern} {error}")
+            continue
+        if stored in existing:
+            duplicates += 1
+            continue
+        existing.add(stored)
+        db.session.add(
+            CommentRule(pattern=stored, action=action, note=note, enabled=True)
+        )
+        added.append(stored)
+
+    if not added:
+        flash(_skipped_note(duplicates, refused), "error")
         return redirect(url_for("admin.comment_rules"))
 
-    rule = CommentRule(pattern=pattern, action=action, note=note, enabled=True)
-    db.session.add(rule)
     try:
         db.session.flush()
         _audit(
             "comment.rule_add",
-            rule.id,
-            f"{action}: {pattern}",
+            None,
+            f"{len(added)} rules, action {action}",
             target_type="comment_rule",
         )
     except (IntegrityError, OperationalError):
@@ -307,9 +360,13 @@ def add_comment_rule() -> Any:
         flash("Database error occurred.", "error")
         return redirect(url_for("admin.comment_rules"))
 
-    if not _commit("Comment rule added: rule_id=%d" % rule.id):
+    if not _commit("Comment rules added: count=%d" % len(added)):
         return redirect(url_for("admin.comment_rules"))
-    flash("Rule added.", "success")
+
+    noun = "rule" if len(added) == 1 else "rules"
+    flash(f"Added {len(added)} {noun}.", "success")
+    if duplicates or refused:
+        flash(_skipped_note(duplicates, refused), "info")
     return redirect(url_for("admin.comment_rules"))
 
 
@@ -343,6 +400,40 @@ def delete_comment_rule(rule_id: int) -> Any:
     db.session.delete(rule)
     if _commit("Comment rule deleted: rule_id=%d" % rule_id):
         flash("Rule deleted.", "success")
+    return redirect(url_for("admin.comment_rules"))
+
+
+@admin.route("/comments/rules/delete-bulk", methods=["POST"])
+@admin_required
+def delete_comment_rules() -> Any:
+    """Delete the rules selected in the list."""
+    selected = [
+        int(value) for value in request.form.getlist("rule_ids") if str(value).isdigit()
+    ]
+    if not selected:
+        flash("Select at least one rule.", "error")
+        return redirect(url_for("admin.comment_rules"))
+
+    rules = (
+        db.session.execute(select(CommentRule).where(CommentRule.id.in_(selected)))
+        .scalars()
+        .all()
+    )
+    if not rules:
+        flash("Those rules no longer exist.", "error")
+        return redirect(url_for("admin.comment_rules"))
+
+    for rule in rules:
+        db.session.delete(rule)
+    _audit(
+        "comment.rule_delete",
+        None,
+        f"{len(rules)} rules",
+        target_type="comment_rule",
+    )
+    noun = "rule" if len(rules) == 1 else "rules"
+    if _commit("Comment rules deleted: count=%d" % len(rules)):
+        flash(f"Deleted {len(rules)} {noun}.", "success")
     return redirect(url_for("admin.comment_rules"))
 
 
