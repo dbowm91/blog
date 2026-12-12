@@ -43,10 +43,12 @@ def generate_image_variants(self: Any, filename: str) -> bool:
     storage = get_storage()
     try:
         if isinstance(storage, LocalStorageBackend):
-            upload_folder = os.environ.get(
-                "UPLOAD_FOLDER",
-                os.path.join(os.path.dirname(__file__), "static", "uploads"),
-            )
+            # The variants are written beside the original. The folder is the
+            # application's own upload folder, which is not always the folder
+            # in the source tree: a deployment that keeps its media in a data
+            # directory had its variants written to the wrong place, and the
+            # image that was served was never the one that was resized.
+            upload_folder = storage.base_dir
             filepath = os.path.join(upload_folder, filename)
             if not os.path.exists(filepath):
                 return False

@@ -31,6 +31,12 @@ def runtime_dirs(tmp_path, monkeypatch):
     monkeypatch.setenv("DEVLOG_LOG_DIR", str(logs))
     monkeypatch.setenv("DEVLOG_RUNTIME_DIR", str(runtime))
 
+    # The suite exports the folder it keeps its media in, so the factory
+    # does not resolve the upload folder from the data directory unless the
+    # environment says nothing about it.
+    monkeypatch.delenv("UPLOAD_FOLDER", raising=False)
+    monkeypatch.delenv("DEVLOG_UPLOADS_DIR", raising=False)
+
     # The factory reads its configuration from the environment, and that
     # search ends at the current directory. Without these the suite would
     # pick up the machine's own config.toml and .env, and a debug flag in
@@ -115,7 +121,13 @@ def test_defaults_are_unchanged_without_configuration(monkeypatch):
 
     from app import create_app
 
-    for name in ("DEVLOG_DATA_DIR", "DEVLOG_LOG_DIR", "DEVLOG_RUNTIME_DIR"):
+    for name in (
+        "DEVLOG_DATA_DIR",
+        "DEVLOG_LOG_DIR",
+        "DEVLOG_RUNTIME_DIR",
+        "UPLOAD_FOLDER",
+        "DEVLOG_UPLOADS_DIR",
+    ):
         monkeypatch.delenv(name, raising=False)
 
     app = create_app()

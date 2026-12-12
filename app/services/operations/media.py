@@ -9,6 +9,8 @@ attachments are left in storage because the database has no authoritative refere
 from __future__ import annotations
 
 import logging
+import os
+import re
 from typing import TYPE_CHECKING
 
 from sqlalchemy import select
@@ -23,6 +25,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _SUSPICIOUS_NAME_CHARS = frozenset("/\\")
+
+# The responsive variants are named after the image they were made from:
+# 400_photo.jpg and 400_photo.webp for photo.jpg.
+_VARIANT_NAME = re.compile(r"^(?:400|800|1200)_(.+)$")
 
 
 def _is_safe_filename(name: str) -> bool:
@@ -81,6 +87,29 @@ def _is_referenced_in_content(name: str, bodies: list[str]) -> bool:
     return any(name in body for body in bodies)
 
 
+def _stems_of(referenced: set[str]) -> set[str]:
+    """The names of the live images, without their suffix."""
+    return {os.path.splitext(name)[0] for name in referenced if name}
+
+
+def _is_a_variant_of_a_live_image(name: str, stems: set[str], bodies: list[str]) -> bool:
+    """A variant belongs to the image it was made from.
+
+    The variants are named after the original -- ``400_photo.jpg`` and
+    ``400_photo.webp`` for ``photo.jpg``. Nothing in the database points at
+    them, so the cleanup found every variant of every published post an
+    orphan and deleted it, and the post lost its smaller images. A variant is
+    kept when the image it was made from is still live.
+    """
+    match = _VARIANT_NAME.match(name)
+    if not match:
+        return False
+    stem = os.path.splitext(match.group(1))[0]
+    if stem in stems:
+        return True
+    return any(stem in body for body in bodies)
+
+
 def scan_orphaned_media() -> MediaCleanupResult:
     """Scan for unreferenced verified images and missing DB references. Dry run — no deletion.
 
@@ -94,6 +123,8 @@ def scan_orphaned_media() -> MediaCleanupResult:
     storage: StorageBackend = get_storage()
 
     referenced, content_bodies = _post_image_references_and_content()
+
+    stems = _stems_of(referenced)
 
     missing_refs: list[str] = []
     for img in referenced:
@@ -111,6 +142,7 @@ def scan_orphaned_media() -> MediaCleanupResult:
             if (
                 name not in referenced
                 and not _is_referenced_in_content(name, content_bodies)
+                and not _is_a_variant_of_a_live_image(name, stems, content_bodies)
                 and _is_image_media(storage, name)
             ):
                 orphaned.append(name)
@@ -148,6 +180,8 @@ def apply_orphaned_media_cleanup() -> MediaCleanupResult:
 
     referenced, content_bodies = _post_image_references_and_content()
 
+    stems = _stems_of(referenced)
+
     missing_refs: list[str] = []
     posts_to_clear: list[Post] = []
     for img in referenced:
@@ -168,6 +202,7 @@ def apply_orphaned_media_cleanup() -> MediaCleanupResult:
             if (
                 name not in referenced
                 and not _is_referenced_in_content(name, content_bodies)
+                and not _is_a_variant_of_a_live_image(name, stems, content_bodies)
                 and _is_image_media(storage, name)
             ):
                 if storage.exists(name) and storage.delete(name):

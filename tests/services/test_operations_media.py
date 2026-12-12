@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -59,6 +60,139 @@ def _mock_image_header(name: str, length: int = 32) -> bytes:
         "webp": b"RIFF" + bytes(4) + b"WEBP",
     }
     return signatures.get(suffix, b"")[:length]
+
+
+class TestTheSuiteKeepsItsOwnMedia:
+    """The suite's media belongs to the suite.
+
+    The application's own upload folder is where the published posts' cover
+    art lives, and the suite's database knows nothing about that art: a
+    cleanup that ran against the site's folder found every file in it an
+    orphan and took the real cover art with it.
+    """
+
+    def test_the_session_uploads_are_not_the_sites_uploads(self, app) -> None:
+        source = Path(app.root_path) / "static" / "uploads"
+        assert Path(app.config["UPLOAD_FOLDER"]) != source
+
+    def test_the_storage_backend_points_at_the_session_folder(self, app) -> None:
+        from app.storage import get_storage
+
+        source = Path(app.root_path) / "static" / "uploads"
+        with app.app_context():
+            backend = get_storage()
+        assert Path(backend.base_dir) != source
+
+    def test_an_application_built_by_a_test_keeps_the_suite_media(self) -> None:
+        """The command that deletes orphaned media is the one that took the
+        cover art with it: it ran against the site's own upload folder,
+        because that is where an application built inside a test -- the one
+        the command line tests clean up with -- resolved its media.
+        """
+        from app import create_app
+
+        other = create_app()
+        source = Path(other.root_path) / "static" / "uploads"
+
+        assert Path(other.config["UPLOAD_FOLDER"]) != source
+        assert Path(other.config["UPLOAD_FOLDER"]).is_dir()
+
+
+class TestTheVariantsBelongToTheirImage:
+    """A responsive variant belongs to the image it was made from.
+
+    The variants are named after the original -- 400_photo.jpg and
+    400_photo.webp for photo.jpg -- and nothing in the database points at
+    them. The cleanup found every variant of every published post an orphan
+    and deleted it, and the post lost its smaller images.
+    """
+
+    def test_the_scan_leaves_the_variants_of_a_referenced_image_alone(
+        self, app, db
+    ) -> None:
+        mock_storage = MagicMock()
+        mock_storage.read_header.side_effect = _mock_image_header
+        mock_storage.list_files.return_value = [
+            "used.jpg",
+            "400_used.jpg",
+            "400_used.webp",
+            "800_used.jpg",
+            "1200_used.webp",
+            "orphan.png",
+        ]
+        mock_storage.exists.return_value = True
+
+        post = Post(title="Post", slug="post", body="body", image="used.jpg", published=True)
+        db.session.add(post)
+        db.session.commit()
+
+        with patch("app.storage.get_storage", return_value=mock_storage):
+            result = scan_orphaned_media()
+
+        assert result.details["orphaned_files"] == ["orphan.png"]
+
+    def test_the_cleanup_keeps_the_variants_of_a_referenced_image(self, app, db) -> None:
+        mock_storage = MagicMock()
+        mock_storage.read_header.side_effect = _mock_image_header
+        mock_storage.list_files.return_value = [
+            "used.jpg",
+            "400_used.jpg",
+            "400_used.webp",
+            "800_used.jpg",
+            "orphan.png",
+        ]
+        mock_storage.exists.return_value = True
+        mock_storage.delete.return_value = True
+
+        post = Post(title="Post", slug="post", body="body", image="used.jpg", published=True)
+        db.session.add(post)
+        db.session.commit()
+
+        with patch("app.storage.get_storage", return_value=mock_storage):
+            result = apply_orphaned_media_cleanup()
+
+        assert result.orphaned_deleted == 1
+        mock_storage.delete.assert_called_once_with("orphan.png")
+
+    def test_the_variants_of_an_orphaned_image_are_orphans_too(self, app, db) -> None:
+        """Nothing points at the original, so nothing keeps its variants."""
+        mock_storage = MagicMock()
+        mock_storage.read_header.side_effect = _mock_image_header
+        mock_storage.list_files.return_value = ["gone.jpg", "400_gone.jpg", "400_gone.webp"]
+        mock_storage.exists.return_value = True
+        mock_storage.delete.return_value = True
+
+        with patch("app.storage.get_storage", return_value=mock_storage):
+            result = apply_orphaned_media_cleanup()
+
+        assert result.orphaned_deleted == 3
+        assert mock_storage.delete.call_count == 3
+
+    def test_the_variants_of_an_image_in_a_body_are_kept(self, app, db) -> None:
+        mock_storage = MagicMock()
+        mock_storage.read_header.side_effect = _mock_image_header
+        mock_storage.list_files.return_value = [
+            "400_inline-post.png",
+            "400_inline-post.webp",
+            "orphan.png",
+        ]
+        mock_storage.exists.return_value = True
+        mock_storage.delete.return_value = True
+
+        post = Post(
+            title="Post",
+            slug="post",
+            body="![inline](/static/uploads/inline-post.png)",
+            published=True,
+        )
+        db.session.add(post)
+        db.session.commit()
+
+        with patch("app.storage.get_storage", return_value=mock_storage):
+            result = apply_orphaned_media_cleanup()
+
+        assert result.orphaned_deleted == 1
+        mock_storage.delete.assert_called_once_with("orphan.png")
 
 
 # ---------------------------------------------------------------------------
