@@ -20,6 +20,32 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**Comment moderation rules**
+- A rule is a regular expression with one of three actions: hold the comment
+  in the queue with a reason, mark it as spam, or drop it silently, the same
+  way the honeypot does. Rules are managed at `/admin/comments/rules`, which
+  also carries a test box that runs every rule against sample text
+- Patterns match the comment body, case-insensitively. A pattern is capped at
+  200 characters and the body is scanned up to 4000 characters. A group that
+  repeats while it already contains an unbounded repeat is refused, because
+  Python's regex engine has no match timeout: `(a+)+` against a long body
+  could otherwise stall a worker on the submit path
+- Evaluation fails open. A rule that cannot compile, or a table that cannot be
+  read, leaves the comment to the existing heuristic and the queue
+- `Comment.moderation_reason` records why a comment was held, and the queue
+  shows the reason beside the spam score
+- The migration `add_comment_rules_and_reasons` adds the rules table and the
+  reason column, so an existing site starts with no rules and unchanged
+  comments
+- The queue is now linked from the admin navigation; before this it was
+  reachable only by typing the URL. Every moderation action is written to the
+  admin audit log
+- The queue gained reject, mark-as-spam and bulk approve, reject, spam and
+  delete. Reject sends an approved comment back to the queue without deleting
+  it, which the queue could not do before
+- Deleting a comment now deletes its replies. The replies were previously
+  promoted to top-level comments and stayed visible on the public page
+
 **GitHub stars on projects**
 - A switch in the admin's Site section, "Show GitHub stars on projects", that
   puts each project's star count back on the page. It is off by default:

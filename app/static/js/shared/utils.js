@@ -187,7 +187,8 @@ export function initSharedUtils() {
                 if (btn.dataset.primed !== 'true') {
                     e.preventDefault();
                     originalText = btn.textContent;
-                    btn.textContent = `Delete ${count} post${count > 1 ? 's' : ''}? Click again to confirm`;
+                    const noun = btn.dataset.bulkNoun || 'post';
+                    btn.textContent = `Delete ${count} ${noun}${count > 1 ? 's' : ''}? Click again to confirm`;
                     btn.dataset.primed = 'true';
                     btn.classList.add('btn-danger-primed');
                     resetTimer = setTimeout(resetButton, 5000);

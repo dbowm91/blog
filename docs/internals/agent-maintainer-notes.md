@@ -405,7 +405,12 @@ The Comment model uses `back_populates` for parent/child relationships:
 
 ```python
 parent = db.relationship("Comment", remote_side=[id], back_populates="replies")
-replies = db.relationship("Comment", back_populates="parent", lazy="select")
+replies = db.relationship(
+    "Comment",
+    back_populates="parent",
+    lazy="select",
+    cascade="all, delete-orphan",
+)
 ```
 
 ### Health Check Status Logic
@@ -520,6 +525,35 @@ Phase 3).
   `COMMENT_RATE_LIMIT_PER_POST="3 per minute"`, both overridable through the
   typed `[comments]` config section.
 - CSRF: Hidden `csrf_token` field in form, validated before processing
+
+### Comment moderation rules
+
+Every comment is stored unapproved, so the queue is the only destination. A
+rule changes what the queue says about a comment, not whether the comment is
+published.
+
+- Model: `CommentRule` (`comment_rules`): `pattern`, `action`, `enabled`,
+  `note`, `created_at`. `Comment.moderation_reason` records why a comment was
+  held.
+- Service: `app/services/comment_moderation.py` owns validation and
+  evaluation: `validate_rule_form()`, `compile_pattern()`,
+  `evaluate_comment()` and `test_rules()`.
+- Actions: `hold` keeps the comment in the queue with a reason; `spam` also
+  sets `is_spam`; `block` accepts the submission and stores nothing, the same
+  silent path as the honeypot.
+- A pattern matches the comment body only, case-insensitively. It is capped at
+  200 characters, and the body is truncated to 4000 characters before it is
+  scanned. A group that repeats while it already contains an unbounded repeat
+  is refused: Python's `re` has no match timeout, so `(a+)+` could otherwise
+  stall a worker on the submit path.
+- Evaluation fails open. A pattern that cannot compile, or a table that cannot
+  be read, leaves the comment to the heuristic and the queue.
+- The admin surface is `/admin/comments/rules`, linked from the queue page and
+  the admin chrome. Its test box runs every rule against sample text.
+- Deleting a comment deletes its replies: `Comment.replies` carries
+  `cascade="all, delete-orphan"`. Without it SQLAlchemy nulls the child's
+  `parent_id` and the reply is promoted to a top-level comment on the public
+  page.
 
 ---
 

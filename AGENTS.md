@@ -227,7 +227,7 @@ See [architecture/infrastructure/webhooks.md](architecture/infrastructure/webhoo
 
 ### Model count
 
-There are exactly 23 model classes in `app/models.py`: User, Post, Tag, Subscriber, Page, Project, ProjectDocument, ProjectDocumentAsset, ProjectDocsSnapshot, ProjectRelease, ProjectReleaseAsset, PageView, ShareEvent, AdminSession, SiteSettings, Webhook, WebhookEvent, Series, PostSeries, Comment, PostRevision, AdminAuditLog, ApiToken. `OperationResult` and its subclasses in `app/services/operations/results.py` are plain dataclasses, not SQLAlchemy models.
+There are exactly 24 model classes in `app/models.py`: User, Post, Tag, Subscriber, Page, Project, ProjectDocument, ProjectDocumentAsset, ProjectDocsSnapshot, ProjectRelease, ProjectReleaseAsset, PageView, ShareEvent, AdminSession, SiteSettings, Webhook, WebhookEvent, Series, PostSeries, Comment, CommentRule, PostRevision, AdminAuditLog, ApiToken. `OperationResult` and its subclasses in `app/services/operations/results.py` are plain dataclasses, not SQLAlchemy models.
 
 See [architecture/core/models.md](architecture/core/models.md).
 

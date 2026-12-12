@@ -77,6 +77,7 @@
                         <div class="nav-dropdown-menu" id="admin-nav-more-menu" role="menu">
                             <a href="{{ url_for('admin.subscribers') }}" {% if request.endpoint == 'admin.subscribers' %}aria-current="page" class="active"{% endif %} role="menuitem">Subscribers</a>
                             <a href="{{ url_for('admin.contact_inbox') }}" {% if request.endpoint and request.endpoint.startswith('admin.contact') %}aria-current="page" class="active"{% endif %} role="menuitem">Contact</a>
+                            <a href="{{ url_for('admin.comments_list') }}" {% if request.endpoint and request.endpoint.startswith('admin.comment') and not request.endpoint.startswith('admin.contact') %}aria-current="page" class="active"{% endif %} role="menuitem">Comments</a>
                             <a href="{{ url_for('admin.pages_list') }}" {% if request.endpoint and request.endpoint.startswith('admin.pages') %}aria-current="page" class="active"{% endif %} role="menuitem">Pages</a>
                             <a href="{{ url_for('admin.projects_list') }}" {% if request.endpoint and request.endpoint.startswith('admin.projects') %}aria-current="page" class="active"{% endif %} role="menuitem">Projects</a>
                             <a href="{{ url_for('admin.media') }}" {% if request.endpoint == 'admin.media' %}aria-current="page" class="active"{% endif %} role="menuitem">Media</a>

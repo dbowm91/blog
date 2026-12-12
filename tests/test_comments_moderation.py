@@ -1,0 +1,315 @@
+"""Moderation rules, and the admin actions that run the queue."""
+
+import pytest
+
+from app.models import AdminAuditLog, Comment, CommentRule
+from app.services.comment_moderation import (
+    ACTION_BLOCK,
+    ACTION_HOLD,
+    ACTION_SPAM,
+    RuleValidationError,
+    compile_pattern,
+)
+
+
+def _rule(db, pattern, action=ACTION_HOLD, note="", enabled=True):
+    rule = CommentRule(pattern=pattern, action=action, note=note, enabled=enabled)
+    db.session.add(rule)
+    db.session.commit()
+    return rule
+
+
+def _comment(db, post, content="An ordinary comment", approved=False, is_spam=False, parent_id=None):
+    comment = Comment(
+        post_id=post.id,
+        parent_id=parent_id,
+        author_name="Reader",
+        author_email="reader@example.com",
+        content=content,
+        approved=approved,
+        is_spam=is_spam,
+    )
+    db.session.add(comment)
+    db.session.commit()
+    return comment
+
+
+def _submit(client, post, content, email="reader@example.com"):
+    return client.post(
+        f"/post/{post.slug}/comment",
+        data={"author_name": "Reader", "author_email": email, "content": content},
+        follow_redirects=True,
+    )
+
+
+def test_a_pattern_is_case_insensitive():
+    assert compile_pattern("BadWord").search("a badword here") is not None
+
+
+def test_an_empty_pattern_is_refused():
+    with pytest.raises(RuleValidationError):
+        compile_pattern("   ")
+
+
+def test_an_invalid_pattern_is_refused():
+    with pytest.raises(RuleValidationError) as error:
+        compile_pattern("(")
+    assert "not valid" in str(error.value)
+
+
+def test_an_oversized_pattern_is_refused():
+    with pytest.raises(RuleValidationError):
+        compile_pattern("a" * 201)
+
+
+def test_a_repeated_repeated_group_is_refused():
+    with pytest.raises(RuleValidationError) as error:
+        compile_pattern("(a+)+$")
+    assert "too long to match" in str(error.value)
+
+
+def test_a_bounded_repeat_inside_a_group_is_allowed():
+    assert compile_pattern(r"(\d{3})+").search("123456") is not None
+
+
+def test_a_rule_holds_a_comment_with_its_reason(client, db, sample_post):
+    _rule(db, "casino", ACTION_HOLD, "Gambling link")
+    _submit(client, sample_post, "Try this casino tonight")
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.approved is False
+    assert comment.is_spam is False
+    assert comment.moderation_reason == "Gambling link"
+
+
+def test_a_rule_marks_a_comment_as_spam(client, db, sample_post):
+    _rule(db, "casino", ACTION_SPAM, "Gambling link")
+    _submit(client, sample_post, "Try this casino tonight")
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.approved is False
+    assert comment.is_spam is True
+    assert comment.moderation_reason == "Gambling link"
+
+
+def test_a_rule_drops_a_comment_without_storing_it(client, db, sample_post):
+    _rule(db, "casino", ACTION_BLOCK, "Gambling link")
+    response = _submit(client, sample_post, "Try this casino tonight")
+    assert response.status_code == 200
+    assert b"Comment submitted" in response.data
+    assert db.session.execute(db.select(Comment)).scalar_one_or_none() is None
+
+
+def test_a_disabled_rule_is_ignored(client, db, sample_post):
+    _rule(db, "casino", ACTION_HOLD, "Gambling link", enabled=False)
+    _submit(client, sample_post, "Try this casino tonight")
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.moderation_reason is None
+
+
+def test_the_first_matching_rule_supplies_the_reason(client, db, sample_post):
+    _rule(db, "casino", ACTION_HOLD, "First")
+    _rule(db, "casino|poker", ACTION_SPAM, "Second")
+    _submit(client, sample_post, "Try this casino tonight")
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.moderation_reason == "First"
+    assert comment.is_spam is False
+
+
+def test_a_rule_without_a_note_reports_its_pattern(client, db, sample_post):
+    _rule(db, "casino", ACTION_HOLD)
+    _submit(client, sample_post, "Try this casino tonight")
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.moderation_reason == "Matched the rule casino"
+
+
+def test_a_rule_that_cannot_compile_does_not_stop_the_comment(client, db, sample_post):
+    _rule(db, "(", ACTION_HOLD, "Broken")
+    _submit(client, sample_post, "An ordinary comment")
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.approved is False
+    assert comment.moderation_reason is None
+
+
+def test_a_rule_matches_the_body_and_not_the_address(client, db, sample_post):
+    _rule(db, r"example\.com", ACTION_HOLD, "Address")
+    _submit(client, sample_post, "An ordinary comment", email="reader@example.com")
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.moderation_reason is None
+
+
+def test_the_heuristic_reason_is_recorded_when_a_comment_is_flagged(client, db, sample_post):
+    content = "HTTPS://SPAM.EXAMPLE " * 6 + "!!!!!!!"
+    _submit(client, sample_post, content)
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.is_spam is True
+    assert comment.moderation_reason.startswith("Spam heuristic scored")
+
+
+def test_the_admin_nav_links_to_the_queue(authenticated_client):
+    response = authenticated_client.get("/admin/")
+    assert response.status_code == 200
+    assert b'href="/admin/comments"' in response.data
+
+
+def test_the_rules_page_is_admin_only(client):
+    response = client.get("/admin/comments/rules")
+    assert response.status_code == 302
+
+
+def test_a_rule_can_be_added(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/comments/rules",
+        data={"pattern": "casino", "action": ACTION_SPAM, "note": "Gambling"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    rule = db.session.execute(db.select(CommentRule)).scalar_one()
+    assert rule.pattern == "casino"
+    assert rule.action == ACTION_SPAM
+    assert rule.note == "Gambling"
+    assert rule.enabled is True
+
+
+def test_an_invalid_rule_is_refused(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/comments/rules",
+        data={"pattern": "(", "action": ACTION_HOLD},
+        follow_redirects=True,
+    )
+    assert b"not valid" in response.data
+    assert db.session.execute(db.select(CommentRule)).scalar_one_or_none() is None
+
+
+def test_a_duplicate_rule_is_refused(authenticated_client, db):
+    _rule(db, "casino")
+    response = authenticated_client.post(
+        "/admin/comments/rules",
+        data={"pattern": "casino", "action": ACTION_HOLD},
+        follow_redirects=True,
+    )
+    assert b"already has a rule" in response.data
+    assert len(db.session.execute(db.select(CommentRule)).scalars().all()) == 1
+
+
+def test_a_rule_can_be_disabled_and_enabled(authenticated_client, db):
+    rule = _rule(db, "casino")
+    authenticated_client.post(f"/admin/comments/rules/{rule.id}/toggle", follow_redirects=True)
+    db.session.expire_all()
+    assert db.session.get(CommentRule, rule.id).enabled is False
+    authenticated_client.post(f"/admin/comments/rules/{rule.id}/toggle", follow_redirects=True)
+    db.session.expire_all()
+    assert db.session.get(CommentRule, rule.id).enabled is True
+
+
+def test_a_rule_can_be_deleted(authenticated_client, db):
+    rule = _rule(db, "casino")
+    authenticated_client.post(f"/admin/comments/rules/{rule.id}/delete", follow_redirects=True)
+    assert db.session.get(CommentRule, rule.id) is None
+
+
+def test_the_test_box_reports_a_match(authenticated_client, db):
+    _rule(db, "casino", note="Gambling")
+    response = authenticated_client.post(
+        "/admin/comments/rules/test",
+        data={"test_text": "a casino link"},
+    )
+    assert response.status_code == 200
+    assert b"Matched" in response.data
+    assert b"Gambling" in response.data
+
+
+def test_a_comment_can_be_rejected(authenticated_client, db, sample_post):
+    comment = _comment(db, sample_post, approved=True)
+    response = authenticated_client.post(
+        f"/admin/comments/{comment.id}/reject", follow_redirects=True
+    )
+    assert b"Comment rejected" in response.data
+    db.session.expire_all()
+    assert db.session.get(Comment, comment.id).approved is False
+
+
+def test_a_comment_can_be_marked_as_spam(authenticated_client, db, sample_post):
+    comment = _comment(db, sample_post)
+    response = authenticated_client.post(
+        f"/admin/comments/{comment.id}/spam", follow_redirects=True
+    )
+    assert b"Comment marked as spam" in response.data
+    db.session.expire_all()
+    stored = db.session.get(Comment, comment.id)
+    assert stored.approved is False
+    assert stored.is_spam is True
+    assert stored.moderation_reason == "Marked as spam by a moderator"
+
+
+def test_deleting_a_parent_deletes_its_replies(authenticated_client, db, sample_post):
+    parent = _comment(db, sample_post, content="parent text", approved=True)
+    reply = _comment(db, sample_post, content="reply text", parent_id=parent.id, approved=True)
+    authenticated_client.post(f"/admin/comments/{parent.id}/delete", follow_redirects=True)
+    assert db.session.get(Comment, parent.id) is None
+    assert db.session.get(Comment, reply.id) is None
+
+
+def test_bulk_approve_approves_every_selected_comment(authenticated_client, db, sample_post):
+    first = _comment(db, sample_post, content="first")
+    second = _comment(db, sample_post, content="second")
+    untouched = _comment(db, sample_post, content="untouched")
+    response = authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "approve", "comment_ids": [str(first.id), str(second.id)]},
+        follow_redirects=True,
+    )
+    assert b"2 comments approved" in response.data
+    db.session.expire_all()
+    assert db.session.get(Comment, first.id).approved is True
+    assert db.session.get(Comment, second.id).approved is True
+    assert db.session.get(Comment, untouched.id).approved is False
+
+
+def test_bulk_delete_removes_a_parent_and_its_reply(authenticated_client, db, sample_post):
+    parent = _comment(db, sample_post, content="parent text")
+    reply = _comment(db, sample_post, content="reply text", parent_id=parent.id)
+    authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "delete", "comment_ids": [str(parent.id), str(reply.id)]},
+        follow_redirects=True,
+    )
+    assert db.session.get(Comment, parent.id) is None
+    assert db.session.get(Comment, reply.id) is None
+
+
+def test_bulk_without_a_selection_explains(authenticated_client):
+    response = authenticated_client.post(
+        "/admin/comments/bulk", data={"action": "approve"}, follow_redirects=True
+    )
+    assert b"Select at least one comment" in response.data
+
+
+def test_bulk_refuses_an_unknown_action(authenticated_client, db, sample_post):
+    comment = _comment(db, sample_post)
+    response = authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "publish", "comment_ids": [str(comment.id)]},
+        follow_redirects=True,
+    )
+    assert b"Choose one of the available actions" in response.data
+
+
+def test_moderation_is_written_to_the_audit_log(authenticated_client, db, sample_post):
+    comment = _comment(db, sample_post)
+    authenticated_client.post(f"/admin/comments/{comment.id}/approve", follow_redirects=True)
+    entry = db.session.execute(
+        db.select(AdminAuditLog).where(AdminAuditLog.action == "comment.approve")
+    ).scalar_one_or_none()
+    assert entry is not None
+    assert entry.target_id == comment.id
+    assert entry.target_type == "comment"
+
+
+def test_the_queue_shows_the_reason_and_the_parent(authenticated_client, db, sample_post):
+    parent = _comment(db, sample_post, content="parent text")
+    reply = _comment(db, sample_post, content="reply text", parent_id=parent.id)
+    reply.moderation_reason = "Gambling link"
+    db.session.commit()
+    response = authenticated_client.get("/admin/comments?approved=all&spam=all")
+    assert response.status_code == 200
+    assert b"Gambling link" in response.data
+    assert b"In reply to Reader" in response.data

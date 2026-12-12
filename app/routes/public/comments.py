@@ -17,6 +17,7 @@ from app.config import (
     COMMENT_NOTIFY_PENDING,
     COMMENT_SPAM_WORDS,
 )
+from app.services.comment_moderation import evaluate_comment
 from flask.typing import ResponseReturnValue
 
 
@@ -130,8 +131,16 @@ def add_comment(slug: str) -> ResponseReturnValue:
     # Compute spam score
     spam_score = compute_spam_score(content, author_name, author_email)
 
-    # Auto-quarantine if spam score is high
-    is_spam = spam_score >= 0.7
+    verdict = evaluate_comment(content)
+    if verdict.blocks:
+        flash("Comment submitted and awaiting approval.", "success")
+        return redirect(url_for("public.post", slug=slug))
+
+    # Auto-quarantine if spam score is high, or if a rule says so
+    is_spam = spam_score >= 0.7 or verdict.is_spam
+    moderation_reason = verdict.reason
+    if moderation_reason is None and is_spam:
+        moderation_reason = f"Spam heuristic scored {spam_score:.2f}"
 
     comment = Comment(
         post_id=post.id,
@@ -142,6 +151,7 @@ def add_comment(slug: str) -> ResponseReturnValue:
         approved=False,
         is_spam=is_spam,
         spam_score=spam_score,
+        moderation_reason=moderation_reason,
     )
     db.session.add(comment)
     try:

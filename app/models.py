@@ -856,11 +856,17 @@ class Comment(db.Model):  # type: ignore[name-defined]
     approved = db.Column(db.Boolean, default=False, nullable=False)
     is_spam = db.Column(db.Boolean, default=False, nullable=False)
     spam_score = db.Column(db.Float, nullable=True)
+    moderation_reason = db.Column(db.String(200), nullable=True)
     created_at = db.Column(UTCDateTime, default=utc_now)
 
     post = db.relationship("Post", back_populates="comments")
     parent = db.relationship("Comment", remote_side=[id], back_populates="replies")
-    replies = db.relationship("Comment", back_populates="parent", lazy="select")
+    replies = db.relationship(
+        "Comment",
+        back_populates="parent",
+        lazy="select",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
         db.Index("ix_comments_post_approved", "post_id", "approved"),
@@ -873,7 +879,26 @@ class Comment(db.Model):  # type: ignore[name-defined]
         return f"<Comment post_id={self.post_id} approved={self.approved} is_spam={self.is_spam}>"
 
 
-class ApiToken(db.Model):  # type: ignore[name-defined]
+class CommentRule(db.Model):  # type: ignore[name-defined]
+    __tablename__ = "comment_rules"
+
+    id = db.Column(db.Integer, primary_key=True)
+    pattern = db.Column(db.String(200), nullable=False)
+    action = db.Column(db.String(16), default="hold", nullable=False)
+    enabled = db.Column(db.Boolean, default=True, nullable=False)
+    note = db.Column(db.String(200), default="", nullable=False)
+    created_at = db.Column(UTCDateTime, default=utc_now)
+
+    __table_args__ = (db.Index("ix_comment_rules_enabled", "enabled"),)
+
+    def __repr__(self) -> str:
+        return (
+            f"<CommentRule pattern={self.pattern!r} action={self.action!r} "
+            f"enabled={self.enabled}>"
+        )
+
+
+class ApiToken(db.Model):  # type: ignore[name-defined]  # type: ignore[name-defined]
     __tablename__ = "api_tokens"
 
     id = db.Column(db.Integer, primary_key=True)
