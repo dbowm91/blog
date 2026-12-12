@@ -1,5 +1,6 @@
 from unittest.mock import patch, MagicMock
 import json
+from pathlib import Path
 
 
 def test_generate_image_variants_local_file_not_found(db):
@@ -22,17 +23,41 @@ def test_generate_image_variants_local_success(db, tmp_path):
     img.save(img_path)
 
     # Mock storage to return local path
-    with (
-        patch("app.storage.get_storage") as mock_get_storage,
-        patch.dict("os.environ", {"UPLOAD_FOLDER": str(tmp_path)}),
-    ):
+    with patch("app.storage.get_storage") as mock_get_storage:
         storage = MagicMock()
         storage.__class__.__name__ = "LocalStorageBackend"
+        storage.base_dir = str(tmp_path)
         storage.exists.return_value = True
         mock_get_storage.return_value = storage
 
         result = generate_image_variants.apply(args=("test.jpg",))
         assert result.get() is True
+
+
+def test_the_variants_are_written_beside_the_original(app):
+    """The folder is the application's own upload folder.
+
+    The variants used to be written to the folder named by the
+    UPLOAD_FOLDER environment variable, falling back to the folder in the
+    source tree. A deployment that keeps its media in a data directory had
+    its variants written to the wrong place, and the image that was served
+    was never the one that was resized.
+    """
+    from app.tasks import generate_image_variants
+    from PIL import Image
+
+    folder = Path(app.config["UPLOAD_FOLDER"])
+    with app.app_context():
+        Image.new("RGB", (1200, 800), color="red").save(folder / "cover.jpg")
+
+        result = generate_image_variants.apply(args=("cover.jpg",))
+
+        assert result.get() is True
+        assert (folder / "400_cover.jpg").exists()
+        assert (folder / "400_cover.webp").exists()
+
+        for name in ("cover.jpg", "400_cover.jpg", "400_cover.webp"):
+            (folder / name).unlink(missing_ok=True)
 
 
 def test_send_newsletter_task_no_posts(db):

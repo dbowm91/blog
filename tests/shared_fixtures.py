@@ -1,8 +1,42 @@
 """Shared test fixtures."""
 
+import os
+from pathlib import Path
+
 import pytest
 from app.page_view_buffer import shutdown_page_view_buffer
 import app.config as _app_config
+
+
+MEDIA_ENVIRONMENT_VARIABLES = ("UPLOAD_FOLDER", "DEVLOG_UPLOADS_DIR")
+
+
+def point_the_environment_at(folder: Path) -> dict[str, str | None]:
+    """Tell the environment where the media lives.
+
+    An application resolves its upload folder from the configuration file,
+    the environment and the data directory, in that order. The suite
+    exports the folder it keeps its media in, so every application the
+    suite builds -- including the ones a test builds for itself -- keeps
+    its media there and never in the source tree, where the published
+    posts' cover art lives.
+
+    The values that were there before are returned, so the caller can put
+    them back.
+    """
+    previous = {name: os.environ.get(name) for name in MEDIA_ENVIRONMENT_VARIABLES}
+    for name in MEDIA_ENVIRONMENT_VARIABLES:
+        os.environ[name] = str(folder)
+    return previous
+
+
+def restore_the_environment(previous: dict[str, str | None]) -> None:
+    """Put the media environment variables back as they were."""
+    for name, value in previous.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
 
 
 @pytest.fixture(autouse=True)

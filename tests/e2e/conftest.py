@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+
 import pytest
 from tests.shared_fixtures import *  # noqa: F401, F403
 import time
@@ -6,6 +8,19 @@ import time
 os.environ.setdefault("SECRET_KEY", "test-secret-key-test-secret-key-1234")
 os.environ.setdefault("ADMIN_PASSWORD", "test-password-123")
 os.environ["PAGE_VIEW_BUFFER_SIZE"] = "0"
+
+
+def _the_uploads_folder_the_server_under_test_serves(shared_uri: str) -> Path | None:
+    """Where the server the browser talks to keeps its media.
+
+    The suite shares another process's database when it browses a container,
+    and that process keeps its media beside its database. The browser reads
+    the image the suite wrote back through that server, so the suite has to
+    write there too, and not in a folder of its own.
+    """
+    if not shared_uri.startswith("sqlite:///"):
+        return None
+    return Path(shared_uri[len("sqlite:///") :]).parent / "uploads"
 
 
 @pytest.fixture(scope="session")
@@ -29,6 +44,21 @@ def app(tmp_path_factory):
             "CSRF_ENABLED": False,
         }
     )
+
+    # The suite's media belongs to the suite. The application's own upload
+    # folder is where the published posts' cover art lives, and the suite's
+    # database knows nothing about that art, so a browser run that cleans up
+    # orphaned media would take the real cover art with it. The folder is
+    # given to the session before the storage backend is bound to it.
+    #
+    # The one exception is the server the browser talks to: when the suite
+    # browses a container, the image it writes has to land in the folder
+    # that container serves from.
+    uploads_dir = _the_uploads_folder_the_server_under_test_serves(shared_uri)
+    if uploads_dir is None:
+        uploads_dir = db_dir / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    application.config["UPLOAD_FOLDER"] = str(uploads_dir)
 
     # The storage backend is a process-wide singleton, and it binds to the
     # first application the process creates. The browser tests upload media

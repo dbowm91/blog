@@ -2587,6 +2587,73 @@ is `--shell-gutter`, and the article's margin inside the tile is now that
 same token rather than a second number, so every page of the shell keeps
 one distance from the panels.
 
+## The suite keeps its media, and the variants land beside the original (2026-12-12)
+
+**The suite was deleting the site's cover art.** The session's application
+was built without an upload folder of its own, so `create_app()` resolved
+it to `app/static/uploads` — the folder the published posts' cover art
+lives in. The suite's database is a fresh temporary one and knows nothing
+about that art, so `apply_orphaned_media_cleanup()` found every file in
+the folder an orphan and deleted it. A run of the suite emptied
+`app/static/uploads/`; the four covers of the published posts went with it
+and had to be put back from the originals above the repository.
+
+**The fix is in the environment.** `tests/conftest.py` hands the
+session a temporary upload folder and exports it as `UPLOAD_FOLDER` and
+`DEVLOG_UPLOADS_DIR`, so every application the suite builds resolves its
+media there — including the ones a test builds for itself, which is where
+the deletion came from: `tests/test_cli.py` builds an application and
+runs the command that cleans up orphaned images, and that application
+resolved the folder in the source tree. The configuration file wins over
+the environment when it names an uploads folder, so both variables are
+exported: the plain one for `app/storage.py`, which falls back to it
+outside an application context, and the prefixed one for the loader, which
+the environment outranks.
+
+The browser suite is the exception: when it browses a container, the image
+it writes has to land in the folder that container serves from, so
+`tests/e2e/conftest.py` keeps the application's own folder in that case
+and takes a temporary one otherwise.
+
+`tests/conftest.py:cleanup_uploads` cleans the session's folder rather
+than the one in the source tree, and it does not ask for the `app`
+fixture: several test modules define an `app` of their own with a
+function scope, and a session fixture that asked for it would fail with a
+scope mismatch.
+
+The storage backend is a process-wide singleton bound to the first
+application the process builds, so one binding decides where every test's
+media goes. The browser suite binds it to the application it browses and
+the unit suite to the one it builds, and the binding the browser suite
+leaves behind would send the unit suite's media to the browser suite's
+folder — a file written there is not the file the application serves, and
+the images of the rendered pages come back as 404s.
+`tests/conftest.py:_the_storage_follows_the_application` puts the binding
+right before every test, and `app/storage.py:rebind_storage()` is the call
+it makes.
+
+**The variants are written beside the original.** `app/tasks.py` read the
+folder from the `UPLOAD_FOLDER` environment variable and fell back to the
+folder in the source tree, while the application served the images from
+its own configured folder. A deployment that keeps its media in a data
+directory had its variants written somewhere the site never looked, and the
+image that was served was never the one that was resized. The task now
+uses the storage backend's own folder.
+
+**The cleanup keeps the variants.** The variants are named after the
+image they were made from — `400_photo.jpg` and `400_photo.webp` for
+`photo.jpg` — and nothing in the database points at them, so the cleanup
+found every variant of every published post an orphan and deleted it. A
+variant is kept for as long as the image it was made from is still live,
+whether the post names that image as its cover or the body mentions it.
+
+**The invariants are asserted.** `TestTheSuiteKeepsItsOwnMedia` in
+`tests/services/test_operations_media.py` says that the session's upload
+folder is not the site's, that the storage backend points at the session's
+folder, and that an application built inside a test keeps the suite's
+media. `TestTheVariantsBelongToTheirImage` says that the variants of a
+live image are kept and that the variants of an orphaned image go with it.
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative

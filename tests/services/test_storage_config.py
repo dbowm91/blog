@@ -39,8 +39,18 @@ class TestStorageSettings:
         with app.app_context():
             assert _upload_folder() == "/srv/uploads"
 
-    def test_upload_folder_defaults_to_the_package_directory(self, app_with_config) -> None:
-        app, _ = app_with_config
+    def test_upload_folder_defaults_to_the_package_directory(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """With nothing configured the folder is the one in the package."""
+        from app import create_app
+
+        # The suite exports the folder it keeps its media in, so the
+        # environment has to say nothing at all for the default to show.
+        monkeypatch.delenv("UPLOAD_FOLDER", raising=False)
+        monkeypatch.delenv("DEVLOG_UPLOADS_DIR", raising=False)
+
+        app = create_app()
 
         with app.app_context():
             assert _upload_folder().endswith("app/static/uploads")

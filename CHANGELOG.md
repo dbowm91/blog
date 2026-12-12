@@ -971,6 +971,34 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- The **test suite deleted the published posts' cover art.** The suite's
+  application was built without an upload folder of its own, so it resolved
+  the folder in the source tree — the folder the site's own media lives in.
+  The suite's database is a fresh temporary one and knows nothing about
+  that media, so the orphaned-media cleanup found every file in the folder
+  an orphan and deleted it: a run of the suite emptied
+  `app/static/uploads/`, and the cover art of the published posts went with
+  it. The suite now exports a temporary upload folder to the environment
+  before it builds anything, so every application the suite builds keeps
+  its media in that folder — including the ones a test builds for itself,
+  such as the one the command line test cleans up orphaned images with,
+  which is the run that emptied the folder. The storage backend follows
+  the application under test, so one part of the suite no longer writes
+  its media into another part's folder
+- The **image variants were written to the wrong folder.** The task that
+  makes the 400, 800 and 1200 pixel variants read the folder from the
+  `UPLOAD_FOLDER` environment variable and fell back to the folder in the
+  source tree, while the application served the images from its own
+  configured folder. A deployment that keeps its media in a data directory
+  had its variants written somewhere the site never looked, and the image
+  that was served was never the one that was resized. The task now writes
+  beside the original, in the folder the application itself uses
+- The **cleanup of orphaned images deleted the responsive variants.** The
+  variants are named after the image they were made from — `400_photo.jpg`
+  and `400_photo.webp` for `photo.jpg` — and nothing in the database points
+  at them, so the cleanup found every variant of every published post an
+  orphan and deleted it, and the post lost its smaller images. A variant is
+  kept for as long as the image it was made from is still live
 - The **GitHub mark and the star printed flat while the sheet promised a
   tide line**. Both were written as solid shapes whose geometry named its
   own fill, and a `use` element cannot change what the group it draws says

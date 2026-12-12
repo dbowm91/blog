@@ -9,6 +9,10 @@ os.environ["PAGE_VIEW_BUFFER_SIZE"] = "0"
 import shutil  # noqa: E402
 import pytest  # noqa: E402
 from tests.shared_fixtures import *  # noqa: E402, F403
+from tests.shared_fixtures import (  # noqa: E402
+    point_the_environment_at,
+    restore_the_environment,
+)
 from unittest.mock import patch, MagicMock  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from datetime import datetime, timezone  # noqa: E402
@@ -27,8 +31,28 @@ def pytest_configure(config):
     )
 
 
+@pytest.fixture(scope="session", autouse=True)
+def suite_uploads(tmp_path_factory):
+    """The folder the suite keeps its media in.
+
+    The site's own upload folder holds the published posts' cover art, and
+    the suite's database knows nothing about that art: a cleanup that ran
+    against the site's folder found every file in it an orphan and deleted
+    the real cover art with it.
+
+    The folder is exported to the environment, so every application the
+    suite builds -- including the ones a test builds for itself, such as
+    the one the command line tests run the cleanup with -- keeps its media
+    here.
+    """
+    folder = tmp_path_factory.mktemp("uploads")
+    previous = point_the_environment_at(folder)
+    yield folder
+    restore_the_environment(previous)
+
+
 @pytest.fixture(scope="session")
-def app(tmp_path_factory):
+def app(tmp_path_factory, suite_uploads):
     """Create application for the test session."""
     db_dir = tmp_path_factory.mktemp("blog_test")
     db_path = db_dir / "test.db"
@@ -42,6 +66,13 @@ def app(tmp_path_factory):
             "CSRF_ENABLED": False,
         }
     )
+
+    # The suite's media belongs to the suite. The application's own upload
+    # folder is where the published posts' cover art lives, and the suite's
+    # database knows nothing about that art, so a test that cleans up
+    # orphaned media would take the real cover art with it. The folder is
+    # given to the session before the storage backend is bound to it.
+    app.config["UPLOAD_FOLDER"] = str(suite_uploads)
 
     # The storage backend is a process-wide singleton, and it binds to the
     # first application the process creates. Without this, an application
@@ -71,6 +102,25 @@ def app(tmp_path_factory):
     )
 
     yield app
+
+
+@pytest.fixture(scope="function", autouse=True)
+def _the_storage_follows_the_application(app):
+    """The storage backend follows the application under test.
+
+    The backend is a process-wide singleton, and the suite serves several
+    applications in one process: the browser suite writes its media through
+    the application it browses, and the unit suite through the one it
+    builds. The binding the browser suite leaves behind would send the
+    unit suite's media to the browser suite's folder, and a file written
+    there is not the file the application serves.
+    """
+    from app.storage import get_storage, rebind_storage
+
+    with app.app_context():
+        backend = get_storage()
+        if getattr(backend, "base_dir", None) != str(app.config["UPLOAD_FOLDER"]):
+            rebind_storage()
 
 
 @pytest.fixture(autouse=True)
@@ -234,15 +284,19 @@ def mock_email(mock_render, mock_smtp):
 
 
 @pytest.fixture(scope="session", autouse=True)
-def cleanup_uploads():
+def cleanup_uploads(suite_uploads):
     """Remove the files a test session added to the uploads directory.
 
     The directory holds the site's own media as well as whatever a test
     writes into it, so the session notes what was there when it started and
     removes only what it did not find. Emptying the folder wholesale took
     the real cover art of the published posts with it.
+
+    The folder here is the session's own: the application under test is
+    given a temporary upload folder, so nothing in it is ever the site's
+    media.
     """
-    upload_folder = os.path.join(os.path.dirname(__file__), "..", "app", "static", "uploads")
+    upload_folder = str(suite_uploads)
     if not os.path.isdir(upload_folder):
         yield
         return
