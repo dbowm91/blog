@@ -340,8 +340,10 @@
     max-width: none;
     /* The column's own gutter. It is named so that a page which is meant
        to reach the panels can cancel exactly this much of it, and no
-       more. */
-    --shell-gutter: 22px;
+       more. It is 32px because the document has to breathe between the
+       two panels: at 22px the words sat close enough to the glass to read
+       as part of it. */
+    --shell-gutter: 32px;
     padding: 18px var(--shell-gutter) 28px;
     min-height: 0;
     overflow-y: auto;
@@ -1455,9 +1457,10 @@ input[type="search"].shell-tree-filter-input::placeholder {
     /* The gutter moves inside the tile. The text keeps its margin from the
        edge of the box it is in, and the box keeps its own edge — which is
        what lets the tile reach the panels without the words touching
-       them. */
+       them. The margin is the column's own gutter, so the article and the
+       pages around it keep the same distance from the panels. */
     .public-shell .post-content {
-        padding: 24px 32px 32px;
+        padding: 24px var(--shell-gutter) 32px;
     }
 
     .public-shell .prose .anchor-link {

@@ -595,6 +595,23 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Changed
 
+- The **tag chip stopped being a button.** A tag is a name, and a name is
+  not a target: the 44px minimum belongs to a finger, and it was being paid
+  on every chip of every card, where the row of them became the loudest
+  thing on the page. The chip is 26px on the desktop now, which takes a
+  card's tag block from 96px to 60px, the card body from 300px to 264px and
+  the card itself from 483px to 441px at 1280x900, and the 44px target comes
+  back where the pointer is coarse. The chip keeps its own line box — the
+  body's 1.6 is for running text and a chip is a label — so the 26px floor
+  is the chip's real height rather than a number the rule states and the
+  chip ignores
+
+- The **shell's column kept a 32px gutter.** At 22px the document sat close
+  enough to the glass panels to read as part of them. The gutter is 32px
+  now, and the article's margin inside the tile is that same gutter rather
+  than a number of its own, so the projects, the pages, the post list and
+  the article all keep one distance from the panels
+
 - The **Verdant and Cardinal grounds went the rest of the way to black.**
   The contrast pass stopped at a dark ground; this one takes it to the
   floor. Verdant's pine is now a green-black of a luminance of 0.0007 and

@@ -1024,6 +1024,64 @@ class TestIndexLayout:
         assert "var(--bg-elevated)" in declarations.get("background", "")
 
 
+class TestTheTagChip:
+    """A tag is a name, and a name is not a target.
+
+    The 44px minimum belongs to a finger. On a desktop it was being paid
+    on every chip of every card, where the row of them became the loudest
+    thing on the page and the title they sat under stopped being the first
+    thing read. The target comes back where the pointer is coarse, which
+    is where it is the target that counts.
+    """
+
+    SHEET = "public.css"
+
+    def _rules(self, selector: str) -> list[StyleRule]:
+        return [
+            rule
+            for rule in _parse_rules(_read(self.SHEET))
+            if " ".join(rule.selector.split()) == selector
+        ]
+
+    def test_the_chip_is_a_label_on_the_desktop(self) -> None:
+        rules = [r for r in self._rules(".tag") if not r.media_queries]
+        assert rules, "no .tag rule found"
+        declarations = rules[0].declarations()
+        assert declarations.get("min-height") == "26px", declarations
+        assert declarations.get("min-width") == "0", declarations
+
+    def test_the_chip_keeps_its_own_line_box(self) -> None:
+        """The body's 1.6 is for running text. A chip is a label."""
+        rules = [r for r in self._rules(".tag") if not r.media_queries]
+        assert rules
+        assert rules[0].declarations().get("line-height") == "1.2"
+
+    def test_a_finger_gets_the_house_target(self) -> None:
+        rules = [
+            r
+            for r in self._rules(".tag")
+            if any("pointer: coarse" in query for query in r.media_queries)
+        ]
+        assert rules, "the chip never grows back for a finger"
+        declarations = rules[0].declarations()
+        assert declarations.get("min-height") == "44px", declarations
+        assert declarations.get("min-width") == "44px", declarations
+
+    def test_no_skin_puts_the_target_back_on_the_desktop(self) -> None:
+        """A skin dresses the chip; it does not make it a button again."""
+        for path in _stylesheet_files():
+            for rule in _parse_rules(path.read_text()):
+                selector = " ".join(rule.selector.split())
+                if selector != ".tag" and "a.tag" not in selector:
+                    continue
+                height = rule.declarations().get("min-height")
+                if height is None:
+                    continue
+                if any("pointer: coarse" in query for query in rule.media_queries):
+                    continue
+                assert height == "26px", f"{path.name}: {selector} -> {height}"
+
+
 class TestStructuralVoice:
     """Structure reads as structure.
 
@@ -2032,6 +2090,32 @@ class TestTheShellPostTile:
         assert declarations.get("margin-inline") == "calc(-1 * var(--shell-gutter))"
         assert declarations.get("width") == "auto", (
             "the tile keeps the width it was given, so the gutter is not taken back"
+        )
+
+    def test_the_column_and_the_article_keep_the_same_margin(self) -> None:
+        """The article's margin is the column's gutter.
+
+        The document has to breathe between the two panels. At 22px the
+        words sat close enough to the glass to read as part of it, and the
+        article's own margin was a different size from the margin the rest
+        of the column kept. One gutter, and every page of the shell has
+        the same distance from the panels.
+        """
+        column = self._rule(".public-shell .shell-frame > .container")
+        assert column is not None
+        gutter = column.declarations().get("--shell-gutter")
+        assert gutter == "32px", f"the column's gutter is {gutter}"
+
+        article = [
+            r
+            for r in _parse_rules(_read(self.SHEET))
+            if ".public-shell .post-content" in r.selector
+            and any("min-width: 901px" in query for query in r.media_queries)
+        ]
+        assert article, "the shell's article says nothing about its padding"
+        padding = article[0].declarations().get("padding", "")
+        assert "var(--shell-gutter)" in padding, (
+            f"the article keeps a margin of its own: {padding}"
         )
 
     def test_the_tile_reaches_the_panels_only_when_both_are_there(self) -> None:

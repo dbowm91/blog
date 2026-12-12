@@ -2559,6 +2559,34 @@ is not on the page is a mystery, and the script
 (`app/static/js/public/shell.js`) keeps the three orders it always had —
 the button that chooses between them is what comes and goes.
 
+## The tag chip is a label, and the column keeps its gutter (2026-12-12)
+
+**A tag is a name, and a name is not a target.** The chip carried the
+house's 44px minimum, which is a rule about a finger. On a desktop it was
+being paid on every chip of every card: the tag block on a card was 96px of
+a 300px body, and the row of chips became the loudest thing on the card
+while the title they sat under stopped being the first thing read. The chip
+is 26px on the desktop now and grows back to 44px where the pointer is
+coarse.
+
+**The chip keeps its own line box.** It was inheriting the body's 1.6,
+which is for running text, so even the 26px floor did not bind — the chip
+came out at 31px. `.tag` now carries `line-height: 1.2`, and the chip's
+height is the 26px it says it is.
+
+**The target belongs to the pointer, not to the width.** The rule is
+`@media (pointer: coarse)`, not a width breakpoint: a phone gets the big
+target whichever way it is held, and a narrow window on a desk does not get
+a target it has no finger for. This is the same treatment the Lucid skin
+had already given its own chips (`app/static/css/lucid.css`), and the base
+rule now says what the skin said.
+
+**The column's gutter is 32px.** At 22px the words on a project page sat
+22px from the glass panel beside them and read as part of it. The gutter
+is `--shell-gutter`, and the article's margin inside the tile is now that
+same token rather than a second number, so every page of the shell keeps
+one distance from the panels.
+
 ## See Also
 
 - [Architecture overview](../../architecture/overview.md) — the authoritative

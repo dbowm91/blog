@@ -277,9 +277,25 @@
     font-size: 13px;
     font-weight: 500;
     font-family: var(--font-mono);
+    /* The chip keeps its own line box. The body's 1.6 is for running text,
+       and a chip is a label, not a paragraph. */
+    line-height: 1.2;
     transition: transform 0.2s ease, box-shadow 0.2s ease, background var(--transition), color var(--transition);
-    min-height: 44px;
-    min-width: 44px;
+    /* The chip carries a name, and a name is not a target. The 44px
+       minimum belongs to a finger, and it was being paid on a desktop,
+       where a row of them became the loudest thing on the card and the
+       title they sit under stopped being the first thing read. */
+    min-height: 26px;
+    min-width: 0;
+}
+
+/* A finger gets the house target. The desktop keeps the small chip
+   because the row of them is read, not tapped. */
+@media (pointer: coarse) {
+    .tag {
+        min-height: 44px;
+        min-width: 44px;
+    }
 }
 
 /* The lift is a link affordance, so it is scoped to the anchor. The count
