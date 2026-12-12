@@ -43,6 +43,10 @@ accumulated for the current version. When the first release is tagged, move the
 - 15 tests for the reader-facing half, covering the target on the page and on
   the submit path, the depth clamp, the two forms' field ids, the closed
   comments case and the anchor, plus two for the bounded depth walk
+- Two browser tests measure the reply form at 390px, the width of a phone.
+  The page does not scroll sideways, the panel stays inside the screen at
+  325px with 291px fields, the deepest comment offers no Reply link at that
+  width, and a reply tapped on the phone lands under its parent
 
 **Comment moderation rules**
 - A rule is a regular expression with one of three actions: hold the comment

@@ -599,6 +599,10 @@ through a link, not through a script.
   room, so a crafted POST never loses the reader's text.
 - `post_after_comment_url()` returns the reader to `#comment-<parent>`, so the
   flash message is read in the thread they took part in.
+- `tests/e2e/test_comment_reply_mobile.py` measures the form at 390px in a
+  real browser, because the in-app Browser panel has a fixed desktop viewport
+  and cannot show a phone width. It asserts no sideways scroll, every field
+  inside the screen, and a reply tapped at that width stored under its parent.
 - The thread styling is the `/* --- Comments --- */` block at the end of
   `app/static/css/public.css`: a neutral seam (`1px solid var(--border)`) and
   `var(--space-md)` per level, `var(--space-lg)` between siblings. CSS is served
