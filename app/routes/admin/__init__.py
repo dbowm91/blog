@@ -179,4 +179,16 @@ from app.routes.admin.series import (  # noqa: E402, F401
     series_reorder,
 )
 from app.routes.admin.audit import audit_log  # noqa: E402, F401
-from app.routes.admin.comments import comments_list, approve_comment, delete_comment  # noqa: E402, F401
+from app.routes.admin.comments import (  # noqa: E402, F401
+    add_comment_rule,
+    approve_comment,
+    bulk_comments,
+    comment_rules,
+    comments_list,
+    delete_comment,
+    delete_comment_rule,
+    mark_comment_spam,
+    reject_comment,
+    test_comment_rules,
+    toggle_comment_rule,
+)

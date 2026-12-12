@@ -1,0 +1,123 @@
+{% extends "admin/base.html" %}
+{% from "admin/_breadcrumbs.html" import breadcrumb %}
+
+{% block content %}
+{{ breadcrumb([{ 'label': 'Dashboard', 'url': url_for('admin.dashboard') }, { 'label': 'Comments', 'url': url_for('admin.comments_list') }, { 'label': 'Rules' }]) }}
+<div class="rules-page animate-in">
+    <div class="comments-header">
+        <div>
+            <h1>Moderation Rules</h1>
+            <p class="comments-summary">A rule matches the text of a comment. The first enabled rule that matches decides what happens to it, and its reason is shown in the queue.</p>
+        </div>
+        <a class="btn btn-small btn-ghost" href="{{ url_for('admin.comments_list') }}">Back to comments</a>
+    </div>
+
+    <div class="rules-grid">
+        <section class="settings-section">
+            <h2>Add a rule</h2>
+            <form method="POST" action="{{ url_for('admin.add_comment_rule') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="form-group">
+                    <label for="pattern">Pattern</label>
+                    <input type="text" id="pattern" name="pattern" class="search-input rule-pattern-input" maxlength="200" required placeholder="(casino|viagra|payday loan)">
+                    <p class="form-help">A regular expression, matched case-insensitively against the comment body. Up to 200 characters. A group that repeats something already repeated inside it is refused, because it can take too long to match.</p>
+                </div>
+                <div class="form-group">
+                    <label for="action">Action</label>
+                    <select id="action" name="action" class="search-input">
+                        {% for action in actions %}
+                        <option value="{{ action }}">{{ action_labels[action] }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="form-help">Hold keeps the comment in the queue with a reason. Mark as spam also flags it. Drop silently accepts the submission without storing it, the same way the honeypot does.</p>
+                </div>
+                <div class="form-group">
+                    <label for="note">Reason shown in the queue</label>
+                    <input type="text" id="note" name="note" class="search-input" maxlength="200" placeholder="Optional. Defaults to the pattern.">
+                </div>
+                <button type="submit" class="btn btn-primary btn-small">Add rule</button>
+            </form>
+        </section>
+
+        <section class="settings-section">
+            <h2>Test a comment</h2>
+            <form method="POST" action="{{ url_for('admin.test_comment_rules') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="form-group">
+                    <label for="test_text">Comment text</label>
+                    <textarea id="test_text" name="test_text" class="search-input" rows="5" maxlength="4000" required placeholder="Paste a comment to see which rules match it.">{{ test_text }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-small btn-ghost">Run the rules</button>
+            </form>
+
+            {% if test_results is not none %}
+                {% if test_results %}
+                <ul class="rule-test-results">
+                    {% for result in test_results %}
+                    <li class="rule-test{% if result.matched %} is-match{% endif %}">
+                        <span class="badge {% if result.matched %}badge-spam{% else %}badge-draft{% endif %}">{{ 'Matched' if result.matched else 'No match' }}</span>
+                        <code class="rule-pattern">{{ result.pattern }}</code>
+                        <span class="rule-test-action">{{ action_labels[result.action] }}</span>
+                        {% if not result.enabled %}<span class="rule-test-note">Disabled</span>{% endif %}
+                        {% if result.excerpt %}<span class="rule-test-excerpt">&ldquo;{{ result.excerpt }}&rdquo;</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="rules-empty">There are no rules to test yet.</p>
+                {% endif %}
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="settings-section">
+        <h2>Rules ({{ rules|length }})</h2>
+        {% if rules %}
+        <div class="rules-table-wrap">
+        <table class="rules-table">
+            <thead>
+                <tr>
+                    <th scope="col">Pattern</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Reason</th>
+                    <th scope="col">State</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rule in rules %}
+                <tr>
+                    <td><code class="rule-pattern">{{ rule.pattern }}</code></td>
+                    <td><span class="badge badge-action-{{ rule.action }}">{{ action_labels[rule.action] }}</span></td>
+                    <td class="rule-note">{{ rule.note or '—' }}</td>
+                    <td>
+                        {% if rule.enabled %}
+                        <span class="badge badge-published">Enabled</span>
+                        {% else %}
+                        <span class="badge badge-draft">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td class="rule-actions">
+                        <form method="POST" action="{{ url_for('admin.toggle_comment_rule', rule_id=rule.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-small btn-ghost">{{ 'Disable' if rule.enabled else 'Enable' }}</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('admin.delete_comment_rule', rule_id=rule.id) }}" data-confirm="Delete this rule? Comments already held by it keep their reason." data-confirm-type="danger">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>No rules yet</h3>
+            <p>Add a pattern above and every new comment is checked against it before it reaches the queue.</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -5,7 +5,11 @@
 {{ breadcrumb([{ 'label': 'Dashboard', 'url': url_for('admin.dashboard') }, { 'label': 'Comments' }]) }}
 <div class="comments-page animate-in">
     <div class="comments-header">
-        <h1>Comment Moderation</h1>
+        <div>
+            <h1>Comment Moderation</h1>
+            <p class="comments-summary">{{ counts.pending }} awaiting review &middot; {{ counts.spam }} marked as spam</p>
+        </div>
+        <a class="btn btn-small btn-ghost" href="{{ url_for('admin.comment_rules') }}">Rules ({{ counts.rules }})</a>
     </div>
 
     <div class="comments-filters">
@@ -16,40 +20,82 @@
     </div>
 
     {% if comments %}
+    <div class="bulk-actions hidden" id="bulk-actions">
+        <input type="checkbox" id="select-all" form="bulk-form" aria-label="Select all comments">
+        <span id="sr-announce" class="sr-only" aria-live="polite"></span>
+        <button type="submit" form="bulk-form" name="action" value="approve" class="btn btn-small btn-ghost" data-confirm-bulk="Approve the selected comments?">Approve selected</button>
+        <button type="submit" form="bulk-form" name="action" value="reject" class="btn btn-small btn-ghost" data-confirm-bulk="Reject the selected comments?">Reject selected</button>
+        <button type="submit" form="bulk-form" name="action" value="spam" class="btn btn-small btn-ghost" data-confirm-bulk="Mark the selected comments as spam?">Mark spam</button>
+        <button type="submit" form="bulk-form" name="action" value="delete" class="btn btn-small btn-danger" data-confirm-bulk="Delete the selected comments and their replies? This cannot be undone." data-bulk-noun="comment">Delete selected</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.bulk_comments') }}" id="bulk-form" data-bulk-select="comment">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="approved" value="{{ approved_filter }}">
+        <input type="hidden" name="spam" value="{{ spam_filter }}">
+        <input type="hidden" name="page" value="{{ pagination.page }}">
+    </form>
+
     <div class="comments-list">
         {% for comment in comments %}
-        <div class="comment-item {% if not comment.approved %}comment-pending{% endif %} {% if comment.is_spam %}comment-spam{% endif %}">
-            <div class="comment-meta">
-                <strong>{{ comment.author_name }}</strong> ({{ comment.author_email }})
-                {% if comment.post %}
-                <a href="{{ url_for('public.post', slug=comment.post.slug) }}">{{ comment.post.title }}</a>
+        <div class="comment-item{% if not comment.approved %} comment-awaiting{% endif %}{% if comment.is_spam %} comment-spam{% endif %}">
+            <input type="checkbox" name="comment_ids" value="{{ comment.id }}" class="bulk-checkbox comment-select" form="bulk-form" aria-label="Select the comment from {{ comment.author_name }}">
+            <div class="comment-main">
+                <div class="comment-meta">
+                    <strong>{{ comment.author_name }}</strong>
+                    <span class="comment-email">{{ comment.author_email }}</span>
+                    {% if comment.post %}
+                    <a href="{{ url_for('public.post', slug=comment.post.slug) }}">{{ comment.post.title }}</a>
+                    {% endif %}
+                    <time>{{ comment.created_at.strftime('%b %d, %Y at %H:%M') }}</time>
+                    {% if comment.approved %}
+                    <span class="badge badge-published">Approved</span>
+                    {% else %}
+                    <span class="badge badge-pending">Pending</span>
+                    {% endif %}
+                    {% if comment.is_spam %}
+                    <span class="badge badge-spam">Spam</span>
+                    {% endif %}
+                    {% if comment.spam_score is not none %}
+                    <span class="spam-score">{{ "%.0f"|format(comment.spam_score * 100) }}%</span>
+                    {% endif %}
+                </div>
+                {% if comment.parent %}
+                <p class="comment-reply-context">In reply to {{ comment.parent.author_name }}</p>
                 {% endif %}
-                <time>{{ comment.created_at.strftime('%b %d, %Y at %H:%M') }}</time>
-                {% if comment.is_spam %}
-                <span class="badge badge-spam">Spam</span>
+                {% if comment.moderation_reason %}
+                <p class="comment-reason">{{ comment.moderation_reason }}</p>
                 {% endif %}
-                {% if comment.spam_score is not none %}
-                <span class="spam-score">[Score: {{ "%.0f"|format(comment.spam_score * 100) }}%]</span>
-                {% endif %}
-            </div>
-            <div class="comment-content">{{ comment.content }}</div>
-            <div class="comment-actions">
-                {% if not comment.approved and not comment.is_spam %}
-                <form method="POST" action="{{ url_for('admin.approve_comment', comment_id=comment.id) }}" style="display:inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit" class="btn btn-small btn-success">Approve</button>
-                </form>
-                {% endif %}
-                {% if comment.is_spam %}
-                <form method="POST" action="{{ url_for('admin.approve_comment', comment_id=comment.id) }}" style="display:inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit" class="btn btn-small btn-warning">Not Spam</button>
-                </form>
-                {% endif %}
-                <form method="POST" action="{{ url_for('admin.delete_comment', comment_id=comment.id) }}" style="display:inline" data-confirm="Delete this comment?">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                </form>
+                <div class="comment-content">{{ comment.content }}</div>
+                <div class="comment-actions">
+                    {% if not comment.approved and not comment.is_spam %}
+                    <form method="POST" action="{{ url_for('admin.approve_comment', comment_id=comment.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-small btn-success">Approve</button>
+                    </form>
+                    {% endif %}
+                    {% if comment.approved %}
+                    <form method="POST" action="{{ url_for('admin.reject_comment', comment_id=comment.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-small btn-ghost">Reject</button>
+                    </form>
+                    {% endif %}
+                    {% if comment.is_spam %}
+                    <form method="POST" action="{{ url_for('admin.approve_comment', comment_id=comment.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-small btn-warning">Not spam</button>
+                    </form>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('admin.mark_comment_spam', comment_id=comment.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-small btn-ghost">Spam</button>
+                    </form>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('admin.delete_comment', comment_id=comment.id) }}" data-confirm="Delete this comment and every reply beneath it?" data-confirm-type="danger">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </div>
             </div>
         </div>
         {% endfor %}

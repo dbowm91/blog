@@ -322,9 +322,28 @@ def test_drop_syntax_theme_removes_the_column(app):
             conn.execute(sa.text("DROP TABLE site_settings"))
 
 
-def test_project_features_migration_is_the_head(app):
-    """The backdrop revision is the single head of the graph."""
-    assert _expected_head() == "default_blueprint_grid_backdrop"
+def test_the_comment_rules_migration_is_the_head(app):
+    """The comment-rules revision is the single head of the graph.
+
+    The head moves with every new revision: the rules table and the
+    moderation reason hang off the existing migrations, and the graph has to
+    stay linear.
+    """
+    assert _expected_head() == "add_comment_rules_and_reasons"
+
+
+def test_the_comment_rules_migration_follows_the_previous_head(app):
+    """The comment-rules revision hangs off the prior head."""
+    revisions = {}
+    for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
+        text = path.read_text()
+        revision = re.search(r'^revision\s*=\s*["']([^"']+)["']', text, re.M)
+        if not revision:
+            continue
+        down = re.search(r'^down_revision\s*=\s*["']([^"']+)["']', text, re.M)
+        revisions[revision.group(1)] = down.group(1) if down else None
+
+    assert revisions["add_comment_rules_and_reasons"] == "default_blueprint_grid_backdrop"
 
 
 def test_the_backdrop_migration_moves_stored_values_onto_the_new_default(tmp_path):
