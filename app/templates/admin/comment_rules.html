@@ -14,16 +14,16 @@
 
     <div class="rules-grid">
         <section class="settings-section">
-            <h2>Add a rule</h2>
+            <h2>Add rules</h2>
             <form method="POST" action="{{ url_for('admin.add_comment_rule') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="form-group">
-                    <label for="pattern">Pattern</label>
-                    <input type="text" id="pattern" name="pattern" class="search-input rule-pattern-input" maxlength="200" required placeholder="(casino|viagra|payday loan)">
-                    <p class="form-help">A regular expression, matched case-insensitively against the comment body. Up to 200 characters. A group that repeats something already repeated inside it is refused, because it can take too long to match.</p>
+                    <label for="patterns">Patterns, one per line</label>
+                    <textarea id="patterns" name="patterns" class="search-input patterns-input" rows="6" required spellcheck="false" autocomplete="off" placeholder="casino&#10;payday loan&#10;viagra|cialis"></textarea>
+                    <p class="form-help">One regular expression per line, matched case-insensitively and capped at 200 characters. A line that cannot be used safely, or that runs past its time limit, is refused rather than allowed to hold up a submission.</p>
                 </div>
                 <div class="form-group">
-                    <label for="action">Action</label>
+                    <label for="action">Action for these patterns</label>
                     <select id="action" name="action" class="search-input">
                         {% for action in actions %}
                         <option value="{{ action }}">{{ action_labels[action] }}</option>
@@ -35,7 +35,7 @@
                     <label for="note">Reason shown in the queue</label>
                     <input type="text" id="note" name="note" class="search-input" maxlength="200" placeholder="Optional. Defaults to the pattern.">
                 </div>
-                <button type="submit" class="btn btn-primary btn-small">Add rule</button>
+                <button type="submit" class="btn btn-primary btn-small">Add rules</button>
             </form>
         </section>
 
@@ -55,7 +55,13 @@
                 <ul class="rule-test-results">
                     {% for result in test_results %}
                     <li class="rule-test{% if result.matched %} is-match{% endif %}">
-                        <span class="badge {% if result.matched %}badge-spam{% else %}badge-draft{% endif %}">{{ 'Matched' if result.matched else 'No match' }}</span>
+                        {% if not result.evaluated %}
+                        <span class="badge badge-pending">Stopped</span>
+                        {% elif result.matched %}
+                        <span class="badge badge-spam">Matched</span>
+                        {% else %}
+                        <span class="badge badge-draft">No match</span>
+                        {% endif %}
                         <code class="rule-pattern">{{ result.pattern }}</code>
                         <span class="rule-test-action">{{ action_labels[result.action] }}</span>
                         {% if not result.enabled %}<span class="rule-test-note">Disabled</span>{% endif %}
@@ -73,10 +79,18 @@
     <section class="settings-section">
         <h2>Rules ({{ rules|length }})</h2>
         {% if rules %}
+        <div class="bulk-actions hidden" id="bulk-actions">
+            <span id="sr-announce" class="sr-only" aria-live="polite"></span>
+            <button type="submit" form="bulk-form" name="action" value="delete" class="btn btn-small btn-danger" data-confirm-bulk="Delete the selected rules? Comments already held by them keep their reason." data-bulk-noun="rule">Delete selected</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.delete_comment_rules') }}" id="bulk-form" data-bulk-select="rule">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
         <div class="rules-table-wrap">
         <table class="rules-table">
             <thead>
                 <tr>
+                    <th scope="col" class="rule-select"><input type="checkbox" id="select-all" form="bulk-form" aria-label="Select all rules"></th>
                     <th scope="col">Pattern</th>
                     <th scope="col">Action</th>
                     <th scope="col">Reason</th>
@@ -87,6 +101,7 @@
             <tbody>
                 {% for rule in rules %}
                 <tr>
+                    <td class="rule-select"><input type="checkbox" name="rule_ids" value="{{ rule.id }}" class="bulk-checkbox" form="bulk-form" aria-label="Select the rule {{ rule.pattern }}"></td>
                     <td><code class="rule-pattern">{{ rule.pattern }}</code></td>
                     <td><span class="badge badge-action-{{ rule.action }}">{{ action_labels[rule.action] }}</span></td>
                     <td class="rule-note">{{ rule.note or '—' }}</td>
@@ -115,7 +130,7 @@
         {% else %}
         <div class="empty-state">
             <h3>No rules yet</h3>
-            <p>Add a pattern above and every new comment is checked against it before it reaches the queue.</p>
+            <p>Paste a few patterns above, one per line, and every new comment is checked against them before it reaches the queue.</p>
         </div>
         {% endif %}
     </section>

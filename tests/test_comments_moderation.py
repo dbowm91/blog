@@ -1,5 +1,7 @@
 """Moderation rules, and the admin actions that run the queue."""
 
+import time
+
 import pytest
 
 from app.models import AdminAuditLog, Comment, CommentRule
@@ -9,6 +11,7 @@ from app.services.comment_moderation import (
     ACTION_SPAM,
     RuleValidationError,
     compile_pattern,
+    parse_rule_lines,
 )
 
 
@@ -54,7 +57,7 @@ def test_an_empty_pattern_is_refused():
 def test_an_invalid_pattern_is_refused():
     with pytest.raises(RuleValidationError) as error:
         compile_pattern("(")
-    assert "not valid" in str(error.value)
+    assert "not a valid expression" in str(error.value)
 
 
 def test_an_oversized_pattern_is_refused():
@@ -175,7 +178,7 @@ def test_an_invalid_rule_is_refused(authenticated_client, db):
         data={"pattern": "(", "action": ACTION_HOLD},
         follow_redirects=True,
     )
-    assert b"not valid" in response.data
+    assert b"not a valid expression" in response.data
     assert db.session.execute(db.select(CommentRule)).scalar_one_or_none() is None
 
 
@@ -186,7 +189,7 @@ def test_a_duplicate_rule_is_refused(authenticated_client, db):
         data={"pattern": "casino", "action": ACTION_HOLD},
         follow_redirects=True,
     )
-    assert b"already has a rule" in response.data
+    assert b"already had a rule" in response.data
     assert len(db.session.execute(db.select(CommentRule)).scalars().all()) == 1
 
 
@@ -313,3 +316,108 @@ def test_the_queue_shows_the_reason_and_the_parent(authenticated_client, db, sam
     assert response.status_code == 200
     assert b"Gambling link" in response.data
     assert b"In reply to Reader" in response.data
+
+def test_several_patterns_are_added_from_one_paste(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/comments/rules",
+        data={
+            "patterns": "casino\npayday loan\n\nviagra|cialis\ncasino\n",
+            "action": ACTION_SPAM,
+            "note": "Pasted list",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    rules = db.session.execute(db.select(CommentRule).order_by(CommentRule.id)).scalars().all()
+    assert [rule.pattern for rule in rules] == ["casino", "payday loan", "viagra|cialis"]
+    assert all(rule.action == ACTION_SPAM for rule in rules)
+    assert all(rule.note == "Pasted list" for rule in rules)
+    assert b"Added 3 rules" in response.data
+
+
+def test_a_refused_line_does_not_stop_the_rest_of_the_paste(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/comments/rules",
+        data={"patterns": "casino\n(a+)+\npoker", "action": ACTION_HOLD},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    patterns = db.session.execute(db.select(CommentRule.pattern)).scalars().all()
+    assert sorted(patterns) == ["casino", "poker"]
+    assert b"1 line was refused" in response.data
+
+
+def test_a_paste_of_only_refused_lines_adds_nothing(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/comments/rules",
+        data={"patterns": "(a+)+\n(\n", "action": ACTION_HOLD},
+        follow_redirects=True,
+    )
+    assert b"2 lines were refused" in response.data
+    assert db.session.execute(db.select(CommentRule)).scalar_one_or_none() is None
+
+
+def test_a_paste_beyond_the_line_limit_is_refused(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/comments/rules",
+        data={"patterns": "\n".join(f"word{index}" for index in range(51)), "action": ACTION_HOLD},
+        follow_redirects=True,
+    )
+    assert b"at most 50 patterns" in response.data
+    assert db.session.execute(db.select(CommentRule)).scalar_one_or_none() is None
+
+
+def test_the_patterns_are_split_and_deduplicated():
+    assert parse_rule_lines("  casino  \n\npoker\ncasino\n") == ["casino", "poker"]
+
+
+def test_the_rules_page_takes_one_pattern_per_line(authenticated_client):
+    response = authenticated_client.get("/admin/comments/rules")
+    assert response.status_code == 200
+    assert b'name="patterns"' in response.data
+    assert b"one per line" in response.data
+
+
+def test_selected_rules_are_deleted_together(authenticated_client, db):
+    keep = _rule(db, "casino")
+    first = _rule(db, "poker")
+    second = _rule(db, "payday loan")
+    response = authenticated_client.post(
+        "/admin/comments/rules/delete-bulk",
+        data={"rule_ids": [str(first.id), str(second.id)]},
+        follow_redirects=True,
+    )
+    assert b"Deleted 2 rules" in response.data
+    assert db.session.get(CommentRule, keep.id) is not None
+    assert db.session.get(CommentRule, first.id) is None
+    assert db.session.get(CommentRule, second.id) is None
+
+
+def test_bulk_rule_delete_without_a_selection_explains(authenticated_client):
+    response = authenticated_client.post(
+        "/admin/comments/rules/delete-bulk", data={}, follow_redirects=True
+    )
+    assert b"Select at least one rule" in response.data
+
+
+def test_a_catastrophic_pattern_cannot_stall_the_submit_path(client, db, sample_post):
+    _rule(db, "(a|aa)+$", ACTION_HOLD, "Slow")
+    started = time.monotonic()
+    response = _submit(client, sample_post, "a" * 60 + "!")
+    elapsed = time.monotonic() - started
+    assert response.status_code == 200
+    assert elapsed < 2.0
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.moderation_reason is None
+
+
+def test_the_test_box_says_when_it_could_not_reach_a_rule(authenticated_client, db):
+    _rule(db, "(a|aa)+$", ACTION_HOLD, "Slow")
+    _rule(db, "casino", ACTION_SPAM, "Gambling")
+    response = authenticated_client.post(
+        "/admin/comments/rules/test",
+        data={"test_text": "a" * 60 + "!"},
+    )
+    assert response.status_code == 200
+    assert b"Stopped" in response.data
+
