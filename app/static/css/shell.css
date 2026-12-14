@@ -1729,8 +1729,10 @@ input[type="search"].shell-tree-filter-input::placeholder {
         display: none;
     }
 
-    /* The search keeps its magnifier and drops its words. */
-    .shell-palette-label,
+    /* The search keeps its magnifier and drops its words; the results in
+       the palette are still labelled, so only the trigger's own label
+       goes. */
+    .shell-palette-trigger .shell-palette-label,
     .shell-palette-trigger kbd {
         display: none;
     }

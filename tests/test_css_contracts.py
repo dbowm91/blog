@@ -6172,3 +6172,77 @@ class TestBinderySkin:
             assert ratio >= MIN_TEXT_CONTRAST, (
                 f"{scheme} the letter on the brand plate measures {ratio:.2f}:1"
             )
+
+    def test_a_card_without_a_cover_is_a_slip_with_no_empty_band(self) -> None:
+        rules = {rule.selector: rule for rule in self._rules()}
+        band = rules.get(f"{self.SCOPE} .post-card > a:has(> .post-card-img.img-placeholder)")
+        assert band is not None, "a card without a cover still draws an empty band"
+        assert band.declarations().get("display") == "none", band.declarations()
+        author = rules.get(f"{self.SCOPE} .post-card .post-meta .post-author::before")
+        assert author is not None, "the card facts have no separator before the author"
+        assert author.declarations().get("content") == '"·"', author.declarations()
+        related = rules.get(
+            f"{self.SCOPE} .related-card:has(.related-card-img.img-placeholder) .related-card-img.img-placeholder"
+        )
+        assert related is not None, "a related post without a cover still draws an empty band"
+        assert related.declarations().get("display") == "none", related.declarations()
+
+    def test_the_listings_speak_the_ledger_voice(self) -> None:
+        rules = {
+            rule.selector: rule for rule in self._rules() if not rule.media_queries
+        }
+        hero = rules.get(f"{self.SCOPE} .shell-main .hero")
+        assert hero is not None, "the archive and search heads are not styled"
+        assert hero.declarations().get("text-align") == "left", hero.declarations()
+        title = rules.get(f"{self.SCOPE} .shell-main .hero-title")
+        assert title is not None, "the listing title is not styled"
+        declarations = title.declarations()
+        assert declarations.get("background") == "none", declarations
+        assert declarations.get("-webkit-text-fill-color") == "currentColor", declarations
+        assert declarations.get("color") == "var(--text)", declarations
+        assert f"{self.SCOPE} .listing-head" in rules, "the posts index has no ledger head"
+        tag = rules.get(f"{self.SCOPE} .tag-hero")
+        assert tag is not None and tag.declarations().get("text-align") == "left", tag
+        author = rules.get(f"{self.SCOPE} .author-profile")
+        assert author is not None and author.declarations().get("text-align") == "left", author
+        anchor = rules.get(f"{self.SCOPE} .shell-main h1 .anchor-link")
+        assert anchor is not None, "the page title keeps its section anchor"
+        assert anchor.declarations().get("display") == "none", anchor.declarations()
+
+    def test_the_comments_are_dressed_in_the_book(self) -> None:
+        rules = {
+            rule.selector: rule for rule in self._rules() if not rule.media_queries
+        }
+        form = rules.get(f"{self.SCOPE} .comment-form")
+        assert form is not None, "the comment form has no board"
+        assert form.declarations().get("display") == "grid", form.declarations()
+        assert form.declarations().get("background") == "var(--bd-panel)", form.declarations()
+        reply = rules.get(f"{self.SCOPE} .comment-reply-form")
+        assert reply is not None, "the reply form has no slip"
+        assert reply.declarations().get("background") == "var(--bd-panel-raised)", reply
+        label = rules.get(f"{self.SCOPE} .comment-form .form-group label")
+        assert label is not None, "the comment labels are not dressed"
+        assert label.declarations().get("text-transform") == "uppercase", label.declarations()
+        phone_fields = [
+            rule
+            for rule in self._rules()
+            if ".comment-form .form-group textarea" in rule.selector
+            and any("max-width: 768px" in query for query in rule.media_queries)
+        ]
+        assert phone_fields, "the comment fields have no phone-size rule"
+        assert phone_fields[0].declarations().get("font-size") == "16px", phone_fields[0].declarations()
+        for rule in self._rules():
+            if ".comment-form" in rule.selector and "input[type" in rule.selector:
+                assert ".form-group" in rule.selector, (
+                    f"a comment field rule also styles the honeypot: {rule.selector}"
+                )
+
+    def test_the_phone_breadcrumb_drops_the_title_it_repeats(self) -> None:
+        phone = [
+            rule
+            for rule in self._rules()
+            if "breadcrumb-current" in rule.selector
+            and any("max-width: 768px" in query for query in rule.media_queries)
+        ]
+        assert phone, "the post breadcrumb still repeats the title on a phone"
+        assert phone[0].declarations().get("display") == "none", phone[0].declarations()

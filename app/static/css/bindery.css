@@ -1115,6 +1115,12 @@
     letter-spacing: -0.01em;
 }
 
+/* The title of a page is not a section of it, so it is not given a
+   section anchor. */
+.public-shell.bindery-skin .shell-main h1 .anchor-link {
+    display: none;
+}
+
 /* A card is a board with an edge a reader can see. */
 .public-shell.bindery-skin .post-card {
     background: var(--bd-panel);
@@ -1128,6 +1134,43 @@
     border-color: color-mix(in srgb, var(--bd-pewter) 52%, transparent);
     transform: translateY(-1px);
     box-shadow: 0 8px 20px -14px var(--shadow-color);
+}
+
+/* A card without a cover is not given a placeholder band either. The
+   card is a slip in the ledger: the facts, the title and the tags are
+   the card, and an empty picture frame would be the loudest thing on
+   the page while saying nothing. */
+.public-shell.bindery-skin .post-card > a:has(> .post-card-img.img-placeholder) {
+    display: none;
+}
+
+/* The facts on a card are one line of small mono. A dot between the
+   reading time and the author keeps the two from running together. */
+.public-shell.bindery-skin .post-card .post-meta {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+.public-shell.bindery-skin .post-card .post-meta .post-author::before {
+    content: "·";
+    margin-right: 6px;
+    color: var(--text-dim);
+}
+
+/* A related post is a small board rather than a picture card too; a
+   missing cover leaves the name and the date on the board. */
+.public-shell.bindery-skin .related-card {
+    background: var(--bd-panel);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.bindery-skin .related-card:hover {
+    border-color: color-mix(in srgb, var(--bd-pewter) 52%, transparent);
+}
+
+.public-shell.bindery-skin .related-card:has(.related-card-img.img-placeholder) .related-card-img.img-placeholder {
+    display: none;
 }
 
 /* The hero is two different objects, and the difference is whether the
@@ -1349,6 +1392,472 @@
     color: var(--text-secondary);
 }
 
+/* --- The comments ------------------------------------------------------- */
+
+/* The conversation under a post is a ledger of its own. It stays on the
+   ground rather than in a second board, so the post above it remains the
+   only page; the heading carries the same short headband as the
+   properties panel, and each entry is ruled off from the next. */
+.public-shell.bindery-skin .comments {
+    margin-top: 28px;
+}
+
+.public-shell.bindery-skin .comments-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-family: var(--bd-display);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .comments-title::before {
+    content: '';
+    flex: 0 0 16px;
+    width: 16px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--bd-pewter) 0%, var(--bd-lead) 52%, transparent 100%);
+}
+
+.public-shell.bindery-skin .comments-empty {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.public-shell.bindery-skin .comment-list > .comment {
+    padding: 14px 0;
+    border-top: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .comment-list > .comment:first-child {
+    border-top: 0;
+    padding-top: 2px;
+}
+
+.public-shell.bindery-skin .comment + .comment {
+    margin-top: 0;
+}
+
+.public-shell.bindery-skin .comment-replies {
+    margin: 12px 0 0 12px;
+    padding-left: 14px;
+    border-left: 1px solid var(--border);
+}
+
+.public-shell.bindery-skin .comment-replies > .comment + .comment {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.public-shell.bindery-skin .comment-meta strong {
+    font-family: var(--bd-display);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .comment-meta time {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .comment-meta time::before {
+    content: "·";
+    margin-right: 6px;
+    color: var(--text-dim);
+}
+
+.public-shell.bindery-skin .comment-body {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.public-shell.bindery-skin .comment-reply-link {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 4px;
+    padding: 6px 0;
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.public-shell.bindery-skin .comment-reply-link:hover {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.public-shell.bindery-skin .comment-form-wrapper {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--bd-edge);
+}
+
+/* The form is a board of its own, with the name and the email on one
+   row and the comment across the full width. The labels wear the same
+   mono capitals as the contact form, and the fields sit on the ground
+   rather than on the board. */
+.public-shell.bindery-skin .comment-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 18px;
+    background: var(--bd-panel);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.bindery-skin .comment-form > .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 0;
+}
+
+.public-shell.bindery-skin .comment-form > .form-group:has(textarea) {
+    grid-column: 1 / -1;
+}
+
+.public-shell.bindery-skin .comment-form .form-group label {
+    margin-bottom: 0;
+    color: var(--text-caption);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.public-shell.bindery-skin .comment-form .form-group input[type="text"],
+.public-shell.bindery-skin .comment-form .form-group input[type="email"],
+.public-shell.bindery-skin .comment-form .form-group textarea {
+    width: 100%;
+    padding: 9px 11px;
+    background: var(--bg);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.public-shell.bindery-skin .comment-form textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+
+.public-shell.bindery-skin .comment-form .form-group input[type="text"]:focus-visible,
+.public-shell.bindery-skin .comment-form .form-group input[type="email"]:focus-visible,
+.public-shell.bindery-skin .comment-form .form-group textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+}
+
+.public-shell.bindery-skin .comment-form > .btn {
+    justify-self: start;
+}
+
+/* A reply form sits inside the thread it answers, so it is a small
+   raised slip with one column and no second frame. */
+.public-shell.bindery-skin .comment-reply-form {
+    margin-top: 10px;
+    padding: 14px;
+    background: var(--bd-panel-raised);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+}
+
+.public-shell.bindery-skin .comment-reply-form .comment-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+}
+
+.public-shell.bindery-skin .comment-reply-heading {
+    margin: 0 0 12px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    line-height: 1.5;
+}
+
+.public-shell.bindery-skin .comment-reply-heading strong {
+    color: var(--text);
+    font-family: var(--bd-display);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.public-shell.bindery-skin .comment-reply-heading a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* --- The listings ------------------------------------------------------- */
+
+/* The archive, the search results and the tag pages are ledgers too:
+   left-aligned, named in the display face, and ruled off from the list
+   under them. The house gradient on the hero title is a magazine cover,
+   and this is a book, so the title is set in plain ink on the ground. */
+.public-shell.bindery-skin .shell-main .hero {
+    margin-bottom: 20px;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--bd-edge);
+    text-align: left;
+}
+
+.public-shell.bindery-skin .shell-main .hero-title {
+    margin: 0 0 6px;
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    color: var(--text);
+    font-family: var(--bd-display);
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.public-shell.bindery-skin .shell-main .hero-description {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.public-shell.bindery-skin .shell-main .hero .breadcrumb {
+    margin-bottom: 14px;
+}
+
+/* The posts index has no hero of its own, so its title is the same
+   ledger head as the archive's, with an eyebrow over the name. */
+.public-shell.bindery-skin .listing-head {
+    margin-bottom: 20px;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .listing-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.public-shell.bindery-skin .listing-eyebrow::before {
+    content: '';
+    flex: 0 0 12px;
+    width: 12px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--bd-pewter) 0%, var(--bd-lead) 52%, transparent 100%);
+}
+
+.public-shell.bindery-skin .listing-title {
+    margin: 0 0 6px;
+    color: var(--text);
+    font-family: var(--bd-display);
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.public-shell.bindery-skin .listing-lede {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+/* A tag page uses its own header; it is given the same left edge and
+   rule as the archive's, and the count becomes a mono caption. */
+.public-shell.bindery-skin .tag-hero {
+    margin-bottom: 20px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--bd-edge);
+    text-align: left;
+}
+
+.public-shell.bindery-skin .tag-hero h1 {
+    font-family: var(--bd-display);
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.public-shell.bindery-skin .tag-hero p {
+    margin-top: 6px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* The archive's year, month and year navigation keep the ledger's
+   scale: the year is a ruled head, the month a mono caption, and the
+   jump row starts at the same left edge as everything else. */
+.public-shell.bindery-skin .archive-year-heading {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--bd-edge);
+    font-size: 1.35rem;
+    font-weight: 600;
+}
+
+.public-shell.bindery-skin .archive-month-heading {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.public-shell.bindery-skin .archive-year-nav {
+    justify-content: flex-start;
+}
+
+.public-shell.bindery-skin .archive-year-label {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* The author's page is a ledger leaf too. The profile is left-aligned
+   with a square portrait rather than a centred circle, and the posts
+   under it are rows rather than a second set of cards. */
+.public-shell.bindery-skin .author-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+.public-shell.bindery-skin .author-profile {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 22px 24px;
+    background: var(--bd-panel);
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius);
+    text-align: left;
+}
+
+.public-shell.bindery-skin .author-profile-avatar {
+    width: 72px;
+    height: 72px;
+    border: 1px solid var(--bd-edge);
+    border-radius: var(--radius-sm);
+}
+
+.public-shell.bindery-skin .author-profile-name {
+    font-family: var(--bd-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.public-shell.bindery-skin .author-profile-role {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.public-shell.bindery-skin .author-profile-bio-short,
+.public-shell.bindery-skin .author-profile-bio {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.65;
+}
+
+.public-shell.bindery-skin .author-posts {
+    margin-top: 24px;
+}
+
+.public-shell.bindery-skin .author-posts-title {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--bd-edge);
+    font-family: var(--bd-display);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.public-shell.bindery-skin .author-post {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--bd-edge);
+}
+
+.public-shell.bindery-skin .author-post-title {
+    font-family: var(--bd-display);
+    font-size: 1.02rem;
+    font-weight: 600;
+}
+
+.public-shell.bindery-skin .author-post-title a {
+    color: var(--text);
+}
+
+.public-shell.bindery-skin .author-post-title a:hover {
+    color: var(--accent-text);
+}
+
+.public-shell.bindery-skin .author-post-summary {
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    line-height: 1.6;
+}
+
+.public-shell.bindery-skin .author-post-date {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+}
+
 /* --- The inventory ------------------------------------------------------ */
 
 /* A category chip wears its own colour as a block, with the cover's
@@ -1535,6 +2044,70 @@
    it. */
 .public-shell.bindery-skin .shell-icon-btn[aria-pressed="false"] .bd-icon {
     color: var(--text-dim);
+}
+
+/* --- The narrow page ---------------------------------------------------- */
+
+/* On a phone the post's head keeps a gutter a title can breathe in, the
+   breadcrumb drops the title that is printed immediately below it, and
+   the comment form becomes one column. The comment fields keep the
+   sixteen-pixel face up to the tablet edge, for the same reason the
+   contact form does: a smaller field makes the phone zoom when it is
+   touched. */
+@media (max-width: 768px) {
+    .public-shell.bindery-skin .shell-main:has(.post-full) .breadcrumb-current,
+    .public-shell.bindery-skin .shell-main:has(.post-full) .breadcrumb-sep:has(+ .breadcrumb-current) {
+        display: none;
+    }
+
+    .public-shell.bindery-skin .comment-form .form-group input[type="text"],
+    .public-shell.bindery-skin .comment-form .form-group input[type="email"],
+    .public-shell.bindery-skin .comment-form .form-group textarea {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 640px) {
+    .public-shell.bindery-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-content {
+        padding: 20px 20px 16px;
+    }
+
+    .public-shell.bindery-skin .post-hero:has(.post-hero-img.img-placeholder) .post-hero-title {
+        font-size: 1.3rem;
+        line-height: 1.3;
+    }
+
+    .public-shell.bindery-skin .comments {
+        margin-top: 22px;
+    }
+
+    .public-shell.bindery-skin .comment-form {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+    }
+
+    .public-shell.bindery-skin .comment-form .form-group label {
+        font-size: 0.7rem;
+    }
+
+    .public-shell.bindery-skin .comment-reply-link {
+        min-height: 44px;
+        padding: 0;
+        font-size: 0.7rem;
+    }
+
+    .public-shell.bindery-skin .comment-replies {
+        margin-left: 8px;
+        padding-left: 12px;
+    }
+
+    .public-shell.bindery-skin .comment-reply-form {
+        padding: 12px;
+    }
+
+    .public-shell.bindery-skin .author-profile {
+        padding: 18px;
+    }
 }
 
 /* --- The motion --------------------------------------------------------- */

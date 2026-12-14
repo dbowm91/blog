@@ -13,6 +13,14 @@
     </section>
     {% endif %}
 
+    {% if is_shell_layout and is_bindery_skin %}
+    <header class="listing-head animate-in">
+        <div class="listing-eyebrow">Writing</div>
+        <h1 class="listing-title">Posts</h1>
+        {% if site_description %}<p class="listing-lede">{{ site_description }}</p>{% endif %}
+    </header>
+    {% endif %}
+
     <div class="content-layout">
         <section class="posts-list">
             {% for post in posts %}

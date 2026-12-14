@@ -197,3 +197,39 @@ class TestBinderySkin:
         assert dark["scheme"] == "dark" and light["scheme"] == "light"
         assert dark["background"] != light["background"], (dark, light)
         assert dark["accent"] != light["accent"], (dark, light)
+
+    def test_the_mobile_palette_keeps_its_result_labels(self, bindery):
+        original = bindery.viewport_size
+        bindery.set_viewport_size({"width": 390, "height": 844})
+        try:
+            bindery.goto(f"{bindery.bindery_base}/")
+            bindery.wait_for_selector("body.bindery-skin")
+            bindery.locator("#shell-palette-trigger").click()
+            bindery.wait_for_selector(".shell-palette-item", timeout=10_000)
+            state = bindery.evaluate(
+                """() => {
+                  const trigger = document.querySelector('.shell-palette-trigger .shell-palette-label');
+                  const results = Array.from(document.querySelectorAll('.shell-palette-item .shell-palette-label'))
+                    .map((el) => {
+                      const style = getComputedStyle(el);
+                      const rect = el.getBoundingClientRect();
+                      return { text: el.textContent.trim(), display: style.display, width: rect.width };
+                    });
+                  return {
+                    trigger: trigger ? getComputedStyle(trigger).display : null,
+                    results,
+                  };
+                }"""
+            )
+            assert state["trigger"] == "none", state
+            assert len(state["results"]) >= 2, state
+            for item in state["results"]:
+                assert item["display"] != "none" and item["width"] > 0, item
+            assert {"Home", "Posts"} <= {item["text"] for item in state["results"]}, state
+        finally:
+            bindery.set_viewport_size(original)
+
+    def test_the_posts_index_opens_with_a_ledger_title(self, bindery):
+        bindery.goto(f"{bindery.bindery_base}/posts")
+        bindery.wait_for_selector(".listing-title", timeout=10_000)
+        assert bindery.locator("h1.listing-title").inner_text().strip() == "Posts"
