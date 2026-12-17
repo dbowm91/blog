@@ -36,11 +36,13 @@
         {{ comment_form(post.slug, comment.id, 'reply-', 'Post reply') }}
     </div>
     {% endif %}
+    {% if level + 1 < max_reply_depth %}
     {% set replies = comment.replies | selectattr('approved') | list %}
     {% if replies %}
     <div class="comment-replies">
         {{ render_comments(replies, level + 1) }}
     </div>
+    {% endif %}
     {% endif %}
 </div>
 {% endfor %}

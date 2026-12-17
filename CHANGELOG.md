@@ -54,7 +54,8 @@ accumulated for the current version. When the first release is tagged, move the
   way the honeypot does. Rules are managed at `/admin/comments/rules`, which
   also carries a test box that runs every rule against sample text
 - Patterns match the comment body, case-insensitively. A pattern is capped at
-  200 characters and the body is scanned up to 4000 characters. Matching runs
+  200 characters and the body is scanned up to the configured comment maximum
+  (5000 characters by default). Matching runs
   in a separate interpreter that is stopped after 250ms, so a pattern that
   backtracks, such as `(a|aa)+`, delays one submission by that limit and
   cannot hold a worker. A group that repeats while it already contains an
@@ -1032,6 +1033,31 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Fixed
 
+- **Moderation rules stopped scanning at 4000 characters while comments could
+  be 5000.** A keyword placed after the 4000th character was stored without
+  being checked by any rule. Rules now scan up to the configured comment
+  maximum (`scan_limit()`), and the rules test box accepts the same length
+- **A hand-edited or imported reply chain deeper than three levels could still
+  500 the post page.** `render_comments()` now stops descending at
+  `max_reply_depth`, so a chain of any length renders its first three levels
+  instead of exhausting Python's recursion limit
+- **Moderation could report a reply approved while the post page kept it
+  hidden.** Approving a reply now waits for every comment above it to be
+  approved; the queue marks such comments Hidden, hides their Approve control,
+  skips them in bulk approval with a count, and confirms before rejecting or
+  spamming a comment that has approved replies beneath it
+- **Single-row moderation actions lost the queue filter and page.** The
+  per-row approve, reject, spam and delete forms now carry `approved`, `spam`
+  and `page` like the bulk form, so the redirect returns to the list the
+  moderator was working in
+- **Bulk deletion under-counted the replies it removed.** The flash and audit
+  entry now count the selected comments plus every reply removed by cascade
+  and list a bounded set of affected comment ids; bulk comment and rule audits
+  also name the row ids they touched
+- **A validation error on a reply closed the reply form.** A failed name,
+  email or length check now returns to
+  `/post/<slug>?reply_to=<parent>#comment-<parent>`, reopening the reply form
+  in its thread instead of dropping the reader at the top of the post
 - The **test suite deleted the published posts' cover art.** The suite's
   application was built without an upload folder of its own, so it resolved
   the folder in the source tree — the folder the site's own media lives in.

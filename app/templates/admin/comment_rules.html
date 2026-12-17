@@ -45,7 +45,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="form-group">
                     <label for="test_text">Comment text</label>
-                    <textarea id="test_text" name="test_text" class="search-input" rows="5" maxlength="4000" required placeholder="Paste a comment to see which rules match it.">{{ test_text }}</textarea>
+                    <textarea id="test_text" name="test_text" class="search-input" rows="5" maxlength="{{ test_max_length }}" required placeholder="Paste a comment to see which rules match it.">{{ test_text }}</textarea>
                 </div>
                 <button type="submit" class="btn btn-small btn-ghost">Run the rules</button>
             </form>

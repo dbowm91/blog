@@ -1,4 +1,7 @@
+from sqlalchemy import insert
+
 from app.models import Comment, Post, SiteSettings
+from app.utils import utc_now
 
 
 def test_add_comment_success(client, db, sample_post):
@@ -298,4 +301,55 @@ def test_comments_closed_offer_no_reply_links(client, db, sample_post):
     _comment(db, sample_post)
     html = client.get(f"/post/{sample_post.slug}").data.decode()
     assert "?reply_to=" not in html
+
+
+def test_a_rejected_reply_returns_to_its_reply_form(client, db, sample_post):
+    parent = _comment(db, sample_post)
+    response = client.post(
+        f"/post/{sample_post.slug}/comment",
+        data={
+            "author_name": "Replier",
+            "author_email": "not-an-email",
+            "content": "This reply has a typo in the address.",
+            "parent_id": str(parent.id),
+        },
+    )
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(
+        f"?reply_to={parent.id}#comment-{parent.id}"
+    )
+    stored = db.session.execute(
+        db.select(Comment).where(Comment.id != parent.id)
+    ).scalar_one_or_none()
+    assert stored is None
+
+
+def test_a_thread_deeper_than_the_cap_renders_only_three_levels(client, db, sample_post):
+    rows = []
+    parent_id = None
+    for index in range(1100):
+        comment_id = 900000 + index
+        rows.append(
+            {
+                "id": comment_id,
+                "post_id": sample_post.id,
+                "parent_id": parent_id,
+                "author_name": "Deep Thread",
+                "author_email": "deep@example.com",
+                "content": f"depth {index}",
+                "approved": True,
+                "is_spam": False,
+                "created_at": utc_now(),
+            }
+        )
+        parent_id = comment_id
+    db.session.execute(insert(Comment), rows)
+    db.session.commit()
+
+    response = client.get(f"/post/{sample_post.slug}")
+    assert response.status_code == 200
+    html = response.data.decode()
+    assert html.count('id="comment-') == 3
+    assert "depth 2" in html
+    assert "depth 3" not in html
 
