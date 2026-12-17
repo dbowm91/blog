@@ -24,8 +24,8 @@
         <input type="checkbox" id="select-all" form="bulk-form" aria-label="Select all comments">
         <span id="sr-announce" class="sr-only" aria-live="polite"></span>
         <button type="submit" form="bulk-form" name="action" value="approve" class="btn btn-small btn-ghost" data-confirm-bulk="Approve the selected comments?">Approve selected</button>
-        <button type="submit" form="bulk-form" name="action" value="reject" class="btn btn-small btn-ghost" data-confirm-bulk="Reject the selected comments?">Reject selected</button>
-        <button type="submit" form="bulk-form" name="action" value="spam" class="btn btn-small btn-ghost" data-confirm-bulk="Mark the selected comments as spam?">Mark spam</button>
+        <button type="submit" form="bulk-form" name="action" value="reject" class="btn btn-small btn-ghost" data-confirm-bulk="Reject the selected comments? Replies under rejected comments will be hidden until those comments are approved again.">Reject selected</button>
+        <button type="submit" form="bulk-form" name="action" value="spam" class="btn btn-small btn-ghost" data-confirm-bulk="Mark the selected comments as spam? Replies under them will be hidden until those comments are approved again.">Mark spam</button>
         <button type="submit" form="bulk-form" name="action" value="delete" class="btn btn-small btn-danger" data-confirm-bulk="Delete the selected comments and their replies? This cannot be undone." data-bulk-noun="comment">Delete selected</button>
     </div>
 
@@ -38,6 +38,9 @@
 
     <div class="comments-list">
         {% for comment in comments %}
+        {% set blocker = ancestor_blockers.get(comment.id) %}
+        {% set hidden_replies = hidden_reply_counts.get(comment.id, 0) %}
+        {% set reply_noun = 'reply' if hidden_replies == 1 else 'replies' %}
         <div class="comment-item{% if not comment.approved %} comment-awaiting{% endif %}{% if comment.is_spam %} comment-spam{% endif %}">
             <input type="checkbox" name="comment_ids" value="{{ comment.id }}" class="bulk-checkbox comment-select" form="bulk-form" aria-label="Select the comment from {{ comment.author_name }}">
             <div class="comment-main">
@@ -56,43 +59,63 @@
                     {% if comment.is_spam %}
                     <span class="badge badge-spam">Spam</span>
                     {% endif %}
+                    {% if blocker %}
+                    <span class="badge badge-pending">Hidden</span>
+                    {% endif %}
                     {% if comment.spam_score is not none %}
                     <span class="spam-score">{{ "%.0f"|format(comment.spam_score * 100) }}%</span>
                     {% endif %}
                 </div>
                 {% if comment.parent %}
-                <p class="comment-reply-context">In reply to {{ comment.parent.author_name }}</p>
+                <p class="comment-reply-context">In reply to {{ comment.parent.author_name }}{% if blocker %} &middot; hidden until {{ blocker.author_name }}'s comment above is approved{% endif %}</p>
                 {% endif %}
                 {% if comment.moderation_reason %}
                 <p class="comment-reason">{{ comment.moderation_reason }}</p>
                 {% endif %}
                 <div class="comment-content">{{ comment.content }}</div>
                 <div class="comment-actions">
-                    {% if not comment.approved and not comment.is_spam %}
+                    {% if not comment.approved and not comment.is_spam and not blocker %}
                     <form method="POST" action="{{ url_for('admin.approve_comment', comment_id=comment.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="approved" value="{{ approved_filter }}">
+                        <input type="hidden" name="spam" value="{{ spam_filter }}">
+                        <input type="hidden" name="page" value="{{ pagination.page }}">
                         <button type="submit" class="btn btn-small btn-success">Approve</button>
                     </form>
                     {% endif %}
                     {% if comment.approved %}
-                    <form method="POST" action="{{ url_for('admin.reject_comment', comment_id=comment.id) }}">
+                    <form method="POST" action="{{ url_for('admin.reject_comment', comment_id=comment.id) }}"{% if hidden_replies %} data-confirm="Reject this comment? {{ hidden_replies }} approved {{ reply_noun }} beneath it will be hidden until this comment is approved again."{% endif %}>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="approved" value="{{ approved_filter }}">
+                        <input type="hidden" name="spam" value="{{ spam_filter }}">
+                        <input type="hidden" name="page" value="{{ pagination.page }}">
                         <button type="submit" class="btn btn-small btn-ghost">Reject</button>
                     </form>
                     {% endif %}
                     {% if comment.is_spam %}
+                    {% if not blocker %}
                     <form method="POST" action="{{ url_for('admin.approve_comment', comment_id=comment.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="approved" value="{{ approved_filter }}">
+                        <input type="hidden" name="spam" value="{{ spam_filter }}">
+                        <input type="hidden" name="page" value="{{ pagination.page }}">
                         <button type="submit" class="btn btn-small btn-warning">Not spam</button>
                     </form>
+                    {% endif %}
                     {% else %}
-                    <form method="POST" action="{{ url_for('admin.mark_comment_spam', comment_id=comment.id) }}">
+                    <form method="POST" action="{{ url_for('admin.mark_comment_spam', comment_id=comment.id) }}"{% if hidden_replies %} data-confirm="Mark this comment as spam? {{ hidden_replies }} approved {{ reply_noun }} beneath it will be hidden until this comment is approved again."{% endif %}>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="approved" value="{{ approved_filter }}">
+                        <input type="hidden" name="spam" value="{{ spam_filter }}">
+                        <input type="hidden" name="page" value="{{ pagination.page }}">
                         <button type="submit" class="btn btn-small btn-ghost">Spam</button>
                     </form>
                     {% endif %}
                     <form method="POST" action="{{ url_for('admin.delete_comment', comment_id=comment.id) }}" data-confirm="Delete this comment and every reply beneath it?" data-confirm-type="danger">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="approved" value="{{ approved_filter }}">
+                        <input type="hidden" name="spam" value="{{ spam_filter }}">
+                        <input type="hidden" name="page" value="{{ pagination.page }}">
                         <button type="submit" class="btn btn-small btn-danger">Delete</button>
                     </form>
                 </div>

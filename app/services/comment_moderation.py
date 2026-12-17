@@ -227,6 +227,26 @@ def parse_rule_lines(text: str) -> list[str]:
     return patterns
 
 
+def scan_limit() -> int:
+    """Return how many characters of a comment the rules may scan.
+
+    The 4000-character baseline is a floor, not the whole comment: the submit
+    path accepts up to COMMENT_MAX_LENGTH characters (5000 by default), and a
+    rule that stopped at the floor could be evaded by padding a comment inside
+    the allowed length. Following the configured maximum keeps every
+    character a reader can submit in scope while still bounding the payload
+    sent to the guard.
+    """
+    from app.config import COMMENT_MAX_LENGTH
+
+    return max(MAX_SCAN_LENGTH, COMMENT_MAX_LENGTH)
+
+
+def _clip_body(text: str) -> str:
+    """Return the part of a body the rules are allowed to scan."""
+    return (text or "")[: scan_limit()]
+
+
 def _load_rules(only_enabled: bool) -> list[Any]:
     from sqlalchemy import select
     from sqlalchemy.exc import SQLAlchemyError
@@ -284,7 +304,7 @@ def _run_guard(
         return []
     payload = json.dumps(
         {
-            "body": body[:MAX_SCAN_LENGTH],
+            "body": body,
             "stop_at_first": stop_at_first,
             "soft_limit": GUARD_SOFT_LIMIT_SECONDS,
             "rules": [{"id": rule.id, "pattern": rule.pattern} for rule in rules],
@@ -321,7 +341,7 @@ def evaluate_comment(content: str) -> Verdict:
     start or a pattern still running at the deadline all return an empty
     verdict, and the comment is handled by the spam heuristic as before.
     """
-    body = (content or "")[:MAX_SCAN_LENGTH]
+    body = _clip_body(content)
     if not body:
         return Verdict()
 
@@ -346,7 +366,7 @@ def test_rules(text: str) -> list[RuleTestResult]:
     A rule the guard never reached is reported as not evaluated, so the page
     can say it was stopped rather than claim the pattern did not match.
     """
-    body = (text or "")[:MAX_SCAN_LENGTH]
+    body = _clip_body(text)
     rules = _load_rules(only_enabled=False)
     if not rules:
         return []

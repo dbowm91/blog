@@ -20,6 +20,7 @@ from app.services.comment_moderation import (
     RuleValidationError,
     compile_pattern,
     parse_rule_lines,
+    scan_limit,
     test_rules,
     validate_action_note,
 )
@@ -60,6 +61,67 @@ def _audit(
             ip_address=request.remote_addr,
         )
     )
+
+
+def _first_unapproved_ancestor(
+    comment: Comment, also_approving: set[int] | None = None
+) -> Comment | None:
+    """Return the first comment above this one that is not approved.
+
+    A reply is public only while every comment above it is approved. The walk
+    is cycle-safe like Comment.depth, and ``also_approving`` lets a bulk
+    approval count selected ancestors as approved before the rows are written.
+    """
+    approving = also_approving or set()
+    seen = {comment.id}
+    node = comment.parent
+    steps = 0
+    while node is not None and node.id not in seen and steps < 32:
+        if not node.approved and node.id not in approving:
+            return node
+        seen.add(node.id)
+        node = node.parent
+        steps += 1
+    return None
+
+
+def _count_approved_descendants(comment: Comment) -> int:
+    """Count approved replies that a reject or spam would hide."""
+    seen = {comment.id}
+    stack = list(comment.replies)
+    count = 0
+    while stack:
+        node = stack.pop()
+        if node.id in seen:
+            continue
+        seen.add(node.id)
+        if node.approved:
+            count += 1
+        stack.extend(node.replies)
+    return count
+
+
+def _subtree_ids(comment: Comment) -> set[int]:
+    """Return this comment and every reply beneath it, without repeats."""
+    seen: set[int] = set()
+    stack = [comment]
+    while stack:
+        node = stack.pop()
+        if node.id in seen:
+            continue
+        seen.add(node.id)
+        stack.extend(node.replies)
+    return seen
+
+
+def _listed_ids(values: list[int] | set[int], limit: int = 15) -> str:
+    """Format a bounded list of row ids for an audit detail string."""
+    ordered = sorted(values)
+    shown = ", ".join(f"#{value}" for value in ordered[:limit])
+    rest = len(ordered) - limit
+    if rest > 0:
+        return f"{shown}, +{rest} more"
+    return shown
 
 
 def _skipped_note(duplicates: int, refused: list[str]) -> str:
@@ -132,6 +194,14 @@ def comments_list() -> Any:
     pagination = db.paginate(query, page=page, per_page=50, error_out=False)
     comments = pagination.items
 
+    ancestor_blockers: dict[int, Comment] = {}
+    hidden_reply_counts: dict[int, int] = {}
+    for comment in comments:
+        blocker = _first_unapproved_ancestor(comment)
+        if blocker is not None:
+            ancestor_blockers[comment.id] = blocker
+        hidden_reply_counts[comment.id] = _count_approved_descendants(comment)
+
     counts = {
         "pending": db.session.execute(
             select(func.count()).select_from(Comment).where(Comment.approved.is_(False))
@@ -151,6 +221,8 @@ def comments_list() -> Any:
         approved_filter=approved_filter,
         spam_filter=spam_filter,
         counts=counts,
+        ancestor_blockers=ancestor_blockers,
+        hidden_reply_counts=hidden_reply_counts,
     )
 
 
@@ -161,6 +233,14 @@ def approve_comment(comment_id: int) -> Any:
     comment = db.session.get(Comment, comment_id)
     if not comment:
         abort(404)
+    blocker = _first_unapproved_ancestor(comment)
+    if blocker is not None:
+        flash(
+            f"Approve {blocker.author_name}'s comment first; this reply stays hidden "
+            "until every comment above it is approved.",
+            "error",
+        )
+        return _back_to_list()
     comment.approved = True
     if comment.is_spam:
         comment.is_spam = False
@@ -238,35 +318,70 @@ def bulk_comments() -> Any:
         flash("Those comments no longer exist.", "error")
         return _back_to_list()
 
+    blocked_replies = 0
+    affected_ids: set[int] = set()
+
     if action == "approve":
+        approving = {comment.id for comment in comments}
+        accepted: list[Comment] = []
         for comment in comments:
+            if _first_unapproved_ancestor(comment, approving) is not None:
+                continue
             comment.approved = True
             comment.is_spam = False
+            accepted.append(comment)
+        blocked_replies = len(comments) - len(accepted)
+        if not accepted:
+            noun = "reply" if blocked_replies == 1 else "replies"
+            flash(
+                f"Approve the parent comments first; the {blocked_replies} selected "
+                f"{noun} would stay hidden.",
+                "error",
+            )
+            return _back_to_list()
+        affected_ids = {comment.id for comment in accepted}
     elif action == "reject":
         for comment in comments:
             comment.approved = False
+            affected_ids.add(comment.id)
     elif action == "spam":
         for comment in comments:
             comment.approved = False
             comment.is_spam = True
             if not comment.moderation_reason:
                 comment.moderation_reason = "Marked as spam by a moderator"
+            affected_ids.add(comment.id)
     else:
+        existing_ids = {comment.id for comment in comments}
         for comment in comments:
-            if comment.parent_id is not None and comment.parent_id in selected:
+            affected_ids |= _subtree_ids(comment)
+        for comment in comments:
+            if comment.parent_id is not None and comment.parent_id in existing_ids:
                 continue
             db.session.delete(comment)
 
+    affected_count = len(affected_ids)
+    noun = "comment" if affected_count == 1 else "comments"
+    detail = f"{affected_count} {noun} {BULK_ACTIONS[action]} ({_listed_ids(affected_ids)})"
+    if blocked_replies:
+        noun = "reply" if blocked_replies == 1 else "replies"
+        verb = "needs" if blocked_replies == 1 else "need"
+        detail += f"; {blocked_replies} {noun} {verb} an approved parent"
     _audit(
         f"comment.bulk_{action}",
         None,
-        f"{len(comments)} comments",
+        detail,
     )
-    if not _commit("Bulk comment action: action=%s count=%d" % (action, len(comments))):
+    if not _commit("Bulk comment action: action=%s count=%d" % (action, affected_count)):
         return _back_to_list()
 
-    noun = "comment" if len(comments) == 1 else "comments"
-    flash(f"{len(comments)} {noun} {BULK_ACTIONS[action]}.", "success")
+    noun = "comment" if affected_count == 1 else "comments"
+    message = f"{affected_count} {noun} {BULK_ACTIONS[action]}."
+    if blocked_replies:
+        noun = "reply" if blocked_replies == 1 else "replies"
+        verb = "needs" if blocked_replies == 1 else "need"
+        message += f" {blocked_replies} {noun} {verb} an approved parent first."
+    flash(message, "info" if blocked_replies else "success")
     return _back_to_list()
 
 
@@ -281,6 +396,7 @@ def _render_rules_page(test_text: str = "", test_results: Any = None) -> Any:
         action_labels=ACTION_LABELS,
         test_text=test_text,
         test_results=test_results,
+        test_max_length=scan_limit(),
     )
 
 
@@ -325,7 +441,7 @@ def add_comment_rule() -> Any:
         return redirect(url_for("admin.comment_rules"))
 
     existing = set(db.session.execute(select(CommentRule.pattern)).scalars().all())
-    added: list[str] = []
+    added: list[CommentRule] = []
     duplicates = 0
     refused: list[str] = []
     for pattern in patterns:
@@ -338,10 +454,9 @@ def add_comment_rule() -> Any:
             duplicates += 1
             continue
         existing.add(stored)
-        db.session.add(
-            CommentRule(pattern=stored, action=action, note=note, enabled=True)
-        )
-        added.append(stored)
+        rule = CommentRule(pattern=stored, action=action, note=note, enabled=True)
+        db.session.add(rule)
+        added.append(rule)
 
     if not added:
         flash(_skipped_note(duplicates, refused), "error")
@@ -352,7 +467,8 @@ def add_comment_rule() -> Any:
         _audit(
             "comment.rule_add",
             None,
-            f"{len(added)} rules, action {action}",
+            f"{len(added)} rules, action {action} "
+            f"({_listed_ids([rule.id for rule in added])})",
             target_type="comment_rule",
         )
     except (IntegrityError, OperationalError):
@@ -423,12 +539,13 @@ def delete_comment_rules() -> Any:
         flash("Those rules no longer exist.", "error")
         return redirect(url_for("admin.comment_rules"))
 
+    rule_ids = [rule.id for rule in rules]
     for rule in rules:
         db.session.delete(rule)
     _audit(
         "comment.rule_delete",
         None,
-        f"{len(rules)} rules",
+        f"{len(rules)} rules deleted ({_listed_ids(rule_ids)})",
         target_type="comment_rule",
     )
     noun = "rule" if len(rules) == 1 else "rules"

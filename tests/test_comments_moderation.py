@@ -12,6 +12,7 @@ from app.services.comment_moderation import (
     RuleValidationError,
     compile_pattern,
     parse_rule_lines,
+    scan_limit,
 )
 
 
@@ -139,6 +140,21 @@ def test_a_rule_matches_the_body_and_not_the_address(client, db, sample_post):
     assert comment.moderation_reason is None
 
 
+def test_a_rule_scans_the_whole_allowed_comment_length(client, db, sample_post):
+    _rule(db, "casino", ACTION_SPAM, "Gambling")
+    content = "word " * 800 + "casino"
+    assert 4000 < len(content) <= scan_limit()
+    _submit(client, sample_post, content)
+    comment = db.session.execute(db.select(Comment)).scalar_one()
+    assert comment.is_spam is True
+    assert comment.moderation_reason == "Gambling"
+
+
+def test_the_rules_test_box_takes_the_full_scan_length(authenticated_client):
+    response = authenticated_client.get("/admin/comments/rules")
+    assert f'maxlength="{scan_limit()}"'.encode() in response.data
+
+
 def test_the_heuristic_reason_is_recorded_when_a_comment_is_flagged(client, db, sample_post):
     content = "HTTPS://SPAM.EXAMPLE " * 6 + "!!!!!!!"
     _submit(client, sample_post, content)
@@ -220,6 +236,121 @@ def test_the_test_box_reports_a_match(authenticated_client, db):
     assert b"Gambling" in response.data
 
 
+def test_approving_a_reply_waits_for_its_parent(authenticated_client, db, sample_post):
+    parent = _comment(db, sample_post, content="parent text")
+    child = _comment(db, sample_post, content="reply text", parent_id=parent.id)
+    refused = authenticated_client.post(
+        f"/admin/comments/{child.id}/approve", follow_redirects=True
+    )
+    assert b"this reply stays hidden" in refused.data
+    db.session.expire_all()
+    assert db.session.get(Comment, child.id).approved is False
+
+    authenticated_client.post(
+        f"/admin/comments/{parent.id}/approve", follow_redirects=True
+    )
+    accepted = authenticated_client.post(
+        f"/admin/comments/{child.id}/approve", follow_redirects=True
+    )
+    assert b"Comment approved" in accepted.data
+    db.session.expire_all()
+    assert db.session.get(Comment, child.id).approved is True
+
+
+def test_bulk_approve_takes_a_parent_and_reply_together(authenticated_client, db, sample_post):
+    parent = _comment(db, sample_post, content="parent text")
+    child = _comment(db, sample_post, content="reply text", parent_id=parent.id)
+    response = authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "approve", "comment_ids": [str(parent.id), str(child.id)]},
+        follow_redirects=True,
+    )
+    assert b"2 comments approved" in response.data
+    db.session.expire_all()
+    assert db.session.get(Comment, parent.id).approved is True
+    assert db.session.get(Comment, child.id).approved is True
+
+
+def test_bulk_approve_skips_replies_whose_parent_is_pending(
+    authenticated_client, db, sample_post
+):
+    parent = _comment(db, sample_post, content="parent text")
+    child = _comment(db, sample_post, content="reply text", parent_id=parent.id)
+    standalone = _comment(db, sample_post, content="standalone")
+    response = authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "approve", "comment_ids": [str(child.id), str(standalone.id)]},
+        follow_redirects=True,
+    )
+    assert b"1 comment approved" in response.data
+    assert b"1 reply needs an approved parent first" in response.data
+    db.session.expire_all()
+    assert db.session.get(Comment, standalone.id).approved is True
+    assert db.session.get(Comment, child.id).approved is False
+    assert db.session.get(Comment, parent.id).approved is False
+
+
+def test_bulk_approve_refuses_when_every_selected_reply_is_hidden(
+    authenticated_client, db, sample_post
+):
+    parent = _comment(db, sample_post, content="parent text")
+    child = _comment(db, sample_post, content="reply text", parent_id=parent.id)
+    response = authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "approve", "comment_ids": [str(child.id)]},
+        follow_redirects=True,
+    )
+    assert b"Approve the parent comments first" in response.data
+    db.session.expire_all()
+    assert db.session.get(Comment, child.id).approved is False
+
+
+def test_the_queue_marks_replies_hidden_while_an_ancestor_is_pending(
+    authenticated_client, db, sample_post
+):
+    parent = _comment(db, sample_post, content="parent text")
+    child = _comment(db, sample_post, content="reply text", parent_id=parent.id)
+    response = authenticated_client.get("/admin/comments?approved=all&spam=all")
+    html = response.data.decode()
+    assert "hidden until Reader" in html
+    assert ">Hidden</span>" in html
+    assert f"/admin/comments/{child.id}/approve" not in html
+
+
+def test_the_queue_warns_before_hiding_replies(authenticated_client, db, sample_post):
+    parent = _comment(db, sample_post, content="parent text", approved=True)
+    _comment(db, sample_post, content="first reply", approved=True, parent_id=parent.id)
+    _comment(db, sample_post, content="second reply", approved=True, parent_id=parent.id)
+    response = authenticated_client.get("/admin/comments?approved=yes&spam=all")
+    html = response.data.decode()
+    assert "2 approved replies beneath it will be hidden until this comment is approved again." in html
+    assert "Replies under rejected comments will be hidden" in html
+    assert "Replies under them will be hidden" in html
+
+
+def test_a_single_moderation_action_keeps_the_list_filters(
+    authenticated_client, db, sample_post
+):
+    comment = _comment(db, sample_post, content="approved row", approved=True)
+    page = authenticated_client.get(
+        "/admin/comments?approved=yes&spam=all"
+    ).data.decode()
+    start = page.index(f'action="/admin/comments/{comment.id}/reject"')
+    form = page[start : page.index("</form>", start)]
+    assert 'name="approved" value="yes"' in form
+    assert 'name="spam" value="all"' in form
+    assert 'name="page" value="1"' in form
+
+    response = authenticated_client.post(
+        f"/admin/comments/{comment.id}/reject",
+        data={"approved": "yes", "spam": "all", "page": "2"},
+    )
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(
+        "/admin/comments?approved=yes&spam=all&page=2"
+    )
+
+
 def test_a_comment_can_be_rejected(authenticated_client, db, sample_post):
     comment = _comment(db, sample_post, approved=True)
     response = authenticated_client.post(
@@ -277,6 +408,60 @@ def test_bulk_delete_removes_a_parent_and_its_reply(authenticated_client, db, sa
     )
     assert db.session.get(Comment, parent.id) is None
     assert db.session.get(Comment, reply.id) is None
+
+
+def test_bulk_delete_counts_replies_removed_with_a_parent(
+    authenticated_client, db, sample_post
+):
+    root = _comment(db, sample_post, content="root text")
+    middle = _comment(db, sample_post, content="middle text", parent_id=root.id)
+    leaf = _comment(db, sample_post, content="leaf text", parent_id=middle.id)
+    response = authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "delete", "comment_ids": [str(root.id)]},
+        follow_redirects=True,
+    )
+    assert b"3 comments deleted." in response.data
+    assert db.session.get(Comment, root.id) is None
+    assert db.session.get(Comment, middle.id) is None
+    assert db.session.get(Comment, leaf.id) is None
+    entry = db.session.execute(
+        db.select(AdminAuditLog).where(AdminAuditLog.action == "comment.bulk_delete")
+    ).scalar_one()
+    for comment_id in (root.id, middle.id, leaf.id):
+        assert f"#{comment_id}" in entry.details
+
+
+def test_bulk_approval_audit_names_the_comments_it_approved(
+    authenticated_client, db, sample_post
+):
+    first = _comment(db, sample_post, content="first")
+    second = _comment(db, sample_post, content="second")
+    authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "approve", "comment_ids": [str(first.id), str(second.id)]},
+        follow_redirects=True,
+    )
+    entry = db.session.execute(
+        db.select(AdminAuditLog).where(AdminAuditLog.action == "comment.bulk_approve")
+    ).scalar_one()
+    assert f"#{first.id}" in entry.details
+    assert f"#{second.id}" in entry.details
+
+
+def test_a_rule_batch_audit_names_the_new_rules(authenticated_client, db):
+    authenticated_client.post(
+        "/admin/comments/rules",
+        data={"patterns": "casino\npoker", "action": ACTION_HOLD},
+        follow_redirects=True,
+    )
+    rules = db.session.execute(db.select(CommentRule).order_by(CommentRule.id)).scalars().all()
+    entry = db.session.execute(
+        db.select(AdminAuditLog).where(AdminAuditLog.action == "comment.rule_add")
+    ).scalar_one()
+    assert len(rules) == 2
+    for rule in rules:
+        assert f"#{rule.id}" in entry.details
 
 
 def test_bulk_without_a_selection_explains(authenticated_client):
@@ -391,6 +576,11 @@ def test_selected_rules_are_deleted_together(authenticated_client, db):
     assert db.session.get(CommentRule, keep.id) is not None
     assert db.session.get(CommentRule, first.id) is None
     assert db.session.get(CommentRule, second.id) is None
+    entry = db.session.execute(
+        db.select(AdminAuditLog).where(AdminAuditLog.action == "comment.rule_delete")
+    ).scalar_one()
+    assert f"#{first.id}" in entry.details
+    assert f"#{second.id}" in entry.details
 
 
 def test_bulk_rule_delete_without_a_selection_explains(authenticated_client):
