@@ -56,6 +56,7 @@ _LANGUAGE_SLUG_RE = re.compile(r"^[a-z0-9_+-]{1,32}$")
 
 _CLASS_ATTRIBUTE_RE = re.compile(r'\s+class="[^"]*"')
 _IFRAME_WITHOUT_SRC_RE = re.compile(r"<iframe\b(?![^>]*\bsrc=)[^>]*>.*?</iframe\s*>", re.DOTALL)
+_AUDIO_BLOCK_RE = re.compile(r"<audio\b[^>]*>.*?</audio\s*>", re.DOTALL)
 
 
 def wrap_code_lines(html: str) -> str:
@@ -188,12 +189,27 @@ def _valid_uploaded_media_url(value: str, allowed_origins: set[tuple[str, str]])
 
 def _safe_attribute_filter(allowed_media_origins: set[tuple[str, str]]):
     def filter_attribute(tag: str, attr: str, value: str) -> str | None:
-        if tag in {"video", "source"} and attr == "src":
+        if tag in {"video", "audio", "source"} and attr == "src":
             return value if _valid_uploaded_media_url(value, allowed_media_origins) else None
         if tag == "video" and attr == "poster":
             return value if _valid_uploaded_media_url(value, allowed_media_origins) else None
         if tag == "source" and attr == "type":
-            return value if value in {"video/mp4", "video/webm"} else None
+            return (
+                value
+                if value
+                in {
+                    "video/mp4",
+                    "video/webm",
+                    "audio/mpeg",
+                    "audio/mp4",
+                    "audio/ogg",
+                    "audio/wav",
+                    "audio/flac",
+                }
+                else None
+            )
+        if tag == "audio" and attr == "preload":
+            return value if value in {"none", "metadata", "auto"} else None
         if tag == "iframe":
             if attr == "src":
                 try:
@@ -261,6 +277,7 @@ def render_markdown(text: str, extensions: Sequence[str] = DEFAULT_EXTENSIONS) -
         attribute_filter=_safe_attribute_filter(_allowed_media_origins()),
         set_tag_attribute_values={
             "video": {"controls": ""},
+            "audio": {"controls": ""},
             "iframe": {
                 "sandbox": IFRAME_SANDBOX,
                 "loading": "lazy",
@@ -269,4 +286,12 @@ def render_markdown(text: str, extensions: Sequence[str] = DEFAULT_EXTENSIONS) -
         },
     )
     cleaned = _IFRAME_WITHOUT_SRC_RE.sub("", cleaned)
+    cleaned = _AUDIO_BLOCK_RE.sub(
+        lambda match: (
+            match.group(0)
+            if re.search(r"<(?:audio|source)\b[^>]*\bsrc=\"[^\"]+\"", match.group(0))
+            else ""
+        ),
+        cleaned,
+    )
     return apply_fence_languages(cleaned, languages)

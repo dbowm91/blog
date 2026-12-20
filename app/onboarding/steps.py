@@ -220,6 +220,9 @@ def step_collect_inputs(ctx: StepContext) -> StepResult:
             )
             updates["base_url"] = click.prompt("Base URL", default=inp.base_url)
             updates["admin_username"] = click.prompt("Admin username", default=inp.admin_username)
+            updates["admin_email"] = click.prompt(
+                "Admin email for account recovery", default=inp.admin_email
+            )
 
             admin_pw = click.prompt("Admin password", hide_input=True, default="")
             if admin_pw:
@@ -604,7 +607,9 @@ def step_create_administrator(ctx: StepContext) -> StepResult:
             with app.app_context():
                 from app.services.operations.admin import create_admin
 
-                result = create_admin(inp.admin_username, inp.admin_password)
+                result = create_admin(
+                    inp.admin_username, inp.admin_password, email=inp.admin_email or None
+                )
                 return StepResult(
                     ok=True,
                     message=result.summary,
@@ -815,6 +820,7 @@ def _save_progress(
             inp.backup_dir,
         ],
         admin_username=inp.admin_username,
+        admin_email=inp.admin_email,
         last_completed_step=step_index,
         stopped_at=stopped_at,
         stopped_reason=stopped_reason,

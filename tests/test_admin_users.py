@@ -1,4 +1,4 @@
-from app.models import User
+from app.models import AdminAuditLog, AdminSession, User
 from tests.conftest import TEST_PASSWORD
 
 
@@ -221,3 +221,182 @@ def test_user_password_change_verifies_old_password(authenticated_client, db, ad
         follow_redirects=True,
     )
     assert response.status_code == 200
+
+
+def test_create_user_with_email_normalized_and_audited(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/users/create",
+        data={
+            "username": "emailuser",
+            "email": " EmailUser@Example.com ",
+            "password": "Password123!",
+            "is_admin": "on",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    user = db.session.execute(db.select(User).filter_by(username="emailuser")).scalar_one()
+    assert user.email == "emailuser@example.com"
+    audit = db.session.execute(
+        db.select(AdminAuditLog).where(
+            AdminAuditLog.action == "user.email_create",
+            AdminAuditLog.target_id == user.id,
+        )
+    ).scalar_one()
+    assert audit.target_type == "user"
+
+
+def test_create_user_duplicate_email_rejected(authenticated_client, db, admin_user):
+    response = authenticated_client.post(
+        "/admin/users/create",
+        data={
+            "username": "dupeuser",
+            "email": "ADMIN@EXAMPLE.COM",
+            "password": "Password123!",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"already in use" in response.data.lower()
+    assert (
+        db.session.execute(db.select(User).filter_by(username="dupeuser")).scalar_one_or_none()
+        is None
+    )
+
+
+def test_create_user_invalid_email_rejected(authenticated_client, db):
+    response = authenticated_client.post(
+        "/admin/users/create",
+        data={
+            "username": "bademailuser",
+            "email": "not-an-email",
+            "password": "Password123!",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"valid email" in response.data.lower()
+    assert (
+        db.session.execute(db.select(User).filter_by(username="bademailuser")).scalar_one_or_none()
+        is None
+    )
+
+
+def test_profile_email_update_audited(authenticated_client, db, admin_user):
+    user_id = admin_user.id
+    response = authenticated_client.post(
+        f"/admin/users/{user_id}/profile",
+        data={
+            "email": " Owner@Example.com ",
+            "display_name": "Owner",
+            "bio_short": "",
+            "bio_full": "",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Profile updated" in response.data
+    updated = db.session.get(User, user_id)
+    assert updated.email == "owner@example.com"
+    audit = db.session.execute(
+        db.select(AdminAuditLog).where(
+            AdminAuditLog.action == "user.email_update",
+            AdminAuditLog.target_id == user_id,
+        )
+    ).scalar_one()
+    assert audit.target_type == "user"
+
+
+def test_profile_duplicate_email_rejected(authenticated_client, db, admin_user):
+    user_id = admin_user.id
+    other = User(username="emailowner", email="taken@example.com", is_admin=False)
+    other.set_password("Password123!")
+    db.session.add(other)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/users/{user_id}/profile",
+        data={
+            "email": "TAKEN@example.com",
+            "display_name": "Owner",
+            "bio_short": "",
+            "bio_full": "",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"already in use" in response.data.lower()
+    updated = db.session.get(User, user_id)
+    assert updated.email == "admin@example.com"
+
+
+def test_change_password_revokes_target_sessions_and_preserves_others(
+    app, authenticated_client, db, admin_user
+):
+    target = User(username="target", email="target@example.com", is_admin=True)
+    target.set_password("TargetPass1!")
+    other = User(username="other", email="other@example.com", is_admin=True)
+    other.set_password("OtherPass1!")
+    db.session.add_all([target, other])
+    db.session.commit()
+    target_id = target.id
+
+    def _login(username, password):
+        client = app.test_client()
+        with app.app_context():
+            login = client.post(
+                "/admin/login",
+                data={"username": username, "password": password},
+            )
+        assert login.status_code == 302
+        return client
+
+    def _get(client, path="/admin/"):
+        with app.app_context():
+            return client.get(path)
+
+    target_client = _login("target", "TargetPass1!")
+    other_client = _login("other", "OtherPass1!")
+    assert _get(target_client).status_code == 200
+    assert _get(other_client).status_code == 200
+
+    with app.app_context():
+        response = authenticated_client.post(
+            f"/admin/users/password/{target_id}",
+            data={"password": "NewTargetPass1!"},
+            follow_redirects=False,
+        )
+    assert response.status_code == 302
+    assert _get(target_client).status_code == 302
+    assert _get(other_client).status_code == 200
+
+    fresh_client = _login("target", "NewTargetPass1!")
+    assert _get(fresh_client).status_code == 200
+    db.session.expire_all()
+    target_sessions = (
+        db.session.execute(db.select(AdminSession).where(AdminSession.user_id == target_id))
+        .scalars()
+        .all()
+    )
+    assert len(target_sessions) == 1
+
+
+def test_change_own_password_forces_reauthentication(authenticated_client, db, admin_user):
+    admin_id = admin_user.id
+    response = authenticated_client.post(
+        f"/admin/users/password/{admin_id}",
+        data={"password": "NewAdminPass1!"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/admin/login")
+    assert authenticated_client.get("/admin/").status_code == 302
+    login = authenticated_client.post(
+        "/admin/login",
+        data={"username": "admin", "password": "NewAdminPass1!"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 302
+    assert authenticated_client.get("/admin/").status_code == 200
+    refreshed = db.session.get(User, admin_id)
+    assert refreshed.check_password("NewAdminPass1!")

@@ -110,7 +110,7 @@
 }
 
 .post-author {
-    color: var(--text-secondary);
+    color: var(--text-caption);
 }
 
 .meta-sep {
@@ -224,7 +224,7 @@
 
 .archive-post-date {
     font-size: 0.85rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--font-mono);
     padding-top: 2px;
 }
@@ -319,7 +319,7 @@ a.tag:hover {
 
 .tag-count {
     font-size: 0.7rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .tag-active {
@@ -680,7 +680,7 @@ a.related-card {
 
 .related-card-body time {
     font-size: 0.75rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--font-mono);
 }
 
@@ -1012,7 +1012,7 @@ a.related-card {
 }
 
 .page-ellipsis {
-    color: var(--text-dim);
+    color: var(--text-caption);
     padding: 0 4px;
 }
 
@@ -1539,7 +1539,7 @@ a.related-card {
 .contact-note {
     font-size: 0.72rem;
     line-height: 1.6;
-    color: var(--text-dim);
+    color: var(--text-caption);
     margin: 0;
 }
 
@@ -1840,6 +1840,17 @@ a.related-card {
 }
 
 /* --- Comments --- */
+.comment-body {
+    white-space: pre-line;
+}
+
+.comment-form-guidance {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
 .comment + .comment {
     margin-top: var(--space-lg);
 }

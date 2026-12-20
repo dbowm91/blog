@@ -39,6 +39,11 @@
             <span class="stat-sub">+{{ new_this_month }} this month</span>
             {% endif %}
         </div>
+        <a href="{{ url_for('admin.comments_list') }}" class="stat-card stat-card-accent-comments stat-card-link" title="Review pending comments">
+            <span class="stat-value">{{ admin_pending_comment_count }}</span>
+            <span class="stat-label">Pending Comments</span>
+            <span class="stat-sub">Awaiting review</span>
+        </a>
         {% if scheduled_posts_count and scheduled_posts_count > 0 %}
         <div class="stat-card stat-card-accent-scheduled">
             <span class="stat-value">{{ scheduled_posts_count }}</span>
@@ -63,7 +68,7 @@
             </div>
             <div class="bar-chart-labels">
                 {% for day in daily_views %}
-                <span class="bar-chart-label">{{ day.day[:3] }}</span>
+                <span class="bar-chart-label">{% if loop.index % 7 == 0 or (loop.last and daily_views|length % 7 >= 4) %}{{ day.day }}{% endif %}</span>
                 {% endfor %}
             </div>
         </div>

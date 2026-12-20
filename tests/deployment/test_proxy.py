@@ -168,6 +168,37 @@ class TestRenderNginxConfig:
         result = render_nginx_config(ctx)
         assert result.content.index("limit_req_zone") < result.content.index("server {")
 
+    def test_admin_location_uses_admin_zone_both_schemes(self, app):
+        for base_url in ("http://example.com", "https://example.com"):
+            ctx = _make_ctx(app, base_url=base_url)
+            content = render_nginx_config(ctx).content
+            start = content.index("    location /admin/ {")
+            block = content[start : content.index("\n    }", start)]
+            assert "limit_req zone=admin burst=10 nodelay;" in block
+            assert "limit_req_status 429;" in block
+            assert "proxy_pass http://devlog_backend;" in block
+
+    def test_admin_and_login_location_order(self, app):
+        for base_url in ("http://example.com", "https://example.com"):
+            ctx = _make_ctx(app, base_url=base_url)
+            content = render_nginx_config(ctx).content
+            assert content.index("location = /login") < content.index("location = /admin/login")
+            assert content.index("location = /admin/login") < content.index("location /admin/")
+            assert content.index("location /admin/") < content.index("    location / {")
+            assert content.index("location /health") < content.index("location = /login")
+
+    def test_health_remains_exempt(self, app):
+        ctx = _make_ctx(app, base_url="http://example.com")
+        content = render_nginx_config(ctx).content
+        health_start = content.index("    location /health {")
+        health_block = content[health_start : content.index("\n    }", health_start)]
+        assert "limit_req" not in health_block
+
+    def test_generated_nginx_passes_validator(self, app):
+        for base_url in ("http://example.com", "https://example.com"):
+            ctx = _make_ctx(app, base_url=base_url)
+            assert validate_nginx_config(render_nginx_config(ctx).content) == []
+
 
 class TestShippedNginxConfig:
     """The nginx configuration that ships with the repository."""
@@ -194,6 +225,20 @@ class TestShippedNginxConfig:
         path = Path(__file__).resolve().parents[2] / "nginx" / "nginx.conf"
         content = path.read_text()
         assert "zone=login:10m rate=5r/m;" in content
+
+    def test_admin_routes_use_admin_zone(self):
+        content = self._config()
+        assert "location /admin/ {" in content
+        start = content.index("location /admin/ {")
+        block = content[start : content.index("\n    }", start)]
+        assert "limit_req zone=admin burst=10 nodelay;" in block
+
+    def test_nginx_conf_defines_the_admin_zone(self):
+        from pathlib import Path
+
+        path = Path(__file__).resolve().parents[2] / "nginx" / "nginx.conf"
+        content = path.read_text()
+        assert "zone=admin:10m rate=20r/m;" in content
 
 
 class TestValidateCaddyfile:
@@ -287,6 +332,30 @@ server {
 """
         errors = validate_nginx_config(content)
         assert errors == []
+
+    def test_unknown_limit_zone_detected(self):
+        content = """server {
+    listen 80;
+    server_name example.com;
+    location /admin/ {
+        limit_req zone=missing burst=5 nodelay;
+    }
+}
+"""
+        errors = validate_nginx_config(content)
+        assert any("Unknown rate-limit zone" in e for e in errors)
+
+    def test_declared_limit_zone_accepted(self):
+        content = """limit_req_zone $binary_remote_addr zone=admin:10m rate=20r/m;
+server {
+    listen 80;
+    server_name example.com;
+    location /admin/ {
+        limit_req zone=admin burst=10 nodelay;
+    }
+}
+"""
+        assert validate_nginx_config(content) == []
 
 
 class TestProxyWarnings:

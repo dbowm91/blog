@@ -82,6 +82,9 @@ The themeable literals were replaced with CSS custom properties backed by the
   page, and the public pages do not load `admin.css`.
 - **`public.css`** — shadows use `var(--shadow-color)`; the active tag uses
   `var(--accent-dim)`; the lightbox caption uses `var(--text-on-accent)`.
+- **`shell.css`** — the primary button's ink uses `var(--text-on-accent)`
+  (2026-12-18 appearance review); the brand mark's white letter and inset
+  highlight are kept, because they sit on the gradient logo mark.
 
 All 40 legacy CSS variables are now emitted for every theme by
 `to_legacy_vars()`. `tests/themes/test_phase09_css_tokens.py` verifies the

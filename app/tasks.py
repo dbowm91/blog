@@ -428,6 +428,9 @@ def send_password_reset_task(self: Any, user_id: int, token: str) -> bool:
         user = db.session.get(User, user_id)
         if not user:
             return False
+        if not (user.email or "").strip():
+            logger.warning("Password reset email skipped: user_id=%d has no recipient", user_id)
+            return False
 
         send_password_reset(user, token)
         return True
@@ -442,22 +445,32 @@ def send_password_reset_task(self: Any, user_id: int, token: str) -> bool:
 def run_backup_task(self: Any) -> bool:
     """Run database backup asynchronously to avoid blocking web requests."""
     from app.extensions import db
-    from app.services.backup import create_backup
 
     try:
         from flask import current_app
 
-        from app.services.backup import resolve_backup_dir, resolve_database_file
+        from app.services.backup import (
+            create_configured_backup,
+            resolve_backup_dir,
+            resolve_database_file,
+            resolve_uploads_dir,
+        )
 
         backup_dir = resolve_backup_dir(current_app)
         db_path = resolve_database_file(current_app)
         if not db_path:
             return False
 
-        result = create_backup(db_path, backup_dir, compress=True, keep=7, encrypt=False)
+        result = create_configured_backup(
+            db_path,
+            backup_dir,
+            compress=True,
+            keep=7,
+            uploads_dir=resolve_uploads_dir(current_app),
+        )
         return result is not None
-    except (SQLAlchemyError, OSError, ImportError) as e:
-        logger.error("Backup task failed: %s", e)
+    except (SQLAlchemyError, OSError, ImportError) as error:
+        logger.error("Backup task failed: %s", error)
         return False
     finally:
         db.session.remove()
@@ -487,8 +500,9 @@ def notify_pending_comment_task(self: Any, comment_id: int) -> bool:
 
         admins = db.session.execute(select(User).filter_by(is_admin=True)).scalars().all()
         for admin in admins:
-            if admin.email:
-                _send_email(admin.email, subject, body)
+            recipient = (admin.email or "").strip()
+            if recipient:
+                _send_email(recipient, subject, body)
 
         return True
     except (SQLAlchemyError, OSError, ImportError) as e:

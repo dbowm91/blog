@@ -1,6 +1,8 @@
 import gzip
 import os
 import sqlite3
+from unittest.mock import patch
+
 import pytest
 from app.models import Post
 from app.utils import utc_now
@@ -8,6 +10,20 @@ from app.utils import utc_now
 from app.services.backup import resolve_backup_dir
 
 pytestmark = pytest.mark.slow
+
+
+def _add_restore_sentinel(db, slug: str) -> int:
+    post = Post(title=slug, slug=slug, body="keep this row")
+    db.session.add(post)
+    db.session.commit()
+    return post.id
+
+
+def _assert_restore_sentinel(db, db_path: str, post_id: int, title: str) -> None:
+    db.session.remove()
+    with sqlite3.connect(db_path) as connection:
+        row = connection.execute("SELECT title FROM posts WHERE id = ?", (post_id,)).fetchone()
+    assert row == (title,)
 
 
 def test_backup_creation_uncompressed(app, db, authenticated_client):
@@ -200,7 +216,12 @@ def test_backup_restore_compressed(app, db, authenticated_client, admin_user, tm
 
 
 def test_backup_restore_corrupted_file(app, db, authenticated_client):
-    """Test that restoring a corrupted backup file overwrites the DB (no validation at route level)."""
+    """A corrupt plain backup is rejected without changing the live database."""
+    from app.services.backup import resolve_database_file
+
+    post_id = _add_restore_sentinel(db, "corrupt-restore-sentinel")
+    db_path = resolve_database_file(app)
+    assert db_path
     backup_dir = resolve_backup_dir(app)
     os.makedirs(backup_dir, exist_ok=True)
 
@@ -215,10 +236,16 @@ def test_backup_restore_corrupted_file(app, db, authenticated_client):
     finally:
         if os.path.exists(corrupted_path):
             os.remove(corrupted_path)
+    _assert_restore_sentinel(db, db_path, post_id, "corrupt-restore-sentinel")
 
 
 def test_backup_restore_corrupted_compressed(app, db, authenticated_client):
-    """Test that restoring a corrupted compressed backup returns error redirect."""
+    """A corrupt gzip backup is rejected without changing the live database."""
+    from app.services.backup import resolve_database_file
+
+    post_id = _add_restore_sentinel(db, "corrupt-gzip-restore-sentinel")
+    db_path = resolve_database_file(app)
+    assert db_path
     backup_dir = resolve_backup_dir(app)
     os.makedirs(backup_dir, exist_ok=True)
 
@@ -233,6 +260,67 @@ def test_backup_restore_corrupted_compressed(app, db, authenticated_client):
     finally:
         if os.path.exists(corrupted_path):
             os.remove(corrupted_path)
+    _assert_restore_sentinel(db, db_path, post_id, "corrupt-gzip-restore-sentinel")
+
+
+def test_admin_encrypted_compressed_backup_verify_list_and_restore(
+    app, db, authenticated_client, monkeypatch, tmp_path
+):
+    from app.backup_encryption import CRYPTOGRAPHY_AVAILABLE
+    from app.services.backup import create_backup, resolve_database_file
+
+    if not CRYPTOGRAPHY_AVAILABLE:
+        pytest.skip("cryptography is unavailable")
+    key = "admin-encrypted-restore-test-key"
+    monkeypatch.setenv("BACKUP_ENCRYPTION_KEY", key)
+    backup_dir = tmp_path / "admin-backups"
+    backup_dir.mkdir()
+    db_path = resolve_database_file(app)
+    assert db_path
+
+    post = Post(
+        title="Encrypted Restore Test",
+        slug="encrypted-restore-test",
+        body="Encrypted test body",
+        published=True,
+        published_at=utc_now(),
+    )
+    db.session.add(post)
+    db.session.commit()
+    post_id = post.id
+    backup_path = create_backup(
+        db_path, str(backup_dir), compress=True, keep=2, encrypt=True, uploads_dir=None
+    )
+    assert backup_path and backup_path.endswith(".db.gz.gpg")
+    backup_name = os.path.basename(backup_path)
+
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        listing = authenticated_client.get("/admin/backup")
+        assert listing.status_code == 200
+        assert backup_name.encode() in listing.data
+        verification = authenticated_client.get(f"/admin/backup/verify/{backup_name}")
+        assert verification.status_code == 200
+        assert verification.json["valid"] is True
+
+    db.session.delete(db.session.get(Post, post_id))
+    db.session.commit()
+    monkeypatch.setenv("BACKUP_ENCRYPTION_KEY", "wrong-admin-restore-key")
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        failed_restore = authenticated_client.post(f"/admin/backup/restore/{backup_name}")
+    assert failed_restore.status_code == 302
+    with sqlite3.connect(db_path) as connection:
+        assert (
+            connection.execute("SELECT id FROM posts WHERE id = ?", (post_id,)).fetchone() is None
+        )
+
+    monkeypatch.setenv("BACKUP_ENCRYPTION_KEY", key)
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        restored = authenticated_client.post(f"/admin/backup/restore/{backup_name}")
+    assert restored.status_code == 302
+    with sqlite3.connect(db_path) as connection:
+        assert connection.execute(
+            "SELECT title FROM posts WHERE id = ?", (post_id,)
+        ).fetchone() == ("Encrypted Restore Test",)
 
 
 def test_backup_delete_nonexistent(app, db, authenticated_client):
@@ -270,3 +358,34 @@ def test_backup_retention_policy(app, db, tmp_path):
     assert len(files) == keep
     assert os.path.basename(created) in files
     assert seeded[0] not in files, "the oldest backup must be the one removed"
+
+
+def test_backup_creation_includes_a_correlated_uploads_archive(
+    app, db, authenticated_client, monkeypatch, tmp_path
+):
+    from app.services.backup import (
+        list_uploads_archive,
+        resolve_backup_dir,
+        uploads_archive_path_for_backup,
+    )
+
+    uploads_dir = tmp_path / "source-uploads"
+    nested = uploads_dir / "nested"
+    nested.mkdir(parents=True)
+    (nested / "image.png").write_bytes(b"restorable media")
+    monkeypatch.setitem(app.config, "UPLOAD_FOLDER", str(uploads_dir))
+
+    response = authenticated_client.post("/admin/backup/create")
+
+    assert response.status_code == 302
+    backup_dir = resolve_backup_dir(app)
+    db_backups = [
+        os.path.join(backup_dir, name)
+        for name in os.listdir(backup_dir)
+        if name.startswith("blog_") and name.endswith(".db")
+    ]
+    backup_path = max(db_backups, key=os.path.getmtime)
+    archive_path = uploads_archive_path_for_backup(backup_path)
+    assert archive_path is not None
+    assert os.path.isfile(archive_path)
+    assert "nested/image.png" in list_uploads_archive(archive_path)

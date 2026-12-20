@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Projects | {{ site_title }}{% endblock %}
+{% block title %}{% if is_homepage %}Work{% else %}Projects{% endif %} | {{ site_title }}{% endblock %}
 {% block meta_description %}{{ portfolio.lede | default(site_description, true) | escape }}{% endblock %}
-{% block og_title %}Projects | {{ site_title }}{% endblock %}
+{% block og_title %}{% if is_homepage %}Work{% else %}Projects{% endif %} | {{ site_title }}{% endblock %}
 {% block og_description %}{{ portfolio.lede | default(site_description, true) | escape }}{% endblock %}
 
 {% block extra_styles %}
@@ -83,6 +83,21 @@
     </section>
     {% endif %}
 
+    {% if is_homepage %}
+    {% if portfolio.projects %}
+    <div class="portfolio-home-actions animate-in">
+        <p class="portfolio-home-note">
+            {{ portfolio.focus | length }} focus areas &middot; {{ portfolio.projects | length }} project{{ '' if portfolio.projects | length == 1 else 's' }} in the directory
+        </p>
+        <a class="portfolio-home-link" href="{{ url_for('public.projects_index') }}">
+            Browse all {{ portfolio.projects | length }} project{{ '' if portfolio.projects | length == 1 else 's' }}
+            <span aria-hidden="true">&#8594;</span>
+        </a>
+    </div>
+    {% else %}
+    <p class="portfolio-empty">No projects have been published yet.</p>
+    {% endif %}
+    {% else %}
     <div class="portfolio-projects-head animate-in">
         <h2>Projects</h2>
         <div class="portfolio-projects-tools">
@@ -154,6 +169,7 @@
     <p class="portfolio-bom-empty" id="portfolio-bom-empty" hidden>No project matches that filter.</p>
     {% else %}
     <p class="portfolio-empty">No projects have been published yet.</p>
+    {% endif %}
     {% endif %}
 
 </div>

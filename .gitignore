@@ -23,6 +23,8 @@ logs/
 .DS_Store
 ._*
 app/static/uploads/
+nginx/certs/*
+!nginx/certs/.gitkeep
 backups/
 media/
 

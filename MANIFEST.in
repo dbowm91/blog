@@ -1,5 +1,6 @@
 recursive-include app/themes/bundled *.toml *.json *.md
 include app/themes/ACCESSIBILITY_EXCEPTIONS.json
+include app/openapi.yaml
 recursive-include app/templates *
 recursive-include app/static/css *
 recursive-include app/static/js *

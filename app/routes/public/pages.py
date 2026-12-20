@@ -100,3 +100,8 @@ def register_page_routes(public: Any) -> None:
         )
         entries = [(page, page_summary(page.body)) for page in pages]
         return render_template("pages.html", pages=entries)
+
+    @public.route("/privacy")
+    @limiter.limit(PUBLIC_READ_LIMIT)
+    def privacy() -> ResponseReturnValue:
+        return render_template("privacy.html")

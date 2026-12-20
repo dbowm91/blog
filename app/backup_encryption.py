@@ -45,6 +45,12 @@ logger = logging.getLogger(__name__)
 
 BACKUP_ENCRYPTION_KEY = os.environ.get("BACKUP_ENCRYPTION_KEY", "")
 
+
+def get_backup_encryption_key() -> str:
+    """Resolve the current process key while retaining the public module override."""
+    return os.environ.get("BACKUP_ENCRYPTION_KEY", BACKUP_ENCRYPTION_KEY)
+
+
 # NIST SP 800-132 recommended iterations for PBKDF2-HMAC-SHA256
 PBKDF2_ITERATIONS = 600_000
 SALT_SIZE = 16  # 16-byte salt as per NIST SP 800-132
@@ -101,7 +107,7 @@ def encrypt_backup(data: bytes, filename: str = "backup.db") -> bytes:
         RuntimeError: If encryption is not available or encryption fails
         ValueError: If BACKUP_ENCRYPTION_KEY is not set or too short
     """
-    if not BACKUP_ENCRYPTION_KEY:
+    if not get_backup_encryption_key():
         raise ValueError(
             "BACKUP_ENCRYPTION_KEY environment variable is not set. Cannot encrypt backup."
         )
@@ -117,7 +123,7 @@ def encrypt_backup(data: bytes, filename: str = "backup.db") -> bytes:
         nonce = os.urandom(NONCE_SIZE)
 
         # Derive key using PBKDF2-HMAC-SHA256
-        key = _derive_key(BACKUP_ENCRYPTION_KEY, salt)
+        key = _derive_key(get_backup_encryption_key(), salt)
 
         # Encrypt using AES-256-GCM
         cipher = Cipher(algorithms.AES(key), modes.GCM(nonce), backend=default_backend())
@@ -144,7 +150,7 @@ def decrypt_backup(data: bytes) -> bytes:
         RuntimeError: If decryption fails
         ValueError: If BACKUP_ENCRYPTION_KEY is not set or data is invalid
     """
-    if not BACKUP_ENCRYPTION_KEY:
+    if not get_backup_encryption_key():
         raise ValueError(
             "BACKUP_ENCRYPTION_KEY environment variable is not set. Cannot decrypt backup."
         )
@@ -166,7 +172,7 @@ def decrypt_backup(data: bytes) -> bytes:
         ciphertext = data[SALT_SIZE + NONCE_SIZE : -16]
 
         # Derive key using PBKDF2-HMAC-SHA256
-        key = _derive_key(BACKUP_ENCRYPTION_KEY, salt)
+        key = _derive_key(get_backup_encryption_key(), salt)
 
         # Decrypt using AES-256-GCM
         cipher = Cipher(algorithms.AES(key), modes.GCM(nonce, tag), backend=default_backend())
@@ -181,7 +187,7 @@ def decrypt_backup(data: bytes) -> bytes:
 
 def is_encryption_available() -> bool:
     """Check if backup encryption is available (library installed and key configured)."""
-    return CRYPTOGRAPHY_AVAILABLE and bool(BACKUP_ENCRYPTION_KEY)
+    return CRYPTOGRAPHY_AVAILABLE and bool(get_backup_encryption_key())
 
 
 def encrypt_backup_file(input_path: str, output_path: str) -> bool:
@@ -194,19 +200,29 @@ def encrypt_backup_file(input_path: str, output_path: str) -> bool:
     Returns:
         True on success, False on failure
     """
+    temporary_path = output_path + ".tmp"
     try:
-        with open(input_path, "rb") as f:
-            data = f.read()
-
-        encrypted = encrypt_backup(data, os.path.basename(input_path))
-
-        with open(output_path, "wb") as f:
-            f.write(encrypted)
-
+        if not CRYPTOGRAPHY_AVAILABLE:
+            raise RuntimeError("cryptography library is not available")
+        salt = os.urandom(SALT_SIZE)
+        nonce = os.urandom(NONCE_SIZE)
+        key = _derive_key(get_backup_encryption_key(), salt)
+        cipher = Cipher(algorithms.AES(key), modes.GCM(nonce), backend=default_backend())
+        encryptor = cipher.encryptor()
+        with open(input_path, "rb") as source, open(temporary_path, "wb") as destination:
+            destination.write(salt + nonce)
+            while chunk := source.read(1024 * 1024):
+                destination.write(encryptor.update(chunk))
+            destination.write(encryptor.finalize())
+            destination.write(encryptor.tag)
+        os.replace(temporary_path, output_path)
         return True
     except (OSError, ValueError, RuntimeError) as e:
         logger.error("Failed to encrypt backup file %s: %s", input_path, e)
         return False
+    finally:
+        if os.path.exists(temporary_path):
+            os.remove(temporary_path)
 
 
 def decrypt_backup_file(input_path: str, output_path: str) -> bool:
@@ -219,16 +235,37 @@ def decrypt_backup_file(input_path: str, output_path: str) -> bool:
     Returns:
         True on success, False on failure
     """
+    temporary_path = output_path + ".tmp"
     try:
-        with open(input_path, "rb") as f:
-            data = f.read()
-
-        decrypted = decrypt_backup(data)
-
-        with open(output_path, "wb") as f:
-            f.write(decrypted)
-
+        if not CRYPTOGRAPHY_AVAILABLE:
+            raise RuntimeError("cryptography library is not available")
+        with open(input_path, "rb") as source:
+            size = os.fstat(source.fileno()).st_size
+            minimum_size = SALT_SIZE + NONCE_SIZE + 16
+            if size < minimum_size:
+                raise ValueError("Encrypted data is too short to be valid")
+            salt = source.read(SALT_SIZE)
+            nonce = source.read(NONCE_SIZE)
+            source.seek(-16, os.SEEK_END)
+            tag = source.read(16)
+            source.seek(SALT_SIZE + NONCE_SIZE)
+            key = _derive_key(get_backup_encryption_key(), salt)
+            cipher = Cipher(algorithms.AES(key), modes.GCM(nonce, tag), backend=default_backend())
+            decryptor = cipher.decryptor()
+            remaining = size - minimum_size
+            with open(temporary_path, "wb") as destination:
+                while remaining:
+                    chunk = source.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        raise ValueError("Encrypted data is truncated")
+                    remaining -= len(chunk)
+                    destination.write(decryptor.update(chunk))
+                destination.write(decryptor.finalize())
+        os.replace(temporary_path, output_path)
         return True
     except _DECRYPT_ERRORS as e:
         logger.error("Failed to decrypt backup file %s: %s", input_path, e)
         return False
+    finally:
+        if os.path.exists(temporary_path):
+            os.remove(temporary_path)

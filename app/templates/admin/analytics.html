@@ -42,7 +42,10 @@
             <h3>Views Over Time</h3>
             {% if daily_views %}
             {% set max_views = daily_views|map(attribute='views')|max %}
-            <div class="mini-chart" role="img" aria-label="Bar chart showing daily views over time, {{ daily_views|length }} data points">
+            {% set point_count = daily_views|length %}
+            {% set label_interval = 1 if point_count <= 7 else (7 if point_count <= 30 else (14 if point_count <= 90 else 45)) %}
+            {% set tail_gap = (point_count - 1) % label_interval %}
+            <div class="mini-chart{% if point_count > 120 %} is-denser{% elif point_count > 31 %} is-dense{% endif %}" role="img" aria-label="Bar chart showing daily views over time, {{ point_count }} data points">
                 {% for day in daily_views %}
                 <div class="chart-bar-container" 
                      data-tooltip="{{ day.date }}: {{ day.views }} views">
@@ -50,7 +53,7 @@
                          role="img" aria-label="{{ day.date }}: {{ day.views }} views">
                         <span class="sr-only">{{ day.date }}: {{ day.views }} views</span>
                     </div>
-                    <span class="chart-label">{{ day.date.strftime('%b %d') }}</span>
+                    <span class="chart-label">{% if loop.index0 % label_interval == 0 or (loop.last and tail_gap != 0 and tail_gap >= (label_interval + 1) // 2) %}{{ day.date.strftime('%b %d') }}{% endif %}</span>
                 </div>
                 {% endfor %}
             </div>

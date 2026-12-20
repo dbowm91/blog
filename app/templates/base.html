@@ -399,7 +399,7 @@
             <span class="shell-palette-label">Search</span>
             <kbd>Ctrl K</kbd>
         </button>
-        <a class="shell-icon-btn" href="https://github.com/dbowm91" target="_blank" rel="noopener" aria-label="GitHub profile">
+        <a class="shell-icon-btn shell-github-link" href="https://github.com/dbowm91" target="_blank" rel="noopener" aria-label="GitHub profile">
             {% if is_pixel_horizon_skin %}
             <svg class="px-icon" width="16" height="16" aria-hidden="true"><use href="#pxh-github"/></svg>
             {% elif is_lucid_skin %}
@@ -541,7 +541,7 @@
         <div class="container footer-grid">
             <div class="footer-section">
                 <h3 class="footer-heading">Newsletter</h3>
-                <p class="footer-subscribe-text">Occasional posts. No spam, unsubscribe anytime.</p>
+                <p class="footer-subscribe-text">Occasional posts. No spam, unsubscribe anytime. <a href="{{ url_for('public.privacy') }}">Privacy notice</a>.</p>
                 <form method="POST" action="{{ url_for('public.subscribe') }}" class="subscribe-form-footer">
                     <label class="sr-only" for="footer-newsletter-email">Email address</label>
                     <input type="email" id="footer-newsletter-email" name="email" placeholder="you@example.com" autocomplete="email" required>

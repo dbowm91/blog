@@ -61,7 +61,7 @@ The app binds to `127.0.0.1:5000` (localhost only). For public access, terminate
 
 Admin panel: `http://localhost:5000/admin/login`.
 
-**First-admin bootstrap:** The `ADMIN_PASSWORD` env var is used only when creating the initial admin user. Changing it later does not overwrite the existing admin password — use the password reset flow (`/admin/forgot-password`) instead.
+**First-admin bootstrap:** `ADMIN_PASSWORD` and optional `ADMIN_EMAIL` are used when creating the initial administrator. Changing either later does not overwrite an existing password or email. Existing accounts are not automatically backfilled; add a recovery address in the admin user profile editor, or use `devlog admin create USERNAME --email ADDRESS --password-file FILE --update-existing` when resetting/promoting an existing account. The admin create form and profile editor also support email provisioning. Forgot-password accepts the admin username or registered email; the response stays generic when no deliverable email exists. Run `devlog doctor --check admin.email` to check that at least one administrator has a recovery email.
 
 > **Local HTTP testing:** Set `SESSION_COOKIE_SECURE=false` in your `.env` when testing at `http://localhost:5000`, otherwise admin login cookies will not persist. Never use `SESSION_COOKIE_SECURE=false` in production behind HTTPS.
 
@@ -152,7 +152,7 @@ The app listens on `0.0.0.0:5000` by default.
 
 ## 3. Environment Variables
 
-Environment variables override `config.toml` settings. **Required** variables must be set at runtime.
+Nonblank process environment values override env-file values, which override `config.toml` and built-in defaults. Blank optional values in either environment source are treated as unset; to clear a configured value, edit `config.toml` or use an explicit CLI override. Blank `SECRET_KEY` and `ADMIN_PASSWORD` remain missing and fail startup. **Required** variables must be set at runtime.
 
 ### Required Variables
 
@@ -161,19 +161,30 @@ Environment variables override `config.toml` settings. **Required** variables mu
 | `SECRET_KEY` | Flask session signing key. Generate: `python3 -c 'import secrets; print(secrets.token_hex(32))'` |
 | `ADMIN_PASSWORD` | Password for the admin user |
 
-### Optional Variables
+### Runtime and Production Variables
+
+The app refuses `SESSION_COOKIE_SECURE=false` outside debug/testing mode. Production behind HTTPS must set it to `true`.
 
 | Variable | Default | Description |
 |---|---|---|
+| `BASE_URL` | `http://localhost:5000` | Set the public HTTPS origin before launch; absolute links, sitemap, RSS/Atom/JSON feeds, and email links use it |
+| `FLASK_ENV` | — | Set to `production` for production deployments |
+| `DEBUG` | `false` | Keep disabled in production |
 | `ADMIN_USERNAME` | `admin` | Admin username |
-| `SMTP_HOST` | — | SMTP server hostname. Unset disables the daily newsletter job |
-| `SMTP_USER` | — | SMTP auth username for newsletter/email |
-| `SMTP_PASSWORD` | — | SMTP auth password |
+| `ADMIN_EMAIL` | — | Initial administrator recovery email; existing accounts are not overwritten or backfilled |
+| `SMTP_HOST` | — | SMTP server hostname; required for email delivery and scheduled newsletters |
+| `SMTP_PORT` | `587` | SMTP server port |
+| `SMTP_USER` | — | SMTP authentication username |
+| `SMTP_PASSWORD` | — | SMTP authentication password |
+| `FROM_ADDRESS` | `blog@example.com` | Sender address (supported environment name for `email.from_address`) |
+| `SMTP_TIMEOUT` | `30` | SMTP connection timeout in seconds |
 | `SESSION_COOKIE_SECURE` | `true` | Require HTTPS for session cookies. Set `false` only for local HTTP development |
 | `PROXY_COUNT` | `1` | Number of reverse proxies in front of the app. Set `0` to disable `ProxyFix` |
 | `API_KEY` | — | REST API authentication key. Generate: `python3 -c 'import secrets; print(secrets.token_hex(32))'` |
 | `DATABASE_URL` | — | PostgreSQL connection string (fallback for `SQLALCHEMY_DATABASE_URI` — see Section 8) |
 | `CELERY_BROKER_URL` | `redis://localhost:6379/0` | Celery broker URL (fallback: `REDIS_URL`) |
+| `RATE_LIMIT_STORAGE_URI` | `redis://redis:6379/1` in Compose | Shared Flask-Limiter storage; production falls back to cache Redis then `REDIS_URL` |
+| `LOG_FILE_ENABLED` | `false` | Also write to `/var/log/devlog/blog.log`; only enable with external rotation |
 | `ENABLE_SCHEDULER` | `false` | Enable APScheduler (set `true` on exactly ONE container) |
 | `HEALTH_CHECK_SECRET` | — | Secret for detailed `/health?detailed=true` endpoint. When set, detailed health requires the secret, supplied as the `X-Health-Secret` header, an `Authorization: Bearer <secret>` header, or a `?secret=` parameter |
 | `METRICS_SECRET` | — | Secret for `/metrics` endpoint. Required in production when `ENABLE_METRICS=true` (no fallback) |
@@ -212,8 +223,16 @@ Create `/etc/devlog/.env` (chmod 600):
 SECRET_KEY=your-64-char-hex-key-here
 ADMIN_PASSWORD=your-strong-password
 ADMIN_USERNAME=admin
-SMTP_USER=your-email@gmail.com
-SMTP_PASSWORD=your-app-password
+ADMIN_EMAIL=admin@example.com
+BASE_URL=https://blog.example.com
+FLASK_ENV=production
+DEBUG=false
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=your-email@example.com
+SMTP_PASSWORD=your-smtp-password
+FROM_ADDRESS=blog@example.com
+SMTP_TIMEOUT=30
 SESSION_COOKIE_SECURE=true
 PROXY_COUNT=1
 API_KEY=your-api-key-hex
@@ -222,6 +241,7 @@ PAGE_VIEW_FLUSH_INTERVAL=10
 BACKUP_ENCRYPTION_KEY=your-encryption-passphrase
 ENABLE_SCHEDULER=true
 HEALTH_CHECK_SECRET=your-health-check-secret
+ENABLE_METRICS=true
 METRICS_SECRET=your-metrics-secret
 ```
 
@@ -241,6 +261,10 @@ title = "DevLog"
 description = "A place for thoughts on code"
 posts_per_page = 10
 session_lifetime_hours = 24
+
+[admin]
+username = "admin"
+email = "admin@example.com"  # Optional recovery address; do not put credentials here
 
 [server]
 host = "0.0.0.0"
@@ -382,8 +406,8 @@ Admin at `http://localhost:5000/admin/login`.
 | Profile | Services | Use Case |
 |---|---|---|
 | `production` | blog, celery, redis | Core production stack (app on `127.0.0.1:5000`) |
-| `reverse-proxy` | nginx | Optional nginx reverse proxy — requires certificate configuration |
-| `backup` | backup | Standalone backup runner (`backup.py`), writing to `./backups` on the host |
+| `reverse-proxy` | nginx | Optional nginx reverse proxy — requires certificates in `/etc/nginx/certs` via `NGINX_CERT_DIR` |
+| `backup` | backup | Manual one-shot runner (`backup.py`), writing to `./backups`; Compose does not schedule it |
 
 ```bash
 # Core production stack (blog + celery + redis)
@@ -393,14 +417,11 @@ docker compose --profile production up -d --build
 # With included nginx reverse proxy (optional, requires certificate setup)
 docker compose --profile production --profile reverse-proxy up -d --build
 
-# Backup service
-docker compose --profile backup up -d
-
-# One-shot backup run
+# One-shot backup run (schedule this command externally if desired)
 docker compose --profile backup run --rm backup
 
-# Both production and backup
-docker compose --profile production --profile backup up -d
+# Run the production stack separately
+docker compose --profile production up -d
 ```
 
 The `backup` service runs `python3 backup.py --dir /backups` and mounts
@@ -408,7 +429,15 @@ The `backup` service runs `python3 backup.py --dir /backups` and mounts
 name the app actually uses — and writes the result to the `./backups` host
 directory. `backup.py` resolves the database from the effective configuration
 when `--db` is not given, and the container sets `DEVLOG_DATA_DIR=/data`, so no
-path override is needed.
+path override is needed. It compresses by default and encrypts when
+`BACKUP_ENCRYPTION_KEY` is set; an invalid configured key fails closed. This
+Compose service is a one-shot runner, not a scheduler. For automatic backups,
+either enable APScheduler on exactly one app container or schedule
+`docker compose --profile backup run --rm backup` with a host timer, but not both.
+
+The APScheduler job, Celery `run_backup_task`, and root `backup.py` default use
+the automatic compression/encryption policy. The admin UI and `devlog backup
+create` keep their explicit checkbox/flag choices.
 
 ### Environment Variables in Docker
 
@@ -419,17 +448,27 @@ Copy `.env.example` and fill in your values:
 | `SECRET_KEY` | Yes | Flask session signing key |
 | `ADMIN_PASSWORD` | Yes | Admin login password |
 | `ADMIN_USERNAME` | No | Admin username (default: `admin`) |
-| `SMTP_HOST` | No | SMTP server. Unset disables the daily newsletter job |
+| `ADMIN_EMAIL` | No | Initial administrator recovery email; set it before first startup or provision existing accounts in the UI/CLI |
+| `BASE_URL` | Production | Public HTTPS origin used by absolute links, sitemap, feeds, and email links |
+| `FLASK_ENV` | No | Set to `production` |
+| `DEBUG` | No | Keep `false` in production |
+| `SMTP_HOST` | No | SMTP server hostname |
+| `SMTP_PORT` | No | SMTP port (default: `587`) |
 | `SMTP_USER` | No | SMTP username |
 | `SMTP_PASSWORD` | No | SMTP password |
+| `FROM_ADDRESS` | No | Sender address (`email.from_address`) |
+| `SMTP_TIMEOUT` | No | SMTP timeout in seconds (default: `30`) |
+| `SESSION_COOKIE_SECURE` | No | Must be `true` in production; false is refused outside debug/testing mode |
+| `PROXY_COUNT` | No | Number of trusted reverse proxies |
 | `API_KEY` | No | REST API authentication key |
 | `STORAGE_BACKEND` | No | `local` or `s3` |
-| `S3_*` | No | S3 configuration |
-| `UPLOAD_FOLDER` | No | Media directory for new uploads. Set to `/data/uploads` to keep uploads in the `blog_data` volume — but see the caveat under "Data Persistence" |
-| `ENABLE_SCHEDULER` | No | Enable APScheduler (default: `false`, set on ONE container) |
+| `CDN_URL`, `S3_*` | No | Optional site CDN and S3-compatible storage configuration |
+| `UPLOAD_FOLDER` | No | Optional upload-directory override; Docker defaults to `/data/uploads` |
+| `ENABLE_SCHEDULER` | No | Enable APScheduler (default: `false`, set on ONE app container) |
 | `HEALTH_CHECK_SECRET` | No | Secret for detailed `/health?detailed=true` endpoint |
 | `METRICS_SECRET` | No | Secret for `/metrics` endpoint (required in production when `ENABLE_METRICS=true`) |
 | `ENABLE_METRICS` | No | Enable `/metrics` endpoint (default: `false`) |
+| `BACKUP_ENCRYPTION_KEY` | No | Key for encrypted backups; store a protected offline copy |
 
 ### Data Persistence
 
@@ -438,7 +477,7 @@ Docker Compose uses named volumes:
 | Volume | Mount point | Contents |
 |---|---|---|
 | `blog_data` | `/data` | Runtime data directory (`DEVLOG_DATA_DIR`): the SQLite database and the filesystem-layout subdirectories |
-| `blog_config` | `/etc/devlog` | `config.toml` and `.env` (`DEVLOG_CONFIG_FILE`, `DEVLOG_ENV_FILE`) |
+| `blog_config` | `/etc/devlog` | `config.toml` and `.env` (`DEVLOG_CONFIG`, `DEVLOG_ENV_FILE`; `DEVLOG_CONFIG_FILE` is an alias) |
 | `blog_logs` | `/var/log/devlog` | Log directory (`DEVLOG_LOG_DIR`) |
 
 These persist across container restarts and upgrades.
@@ -448,22 +487,21 @@ resolves that path from `DEVLOG_DATA_DIR`; outside Docker the same default
 resolves to `data/devlog.sqlite3` relative to the working directory. Override
 it with `DEVLOG_DATABASE_PATH`, `SQLALCHEMY_DATABASE_URI`, or `DATABASE_URL`.
 
-Two paths sit outside the volumes by default and need attention:
+The image sets `DEVLOG_DATA_DIR=/data`, and the local media layout derives
+uploads at `/data/uploads` inside the `blog_data` volume. The blog and Celery
+services share that volume; nginx mounts it read-only, matching the
+`/data/uploads/` aliases in `nginx/conf.d/blog.conf`. The generic `/static/`
+location proxies asset requests to Flask; the upload aliases and attachment
+regex are the explicit local-file exceptions. Other application media routes
+are proxied to Flask. A separate uploads volume or `UPLOAD_FOLDER` override is
+not needed for the default local-storage path. For S3, objects are outside this
+volume and must be protected separately.
 
-- **Media.** The local storage backend writes to `app/static/uploads/`, which
-  is inside the image, not the `blog_data` volume. Set
-  `UPLOAD_FOLDER=/data/uploads` on the `blog` and `celery` services to keep
-  uploads in the volume, or use the S3 backend. This is only half-honoured:
-  the storage backend honours `UPLOAD_FOLDER` for new uploads, but the app
-  factory sets `app.config["UPLOAD_FOLDER"]` to `app/static/uploads`
-  unconditionally, and the media gallery (`app/routes/admin/media.py`) and the
-  old-image deletion paths (`app/routes/admin/posts/`, `app/routes/api/posts.py`)
-  read that Flask config value. Those two features therefore still operate on
-  `app/static/uploads/` even when `UPLOAD_FOLDER` points elsewhere.
-- **Logs.** The Flask file log handler writes to `logs/blog.log` inside the
-  application directory rather than to `DEVLOG_LOG_DIR`. If you rely on the
-  `blog_logs` volume for log retention, also collect `/home/blog/logs/` (the
-  container's working directory) or forward stdout to your log collector.
+By default the app writes structured logs to stdout/stderr, which Docker captures
+with its default logging driver (`docker compose logs`). Set `LOG_FILE_ENABLED=true`
+to additionally append to `/var/log/devlog/blog.log` on the `blog_logs` volume. This
+uses a watched file handler for external rotation; configure logrotate or another
+external rotator rather than relying on in-process rotation.
 
 ### Updating the Container
 
@@ -515,6 +553,28 @@ The container health check uses the basic endpoint:
 docker inspect --format='{{.State.Health.Status}}' blog
 ```
 
+### Pre-launch and staging verification
+
+Run this checklist against HTTPS staging before launch. These are operator checks; this guide does not claim they have been executed.
+
+- [ ] **Production environment:** set the real public HTTPS `BASE_URL`, strong `SECRET_KEY`, initial `ADMIN_PASSWORD`, `FLASK_ENV=production`, `DEBUG=false`, and `SESSION_COOKIE_SECURE=true`. The app refuses insecure session cookies outside debug/testing mode.
+- [ ] Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `FROM_ADDRESS`, `SMTP_TIMEOUT`), Redis/Celery, `HEALTH_CHECK_SECRET`, and `METRICS_SECRET` with `ENABLE_METRICS=true` if metrics are used. Set `PROXY_COUNT` to the actual trusted proxy count and keep `BACKUP_ENCRYPTION_KEY` in a separate secure location for restore.
+- [ ] Set `ENABLE_SCHEDULER=true` on exactly one app container; leave it false on every other app container.
+- [ ] Fetch `/sitemap.xml`, `/rss`, `/atom`, `/json`, and `/robots.txt`; confirm absolute URLs and the robots sitemap directive use the deployed `BASE_URL`, not localhost or the example hostname.
+- [ ] Exercise real SMTP flows: newsletter subscribe confirmation and unsubscribe, contact notification, admin forgot-password/reset, and pending-comment notification when enabled (`COMMENT_NOTIFY_PENDING=true`).
+- [ ] Check Redis is healthy, the Celery worker responds to `inspect ping`, queues drain after a test job, and the detailed health/metrics endpoints behave as configured.
+- [ ] Create a backup, restore it into a scratch data directory/volume, and verify both the database and uploaded files resolve. Copy a verified backup offline and retain the encryption key separately. If S3 is used, verify/copy bucket objects independently; the local data-volume backup does not contain remote objects.
+- [ ] Download a large media file and attachment while observing memory use; verify it does not grow in proportion to the full file size. Test video and audio playback, seeking, and chunked/range requests in a browser.
+- [ ] If using S3, test upload, public/CDN URL generation, reads, media downloads, and video/audio playback against the actual bucket and endpoint.
+
+**Using the image-based Compose template:** from the repository root, validate and start the published-image stack. Relative `./nginx`, `./backups`, and `./logs/nginx` mounts resolve from the project directory. nginx certificates are read-only mounted from `${NGINX_CERT_DIR:-./nginx/certs}` (override `NGINX_CERT_DIR` if needed); provide `fullchain.pem` and `privkey.pem` there before enabling both `--profile production` and `--profile reverse-proxy`. The generic `/static/` location proxies to Flask, while local uploads use the read-only `/data/uploads` aliases. Run a one-shot backup with the `backup` profile.
+
+```bash
+docker compose --project-directory . -f templates/docker/compose.yaml --env-file .env --profile production config
+docker compose --project-directory . -f templates/docker/compose.yaml --env-file .env --profile production up -d
+docker compose --project-directory . -f templates/docker/compose.yaml --env-file .env --profile backup run --rm backup
+```
+
 ### Production Scaling Caveats
 
 1. **SQLite is single-writer**: Only one process can write at a time. Do not scale the blog service horizontally without migrating to PostgreSQL first.
@@ -525,7 +585,7 @@ docker inspect --format='{{.State.Health.Status}}' blog
 ### Production Docker Considerations
 
 1. **Use a reverse proxy** (Caddy, nginx, Traefik) with HTTPS in front of Docker
-2. **Set `config.toml [site] base_url`** to your public HTTPS URL
+2. **Set `BASE_URL`** to your public HTTPS origin (scheme and host)
 3. **Configure rate limiting** at the proxy level (see Section 10)
 4. **Back up the named volumes** regularly
 
@@ -584,8 +644,12 @@ system install, `~/.local/share/devlog/backups` for a user install.
 
 **Backup database path:** every backup path resolves the database from the
 configured URI (`data/devlog.sqlite3` by default) — the **Create Backup**
-button, the scheduled daily backup and `devlog backup create` all use the
-same file.
+button, scheduled jobs, and CLI use the same file. Automatic backups compress
+by default and encrypt when `BACKUP_ENCRYPTION_KEY` is configured. Without a
+key, production logs a warning and the backup is compressed but unencrypted;
+an invalid configured key fails closed. Admin UI and `devlog backup create`
+choices remain explicit. The admin restore path validates `.db`, `.db.gz`,
+`.db.gpg`, and `.db.gz.gpg` content before replacing the database.
 
 ### Built-in Backup (CLI)
 
@@ -697,7 +761,7 @@ Adjust based on storage costs and compliance requirements.
 Include in your backup strategy:
 
 1. **Database:** `data/devlog.sqlite3` (plus its `-wal` / `-shm` sidecars) and `<data_dir>/backups`
-2. **Uploads:** `app/static/uploads/` (or the object store, when using S3)
+2. **Uploads:** `/data/uploads` in the Docker data volume (or the object store, when using S3)
 3. **Configuration:** `config.toml` (not secrets)
 4. **Environment variables** (document separately)
 
@@ -707,6 +771,8 @@ Include in your backup strategy:
 1. Go to `/admin/backup`
 2. Click **Restore** on the backup
 3. Confirm
+
+The admin Restore action restores the SQLite database only; restore the paired uploads archive with the CLI below.
 
 **From manual backup:**
 ```bash
@@ -728,6 +794,18 @@ python -c "from app.services.backup import decrypt_backup_file; decrypt_backup_f
 # Then restore via admin panel: POST /admin/backup/restore/backup.db
 # Or copy backup.db to <data_dir>/backups/ and use the admin UI
 ```
+
+**Restoring uploads archive:**
+Each `create_backup()` set pairs `blog_<timestamp>.db*` with `blog_<timestamp>_uploads.tar*` using the same `.gz`/`.gpg` suffix. Verify and restore it into the uploads directory:
+
+```bash
+devlog backup verify-uploads /var/backups/blog/blog_20260429_030000_uploads.tar
+devlog backup list-uploads /var/backups/blog/blog_20260429_030000_uploads.tar
+devlog backup restore-uploads /var/backups/blog/blog_20260429_030000_uploads.tar \
+  --uploads-dir /var/lib/devlog/uploads --apply
+```
+
+`restore-uploads` refuses to run without `--apply` and refuses unsafe archive members, root targets, or symlink targets. Copy both members of a verified backup set off-site and keep `BACKUP_ENCRYPTION_KEY` separately. When `STORAGE_BACKEND=s3`, the uploads archive contains only the local uploads directory; back up bucket objects independently.
 
 **Cross-version restore:**
 If restoring from a different version:
@@ -886,18 +964,24 @@ Test:
 
 ### nginx
 
+The bundled Compose profile expects `/etc/nginx/certs/fullchain.pem` and `/etc/nginx/certs/privkey.pem` inside nginx. Both Compose files mount `${NGINX_CERT_DIR:-./nginx/certs}` read-only at that path; `NGINX_CERT_DIR` defaults to `./nginx/certs`. Provision both files before enabling `reverse-proxy`. The configuration below shows a host-level proxy; set the certificate file paths to the files available on that host.
+
 ```nginx
 server {
     listen 443 ssl http2;
     server_name blog.example.com;
 
-    ssl_certificate     /etc/letsencrypt/live/blog.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/blog.example.com/privkey.pem;
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
     ssl_protocols       TLSv1.2 TLSv1.3;
 
-    # Serve static files directly
+    # Flask owns the static asset paths and serves upload/media routes.
     location /static/ {
-        alias /opt/devlog/current/app/static/;
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
         expires 1y;
         add_header Cache-Control "public, immutable";
         access_log off;
@@ -945,7 +1029,7 @@ http {
         }
 
         location /admin/ {
-            limit_req zone=admin burst=5 nodelay;
+            limit_req zone=admin burst=10 nodelay;
             limit_req_status 429;
             proxy_pass http://127.0.0.1:5000;
         }
@@ -975,12 +1059,15 @@ blog.example.com {
 
 ## 10. Rate Limiting
 
-Rate limiting is configured at the reverse proxy level. The application
+Login-route rate limiting is configured at the reverse proxy level. The application
 deliberately does **not** rate limit the login routes, so the proxy is the
-only thing standing between a brute-force attempt and the login handler.
-The application keeps the per-account lockout (`MAX_FAILED_ATTEMPTS`,
-`LOCKOUT_DURATION_MINUTES`), which is a column on the user row and costs no
-extra request.
+only thing standing between a brute-force attempt and the login handler. Other
+Flask-Limiter rules use shared storage in production: Compose defaults
+`RATE_LIMIT_STORAGE_URI` to `redis://redis:6379/1`; outside Compose the config falls
+back to `[redis].cache_url`, then `[redis].url`. Development defaults to in-memory
+storage unless a URI is explicitly set. The app warns if production still resolves to
+in-memory storage. The application also keeps per-account lockout
+(`MAX_FAILED_ATTEMPTS`, `LOCKOUT_DURATION_MINUTES`).
 
 ### Recommended Limits
 
@@ -990,7 +1077,7 @@ extra request.
 | `/admin/login` | 5 req/min |
 | `/admin/*` | 20 req/min |
 | `/api/*` | 20 req/min |
-| Public routes | 100 req/min |
+| Public read routes | 1200 req/min (application `PUBLIC_READ_LIMIT`) |
 
 ### Cloudflare WAF
 
@@ -1046,23 +1133,40 @@ devlog deploy check --mode system             # report drift
 `devlog-worker.service` and `devlog-scheduler.service`. The worker unit is only
 rendered when a Celery broker is configured and the scheduler unit only when
 the scheduler is enabled, so a default install writes just `devlog-web.service`.
+Render, install and check validate the deployment context and every rendered
+artifact before writing; install records actually installed files in
+`/etc/devlog/.devlog-manifest.json` (or `<base-dir>/.devlog-manifest.json`),
+and check compares installed files against that manifest. A missing or corrupt
+manifest is an explicit failure, stale entries are reported, and unmanaged files
+are informational warnings. Existing targets are skipped unless `--force`; use
+`--force` to apply changes to managed files.
+
 The web unit looks like this:
 
 ```ini
 [Unit]
-Description=DevLog Web Application
+Description=DevLog Blog CMS (version 1.0.0)
 After=network.target
+Documentation=https://github.com/dbowm91/blog
 
 [Service]
 Type=simple
 User=devlog
 Group=devlog
 EnvironmentFile=/etc/devlog/.env
+Environment=DEVLOG_CONFIG=/etc/devlog/config.toml
+Environment=DEVLOG_ENV_FILE=/etc/devlog/.env
+Environment=DEVLOG_DATA_DIR=/var/lib/devlog
+Environment=DEVLOG_LOG_DIR=/var/log/devlog
+Environment=DEVLOG_RUNTIME_DIR=/run/devlog
 ExecStartPre=/opt/devlog/current/venv/bin/devlog config check --config /etc/devlog/config.toml
+ExecStartPre=/usr/bin/test -d /run/devlog
 ExecStartPre=/usr/bin/test -d /var/lib/devlog
 ExecStartPre=/usr/bin/test -d /var/log/devlog
 ExecStart=/opt/devlog/current/venv/bin/python -m granian --interface asgi --workers 4 --host 127.0.0.1 --port 5000 app.asgi:asgi_app
 WorkingDirectory=/opt/devlog/current
+StandardOutput=journal
+StandardError=journal
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
@@ -1074,7 +1178,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/devlog /var/log/devlog /run/devlog
+ReadWritePaths=/run/devlog /var/lib/devlog /var/log/devlog
 
 [Install]
 WantedBy=multi-user.target
@@ -1092,8 +1196,10 @@ Notes on the paths:
 - `RuntimeDirectory=devlog` makes systemd create `/run/devlog` on every start.
   `/run` is a tmpfs, so the directory does not survive a reboot and cannot be
   created once and forgotten.
+- The five `Environment=` lines hand the resolved config, env-file, data, log
+  and runtime paths to Granian; secrets remain only in `EnvironmentFile`.
 - The `ExecStartPre=/usr/bin/test -d …` lines are deliberate: the unit refuses
-  to start rather than running with a missing data or log directory.
+  to start rather than running with a missing data, log or runtime directory.
 
 **Enable and start:**
 ```bash
@@ -1157,14 +1263,16 @@ is served without a secret when none is configured.
 
 ### Application Logs
 
-Logs written to `logs/blog.log` (rotated at 10 MB, 10 backups):
+Systemd units write stdout/stderr to the journal, and Docker captures the same
+stream through its logging driver. Set `LOG_FILE_ENABLED=true` to additionally
+write `<DEVLOG_LOG_DIR>/blog.log` through a watched file handler designed for
+external rotation; configure logrotate or another external rotator rather than
+in-process rotation. `devlog deploy render` emits a logrotate policy when
+`logging.file_enabled` is true.
 
 ```bash
-tail -f /opt/devlog/current/logs/blog.log
+tail -f /var/log/devlog/blog.log
 ```
-
-The file handler writes to `<app dir>/logs/blog.log` — the application
-directory, not `DEVLOG_LOG_DIR`.
 
 Or via journalctl:
 ```bash
@@ -1239,17 +1347,17 @@ on the blog container, Celery as a separate worker for the tasks listed above.
 - [ ] `SECRET_KEY` is random 64-character hex string
 - [ ] `ADMIN_PASSWORD` is strong (12+ chars, mixed case, numbers, symbols)
 - [ ] `config.toml` is NOT tracked in git (only `config.toml.example` is committed)
-- [ ] `config.toml [server] debug = false`
-- [ ] `config.toml [site] base_url` uses `https://`
+- [ ] `FLASK_ENV=production` and `DEBUG=false`
+- [ ] `BASE_URL` uses the public `https://` origin
 - [ ] HTTPS enforced at reverse proxy (redirect from HTTP, HSTS header)
-- [ ] `SESSION_COOKIE_SECURE = True` (must be explicitly set in production)
+- [ ] `SESSION_COOKIE_SECURE=true` (the app refuses false outside debug/testing mode)
 - [ ] `PROXY_COUNT` set correctly for proxy setup (affects rate limiting and session IP binding via `ProxyFix`)
 - [ ] `HEALTH_CHECK_SECRET` set to gate detailed health endpoint
 - [ ] `METRICS_SECRET` set and `ENABLE_METRICS=true` to gate `/metrics` endpoint
-- [ ] Static files served by nginx, not proxied
-- [ ] Rate limiting configured for `/admin/login` (5 req/min) at the reverse proxy — the application does not rate limit the login routes
+- [ ] Generic `/static/` assets are proxied to Flask; upload and media routes resolve through the configured proxy
+- [ ] Rate limiting configured for `/login` and `/admin/login` (5 req/min) and `/admin/` (20 req/min, `burst=10 nodelay`) at the reverse proxy — the application does not rate limit the login routes; `/health` stays exempt
 - [ ] `data/devlog.sqlite3` not in a web-accessible directory
-- [ ] `app/static/uploads/` permissions restricted
+- [ ] `/data/uploads/` permissions restricted (or S3 bucket access restricted)
 - [ ] SMTP credentials via environment variables
 - [ ] Regular backups configured
 
@@ -1367,6 +1475,10 @@ devlog config show --effective
 
 # Run every diagnostic check
 devlog doctor
+
+# Manage admin recovery email (profile editor can update existing accounts)
+devlog admin create backup-admin --email admin@example.com --password-file /secure/admin-password.txt
+devlog doctor --check admin.email
 
 # Run one check, or one category, and apply safe fixes
 devlog doctor --check db.sqlite_integrity

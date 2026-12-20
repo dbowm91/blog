@@ -5,10 +5,15 @@ Provides functions to verify the integrity of SQLite backups using
 """
 
 import hashlib
-import sqlite3
 import zlib
 from pathlib import Path
 from typing import Optional, Any
+
+from app.services.backup import (
+    is_database_backup_filename,
+    prepare_database_backup,
+    verify_database_backup,
+)
 
 
 def calculate_checksum(backup_path: Path) -> str:
@@ -21,68 +26,8 @@ def calculate_checksum(backup_path: Path) -> str:
 
 
 def verify_backup_integrity(backup_path: Path) -> tuple[bool, str]:
-    """Verify the integrity of a SQLite backup.
-
-    Performs the following checks:
-    1. File exists and is readable
-    2. File is not empty
-    3. File is a valid SQLite database (SQLite header check)
-    4. SQLite database can be opened and queried
-    5. Database is not corrupted (PRAGMA integrity_check)
-
-    Args:
-        backup_path: Path to the backup file (.db or .db.gz)
-
-    Returns:
-        Tuple of (is_valid, message)
-    """
-    if not backup_path.exists():
-        return False, f"Backup file not found: {backup_path}"
-
-    if backup_path.stat().st_size == 0:
-        return False, "Backup file is empty"
-
-    actual_path = backup_path
-    if backup_path.suffix == ".gz":
-        import gzip
-        import tempfile
-        import shutil
-
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".db") as tmp:
-            with gzip.open(backup_path, "rb") as f_in:
-                shutil.copyfileobj(f_in, tmp)
-            actual_path = Path(tmp.name)
-
-    try:
-        with open(actual_path, "rb") as f:
-            header = f.read(16)
-            if not header.startswith(b"SQLite format 3"):
-                return False, "Invalid SQLite header"
-
-        conn = sqlite3.connect(str(actual_path))
-        try:
-            cursor = conn.execute("PRAGMA integrity_check")
-            result = cursor.fetchone()
-            if result[0] != "ok":
-                return False, f"Database integrity check failed: {result[0]}"
-
-            cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
-            tables = [row[0] for row in cursor.fetchall()]
-            if not tables:
-                return False, "Database contains no tables"
-
-        finally:
-            conn.close()
-
-    except sqlite3.Error as e:
-        return False, f"SQLite error: {e}"
-    except (OSError, ValueError, TypeError) as e:
-        return False, f"Verification error: {e}"
-    finally:
-        if actual_path != backup_path and actual_path.exists():
-            actual_path.unlink()
-
-    return True, f"Backup is valid ({len(tables)} tables)"
+    """Verify a database backup using the shared format-aware pipeline."""
+    return verify_database_backup(backup_path)
 
 
 def verify_backup_set(backup_dir: Path, expected_count: Optional[int] = None) -> dict[str, Any]:
@@ -107,12 +52,7 @@ def verify_backup_set(backup_dir: Path, expected_count: Optional[int] = None) ->
         return results
 
     backup_files = sorted(
-        [
-            f
-            for f in backup_dir.iterdir()
-            if f.is_file()
-            and (f.name.startswith("blog_") and (f.suffix == ".db" or f.suffixes == [".db", ".gz"]))
-        ],
+        [f for f in backup_dir.iterdir() if f.is_file() and is_database_backup_filename(f.name)],
         key=lambda x: x.stat().st_mtime,
         reverse=True,
     )
@@ -142,18 +82,12 @@ def verify_backup_set(backup_dir: Path, expected_count: Optional[int] = None) ->
 
 
 def calculate_backup_crc(backup_path: Path) -> str:
-    """Calculate CRC32 checksum of a backup file.
-
-    Useful for quick comparison between backups.
-    """
-    if backup_path.suffix == ".gz":
-        import gzip
-
-        with gzip.open(backup_path, "rb") as f:
-            return hex(zlib.crc32(f.read()) & 0xFFFFFFFF)
-
-    with open(backup_path, "rb") as f:
-        return hex(zlib.crc32(f.read()) & 0xFFFFFFFF)
+    """Calculate CRC32 over the verified plain SQLite contents of any format."""
+    checksum = 0
+    with prepare_database_backup(backup_path) as prepared_path, open(prepared_path, "rb") as f:
+        while chunk := f.read(8192):
+            checksum = zlib.crc32(chunk, checksum)
+    return hex(checksum & 0xFFFFFFFF)
 
 
 def detect_backup_corruption(backup_path: Path) -> tuple[bool, str]:

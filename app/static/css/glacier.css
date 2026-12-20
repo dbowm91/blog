@@ -606,7 +606,7 @@
     font-weight: 500;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.glacier-skin .shell-tree-group::after {
@@ -655,7 +655,7 @@
 }
 
 .public-shell.glacier-skin .shell-tree-meta {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.glacier-skin .shell-tree-item.is-tag {
@@ -761,7 +761,7 @@
 }
 
 .public-shell.glacier-skin .shell-property dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--font-mono);
     letter-spacing: 0.04em;
 }
@@ -839,15 +839,15 @@
 }
 
 .public-shell.glacier-skin .shell-featured-status {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.glacier-skin .contact-detail-key {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.glacier-skin .contact-fact dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 /* --- The status bar ----------------------------------------------------- */
@@ -869,7 +869,7 @@
 }
 
 .public-shell.glacier-skin .shell-status-item.is-end {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.glacier-skin .shell-subscribe-input {
@@ -1255,7 +1255,7 @@
 }
 
 [data-color-scheme="light"] .public-shell.glacier-skin .portfolio-bom-chip.is-category {
-    color: color-mix(in srgb, var(--cat, var(--text-caption)) 72%, var(--gl-paper));
+    color: color-mix(in srgb, var(--cat, var(--text-caption)) 40%, var(--text-caption));
 }
 
 .public-shell.glacier-skin .portfolio-bom-chip.is-stars {
@@ -1343,7 +1343,7 @@
 }
 
 .public-shell.glacier-skin .project-sheet-fact dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--font-mono);
     letter-spacing: 0.06em;
     text-transform: uppercase;

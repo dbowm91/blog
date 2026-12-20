@@ -91,6 +91,7 @@ def _handle_onboard_run(
     accept_defaults: bool,
     site_url: str | None,
     admin_username: str | None,
+    admin_email: str | None,
     admin_password_file: str | None,
     json_mode: bool,
 ) -> None:
@@ -122,6 +123,8 @@ def _handle_onboard_run(
         input_dict["base_url"] = site_url
     if admin_username:
         input_dict["admin_username"] = admin_username
+    if admin_email:
+        input_dict["admin_email"] = admin_email
 
     if not non_interactive and not admin_password:
         interactive = sys.stdin.isatty() if hasattr(sys.stdin, "isatty") else False
@@ -295,6 +298,7 @@ def register_onboard_commands(onboard_group: click.Group) -> None:
     )
     @click.option("--site-url", default=None, help="Site base URL.")
     @click.option("--admin-username", default=None, help="Admin username.")
+    @click.option("--admin-email", default=None, help="Admin recovery email address.")
     @click.option(
         "--admin-password-file",
         type=click.Path(exists=True),
@@ -313,6 +317,7 @@ def register_onboard_commands(onboard_group: click.Group) -> None:
         accept_defaults: bool,
         site_url: str | None,
         admin_username: str | None,
+        admin_email: str | None,
         admin_password_file: str | None,
         json_mode: bool,
     ) -> None:
@@ -327,6 +332,7 @@ def register_onboard_commands(onboard_group: click.Group) -> None:
             accept_defaults=accept_defaults,
             site_url=site_url,
             admin_username=admin_username,
+            admin_email=admin_email,
             admin_password_file=admin_password_file,
             json_mode=json_mode,
         )

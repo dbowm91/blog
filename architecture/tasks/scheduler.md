@@ -53,7 +53,7 @@ Runs daily at 02:00 (`hour=2, minute=0`):
 1. Creates backup using `run_daily_backup` imported from `app.services.backup`
 2. Respects retention policy
 
-**Naming Convention:** This scheduler job uses `blog_*.db` naming pattern (e.g., `blog_20260509_020000.db`). For encrypted/compressed backups, use the Celery task `run_backup_task` which also uses `blog_*.db` naming but supports compression and encryption via `create_backup()`.
+**Naming and policy:** `run_daily_backup()` uses the shared automatic policy: gzip compression is on by default, and a configured `BACKUP_ENCRYPTION_KEY` encrypts the database and uploads archive, producing `.db.gz.gpg` and `.tar.gz.gpg`. Without a key, production logs a warning and leaves the backup compressed but unencrypted. A configured invalid key or unavailable encryption fails closed. The Celery `run_backup_task` and the root `backup.py` default invocation use the same policy. Keep APScheduler enabled on exactly one app container; alternatively, schedule the one-shot Compose service from a host cron/systemd timer, but do not schedule both.
 
 ## Celery Queue Reference
 

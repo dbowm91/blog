@@ -20,6 +20,7 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "SECRET_KEY": "secret_key",
     "ADMIN_PASSWORD": "admin_password",
     "ADMIN_USERNAME": "admin.username",
+    "ADMIN_EMAIL": "admin.email",
     "SESSION_COOKIE_SECURE": "session_cookie_secure",
     "PROXY_COUNT": "proxy_count",
     "FLASK_ENV": "flask_env",
@@ -70,6 +71,7 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "HEALTH_CHECK_SECRET": "health.check_secret",
     "METRICS_SECRET": "metrics.secret",
     "ENABLE_METRICS": "metrics.enabled",
+    "LOG_FILE_ENABLED": "logging.file_enabled",
     "RATE_LIMIT_STORAGE_URI": "redis.rate_limit_url",
     "REDIS_URL": "redis.url",
     "CACHE_REDIS_URL": "redis.cache_url",
@@ -158,7 +160,7 @@ _SECTION_DEFAULTS: dict[str, Any] = {
         "analytics_days_min": 7,
         "analytics_days_max": 365,
     },
-    "admin": {"username": "admin"},
+    "admin": {"username": "admin", "email": ""},
     "server": {"host": "0.0.0.0", "port": 5000, "debug": False},
     "author": {"name": "", "role": "", "avatar": ""},
     "site": {"base_url": "http://localhost:5000", "cdn_url": "", "related_posts_count": 3},
@@ -209,7 +211,7 @@ _SECTION_DEFAULTS: dict[str, Any] = {
     "backup": {"data_backup_dir": "backups", "encryption_key": ""},
     "security": {"max_failed_attempts": 5, "lockout_duration_minutes": 15},
     "webhook": {"timeout": 10, "encryption_key": ""},
-    "logging": {"level": "INFO"},
+    "logging": {"level": "INFO", "file_enabled": False},
     "search": {"provider": "sqlite", "config": {}},
     "paths": {
         "data_dir": "",
@@ -257,6 +259,7 @@ _PRODUCTION_NOTES: dict[str, str] = {
     "metrics.secret": "Required when metrics.enabled=true in production",
     "app.login_failure_delay": "Minimum 0.1s recommended",
     "app.session_ip_binding": "Use 'enforce' in production",
+    "admin.email": "Recommended for password recovery and admin notifications",
     "email.smtp_host": "Required for newsletter delivery",
     "scheduler.enabled": "Enable on exactly one container to avoid duplicate jobs",
     "themes.strict_validation": "Recommended for production to catch theme errors early",
@@ -380,12 +383,12 @@ def _resolve_ai_provider(
 ) -> str:
     """The provider the loader would end up with.
 
-    A variable that is set wins over one that is not, even when it is set
-    to an empty value: the loader takes the value as it finds it.
+    A blank environment value means the variable was not provided, so it
+    falls through to the env file, the configuration file, and the default.
     """
-    if "AI_PROVIDER" in os_env_vars:
+    if (os_env_vars.get("AI_PROVIDER") or "").strip():
         return os_env_vars["AI_PROVIDER"]
-    if "AI_PROVIDER" in env_file_vars:
+    if (env_file_vars.get("AI_PROVIDER") or "").strip():
         return env_file_vars["AI_PROVIDER"]
     ai_section = toml_sections.get("ai", {})
     if "provider" in ai_section:
@@ -407,20 +410,20 @@ def _resolve_ai_key_source(
     """
     opencode_value: str | None = None
     opencode_source: str | None = None
-    if "OPENCODE_GO_API_KEY" in os_env_vars:
-        opencode_value = os_env_vars["OPENCODE_GO_API_KEY"]
-        opencode_source = "process"
-    elif "OPENCODE_GO_API_KEY" in env_file_vars:
-        opencode_value = env_file_vars["OPENCODE_GO_API_KEY"]
-        opencode_source = "env_file"
+    for layer_name, layer_vars in (("process", os_env_vars), ("env_file", env_file_vars)):
+        value = layer_vars.get("OPENCODE_GO_API_KEY")
+        if value is not None and value.strip():
+            opencode_value = value
+            opencode_source = layer_name
+            break
 
     if provider == "opencode_go" and opencode_value:
         return "OPENCODE_GO_API_KEY", opencode_source
 
-    if "AI_API_KEY" in os_env_vars:
-        return "AI_API_KEY", "process"
-    if "AI_API_KEY" in env_file_vars:
-        return "AI_API_KEY", "env_file"
+    for layer_name, layer_vars in (("process", os_env_vars), ("env_file", env_file_vars)):
+        value = layer_vars.get("AI_API_KEY")
+        if value is not None and value.strip():
+            return "AI_API_KEY", layer_name
     return None, None
 
 
@@ -459,9 +462,7 @@ def _build_provenance(
             os_env_vars[env_key] = val
 
     provider = _resolve_ai_provider(toml_sections, env_file_vars, os_env_vars)
-    ai_key_env, ai_key_source = _resolve_ai_key_source(
-        provider, env_file_vars, os_env_vars
-    )
+    ai_key_env, ai_key_source = _resolve_ai_key_source(provider, env_file_vars, os_env_vars)
 
     provenance: dict[str, dict[str, Any]] = {}
 
@@ -488,7 +489,7 @@ def _build_provenance(
                     ("env_file", env_file_vars),
                 ):
                     for candidate in _ENV_VARS_BY_FIELD.get(field_path, []):
-                        if candidate in layer_vars:
+                        if (layer_vars.get(candidate) or "").strip():
                             env_var = candidate
                             env_source = layer_name
                     if env_var is not None:

@@ -9,7 +9,7 @@ Specialized handling for project documentation.
 - `filesystem-layout.md` — install modes and path resolution
 - `migration-from-checkout.md` — moving a development checkout to a production layout
 - `api/posts.md` — REST API reference
-- `openapi.yaml` — OpenAPI 3 specification
+- `../app/openapi.yaml` — OpenAPI 3 specification
 - `themes/` — theme system documentation (schema, token contract, cache, policy)
 - `internals/agent-maintainer-notes.md` — historical implementation caveats, deprecated
   features, route corrections
@@ -21,7 +21,7 @@ adds the module-specific overrides for `docs/`.
 
 The API documentation is available at `/api/docs` via Flask-SwaggerUI:
 
-- OpenAPI spec: `docs/openapi.yaml`
+- OpenAPI spec: `../app/openapi.yaml`
 - Interactive testing interface: `/api/docs`
 - The spec must cover every endpoint registered in `app/routes/api/`
 

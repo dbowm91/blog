@@ -4,6 +4,7 @@ const MEDIA_API = '/admin/media/items';
 const UPLOAD_API = '/admin/media/upload';
 const IMAGE_ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
 const VIDEO_ACCEPT = 'video/mp4,video/webm,.mp4,.webm';
+const AUDIO_ACCEPT = 'audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/flac,.mp3,.m4a,.ogg,.wav,.flac';
 
 export function escapeMarkdownLabel(value) {
     return String(value || '').replace(/[\\[\]]/g, '\\$&');
@@ -58,6 +59,14 @@ export function formatMediaMarkdown(item, mode, selectedText = '') {
         return `<video controls>\n  <source src="${escapeHtmlAttribute(url)}" type="${mime}">\n</video>`;
     }
 
+    if (item.category === 'audio') {
+        const url = safeUrl(item.url);
+        if (!url) return null;
+        const mime = item.mime_type;
+        if (!['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/flac'].includes(mime)) return null;
+        return `<audio controls preload="metadata">\n  <source src="${escapeHtmlAttribute(url)}" type="${mime}">\n</audio>`;
+    }
+
     return null;
 }
 
@@ -66,7 +75,7 @@ export function replaceMarkdownSelection(textarea, markup, selection) {
     const value = textarea.value;
     const start = Math.max(0, Math.min(selection?.start ?? textarea.selectionStart, value.length));
     const end = Math.max(start, Math.min(selection?.end ?? textarea.selectionEnd, value.length));
-    const isBlock = markup.startsWith('<video');
+    const isBlock = markup.startsWith('<video') || markup.startsWith('<audio');
     const before = value.slice(0, start);
     const after = value.slice(end);
     const leading = isBlock && before && !before.endsWith('\n') ? '\n\n' : '';
@@ -116,15 +125,18 @@ export function initMediaPickers() {
     const updateUploadControls = () => {
         const isMedia = mode === 'media';
         uploadCategoryGroup.hidden = !isMedia;
-        fileInput.accept = !isMedia || uploadCategory.value === 'other'
-            ? ''
-            : uploadCategory.value === 'image' ? IMAGE_ACCEPT : VIDEO_ACCEPT;
+        const acceptedTypes = {
+            image: IMAGE_ACCEPT,
+            video: VIDEO_ACCEPT,
+            audio: AUDIO_ACCEPT,
+        };
+        fileInput.accept = isMedia ? acceptedTypes[uploadCategory.value] || '' : '';
     };
 
     const renderItems = (items) => {
         list.replaceChildren();
         const filtered = items.filter((item) => {
-            if (mode === 'media') return ['image', 'video'].includes(item.category);
+            if (mode === 'media') return ['image', 'video', 'audio'].includes(item.category);
             return true;
         });
         empty.hidden = filtered.length > 0;

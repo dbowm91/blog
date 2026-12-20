@@ -194,6 +194,39 @@ class TestResolveSecretsFresh:
         assert result["S3_ACCESS_KEY"] == "ak"
         assert result["S3_SECRET_KEY"] == "sk"
 
+    def test_admin_email_is_collected(self):
+        inp = type(
+            "Input",
+            (),
+            {
+                "admin_password": "pw",
+                "admin_email": "admin@example.com",
+                "enable_newsletter": False,
+                "smtp_host": "",
+                "enable_backup_encryption": False,
+                "storage_backend": "local",
+            },
+        )()
+        result = resolve_secrets(inp)
+
+        assert result["ADMIN_EMAIL"] == "admin@example.com"
+
+    def test_preserves_existing_admin_email(self):
+        inp = type(
+            "Input",
+            (),
+            {
+                "admin_password": "pw",
+                "enable_newsletter": False,
+                "smtp_host": "",
+                "enable_backup_encryption": False,
+                "storage_backend": "local",
+            },
+        )()
+        result = resolve_secrets(inp, existing={"ADMIN_EMAIL": "kept@example.com"})
+
+        assert result["ADMIN_EMAIL"] == "kept@example.com"
+
 
 class TestWriteEnvFile:
     def test_creates_file(self, tmp_path):
@@ -240,6 +273,20 @@ class TestWriteEnvFile:
 
         content = env_path.read_text()
         assert "METRICS_SECRET=ms" in content
+
+    def test_includes_admin_email_when_present(self, tmp_path):
+        env_path = tmp_path / ".env"
+        secrets_dict = {
+            "SECRET_KEY": "k",
+            "ADMIN_PASSWORD": "p",
+            "ADMIN_EMAIL": "admin@example.com",
+        }
+
+        write_env_file(env_path, secrets_dict)
+
+        content = env_path.read_text()
+        assert "ADMIN_EMAIL=admin@example.com" in content
+        assert read_env_file(env_path)["ADMIN_EMAIL"] == "admin@example.com"
 
     def test_creates_parent_directories(self, tmp_path):
         env_path = tmp_path / "subdir" / ".env"

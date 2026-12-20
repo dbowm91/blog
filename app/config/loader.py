@@ -87,7 +87,7 @@ _TOML_TO_DATACLASS_FIELD: dict[str, dict[str, str]] = {
         "analytics_days_min": "analytics_days_min",
         "analytics_days_max": "analytics_days_max",
     },
-    "admin": {"username": "username"},
+    "admin": {"username": "username", "email": "email"},
     "server": {"host": "host", "port": "port", "debug": "debug"},
     "author": {"name": "name", "role": "role", "avatar": "avatar"},
     "site": {
@@ -150,7 +150,7 @@ _TOML_TO_DATACLASS_FIELD: dict[str, dict[str, str]] = {
         "lockout_duration_minutes": "lockout_duration_minutes",
     },
     "webhook": {"timeout": "timeout", "encryption_key": "encryption_key"},
-    "logging": {"level": "level"},
+    "logging": {"level": "level", "file_enabled": "file_enabled"},
     "search": {"provider": "provider", "config": "config"},
     "ai": {
         "provider": "provider",
@@ -176,6 +176,7 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "SECRET_KEY": "secret_key",
     "ADMIN_PASSWORD": "admin_password",
     "ADMIN_USERNAME": "admin_username",
+    "ADMIN_EMAIL": "admin_email",
     "SESSION_COOKIE_SECURE": "session_cookie_secure",
     "PROXY_COUNT": "proxy_count",
     "FLASK_ENV": "flask_env",
@@ -223,6 +224,7 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "HEALTH_CHECK_SECRET": "health_check_secret",
     "METRICS_SECRET": "metrics_secret",
     "ENABLE_METRICS": "metrics_enabled",
+    "LOG_FILE_ENABLED": "logging_file_enabled",
     "RATE_LIMIT_STORAGE_URI": "redis_rate_limit_url",
     "REDIS_URL": "redis_url",
     "CACHE_REDIS_URL": "redis_cache_url",
@@ -354,7 +356,9 @@ def _apply_env_overrides(raw: dict, env_file_vars: dict[str, str]) -> dict:
     merged = {k: v for k, v in raw.items()}
     for env_key, field_path in _ENV_OVERRIDE_MAP.items():
         if env_key in env_file_vars:
-            merged[field_path] = env_file_vars[env_key]
+            value = env_file_vars[env_key]
+            if value.strip():
+                merged[field_path] = value
     return merged
 
 
@@ -423,6 +427,21 @@ def _resolve_redis_url(raw: dict) -> str:
     if val:
         return str(val)
     return "redis://localhost:6379/0"
+
+
+def _resolve_rate_limit_storage_url(raw: dict, flask_env: str, redis_url: str) -> str:
+    for key in ("redis_rate_limit_url", "RATE_LIMIT_STORAGE_URI", "rate_limit_url"):
+        value = raw.get(key)
+        if value is not None and str(value).strip():
+            return str(value)
+
+    if flask_env != "production":
+        return ""
+
+    cache_url = raw.get("redis_cache_url", raw.get("CACHE_REDIS_URL"))
+    if cache_url is not None and str(cache_url).strip():
+        return str(cache_url)
+    return redis_url
 
 
 _ANNOTATION_TYPES: dict[str, type] = {
@@ -496,10 +515,12 @@ def _build_section(
 
 
 def _build_config(raw: dict, secrets: dict) -> DevLogConfig:
+    flask_env = str(raw.get("flask_env", raw.get("FLASK_ENV", "")))
     db_uri = _resolve_database_uri(raw)
     cache_url = _resolve_cache_redis_url(raw)
     celery_url = _resolve_celery_broker_url(raw)
     redis_url = _resolve_redis_url(raw)
+    rate_limit_url = _resolve_rate_limit_storage_url(raw, flask_env, redis_url)
 
     app_section = _build_section(AppConfig, _TOML_TO_DATACLASS_FIELD["app"], raw, "app")
     admin_section = _build_section(AdminConfig, _TOML_TO_DATACLASS_FIELD["admin"], raw, "admin")
@@ -548,7 +569,7 @@ def _build_config(raw: dict, secrets: dict) -> DevLogConfig:
     redis_section = RedisConfig(
         url=redis_url,
         cache_url=cache_url,
-        rate_limit_url=raw.get("redis_rate_limit_url", ""),
+        rate_limit_url=rate_limit_url,
     )
 
     celery_section = CeleryConfig(broker_url=celery_url)
@@ -572,7 +593,6 @@ def _build_config(raw: dict, secrets: dict) -> DevLogConfig:
     elif "PROXY_COUNT" in raw:
         proxy_count = _coerce_value(str(raw["PROXY_COUNT"]), int)
 
-    flask_env = raw.get("flask_env", raw.get("FLASK_ENV", ""))
     testing = False
     if "testing" in raw:
         testing = _coerce_value(str(raw["testing"]), bool)

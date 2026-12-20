@@ -39,7 +39,7 @@
             <label for="image">Cover Image <span class="label-hint">(optional, png/jpg/webp)</span></label>
             <div class="image-preview" id="image-preview-container">
                 {% set img = post|post_image_url if post else none %}
-                <img id="image-preview-img" src="{{ img if img else '' }}" alt="Current image"{{ ' style="display:none"' if not img }}>
+                <img id="image-preview-img"{% if img %} src="{{ img }}"{% endif %} alt="Current image"{% if not img %} class="image-preview-hidden"{% endif %}>
                 {% if img %}
                     <button type="button" class="btn btn-small" id="remove-image-btn">Remove</button>
                 {% endif %}

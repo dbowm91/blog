@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy notice | {{ site_title }}{% endblock %}
+{% block meta_description %}How this personal blog handles comments, newsletter subscriptions, contact messages, and analytics.{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('public.index') }}">Home</a>
+    <span class="breadcrumb-sep" aria-hidden="true">/</span>
+    <span class="breadcrumb-current">Privacy</span>
+</nav>
+
+<article class="prose animate-in">
+    <h1>Privacy notice</h1>
+    <p><strong>Last updated: December 17, 2026</strong></p>
+
+    <h2>Comments</h2>
+    <p>When you comment, the site collects your name, email address, and comment text. Your email address is not published. Technical request data, including your IP address, may be processed to limit abuse and help prevent spam.</p>
+
+    <h2>Newsletter</h2>
+    <p>If you subscribe, the site collects your email address and whether you have confirmed the subscription. You can unsubscribe using the link included with newsletter messages.</p>
+
+    <h2>Contact messages</h2>
+    <p>The contact form collects your name, email address, and message so I can respond. A topic may also be included if you select one.</p>
+
+    <h2>Analytics</h2>
+    <p>The site records page views for analytics.</p>
+
+    <h2>Cookies</h2>
+    <p>Essential session cookies are used for administrator login and site security. This blog does not use them for advertising.</p>
+
+    <h2>Retention and questions</h2>
+    <p>Information is kept as needed to operate the site and handle comments, subscriptions, and messages. For questions about retention or to request a change or removal, please use the <a href="{{ url_for('public.page', slug='contact') }}">contact page</a>.</p>
+    <p>Personal information is not sold.</p>
+</article>
+{% endblock %}

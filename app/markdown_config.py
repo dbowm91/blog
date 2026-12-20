@@ -22,6 +22,7 @@ MARKDOWN_ALLOWED_TAGS = {
     "a",
     "img",
     "video",
+    "audio",
     "source",
     "iframe",
     "table",
@@ -39,6 +40,7 @@ MARKDOWN_ALLOWED_ATTRIBUTES = {
     "a": {"href", "title"},
     "img": {"src", "alt", "title", "width", "height"},
     "video": {"src", "controls", "preload", "width", "height", "poster"},
+    "audio": {"src", "controls", "preload"},
     "source": {"src", "type"},
     "iframe": {
         "src",

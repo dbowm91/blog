@@ -5,8 +5,12 @@ import io
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
+import pytest
+from PIL import Image, TiffImagePlugin
+from werkzeug.datastructures import FileStorage
+
 from app.storage import S3StorageBackend, StorageFileInfo
-from app.routes.admin.helpers.media import classify_media
+from app.routes.admin.helpers.media import classify_media, upload_media_file
 
 
 class MemoryStorage:
@@ -19,6 +23,10 @@ class MemoryStorage:
 
     def load(self, filename: str) -> bytes | None:
         return self.files.get(filename)
+
+    def open_stream(self, filename: str):
+        content = self.files.get(filename)
+        return None if content is None else io.BytesIO(content)
 
     def exists(self, filename: str) -> bool:
         return filename in self.files
@@ -284,3 +292,115 @@ def test_s3_media_catalog_reads_all_pages():
     assert (
         storage.client.list_objects_v2.call_args_list[1].kwargs["ContinuationToken"] == "next-page"
     )
+
+
+def _encode_image(format_name: str, size=(16, 10), exif=None) -> bytes:
+    output = io.BytesIO()
+    image = Image.new("RGB", size, (120, 40, 20))
+    save_options = {} if exif is None else {"exif": exif}
+    image.save(output, format=format_name, **save_options)
+    return output.getvalue()
+
+
+def _upload_test_image(content: bytes, filename: str, storage: MemoryStorage, monkeypatch):
+    def save_processed(name: str, processed: bytes):
+        storage.save(name, processed)
+        return name, None
+
+    monkeypatch.setattr("app.storage.upload_with_processing", save_processed)
+    monkeypatch.setattr("app.routes.admin.helpers.media.get_storage", lambda: storage)
+    return upload_media_file(FileStorage(stream=io.BytesIO(content), filename=filename), "image")
+
+
+@pytest.mark.parametrize(
+    ("extension", "format_name"),
+    [("png", "PNG"), ("jpg", "JPEG"), ("gif", "GIF"), ("webp", "WEBP")],
+)
+def test_image_upload_decodes_and_reencodes_supported_formats(extension, format_name, monkeypatch):
+    storage = MemoryStorage()
+    item, error = _upload_test_image(
+        _encode_image(format_name), f"photo.{extension}", storage, monkeypatch
+    )
+
+    assert error is None
+    assert item is not None
+    assert item["name"].endswith(".jpeg" if format_name == "JPEG" else f".{extension}")
+    stored = Image.open(io.BytesIO(storage.files[item["name"]]))
+    assert stored.format == format_name
+    assert not stored.getexif()
+
+
+def test_image_upload_rejects_corrupt_content_with_a_valid_signature(monkeypatch):
+    storage = MemoryStorage()
+    item, error = _upload_test_image(
+        b"\x89PNG\r\n\x1a\nnot a complete PNG", "photo.png", storage, monkeypatch
+    )
+
+    assert item is None
+    assert error == "Uploaded file is not a valid image."
+    assert storage.files == {}
+
+
+def test_image_upload_rejects_images_above_the_pixel_limit(monkeypatch):
+    output = io.BytesIO()
+    Image.new("1", (10_000, 5_000), 0).save(output, format="PNG")
+    storage = MemoryStorage()
+    item, error = _upload_test_image(output.getvalue(), "large.png", storage, monkeypatch)
+
+    assert item is None
+    assert error == "Image dimensions exceed the supported limit."
+    assert storage.files == {}
+
+
+def test_image_upload_strips_exif_and_gps_from_the_stored_original(monkeypatch):
+    exif = Image.Exif()
+    exif[0x010F] = "Test camera"
+    exif[0x0112] = 6
+    exif._ifds[0x8825] = {
+        1: "N",
+        2: tuple(TiffImagePlugin.IFDRational(value, 1) for value in (37, 48, 12)),
+    }
+    source = _encode_image("JPEG", size=(8, 4), exif=exif)
+    source_image = Image.open(io.BytesIO(source))
+    source_exif = source_image.getexif()
+    assert source_exif[0x010F] == "Test camera"
+    assert source_exif.get_ifd(0x8825)[1] == "N"
+
+    storage = MemoryStorage()
+    item, error = _upload_test_image(source, "photo.jpg", storage, monkeypatch)
+
+    assert error is None
+    assert item is not None
+    stored = Image.open(io.BytesIO(storage.files[item["name"]]))
+    assert stored.size == (4, 8)
+    assert not stored.getexif()
+    assert 0x8825 not in stored.getexif()
+
+
+@pytest.mark.parametrize("format_name,extension", [("GIF", "gif"), ("WEBP", "webp")])
+def test_animated_image_upload_preserves_frames_and_timing(format_name, extension, monkeypatch):
+    output = io.BytesIO()
+    frames = [Image.new("RGB", (8, 8), color) for color in ("red", "blue")]
+    frames[0].save(
+        output,
+        format=format_name,
+        save_all=True,
+        append_images=frames[1:],
+        duration=[120, 240],
+        loop=0,
+    )
+    storage = MemoryStorage()
+    item, error = _upload_test_image(
+        output.getvalue(), f"animation.{extension}", storage, monkeypatch
+    )
+
+    assert error is None
+    assert item is not None
+    stored = Image.open(io.BytesIO(storage.files[item["name"]]))
+    assert stored.n_frames == 2
+    durations = []
+    for frame in range(stored.n_frames):
+        stored.seek(frame)
+        stored.load()
+        durations.append(stored.info["duration"])
+    assert durations == [120, 240]

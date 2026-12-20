@@ -98,7 +98,7 @@ class DeploymentContext:
 
     @property
     def log_to_file(self) -> bool:
-        return self.config.logging.level != "DEBUG" or self.paths.log_dir.path.exists()
+        return self.config.logging.file_enabled
 
     @classmethod
     def from_config(

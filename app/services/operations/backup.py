@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import sqlite3
 
 from flask import current_app
 
@@ -25,7 +24,14 @@ def create_backup_operation(
     Returns path and verification status. Never prints encryption keys.
     """
     from app.config import DATA_BACKUP_DIR  # noqa: F401
-    from app.services.backup import create_backup, resolve_backup_dir, resolve_database_file
+    from app.services.backup import (
+        create_backup,
+        resolve_backup_dir,
+        resolve_database_file,
+        resolve_uploads_dir,
+        uploads_archive_path_for_backup,
+        verify_database_backup,
+    )
 
     db_path = resolve_database_file(current_app)
 
@@ -39,8 +45,17 @@ def create_backup_operation(
         )
 
     backup_dir = resolve_backup_dir(current_app)
+    uploads_dir = resolve_uploads_dir(current_app)
 
     warnings: list[str] = []
+    from app.storage import S3StorageBackend, get_storage
+
+    if isinstance(get_storage(), S3StorageBackend):
+        caveat = (
+            "S3 storage is configured; the uploads archive includes only the local UPLOAD_FOLDER, "
+            "not remote bucket objects."
+        )
+        warnings.append(caveat)
     if encrypt:
         from app.backup_encryption import is_encryption_available
 
@@ -63,6 +78,7 @@ def create_backup_operation(
         compress=compress,
         keep=keep,
         encrypt=encrypt,
+        uploads_dir=uploads_dir,
     )
 
     if path is None:
@@ -73,13 +89,33 @@ def create_backup_operation(
             details={
                 "db_path": db_path,
                 "backup_dir": backup_dir,
+                "uploads_dir": uploads_dir,
                 "compress": compress,
                 "encrypt": encrypt,
             },
             remediation=["Check application logs for details."],
         )
 
-    verified = _quick_verify(path)
+    verified, verification_message = verify_database_backup(path)
+    uploads_archive_path = uploads_archive_path_for_backup(path)
+    if not uploads_archive_path or not os.path.exists(uploads_archive_path):
+        uploads_archive_path = ""
+    if not verified:
+        for incomplete_path in (path, uploads_archive_path):
+            if incomplete_path:
+                try:
+                    os.remove(incomplete_path)
+                except OSError:
+                    pass
+        return BackupCreateResult(
+            ok=False,
+            code="backup.create.verification_failed",
+            summary=f"Created backup failed verification: {verification_message}",
+            path=path,
+            verified=False,
+            details={"compress": compress, "encrypt": encrypt, "keep": keep},
+            warnings=warnings,
+        )
 
     return BackupCreateResult(
         ok=True,
@@ -90,6 +126,8 @@ def create_backup_operation(
         details={
             "db_path": db_path,
             "backup_dir": backup_dir,
+            "uploads_dir": uploads_dir,
+            "uploads_archive_path": uploads_archive_path,
             "compress": compress,
             "encrypt": encrypt,
             "keep": keep,
@@ -99,7 +137,9 @@ def create_backup_operation(
 
 
 def verify_backup(path: str) -> BackupVerifyResult:
-    """Verify a backup file exists and is readable. Basic integrity check."""
+    """Verify a backup with the shared format-aware database pipeline."""
+    from app.services.backup import verify_database_backup
+
     if not os.path.exists(path):
         return BackupVerifyResult(
             ok=False,
@@ -112,26 +152,16 @@ def verify_backup(path: str) -> BackupVerifyResult:
 
     try:
         file_size = os.path.getsize(path)
-    except OSError as e:
+    except OSError as error:
         return BackupVerifyResult(
             ok=False,
             code="backup.verify.unreadable",
-            summary=f"Cannot read backup file: {e}",
+            summary=f"Cannot read backup file: {error}",
             path=path,
             valid=False,
         )
 
-    if file_size == 0:
-        return BackupVerifyResult(
-            ok=False,
-            code="backup.verify.empty",
-            summary=f"Backup file is empty: {path}",
-            path=path,
-            valid=False,
-        )
-
-    is_valid = _quick_verify(path)
-
+    is_valid, message = verify_database_backup(path)
     if is_valid:
         return BackupVerifyResult(
             ok=True,
@@ -142,32 +172,15 @@ def verify_backup(path: str) -> BackupVerifyResult:
             details={"file_size": file_size},
         )
 
+    code = "backup.verify.empty" if file_size == 0 else "backup.verify.invalid"
     return BackupVerifyResult(
-        ok=True,
-        code="backup.verify.readable",
-        summary=f"Backup file is readable but integrity could not be fully verified: {os.path.basename(path)} ({file_size} bytes)",
+        ok=False,
+        code=code,
+        summary=f"Backup is invalid: {message}",
         path=path,
-        valid=True,
+        valid=False,
         details={"file_size": file_size},
-        warnings=["Could not open as SQLite database; file may be compressed or encrypted."],
     )
-
-
-def _quick_verify(path: str) -> bool:
-    """Attempt to open the file as a SQLite database for basic integrity check."""
-    try:
-        with open(path, "rb") as f:
-            header = f.read(16)
-        if header[:6] != b"SQLite":
-            return False
-        conn = sqlite3.connect(path)
-        try:
-            row = conn.execute("PRAGMA integrity_check").fetchone()
-            return row is not None and row[0] == "ok"
-        finally:
-            conn.close()
-    except (sqlite3.Error, OSError):
-        return False
 
 
 def inspect_backup(path: str) -> BackupInspectResult:

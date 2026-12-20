@@ -164,6 +164,14 @@ class TestDeploymentContextFeatureFlags:
         ctx = DeploymentContext.from_config(config)
         assert ctx.is_production is True
 
+    def test_log_to_file_follows_file_enabled(self, app):
+        from app.config.model import LoggingConfig
+
+        disabled = DevLogConfig(logging=LoggingConfig(level="INFO", file_enabled=False))
+        assert DeploymentContext.from_config(disabled).log_to_file is False
+        enabled = DevLogConfig(logging=LoggingConfig(level="DEBUG", file_enabled=True))
+        assert DeploymentContext.from_config(enabled).log_to_file is True
+
 
 class TestRenderResult:
     def test_creation(self):

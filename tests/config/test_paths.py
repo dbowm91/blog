@@ -28,6 +28,36 @@ class TestResolveConfigPath:
         assert result.selected is not None
         assert result.selected.source == "env_var"
 
+    def test_devlog_config_file_alias_is_used(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        alias_config = tmp_path / "alias.toml"
+        alias_config.write_text("[app]\ntitle = 'ALIAS'\n")
+        monkeypatch.delenv("DEVLOG_CONFIG", raising=False)
+        monkeypatch.setenv("DEVLOG_CONFIG_FILE", str(alias_config))
+
+        result = resolve_config_path()
+
+        assert result.selected is not None
+        assert result.selected.path == alias_config
+        assert result.selected.source == "env_var_alias"
+
+    def test_canonical_config_env_wins_over_alias(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        canonical = tmp_path / "canonical.toml"
+        alias = tmp_path / "alias.toml"
+        canonical.write_text("[app]\ntitle = 'CANONICAL'\n")
+        alias.write_text("[app]\ntitle = 'ALIAS'\n")
+        monkeypatch.setenv("DEVLOG_CONFIG", str(canonical))
+        monkeypatch.setenv("DEVLOG_CONFIG_FILE", str(alias))
+
+        result = resolve_config_path()
+
+        assert result.selected is not None
+        assert result.selected.path == canonical
+        assert result.selected.source == "env_var"
+
     def test_nonexistent_candidates_skipped(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

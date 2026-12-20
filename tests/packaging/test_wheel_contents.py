@@ -354,6 +354,12 @@ class TestVersionConsistency:
 
 
 class TestPackageDataCompleteness:
+    def test_includes_openapi_spec_in_wheel(self, wheel_contents):
+        assert "app/openapi.yaml" in wheel_contents
+
+    def test_includes_openapi_spec_in_sdist(self, sdist_contents):
+        assert any(path.endswith("/app/openapi.yaml") for path in sdist_contents)
+
     def test_includes_migrations(self, wheel_contents):
         migration_files = [
             f for f in wheel_contents if f.startswith("migrations/") and f.endswith(".py")

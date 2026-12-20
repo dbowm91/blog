@@ -627,7 +627,7 @@
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.basalt-skin .shell-tree-group::after {
@@ -678,7 +678,7 @@
 }
 
 .public-shell.basalt-skin .shell-tree-meta {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.basalt-skin .shell-tree-item.is-tag {
@@ -777,7 +777,7 @@
 }
 
 .public-shell.basalt-skin .shell-property dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--ba-stencil);
     font-size: 0.66rem;
     letter-spacing: 0.1em;
@@ -851,15 +851,15 @@
 }
 
 .public-shell.basalt-skin .shell-featured-status {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.basalt-skin .contact-detail-key {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.basalt-skin .contact-fact dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 /* --- The status bar ----------------------------------------------------- */
@@ -883,7 +883,7 @@
 }
 
 .public-shell.basalt-skin .shell-status-item.is-end {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.basalt-skin .shell-subscribe-input {
@@ -1361,7 +1361,7 @@
 }
 
 .public-shell.basalt-skin .project-sheet-fact dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--ba-stencil);
     font-size: 0.66rem;
     letter-spacing: 0.12em;

@@ -80,12 +80,6 @@
     box-shadow: inset 0 1px 0 var(--glass-lip);
 }
 
-/* The document does not scroll in the shell, so there is nothing for a back
-   to top button to do. */
-.public-shell .back-to-top {
-    display: none;
-}
-
 /* The topbar reads the way a workspace reads: the brand and the places it
    holds sit together on the left, and the controls sit together on the right.
    The bar is not spread across the window — it is two groups with the space
@@ -120,7 +114,7 @@
         border-radius: 4px;
         font-family: var(--font-mono);
         font-size: 0.72rem;
-        color: var(--text-secondary);
+        color: var(--text-caption);
         transition: background 0.13s ease, color 0.13s ease;
     }
 
@@ -260,19 +254,28 @@
 /* The strip is not given a hidden scrollbar. The house scrollbar is a
    hairline beside the column rather than a bar, so it is the cue that the
    strip continues past the edge, and it costs nothing when the strip
-   fits. The mask on a narrow bar says the same thing by fading the last
-   chip, which is the only cue a strip that is too narrow for a scrollbar
-   can give. */
+   fits. The mask says the same thing by fading the last chip, which is the
+   only cue a strip that is too narrow for a scrollbar can give.
+
+   The script adds the class only while the strip actually overflows, so a
+   strip that fits is not faded and a strip that overflows on a tablet is
+   not left clipped. */
+
+.shell-toolbar-chips.is-overflowing {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 40px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 40px), transparent 100%);
+}
 
 .shell-chip {
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     padding: 3px 9px;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--bg-elevated);
     white-space: nowrap;
+    flex: 0 0 auto;
     transition: border-color 0.15s ease, color 0.15s ease;
 }
 
@@ -417,7 +420,7 @@
     padding: 4px 8px;
     border-radius: 4px;
     border: 1px solid transparent;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     font-size: 0.8rem;
     transition: background 0.13s ease, color 0.13s ease;
 }
@@ -494,7 +497,7 @@
     text-align: left;
     cursor: pointer;
     font: inherit;
-    color: var(--text-secondary);
+    color: var(--text-caption);
 }
 
 .shell-tree-item.is-tag:hover {
@@ -569,7 +572,7 @@
 .shell-property dd {
     margin: 0;
     font-size: 0.74rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     text-align: right;
     overflow-wrap: anywhere;
 }
@@ -608,7 +611,7 @@
 
 .shell-properties-links a {
     font-size: 0.78rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     text-decoration: none;
 }
 
@@ -827,7 +830,7 @@
 .shell-featured-summary {
     font-size: 0.7rem;
     line-height: 1.5;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -888,7 +891,7 @@
 }
 
 .shell-status-item b {
-    color: var(--text-secondary);
+    color: var(--text-caption);
     font-weight: 500;
 }
 
@@ -912,7 +915,7 @@
     padding: 0 7px;
     font-family: var(--font-mono);
     font-size: 0.66rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 3px;
@@ -1075,7 +1078,7 @@
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--bg-elevated);
-    color: var(--text-secondary);
+    color: var(--text-caption);
     font-family: var(--font-mono);
     font-size: 0.7rem;
     cursor: pointer;
@@ -1091,13 +1094,13 @@
 .shell-button.is-primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--text-on-accent);
 }
 
 .shell-button.is-primary:hover {
     background: var(--accent-hover);
     border-color: var(--accent-hover);
-    color: #fff;
+    color: var(--text-on-accent);
 }
 
 .shell-button.is-compact {
@@ -1163,6 +1166,99 @@ input[type="search"].shell-tree-filter-input:focus {
 
 input[type="search"].shell-tree-filter-input::placeholder {
     color: var(--text-caption);
+}
+
+.shell-tree-filter-active {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    color: var(--text-caption);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+}
+
+.shell-tree-filter-active[hidden] {
+    display: none;
+}
+
+.shell-tree-filter-active strong {
+    color: var(--text);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.shell-tree-filter-active button {
+    flex: 0 0 auto;
+    padding: 3px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-caption);
+    font: inherit;
+    cursor: pointer;
+}
+
+.shell-tree-filter-active button:hover {
+    color: var(--text);
+    border-color: var(--text-dim);
+}
+
+.shell-mobile-subscribe {
+    display: none;
+}
+
+.shell-mobile-subscribe label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-caption);
+    font-size: 0.74rem;
+}
+
+.shell-mobile-subscribe-field {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.shell-mobile-subscribe-field input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: max(0.75rem, 16px);
+}
+
+.shell-mobile-subscribe-field button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent-dim);
+    color: var(--accent-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.shell-mobile-subscribe p {
+    margin: 8px 0 0;
+    color: var(--text-caption);
+    font-size: 0.68rem;
+}
+
+.shell-mobile-subscribe a {
+    color: var(--accent-text);
 }
 
 .shell-tree-empty {
@@ -1258,7 +1354,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     margin: 6px 0 0;
     font-size: 0.76rem;
     line-height: 1.6;
-    color: var(--text-secondary);
+    color: var(--text-caption);
 }
 
 .shell-properties-note {
@@ -1285,7 +1381,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
 .shell-property-tag {
     font-family: var(--font-mono);
     font-size: 0.62rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     padding: 2px 7px;
     border: 1px solid var(--border);
     border-radius: 3px;
@@ -1341,7 +1437,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
 }
 
 .shell-status-feed:hover {
-    color: var(--text-secondary);
+    color: var(--accent-text);
 }
 
 .shell-status-item.is-led {
@@ -1403,7 +1499,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
 }
 
 .shell-status-preview-stop:hover {
-    color: var(--text-secondary);
+    color: var(--text);
     border-color: color-mix(in srgb, var(--border) 55%, var(--text-caption));
 }
 
@@ -1414,7 +1510,6 @@ input[type="search"].shell-tree-filter-input::placeholder {
    rather than a magazine page. The blog's own reading measure still holds in
    the classic layout, where the column is the page. */
 .public-shell .post-full {
-    max-width: none;
     border-radius: 0;
     border-left: 0;
     border-right: 0;
@@ -1437,11 +1532,6 @@ input[type="search"].shell-tree-filter-input::placeholder {
         color-mix(in srgb, var(--bg-surface) 84%, transparent) 0%,
         rgba(0, 0, 0, 0.4) 100%
     );
-}
-
-.public-shell .prose {
-    max-width: none;
-    margin-inline: 0;
 }
 
 /* The article runs to the column's edges. The two side panels have already
@@ -1737,13 +1827,64 @@ input[type="search"].shell-tree-filter-input::placeholder {
         display: none;
     }
 
-    /* Seven categories never fit on a narrow bar, so the strip scrolls — and
-       a chip cut off mid-word reads as broken rather than as more to come.
-       The fade says there is more. It is safe to fade unconditionally here
-       because on a bar this narrow the strip always overflows. */
-    .shell-toolbar-chips {
-        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
-        mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    .shell-palette-trigger {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .shell-mobile-subscribe {
+        display: block;
+        margin: 12px 8px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+    }
+
+    /* The count and the GitHub button are the two things the toolbar can
+       spare: the count is already stated in the inventory, and the GitHub
+       link is in the header or the mobile menu. The chips keep the width
+       they need and the fade says where they continue. */
+    .shell-toolbar-right {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    /* The GitHub mark is the last control in the bar, and below this width
+       it pushes the bar onto a second row. It is still in the mobile menu. */
+    .public-shell .shell-github-link {
+        display: none;
+    }
+
+    .public-shell .nav-container {
+        flex-wrap: nowrap;
+    }
+}
+
+/* The GitHub link lives in the mobile menu below 480px: the topbar has no
+   room for it there, and the toolbar gives it up to the chips. */
+.shell-tree-github {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12px 8px 0;
+    padding: 12px 8px 0;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-caption);
+    text-decoration: none;
+}
+
+.shell-tree-github:hover {
+    color: var(--text);
+}
+
+@media (max-width: 480px) {
+    .shell-tree-github {
+        display: flex;
     }
 }
 
@@ -1846,7 +1987,7 @@ input[type="text"].shell-palette-input::placeholder {
     border-radius: 4px;
     cursor: pointer;
     font-size: 0.82rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
 }
 
 .shell-palette-item.is-selected {
@@ -1930,11 +2071,11 @@ input[type="text"].shell-palette-input::placeholder {
        panel it would have opened. */
     .public-shell .shell-icon-btn,
     .public-shell .theme-toggle {
-        width: 32px;
-        height: 32px;
-        min-width: 32px;
-        min-height: 32px;
-        flex: 0 0 32px;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        flex: 0 0 44px;
     }
 
     /* The filter chips are the other way into the work, and 11px type on a
@@ -1953,7 +2094,7 @@ input[type="text"].shell-palette-input::placeholder {
     /* The magnifier in the topbar is the way into the search, and the
        palette it opens is the way into everything. */
     .shell-palette-trigger {
-        height: 32px;
+        min-height: 44px;
     }
 
     /* The brand is the way home, and it was 27px tall. */
@@ -1965,12 +2106,18 @@ input[type="text"].shell-palette-input::placeholder {
     /* The bar along the bottom grows a little to make room for the feed,
        which was a 12px mark and is now something a finger can find. */
     .public-shell .shell-statusbar {
-        height: 34px;
+        height: 44px;
     }
 
     .shell-status-feed {
-        padding: 8px 10px;
-        margin: -8px -10px;
+        display: inline-grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        margin: 0;
     }
 
     .shell-status-feed svg {
@@ -1990,6 +2137,21 @@ input[type="text"].shell-palette-input::placeholder {
         height: 28px;
         padding: 0 12px;
         font-size: 0.72rem;
+    }
+}
+
+/* A thumb is not a mouse. The 44px target belongs to the pointer, not to
+   the width of the window: a tablet at 1024px with a touch screen needs
+   the same target as a phone at 390px. The visible controls keep their
+   desktop density where the pointer is fine. */
+@media (pointer: coarse) {
+    .public-shell .shell-icon-btn,
+    .public-shell .theme-toggle,
+    .public-shell .shell-palette-trigger,
+    .public-shell .shell-chip,
+    .public-shell .shell-button.is-compact {
+        min-width: 44px;
+        min-height: 44px;
     }
 }
 

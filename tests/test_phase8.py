@@ -363,8 +363,11 @@ class TestBackupRestore:
             for f in os.listdir(backup_dir):
                 os.remove(os.path.join(backup_dir, f))
         authenticated_client.post("/admin/backup/create")
-        backups = [f for f in os.listdir(backup_dir) if f.startswith("blog_")]
+        entries = [f for f in os.listdir(backup_dir) if f.startswith("blog_")]
+        backups = [f for f in entries if ".db" in f]
+        archives = [f for f in entries if f.endswith("_uploads.tar")]
         assert len(backups) == 1
+        assert len(archives) == 1
         response = authenticated_client.post(
             f"/admin/backup/delete/{backups[0]}",
             follow_redirects=True,

@@ -115,6 +115,7 @@ For `backdrop-filter: blur()`, use `will-change: backdrop-filter` in CSS:
 - The **glass** tokens (`--glass-fill`, `--glass-surface`, `--glass-blur`, `--glass-edge`, `--glass-lip`, `--glass-tile`) live in `base.css` and are mirrored in `critical.css`, which paints the shell's chrome first. A pane of glass names no colour of its own — it takes the tokens, so it follows the theme and the colour scheme
 - The shell's **status bar is a row of the frame**, not a fixed overlay, and `critical.css` copies the rule — it out-ranks `shell.css` on specificity
 - The shell's **readable text takes the caption role** (`--text-caption`). The dim role does not clear the AA floor against a pane of glass. Icons keep the dim role
+- The shell's **primary button takes the derived ink** (`--text-on-accent`, `.shell-button.is-primary`); a literal white fell below the floor on 42 of the 56 themes. The **filter chips never shrink** (`flex: 0 0 auto`) — the strip scrolls. The **light category chip** mixes its hue at 40% with `--text-caption`
 
 ## Syntax Highlighting
 

@@ -68,6 +68,40 @@ def test_uploaded_video_markup_survives_only_for_local_uploads():
     assert "evil.example" not in external
 
 
+def test_uploaded_audio_markup_survives_for_safe_upload_urls():
+    rendered = render_markdown(
+        '<audio controls preload="metadata"><source src="/static/uploads/clip.mp3" '
+        'type="audio/mpeg"></audio>'
+    )
+
+    assert "<audio" in rendered
+    assert 'controls=""' in rendered
+    assert 'preload="metadata"' in rendered
+    assert '<source src="/static/uploads/clip.mp3" type="audio/mpeg">' in rendered
+
+    direct = render_markdown(
+        '<audio src="/static/uploads/clip.flac" controls preload="none"></audio>'
+    )
+    assert "<audio" in direct
+    assert 'src="/static/uploads/clip.flac"' in direct
+
+
+def test_uploaded_audio_rejects_unsafe_urls_and_attributes():
+    unsafe = (
+        '<audio controls src="javascript:alert(1)" onerror="alert(1)"></audio>',
+        '<audio controls><source src="data:audio/mpeg;base64,AAAA" type="audio/mpeg"></audio>',
+        '<audio controls src="https://evil.example/clip.mp3" autoplay></audio>',
+    )
+    for markup in unsafe:
+        rendered = render_markdown(markup)
+        assert "<audio" not in rendered
+        assert "javascript:" not in rendered
+        assert "data:audio" not in rendered
+        assert "evil.example" not in rendered
+        assert "onerror" not in rendered
+        assert "autoplay" not in rendered
+
+
 def test_html_block_marker_inside_fenced_code_is_not_interpreted():
     rendered = render_markdown("```text\n:::html\n<iframe src='bad'>\n:::\n```")
     assert "&lt;iframe" in rendered

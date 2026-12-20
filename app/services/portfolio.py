@@ -116,6 +116,21 @@ def category_blurb(category: str) -> str:
     return CATEGORY_BLURBS.get((category or "").strip().lower(), "")
 
 
+def license_label(value: Any) -> str:
+    """Return a display licence, or nothing when GitHub could not identify one.
+
+    GitHub writes ``NOASSERTION`` when the repository has no recognised
+    licence file and ``NONE`` when it is unlicensed; neither names a
+    licence to show a reader.
+    """
+    if value is None:
+        return ""
+    name = str(value).strip()
+    if name.upper() in {"NOASSERTION", "NONE"}:
+        return ""
+    return name
+
+
 def project_tags(project: Any) -> tuple[str, ...]:
     """Return the tags a project is filed under.
 
@@ -247,8 +262,15 @@ def build_portfolio_model(
     projects: list[Any],
     *,
     site_description: str = "",
+    is_homepage: bool = False,
 ) -> PortfolioModel:
-    """Build the portfolio landing model from the published projects."""
+    """Build the portfolio landing model from the published projects.
+
+    The directory is the full catalogue; the homepage is the hybrid view of
+    the same work. The headline is the only copy that differs: the home has
+    to say something of its own rather than repeat the directory's title
+    word for word.
+    """
     cards: list[PortfolioProject] = []
 
     for project in projects:
@@ -314,7 +336,7 @@ def build_portfolio_model(
 
     return PortfolioModel(
         eyebrow="Portfolio",
-        headline="Every project on this site.",
+        headline="Things I build." if is_homepage else "Every project on this site.",
         lede=(
             site_description
             or "Each project carries its own landing layout, its own theme and its own body copy."

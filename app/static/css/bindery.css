@@ -691,7 +691,7 @@
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.bindery-skin .shell-tree-group::after {
@@ -742,7 +742,7 @@
 .public-shell.bindery-skin .shell-tree-meta {
     font-family: var(--font-mono);
     font-size: 0.62rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 /* A tag is a small slip of paper with a word on it. */
@@ -861,7 +861,7 @@
     font-size: 0.6rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.bindery-skin .shell-property dd {
@@ -947,7 +947,7 @@
     font-size: 0.6rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.bindery-skin .contact-fact dt {
@@ -955,7 +955,7 @@
     font-size: 0.6rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 /* --- The status bar ----------------------------------------------------- */
@@ -982,7 +982,7 @@
 }
 
 .public-shell.bindery-skin .shell-status-item.is-end {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.bindery-skin .shell-subscribe-input {
@@ -1490,7 +1490,6 @@
     font-size: 0.9rem;
     line-height: 1.65;
     overflow-wrap: anywhere;
-    white-space: pre-line;
 }
 
 .public-shell.bindery-skin .comment-reply-link {
@@ -1930,7 +1929,7 @@
 .public-shell.bindery-skin .portfolio-chip.is-active {
     color: var(--bd-lead);
     border-color: color-mix(in srgb, var(--bd-lead) 58%, transparent);
-    background: color-mix(in srgb, var(--bd-lead) 13%, transparent);
+    background: color-mix(in srgb, var(--bd-lead) 13%, var(--bd-panel-raised));
 }
 
 .public-shell.bindery-skin .project-sheet {
@@ -1963,7 +1962,7 @@
     font-size: 0.6rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.bindery-skin .project-sheet-fact dd {

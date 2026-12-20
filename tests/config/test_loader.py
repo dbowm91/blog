@@ -13,6 +13,7 @@ from app.config.loader import (
     _resolve_celery_broker_url,
     _resolve_database_uri,
     _resolve_redis_url,
+    _resolve_rate_limit_storage_url,
     load_effective_config,
 )
 from app.config.model import DevLogConfig
@@ -131,6 +132,28 @@ class TestResolveRedisUrl:
         assert _resolve_redis_url({}) == "redis://localhost:6379/0"
 
 
+class TestResolveRateLimitStorageUrl:
+    def test_explicit_uri_wins(self) -> None:
+        raw = {"redis_rate_limit_url": "redis://limit:6379/5"}
+        assert _resolve_rate_limit_storage_url(raw, "production", "redis://redis:6379/0") == (
+            "redis://limit:6379/5"
+        )
+
+    def test_production_uses_cache_url_before_redis_url(self) -> None:
+        raw = {"redis_cache_url": "redis://cache:6379/2"}
+        assert _resolve_rate_limit_storage_url(raw, "production", "redis://redis:6379/0") == (
+            "redis://cache:6379/2"
+        )
+
+    def test_production_falls_back_to_redis_url(self) -> None:
+        assert _resolve_rate_limit_storage_url({}, "production", "redis://redis:6379/0") == (
+            "redis://redis:6379/0"
+        )
+
+    def test_nonproduction_keeps_memory_default(self) -> None:
+        assert _resolve_rate_limit_storage_url({}, "development", "redis://redis:6379/0") == ""
+
+
 class TestApplyEnvOverrides:
     def test_env_overrides_raw(self) -> None:
         raw = {"secret_key": "old"}
@@ -215,6 +238,82 @@ class TestLoadEnvFile:
 
 
 class TestLoadEffectiveConfig:
+    def test_blank_env_file_and_process_values_preserve_toml(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        config_file = tmp_path / "config.toml"
+        config_file.write_text(
+            "[site]\nbase_url = 'https://config.example.com'\n"
+            "[server]\nport = 5080\n"
+            "[logging]\nfile_enabled = true\n"
+        )
+        env_file = tmp_path / ".env"
+        env_file.write_text("BASE_URL=\nSERVER_PORT=\nLOG_FILE_ENABLED=\n")
+        for key in ("BASE_URL", "SERVER_PORT", "LOG_FILE_ENABLED"):
+            monkeypatch.setenv(key, "")
+
+        config = load_effective_config(config_path=config_file, env_file=env_file)
+
+        assert config.site.base_url == "https://config.example.com"
+        assert config.server.port == 5080
+        assert config.logging.file_enabled is True
+
+    def test_env_file_values_override_toml_and_process_blanks(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        config_file = tmp_path / "config.toml"
+        config_file.write_text(
+            "[site]\nbase_url = 'https://config.example.com'\n"
+            "[server]\nport = 5080\n"
+            "[logging]\nfile_enabled = true\n"
+        )
+        env_file = tmp_path / ".env"
+        env_file.write_text(
+            "BASE_URL=https://file.example.com\nSERVER_PORT=5081\nLOG_FILE_ENABLED=false\n"
+        )
+        for key in ("BASE_URL", "SERVER_PORT", "LOG_FILE_ENABLED"):
+            monkeypatch.setenv(key, "")
+
+        config = load_effective_config(config_path=config_file, env_file=env_file)
+
+        assert config.site.base_url == "https://file.example.com"
+        assert config.server.port == 5081
+        assert config.logging.file_enabled is False
+
+    def test_nonblank_process_values_override_toml(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        config_file = tmp_path / "config.toml"
+        config_file.write_text(
+            "[site]\nbase_url = 'https://config.example.com'\n"
+            "[server]\nport = 5080\n"
+            "[logging]\nfile_enabled = true\n"
+        )
+        monkeypatch.setenv("BASE_URL", "https://process.example.com")
+        monkeypatch.setenv("SERVER_PORT", "5082")
+        monkeypatch.setenv("LOG_FILE_ENABLED", "false")
+
+        config = load_effective_config(config_path=config_file, skip_env_file=True)
+
+        assert config.site.base_url == "https://process.example.com"
+        assert config.server.port == 5082
+        assert config.logging.file_enabled is False
+
+    def test_blank_required_secrets_still_fail_app_factory(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app import create_app
+
+        config_file = tmp_path / "config.toml"
+        config_file.write_text("")
+        env_file = tmp_path / ".env"
+        env_file.write_text("SECRET_KEY=\nADMIN_PASSWORD=\n")
+        monkeypatch.setenv("SECRET_KEY", "")
+        monkeypatch.setenv("ADMIN_PASSWORD", "")
+
+        with pytest.raises(RuntimeError, match="SECRET_KEY is required"):
+            create_app(config_path=config_file, env_file=env_file)
+
     def test_with_explicit_path(self, tmp_config_file: Path, patched_env: None) -> None:
         config = load_effective_config(config_path=tmp_config_file, skip_env_file=True)
         assert isinstance(config, DevLogConfig)
@@ -235,6 +334,13 @@ class TestLoadEffectiveConfig:
         config = load_effective_config(config_path=tmp_config_file, skip_env_file=True)
         assert config.secret_key == "env-secret-key-12345678901234567890"
         assert config.admin_password == "env-password"
+
+    def test_admin_email_process_env_override(
+        self, tmp_config_file: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("ADMIN_EMAIL", " Recovery@Example.com ")
+        config = load_effective_config(config_path=tmp_config_file, skip_env_file=True)
+        assert config.admin.email == " Recovery@Example.com "
 
     def test_env_file_wins_over_toml_for_redis_url(
         self, tmp_config_file: Path, tmp_path: Path, patched_env: None

@@ -39,6 +39,16 @@ def _sample_config() -> DevLogConfig:
 
 
 class TestConfigToToml:
+    def test_written_config_has_no_unknown_schema_fields(self) -> None:
+        from app.config.validation import validate_schema
+
+        parsed = tomllib.loads(config_to_toml(_sample_config()))
+        findings = validate_schema(parsed)
+        unknown = [
+            f for f in findings if f.code in ("schema.unknown_field", "schema.unknown_section")
+        ]
+        assert unknown == []
+
     def test_writes_every_model_section(self) -> None:
         toml_text = config_to_toml(_sample_config())
         parsed = tomllib.loads(toml_text)

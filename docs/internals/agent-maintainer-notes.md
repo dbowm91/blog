@@ -799,11 +799,14 @@ the lockout does.
 Where the limit now lives:
 
 - `nginx/conf.d/blog.conf` - `location = /login` and `location = /admin/login`
-  share the `login` zone; `nginx/nginx.conf` defines the zone at `rate=5r/m`.
+  share the `login` zone; `location /admin/` uses the `admin` zone with
+  `burst=10 nodelay`. `nginx/nginx.conf` defines the zones at `rate=5r/m` and
+  `rate=20r/m`.
 - `app/deployment/proxy.py::render_nginx_config` - emits the
-  `limit_req_zone` directives and both login locations. The file must be
-  included from the **http** context, because `limit_req_zone` is only valid
-  there.
+  `limit_req_zone` directives, both exact login locations and a `location
+  /admin/` block after them on the `admin` zone; `/health` stays exempt. The
+  file must be included from the **http** context, because `limit_req_zone` is
+  only valid there.
 - Caddy has no built-in rate limiting. `render_caddyfile` now warns that the
   proxy needs a plugin (for example `caddy-ratelimit`) or a WAF in front.
 

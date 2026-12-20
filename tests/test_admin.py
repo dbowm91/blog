@@ -115,17 +115,31 @@ def test_logout(authenticated_client):
 import io  # noqa: E402
 
 
+def _image_upload_bytes(fmt: str, mode: str = "RGB") -> bytes:
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new(mode, (2, 2)).save(buf, format=fmt)
+    return buf.getvalue()
+
+
+def _gif_upload_bytes(version: bytes) -> bytes:
+    data = _image_upload_bytes("GIF", "P")
+    return version + data[6:]
+
+
 def test_upload_valid_image(authenticated_client, db):
     """Test uploading a valid image with a post."""
     data = {
         "title": "Post with Image",
         "body": "Content",
-        "image": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 50), "test.png"),
+        "image": (io.BytesIO(_image_upload_bytes("PNG")), "test.png"),
     }
     response = authenticated_client.post(
         "/admin/new", data=data, content_type="multipart/form-data", follow_redirects=True
     )
     assert response.status_code == 200
+    assert b"Post created" in response.data
 
 
 def test_upload_invalid_extension(authenticated_client, db):
@@ -173,8 +187,7 @@ def test_dashboard_shows_stats(authenticated_client):
 
 def test_upload_gif87a_image(authenticated_client, db):
     """Test uploading a valid GIF87a image."""
-    # GIF87a header + minimal valid GIF
-    gif87a = b"GIF87a" + b"\x00" * 100  # fake image data
+    gif87a = _gif_upload_bytes(b"GIF87a")
     data = {
         "title": "Post with GIF87a",
         "body": "Content",
@@ -189,7 +202,7 @@ def test_upload_gif87a_image(authenticated_client, db):
 
 def test_upload_gif89a_image(authenticated_client, db):
     """Test uploading a valid GIF89a image."""
-    gif89a = b"GIF89a" + b"\x00" * 100
+    gif89a = _gif_upload_bytes(b"GIF89a")
     data = {
         "title": "Post with GIF89a",
         "body": "Content",
@@ -307,7 +320,7 @@ def test_delete_media_authenticated(authenticated_client, db):
     data = {
         "title": "Post with Image",
         "body": "Content",
-        "image": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 50), "test_delete.png"),
+        "image": (io.BytesIO(_image_upload_bytes("PNG")), "test_delete.png"),
     }
     response = authenticated_client.post(
         "/admin/new", data=data, content_type="multipart/form-data", follow_redirects=True
@@ -804,3 +817,162 @@ def test_delete_page(authenticated_client, db):
     assert response.status_code == 200
     assert b"deleted" in response.data.lower()
     assert db.session.get(Page, page_id) is None
+
+
+def test_forgot_password_by_email_case_insensitive(client, admin_user, db, monkeypatch):
+    """Forgot password accepts an email address regardless of case."""
+    send_called = []
+
+    def mock_send_task(user_id, token):
+        send_called.append((user_id, token))
+
+    monkeypatch.setattr("app.tasks.send_password_reset_task.delay", mock_send_task)
+    from unittest.mock import patch
+
+    with patch("app.routes.admin.auth.time.sleep"):
+        response = client.post(
+            "/admin/forgot-password",
+            data={"identifier": "ADMIN@Example.COM"},
+            follow_redirects=True,
+        )
+    assert response.status_code == 200
+    assert b"If that account exists" in response.data
+    assert len(send_called) == 1
+    user = db.session.get(admin_user.__class__, admin_user.id)
+    assert user.reset_token is not None
+    assert user.reset_token_expires_at is not None
+
+
+def test_forgot_password_account_without_email_is_generic(client, db, monkeypatch):
+    """An account without a deliverable email gets no task and a generic response."""
+    from unittest.mock import patch
+    from app.models import User
+
+    user = User(username="noemail", email=None, is_admin=True)
+    user.set_password(TEST_PASSWORD)
+    db.session.add(user)
+    db.session.commit()
+    user_id = user.id
+
+    send_called = []
+    monkeypatch.setattr(
+        "app.tasks.send_password_reset_task.delay",
+        lambda uid, token: send_called.append((uid, token)),
+    )
+    with patch("app.routes.admin.auth.time.sleep") as mock_sleep:
+        response = client.post(
+            "/admin/forgot-password",
+            data={"identifier": "noemail"},
+            follow_redirects=True,
+        )
+    assert response.status_code == 200
+    assert b"If that account exists" in response.data
+    assert send_called == []
+    assert mock_sleep.called
+    refreshed = db.session.get(User, user_id)
+    assert refreshed.reset_token is None
+
+
+def test_forgot_password_invalid_stored_email_is_generic(client, db, monkeypatch):
+    """An account whose stored email is invalid gets no task and a generic response."""
+    from unittest.mock import patch
+    from app.models import User
+
+    user = User(username="bademail", email="not-an-email", is_admin=True)
+    user.set_password(TEST_PASSWORD)
+    db.session.add(user)
+    db.session.commit()
+    user_id = user.id
+
+    send_called = []
+    monkeypatch.setattr(
+        "app.tasks.send_password_reset_task.delay",
+        lambda uid, token: send_called.append((uid, token)),
+    )
+    with patch("app.routes.admin.auth.time.sleep"):
+        response = client.post(
+            "/admin/forgot-password",
+            data={"identifier": "bademail"},
+            follow_redirects=True,
+        )
+    assert response.status_code == 200
+    assert b"If that account exists" in response.data
+    assert send_called == []
+    assert db.session.get(User, user_id).reset_token is None
+
+
+def test_forgot_password_ambiguous_email_skips_task(client, db, monkeypatch):
+    """Case-colliding email matches are treated as ambiguous and skipped."""
+    from unittest.mock import patch
+    from app.models import User
+
+    first = User(username="dupe1", email="Dupe@example.com", is_admin=True)
+    second = User(username="dupe2", email="dupe@example.com", is_admin=True)
+    for user in (first, second):
+        user.set_password(TEST_PASSWORD)
+    db.session.add_all([first, second])
+    db.session.commit()
+    first_id, second_id = first.id, second.id
+
+    send_called = []
+    monkeypatch.setattr(
+        "app.tasks.send_password_reset_task.delay",
+        lambda uid, token: send_called.append((uid, token)),
+    )
+    with patch("app.routes.admin.auth.time.sleep"):
+        response = client.post(
+            "/admin/forgot-password",
+            data={"identifier": "DUPE@example.com"},
+            follow_redirects=True,
+        )
+    assert response.status_code == 200
+    assert b"If that account exists" in response.data
+    assert send_called == []
+    assert db.session.get(User, first_id).reset_token is None
+    assert db.session.get(User, second_id).reset_token is None
+
+
+def test_reset_password_token_revokes_existing_admin_session(app, admin_user, db):
+    """The token reset flow invalidates existing admin sessions and cookies."""
+    import secrets
+    from datetime import datetime, timedelta, timezone
+    from app.models import AdminSession
+    from app.routes.admin.auth import _hash_token
+
+    session_client = app.test_client()
+    login = session_client.post(
+        "/admin/login", data={"username": "admin", "password": TEST_PASSWORD}
+    )
+    assert login.status_code == 302
+    assert session_client.get("/admin/").status_code == 200
+
+    token = secrets.token_hex(32)
+    user = db.session.get(admin_user.__class__, admin_user.id)
+    user.reset_token = _hash_token(token)
+    user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
+    db.session.commit()
+
+    reset_client = app.test_client()
+    response = reset_client.post(
+        f"/admin/reset/{token}",
+        data={"password": "NewPass123!", "confirm_password": "NewPass123!"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Your password has been reset" in response.data
+
+    assert session_client.get("/admin/").status_code == 302
+    db.session.expire_all()
+    remaining = (
+        db.session.execute(db.select(AdminSession).where(AdminSession.user_id == admin_user.id))
+        .scalars()
+        .all()
+    )
+    assert remaining == []
+
+    fresh_client = app.test_client()
+    fresh_login = fresh_client.post(
+        "/admin/login", data={"username": "admin", "password": "NewPass123!"}
+    )
+    assert fresh_login.status_code == 302
+    assert fresh_client.get("/admin/").status_code == 200

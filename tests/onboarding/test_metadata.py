@@ -115,3 +115,13 @@ class TestIsCompleteMetadata:
         meta = _make_metadata(completed_at="2025-06-15T12:00:00")
 
         assert is_complete(meta) is True
+
+
+def test_roundtrip_preserves_admin_email(tmp_path):
+    meta = _make_metadata(admin_email="admin@example.com")
+    save_metadata(tmp_path, meta)
+
+    loaded = load_metadata(tmp_path)
+
+    assert loaded is not None
+    assert loaded.admin_email == "admin@example.com"

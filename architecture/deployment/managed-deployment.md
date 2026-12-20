@@ -1,24 +1,24 @@
 # Managed Deployment (`app/deployment/`)
 
-The layer that renders host-level configuration for a native (non-Docker) installation, installs it atomically, detects drift between the installed files and the desired state, and drives the service lifecycle. It is reached through `devlog deploy render|install|check` and the top-level `devlog start|stop|restart|status|logs` commands. It is **not** the Docker path — the container bundle is owned by `docker-compose.yml`, `nginx/` and the `Dockerfile` (see [Docker](docker.md)).
+The layer that renders host-level configuration for native and Docker installations, validates and installs it atomically, tracks the installed files in a managed manifest, detects drift, and drives the service lifecycle. It is reached through `devlog deploy render|install|check`, the top-level `devlog start|stop|restart|status|logs` commands, and the foreground `devlog serve|worker|scheduler` runners. The generated Compose target follows the repository container contract, but the container bundle itself is still owned by `docker-compose.yml`, `nginx/` and the `Dockerfile` (see [Docker](docker.md)).
 
-Everything here is a pure function over a `DeploymentContext` until the install step: renderers turn a context into text, the installer writes that text to disk, and the drift checker compares what is on disk against what the renderers would produce now. The renderers never touch the host; only `app/deployment/install.py` does.
+Everything here is a pure function over a `DeploymentContext` until the install step: renderers turn a context into text, validators inspect that text, the installer writes it to disk, and the drift checker compares installed files against the managed manifest. Renderers never touch the host; only `app/deployment/install.py`, `app/deployment/drift.py` when saving a manifest, and the lifecycle command wrapper touch the host.
 
 ## Module Layout
 
 | File | Purpose |
 |---|---|
-| `app/deployment/__init__.py` | Public re-exports of the renderers, install types and drift helpers |
+| `app/deployment/__init__.py` | Public re-exports of renderers, validators, error-free compose helpers, install helpers, drift inspection and lifecycle resolvers |
 | `app/deployment/model.py` | `DeploymentContext`, `RenderResult`, `validate_deployment_context()` |
 | `app/deployment/systemd.py` | `render_web_unit()`, `render_worker_unit()`, `render_scheduler_unit()`, `validate_unit()` |
-| `app/deployment/compose.py` | `render_compose()`, `render_compose_env()` |
+| `app/deployment/compose.py` | `render_compose()`, `render_compose_env()`, `validate_compose()`, `validate_compose_env()`, `GENERATED_ENV_FILENAME` |
 | `app/deployment/proxy.py` | `render_caddyfile()`, `render_nginx_config()`, `validate_caddyfile()`, `validate_nginx_config()` |
 | `app/deployment/logrotate.py` | `render_logrotate()` |
-| `app/deployment/install.py` | `ManagedFile`, `InstallPlan`, `InstallResult`, `plan_installation()`, `execute_installation()`, `backup_file()`, `restore_backups()` |
-| `app/deployment/drift.py` | `DriftStatus`, `DriftItem`, `DriftReport`, `compute_content_hash()`, `check_drift()`, `load_managed_manifest()`, `save_managed_manifest()` |
-| `app/deployment/lifecycle.py` | `ServiceBackend`, `ServiceStatus`, `LifecycleStatus`, `detect_backend()`, `get_service_status()`, `start_service()`, `stop_service()`, `restart_service()`, `get_logs()`, `run_command()` |
+| `app/deployment/install.py` | `ManagedFile`, `InstallPlan`, `InstallResult`, `resolve_target_path()`, `plan_installation()`, `execute_installation()`, `atomic_write()`, `backup_file()`, `restore_backups()` |
+| `app/deployment/drift.py` | `DriftStatus`, `DriftItem`, `DriftReport`, `ManifestInspection`, `MANIFEST_FILENAME`, `IGNORED_UNMANAGED_NAMES`, `compute_content_hash()`, `check_drift()`, `inspect_managed_manifest()`, `load_managed_manifest()`, `save_managed_manifest()` |
+| `app/deployment/lifecycle.py` | `ServiceBackend`, `ServiceStatus`, `LifecycleStatus`, `detect_backend()`, `resolve_install_mode()`, `resolve_installation_metadata()`, `resolve_compose_dir()`, `get_service_status()`, `start_service()`, `stop_service()`, `restart_service()`, `get_logs()`, `run_command()` |
 
-The service wrapper the CLI calls is `app/services/operations/deploy.py`; it owns the `OperationResult` shaping and the `deploy_render()` / `deploy_install()` / `deploy_check()` / `lifecycle_*()` entry points. The operator surface is `devlog_cli/commands/deploy.py` and `devlog_cli/commands/lifecycle.py`.
+The service wrapper the CLI calls is `app/services/operations/deploy.py`; it owns the `OperationResult` shaping, the validation pipeline, manifest writes and the `deploy_render()` / `deploy_install()` / `deploy_check()` / `lifecycle_*()` entry points. The operator surface is `devlog_cli/commands/deploy.py`, `devlog_cli/commands/lifecycle.py` and `devlog_cli/commands/serve.py`.
 
 ## The Deployment Context
 
@@ -32,77 +32,110 @@ The service wrapper the CLI calls is `app/services/operations/deploy.py`; it own
 | `metadata` | `InstallationMetadata \| None` | `InstallationMetadata.load(paths.installation_metadata.path)` when that file exists |
 | `version` | `str` | `importlib.metadata.version("devlog")`, falling back to `"0.0.0"` |
 
-Derived properties are the renderers' only vocabulary for "what kind of install is this":
+Derived properties are the renderers' vocabulary for what kind of install this is:
 
 | Property | Derivation |
 |---|---|
 | `is_system` / `is_user` / `is_docker` / `is_development` | Comparison against `mode` |
-| `service_user` / `service_group` | `"devlog"` in system mode, otherwise `getpass.getuser()` |
+| `service_user` / `service_group` | `"devlog"` in system mode, otherwise the current user (`getpass.getuser()`, falling back to `"devlog"`) |
 | `bind_address` / `bind_port` | `config.server.host` / `config.server.port` |
 | `public_url` | `config.site.base_url` |
 | `has_redis` / `has_celery` / `has_scheduler` / `has_smtp` | `config.redis.url`, `config.celery.broker_url`, `config.scheduler.enabled`, `config.email.smtp_host` |
 | `is_production` | `config.is_production()` — `flask_env == "production"` |
-| `log_to_file` | `config.logging.level != "DEBUG"` or the log directory already exists |
+| `log_to_file` | `config.logging.file_enabled` — the logging destination decision, not the log level |
 
-`validate_deployment_context(ctx)` returns a list of error strings, currently two checks:
+`validate_deployment_context(ctx)` returns a list of error strings:
 
 - Scheduler enabled but `config.celery.broker_url` is empty — scheduled jobs will not execute without a broker.
 - Scheduler enabled in `InstallMode.DEVELOPMENT` — the scheduler unit is not generated for a foreground deployment.
 
-The function is exported from `app/deployment/__init__.py` and exercised by the test suite, but the deploy service never calls it (see [Notes and Gotchas](#notes-and-gotchas)).
+All three deploy operations call it before rendering or writing. A non-empty list fails the operation with `deploy.<operation>.invalid_context`; no files are returned, installed or checked.
+
+## Validation and Operation Pipeline
+
+`deploy_render()`, `deploy_install()` and `deploy_check()` all run the same fail-closed pipeline:
+
+1. Build the `DeploymentContext` from the active app configuration and the requested mode. A bad mode or configuration access error returns `deploy.<operation>.context_error`.
+2. Call `validate_deployment_context(ctx)`.
+3. Resolve the requested targets — `all` expands to `systemd`, `compose`, `caddy`, `nginx`, `logrotate` — and render each one.
+4. Validate every rendered artifact with its target validator. Import errors, renderer exceptions and validation errors are collected as errors.
+5. If any error exists, fail with `deploy.<operation>.validation_failed`; render returns no files, install writes nothing, and check does not evaluate drift.
+
+| Target | Validator | Checks |
+|---|---|---|
+| systemd | `validate_unit()` | Required `[Unit]`, `[Service]`, `[Install]` sections; NUL/CR rejection; shell interpolation in `ExecStart=`; unescaped `%` in `Environment=` |
+| compose | `validate_compose()` / `validate_compose_env()` | Required services, volumes, profiles, `docker-compose.env` env-file reference, required secret interpolation; env-file key syntax, duplicates, CR/NUL and secret-key exclusion |
+| caddy | `validate_caddyfile()` | Brace balance and at least one block |
+| nginx | `validate_nginx_config()` | Declared vs referenced `limit_req` zones, brace balance, semicolons on `listen`/`server_name`, opening braces on `server`/`upstream` |
+| logrotate | inline in the service | Non-empty content containing a policy block |
+
+Only targets that pass validation are returned by `deploy_render()`; any failure suppresses the entire result for that operation. This means a malformed unit, proxy file or Compose file cannot reach disk through `deploy_install()`.
 
 ## Renderers
 
-Every renderer returns a `RenderResult`: `content`, `filename`, `managed`, `warnings`, `permissions` (default `0o644`) and `description`. `filename` is a bare name, not a path — the installer decides where it lands.
+Every renderer returns a `RenderResult`: `content`, `filename`, `managed`, `warnings`, `permissions` (default `0o644`), `description` and `target`. `filename` is a bare name, not a path — the installer and target validators decide where it lands.
 
 ### systemd Units
 
-Three entry points in `app/deployment/systemd.py`, all taking `user_unit: bool = False`:
+Three entry points in `app/deployment/systemd.py`, all taking `user_unit: bool = False`. Both system and user scopes use the same canonical non-template filename:
 
 | Entry point | Emitted filename | Returns `None` when |
 |---|---|---|
-| `render_web_unit(ctx, *, user_unit=False)` | `devlog-web.service` / `devlog-web@.service` | never |
-| `render_worker_unit(ctx, *, user_unit=False)` | `devlog-worker.service` / `devlog-worker@.service` | `not ctx.has_celery` |
-| `render_scheduler_unit(ctx, *, user_unit=False)` | `devlog-scheduler.service` / `devlog-scheduler@.service` | `not ctx.has_scheduler` |
+| `render_web_unit(ctx, *, user_unit=False)` | `devlog-web.service` | never |
+| `render_worker_unit(ctx, *, user_unit=False)` | `devlog-worker.service` | `not ctx.has_celery` |
+| `render_scheduler_unit(ctx, *, user_unit=False)` | `devlog-scheduler.service` | `not ctx.has_scheduler` |
 
-All three share the same hardening block: `EnvironmentFile` pointing at `paths.env_file`, `ExecStartPre=/usr/bin/test -d` for each of the data / log / runtime directories, `Restart=on-failure`, `RestartSec=5`, `TimeoutStartSec=30`, `Umask=0027`, `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, and `ReadWritePaths` listing the same three directories. System mode adds `User=`/`Group=` and `WantedBy=multi-user.target`; user mode omits the user and group and uses `WantedBy=default.target`.
+All units emit `Type=simple`, `EnvironmentFile=<env_file>`, the five explicit path environment assignments, `WorkingDirectory`, `StandardOutput=journal`, `StandardError=journal`, `Restart=on-failure`, `RestartSec=5`, `TimeoutStartSec=30`, `Umask=0027`, and the hardening block `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, `ReadWritePaths=<sorted data/log/runtime directories>`. `RuntimeDirectory=devlog` is emitted when the runtime directory is directly under `/run` or under `XDG_RUNTIME_DIR`. System mode adds `User=devlog`/`Group=devlog` and `WantedBy=multi-user.target`; user mode omits the user and group and uses `WantedBy=default.target`.
 
-The `ExecStart` differs by mode:
+The explicit path environment is shared by web, worker and scheduler units in both scopes:
+
+| Variable | Value |
+|---|---|
+| `DEVLOG_CONFIG` | `ctx.paths.config_file.path` |
+| `DEVLOG_ENV_FILE` | `ctx.paths.env_file.path` |
+| `DEVLOG_DATA_DIR` | `ctx.paths.data_dir.path` |
+| `DEVLOG_LOG_DIR` | `ctx.paths.log_dir.path` |
+| `DEVLOG_RUNTIME_DIR` | `ctx.paths.runtime_dir.path` |
+
+These are paths only. Secrets stay in `EnvironmentFile` and are never embedded in `Environment=`. A value matching `[A-Za-z0-9_./:@,+-]+` is emitted unquoted; other values are double-quoted with backslashes and double quotes escaped. The renderer rejects values containing newlines, carriage returns, NUL bytes or an odd run of `%` characters (systemd would interpret it as an unescaped specifier).
+
+The web unit additionally emits `ExecStartPre=<release_venv>/devlog config check --config <config_file>` when a release virtualenv exists, plus one `ExecStartPre=/usr/bin/test -d <path>` per read/write path. Worker and scheduler units receive the environment and hardening block but no pre-start checks.
+
+The `ExecStart` differs by scope:
 
 | Unit | System mode | User mode |
 |---|---|---|
-| web | `<release_dir>/venv/bin/python -m granian --interface asgi --workers 4 --host <bind> --port <port> app.asgi:asgi_app` | `devlog serve --host <bind> --port <port>` |
-| worker | `<release_dir>/venv/bin/celery -A app.celery_app worker --loglevel=info --concurrency=1` | `devlog worker` |
-| scheduler | `<release_dir>/venv/bin/flask scheduler-start` | `devlog scheduler` |
+| web | `<release_dir>/venv/bin/python -m granian --interface asgi --workers 4 --host <bind> --port <port> app.asgi:asgi_app`; falls back to `devlog serve ...` when no release directory is known | `devlog serve --host <bind> --port <port>` |
+| worker | `<release_dir>/venv/bin/celery -A app.celery_app worker --loglevel=info --concurrency=1`; falls back to `celery ...` | `devlog worker` |
+| scheduler | `<release_dir>/venv/bin/flask scheduler-start`; falls back to `flask scheduler-start` | `devlog scheduler` |
 
-Every system-mode path comes from `ctx.paths.release_dir` via `_release_venv()`, so the
-units follow the resolved release instead of a hardcoded prefix. `release_dir` is `/opt/devlog/current`
-in system mode and `None` in the other three modes, in which case the renderer falls back
-to the bare command names.
+`WorkingDirectory` is the release directory when `ctx.paths.release_dir` exists, otherwise the data directory. Every system-mode path comes from `ctx.paths.release_dir`, so units follow the resolved release instead of a hardcoded prefix. Worker and scheduler units declare `After=network.target devlog-web.service`; the web unit declares `After=network.target`.
 
-The worker and scheduler units carry `After=network.target devlog-web.service`. The web unit also emits `ExecStartPre=<release_dir>/venv/bin/devlog config check --config <config_file>`.
-
-`validate_unit(content)` returns a list of errors:
-
-- One of `[Unit]`, `[Service]`, `[Install]` is missing.
-- An `ExecStart=` line inside `[Service]` contains shell interpolation (`${VAR}` or `$VAR`), matched by `_SHELL_INTERPOLATION_RE`.
+`validate_unit(content)` returns a list of errors for missing sections, NUL/CR bytes, shell interpolation (`$VAR` or `${VAR}`) in an `ExecStart=` line inside `[Service]`, and an unescaped `%` in `Environment=` inside `[Service]`. Doubled `%%` is accepted as the systemd escape.
 
 ### Compose File and Compose Env
 
-`render_compose(ctx)` emits `docker-compose.yml` (mode `0o644`). The service set is conditional:
+`render_compose(ctx)` emits `docker-compose.yml` (mode `0o644`). It generates the repository-compatible stack rather than a separate `web`/`scheduler` topology:
 
-| Service | Included when |
-|---|---|
-| `web` | always |
-| `redis` | `ctx.has_redis` — otherwise a warning is attached: *Redis is not configured; celery and scheduler services will not be included* |
-| `celery` | `ctx.has_celery` |
-| `scheduler` | `ctx.has_scheduler` |
+| Service | Image / command | Profile | Notes |
+|---|---|---|---|
+| `blog` | `ghcr.io/dbowm91/blog:latest` | `production` | Port exposed and published only on `127.0.0.1:<port>:<port>`; `env_file: docker-compose.env`; secret interpolation; `DEVLOG_CONFIG=/etc/devlog/config.toml`; `DEVLOG_ENV_FILE=/etc/devlog/.env`; mounts `blog_data:/data`, `blog_config:/etc/devlog`, `blog_logs:/var/log/devlog`; `curl -f http://localhost:<port>/health` healthcheck; 512M limit / 256M reservation; depends on healthy `redis` |
+| `celery` | Same image; `celery -A app.celery_app worker --loglevel=info --concurrency=1` | `production` | `env_file: docker-compose.env`; secret interpolation; config/env paths; `PYTHONPATH=/home/blog`; same three volumes; `celery inspect ping` healthcheck; 256M limit; depends on healthy `redis` and `blog` |
+| `redis` | `redis:7-alpine`; `redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru` | `production` | `redis-cli ping` healthcheck; 128M limit |
+| `nginx` | `nginx:alpine` | `reverse-proxy` | Publishes 80/443; mounts `./nginx/nginx.conf`, `./nginx/conf.d`, `${NGINX_CERT_DIR:-./nginx/certs}`, `${BLOG_DATA_VOLUME:-blog_data}:/data:ro`, `./logs/nginx`; depends on healthy `blog` |
+| `backup` | Same image; entrypoint `python3 backup.py --dir /backups` | `backup` | `restart: "no"`; `env_file: docker-compose.env`; `SECRET_KEY`, `BACKUP_ENCRYPTION_KEY`, `DEVLOG_DATA_DIR=/data`, `PYTHONPATH=/home/blog`; mounts data and `./backups` |
 
-`web` is built from the current directory (`build: .`), publishes `127.0.0.1:<port>:<port>`, mounts the `devlog_data`, `devlog_config` and `devlog_logs` volumes, and declares a `curl -f http://localhost:<port>/health` healthcheck with 512M/256M memory limits. The `celery` service runs `celery -A app.celery_app worker --loglevel=info --concurrency=1`; the `scheduler` service runs `flask scheduler-start`. Both depend on `redis` with `condition: service_healthy`.
+Volumes are `blog_data`, `blog_config` and `blog_logs`, each named explicitly. APScheduler is embedded in `blog` through `ENABLE_SCHEDULER` instead of a separate Compose service. `ghcr.io/dbowm91/blog:latest` matches the image-based deployment template; the repository root `docker-compose.yml` builds the same stack locally with `build: .`.
 
-`render_compose_env(ctx)` emits `docker-compose.env` (mode `0o600`). It contains no secrets — only non-secret variables, and a key whose value is empty is emitted as a commented placeholder (`# KEY=  # Set in .env`):
+Required and secret values are interpolated from the Compose project `.env` file or the process environment: `SECRET_KEY` and `ADMIN_PASSWORD` are required (`${VAR:?...}`), and `SMTP_USER`, `SMTP_PASSWORD`, `HEALTH_CHECK_SECRET`, `METRICS_SECRET`, `API_KEY`, `WEBHOOK_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` use `${VAR:-}`. The models are loaded through `env_file: docker-compose.env` on `blog`, `celery` and `backup`.
 
-`FLASK_APP`, `FLASK_ENV` (`config.flask_env` or `"production"`), `SERVER_HOST`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `PROXY_COUNT`, `REDIS_URL`, `CACHE_REDIS_URL` (`redis.cache_url` or `redis.url`), `CELERY_BROKER_URL` (`celery.broker_url` or `redis.url`), `ADMIN_USERNAME`, `ENABLE_SCHEDULER`, `ENABLE_METRICS`, plus `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`FROM_ADDRESS` when `email.smtp_host` is set and `BASE_URL` when `site.base_url` is set.
+Warnings are attached when Redis or Celery is not configured; the services are still emitted with container defaults so the generated topology does not silently change shape.
+
+The header of both generated files names the real command `devlog deploy render --mode <mode> --target compose`. The Compose header explains that non-secret settings live in `docker-compose.env` and secrets live in the Compose project `.env` or process environment.
+
+`render_compose_env(ctx)` emits `docker-compose.env` (mode `0o600`). It contains non-secret variables only, always emitted for stable key parity (blank values are `KEY=`): `FLASK_APP`, `FLASK_ENV`, `DEBUG`, `SERVER_HOST`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `PROXY_COUNT`, `ADMIN_USERNAME`, `ADMIN_EMAIL`, `SQLALCHEMY_DATABASE_URI`, `BASE_URL`, `CDN_URL`, `REDIS_URL`, `CACHE_REDIS_URL`, `CELERY_BROKER_URL`, `RATE_LIMIT_STORAGE_URI`, `LOG_FILE_ENABLED`, `ENABLE_SCHEDULER`, `ENABLE_METRICS`, `SMTP_HOST`, `SMTP_PORT`, `FROM_ADDRESS`, `SMTP_TIMEOUT`, `STORAGE_BACKEND`, `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` and `S3_PUBLIC_URL`. Redis defaults fall back to `redis://redis:6379/0` (cache at database 0, rate limiting at database 1); `CELERY_BROKER_URL` falls back to Redis. Values containing newlines, carriage returns or NUL bytes are rejected.
+
+`validate_compose(content)` is a structural validator, not a YAML parser: it rejects empty/NUL/tab-indented content, requires `services` and `volumes` sections, the five services `blog`, `celery`, `redis`, `nginx`, `backup`, the three volumes, the profiles `production`, `reverse-proxy`, `backup`, an `env_file` reference to `docker-compose.env`, and required `SECRET_KEY`/`ADMIN_PASSWORD` interpolation. `validate_compose_env(content)` rejects empty/NUL/CR content, malformed assignments, invalid variable names, duplicate keys, and any key in `SECRET_ENV_KEYS`. Both are structural checks only; run `docker compose config` with real secrets and the emitted env file on the target host before starting the stack.
 
 ### Reverse Proxy Configuration
 
@@ -113,43 +146,58 @@ The worker and scheduler units carry `After=network.target devlog-web.service`. 
 | Block | Content |
 |---|---|
 | site address | `<hostname>:<listen>` — `:80` for plain HTTP on 80 or no explicit port, the public port otherwise, `:443` for HTTPS |
-| `tls { }` | emitted only when the public URL scheme is `https` |
+| `tls { }` | Emitted only when the public URL scheme is `https` |
 | `request_body` | `max_size <n>MB`, where `n` is `config.app.max_upload_size` converted to whole MiB (minimum 1) |
-| `@health` | matches `/health`; the access log for that matcher is discarded |
-| `header` | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy: strict-origin-when-cross-origin`, and `-Server` |
+| `@health` | Matches `/health`; the access log for that matcher is discarded |
+| `header` | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 1; mode=block`, `Referrer-Policy: strict-origin-when-cross-origin`, and `-Server` |
 | `encode` | `gzip zstd` |
 | `proxy *` | `to http://<bind>:<port>` with `header_up` for the three forwarded headers |
-| `@static` | matches `/uploads/*`; serves `paths.uploads_dir` with `file_server` |
+| `@attachment` | Matches `^/(static/)?uploads/[0-9a-f]{32}-[^/]+\.attachment$`; sets `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store` |
+| `@static` / `@legacy_uploads` | Serve `ctx.paths.uploads_dir.path` with `file_server`, stripping `/static/uploads` or `/uploads` |
 
-Warnings attached: a localhost public URL with a `0.0.0.0` bind address; an HTTPS public URL with a `0.0.0.0` bind address; and an unconditional note that Caddy has no built-in rate limiting and the application does not rate limit the login routes, so a rate limiting plugin or a WAF is required.
+Caddy warnings cover a localhost public URL with a `0.0.0.0` bind address, an HTTPS public URL with a `0.0.0.0` bind address, and the unconditional note that Caddy has no built-in rate limiting while the application deliberately does not rate-limit login routes, so a rate-limiting plugin or WAF is required.
 
-`render_nginx_config(ctx)` emits `devlog.conf` (mode `0o644`). The file's own header states that it must be included from the **http** context, because `limit_req_zone` is only valid there.
+`render_nginx_config(ctx)` emits `devlog.conf` (mode `0o644`). The file header states that it must be included from the **http** context, because `limit_req_zone` is only valid there.
 
 | Directive | Value |
 |---|---|
-| `limit_req_zone` | `zone=login:10m rate=5r/m` and `zone=admin:10m rate=20r/m`, keyed on `$binary_remote_addr` |
+| `limit_req_zone` | `zone=login:10m rate=5r/m` for login, `zone=admin:10m rate=20r/m` for admin, keyed on `$binary_remote_addr` |
 | `upstream devlog_backend` | `server <bind>:<port>; keepalive 32;` |
-| `server` | `listen <port>` (`443 ssl http2` for HTTPS), `server_name <hostname>`, `client_max_body_size <n>M`, proxy timeouts, the five `proxy_set_header` lines, gzip settings, and the four security headers with `always` |
-| TLS | `ssl_certificate /etc/ssl/devlog/cert.pem`, `ssl_certificate_key /etc/ssl/devlog/key.pem`, `ssl_protocols TLSv1.2 TLSv1.3` — emitted only for HTTPS |
-| `location /uploads/` | `alias <uploads_dir>/;` with `expires 30d` |
-| `location /health` | `access_log off`, proxied to `devlog_backend` |
-| `location = /login`, `location = /admin/login` | `limit_req zone=login burst=5 nodelay; limit_req_status 429;` |
-| `location /` | catch-all proxy to `devlog_backend` |
+| `server` | `listen <port>` (`<public port> ssl http2` for HTTPS), `server_name <hostname>`, `client_max_body_size <n>M`, read/connect/send timeouts, `proxy_set_header` for `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, gzip settings, and security headers with `always` |
+| TLS | `ssl_certificate /etc/ssl/devlog/cert.pem`, `ssl_certificate_key /etc/ssl/devlog/key.pem`, `ssl_protocols TLSv1.2 TLSv1.3`, `ssl_ciphers HIGH:!aNULL:!MD5`, `ssl_prefer_server_ciphers on` — emitted only for HTTPS |
+| attachment regex location | `location ~ "^/(static/)?uploads/([0-9a-f]{32}-[^/]+\.attachment)$"` aliases the uploads directory, forces `application/octet-stream`, `Content-Disposition: attachment`, `nosniff` and `private, no-store` |
+| `location /static/uploads/`, `location /uploads/` | `alias <uploads_dir>/;` with 30-day expiry and immutable cache headers |
+| `location /health` | `access_log off`; proxied to `devlog_backend`; no `limit_req` |
+| `location = /login`, `location = /admin/login` | `limit_req zone=login burst=5 nodelay; limit_req_status 429;` and the proxy headers |
+| `location /admin/` | `limit_req zone=admin burst=10 nodelay; limit_req_status 429;` and the proxy headers; placed after the exact login locations and before the catch-all |
+| `location /` | Catch-all proxy to `devlog_backend` |
+
+Both HTTP and HTTPS renderings include the admin location. Exact `location = /login` and `location = /admin/login` blocks take precedence over the prefix `/admin/` location, so login attempts use the login zone while other admin routes use the admin zone; `/health` remains exempt.
 
 Validators:
 
 | Validator | Checks |
 |---|---|
 | `validate_caddyfile(content)` | Brace balance across non-comment lines; at least one block (a line ending in `{`) |
-| `validate_nginx_config(content)` | Brace balance; `server` / `upstream` directives open a block; `listen` / `server_name` directives end in `;` |
+| `validate_nginx_config(content)` | Every `limit_req zone=<name>` references a declared `zone=<name>:`; brace balance; `listen`/`server_name` end in `;`; `server` and `upstream` directives open a block; `server` directives nested inside an `upstream` block are not mistaken for block starts |
 
 ### Logrotate Policy
 
-`render_logrotate(ctx)` emits a file named `devlog` (mode `0o644`) covering `<log_dir>/*.log`: `daily`, `rotate 14`, `compress`, `delaycompress`, `missingok`, `notifempty`, `create 0640 <service_user> <service_group>`, `sharedscripts`, and a `postrotate` hook that runs `systemctl reload devlog-web`.
+`render_logrotate(ctx)` emits a file named `devlog` (mode `0o644`) covering `<log_dir>/*.log`: `daily`, `rotate 14`, `compress`, `delaycompress`, `missingok`, `notifempty`, `create 0640 <service_user> <service_group>`, `sharedscripts`, and a `postrotate` hook that runs `systemctl reload devlog-web > /dev/null 2>&1 || true`.
 
-It returns `None` — no policy at all — when `ctx.log_to_file` is false, which happens when the logging level is `DEBUG` and the log directory does not yet exist.
+It returns `None` when `ctx.log_to_file` is false — that is, when `config.logging.file_enabled` is false. It is no longer coupled to the logging level or to whether the log directory already exists; enabling file logging enables the policy.
 
-## Installation
+## Config and Environment Handoff
+
+The CLI and rendered systemd units use one config-path contract:
+
+- `CliContext.ensure_app_context()` calls `create_app(config_path=self.config_path, env_file=self.env_file)`, so global `--config` and `--env-file` flags reach the Flask app and every service command built on it.
+- `CliContext.selected_paths()` resolves the selected config and env files through `resolve_config_path()` / `resolve_env_file_path()` — the same resolution `create_app()` uses — and returns `(config_path, env_file)` or `None` for each.
+- `CliContext.child_env()` copies the inherited environment and exports `DEVLOG_CONFIG` and `DEVLOG_ENV_FILE` when the parent selected files. It never adds secrets.
+- `devlog serve` passes `child_env()` to the Granian subprocess; `devlog worker` passes it to the Celery subprocess. `devlog scheduler` runs in the parent process and inherits the already-resolved configuration.
+- Every rendered web, worker and scheduler unit in system and user scopes exports the five path variables listed under [systemd Units](#systemd-units) and keeps `EnvironmentFile` for secrets, so native services and `devlog serve`/`worker` read the same files that pre-start and CLI validation checked.
+
+## Installation, Atomicity and Rollback
 
 `app/deployment/install.py` owns the write path. Three types describe the work:
 
@@ -159,194 +207,168 @@ It returns `None` — no policy at all — when `ctx.log_to_file` is false, whic
 | `InstallPlan` | `files`, `warnings`, `dry_run` |
 | `InstallResult` | `ok`, `installed_files`, `backed_up_files`, `errors`, `warnings` |
 
-`plan_installation(rendered_files, *, force=False, base_dir=None)` resolves each rendered file to a target and decides whether it should be written:
+`DEFAULT_TARGET_DIRS` maps each target to its consumer's directory: `systemd` → `/etc/systemd/system`, `compose` → `/etc/devlog`, `caddy` → `/etc/caddy`, `nginx` → `/etc/nginx/conf.d`, `logrotate` → `/etc/logrotate.d`. `resolve_target_path(rendered, base_dir=None)` returns an absolute `filename` unchanged, joins a relative name onto `base_dir` when one is given, and otherwise uses the target's default directory (falling back to `/etc/devlog` for an unknown target).
 
-- Without an explicit `base_dir`, each file goes to the directory its consumer reads, taken from `DEFAULT_TARGET_DIRS`: `systemd` → `/etc/systemd/system`, `compose` → `/etc/devlog`, `caddy` → `/etc/caddy`, `nginx` → `/etc/nginx/conf.d`, `logrotate` → `/etc/logrotate.d`. The target is carried on `RenderResult.target`.
-- An explicit `base_dir` overrides that and sends every file to one directory.
-- `_resolve_install_path()` uses an absolute `filename` as-is and joins a relative one onto the chosen base.
-- If the target exists and `force` is false, the file is dropped from the plan with the warning *File already exists, skipping: &lt;path&gt;* — it is never overwritten.
-- If the target exists and `force` is true, the warning is *Overwriting existing file: &lt;path&gt;* and the existing file is copied to `&lt;path&gt;.bak` first.
+`plan_installation(rendered_files, *, force=False, base_dir=None, dry_run=False)` resolves each rendered file and decides what to write:
 
-`execute_installation(plan, *, dry_run=False)` performs the writes:
+- Existing target with `force=False`: dropped from the plan with the warning `File already exists, skipping: <path>`. Existing files are never silently overwritten.
+- Existing target with `force=True`: included with the warning `Overwriting existing file: <path>` and a backup to `<path>.bak` created through `_backup_file()` (`shutil.copy2`, preserving content and mode). When `dry_run=True`, no backup is created and `backup_path` stays `None`.
+- `InstallPlan.dry_run` records the planning `dry_run` flag so `execute_installation(plan)` honors it without a second argument.
 
-- `dry_run=True` returns `ok=True` with the planned paths and the warning *Dry run; no files were written*.
-- Otherwise, for each `ManagedFile`: record the backup for rollback, write the file atomically, apply the declared permissions, append the path to `installed_files`.
-- On an `OSError` the loop breaks with the error *Failed to write &lt;path&gt;: &lt;exc&gt;*, every backup taken during this run is restored, and the result carries `ok=False`.
+`execute_installation(plan, *, dry_run=False)` treats `dry_run or plan.dry_run` as a dry run: it returns `ok=True`, the planned paths and the warning `Dry run; no files were written`, and writes neither files nor backups. Otherwise it writes each `ManagedFile` atomically, tracks each backup pair and each newly created path, and stops on the first `OSError`:
 
-Atomicity comes from `_atomic_write()`: it creates the parent directory, writes to `<path>.tmp`, then `os.replace()`s the temporary file over the target. Any exception unlinks the temporary file and re-raises.
+- Every backup taken during this run is restored with `restore_backups()` (`shutil.copy2`) and every file created during this run is unlinked. The result is `ok=False` with the original error and, if restoration failed, `Rollback did not fully restore all files.`
+- On success the result lists installed paths and backup paths and `ok=True`. Backups are left in place as `<path>.bak` after a successful forced install.
 
-Backups:
+Atomic writes use `atomic_write()` (also exported as `_atomic_write`):
 
-- `backup_file(path)` copies to `<path>.bak` with `shutil.copy2`, preserving metadata. It returns `None` when the source does not exist or the copy raises `OSError`.
-- `restore_backups(pairs)` copies each backup back over its original and returns `False` if any backup is missing or any copy fails.
+1. Ensure the parent directory exists.
+2. Create a unique temporary file in the destination directory with `os.open(..., O_CREAT | O_EXCL | O_WRONLY, mode)`.
+3. Apply the exact final mode with `os.fchmod(fd, mode)` before writing any content.
+4. Write UTF-8 bytes, flush and `os.fsync()` the file descriptor, close it.
+5. `os.replace()` the temporary file over the target and `fsync` the destination directory. Any failure unlinks the temporary file and re-raises.
 
-## Drift Detection
+There is no post-replace `chmod`, so a secret file such as `docker-compose.env` (declared `0o600`) never exists briefly under the process umask. `backup_file()` and `restore_backups()` remain available as standalone helpers; a missing source or backup returns `None` / `False`.
 
-`app/deployment/drift.py` compares what is on disk against a set of expected content hashes.
+## Managed Manifest and Drift Detection
 
-`compute_content_hash(content)` is a SHA-256 hex digest of the UTF-8 encoded content.
+`app/deployment/drift.py` defines drift types, manifest inspection and hashing.
 
 | Type | Values / fields |
 |---|---|
 | `DriftStatus` | `MISSING`, `MODIFIED`, `UNMANAGED`, `STALE` |
 | `DriftItem` | `path`, `status`, `expected_hash`, `actual_hash`, `description` |
-| `DriftReport` | `items`, `clean`, `managed_count`, `drift_count`, `unmanaged_count` |
+| `DriftReport` | `items`, `clean`, `managed_count`, `drift_count`, `unmanaged_count`, `stale_count` |
+| `ManifestInspection` | `files`, `exists`, `error` |
 
-`check_drift(managed_files, scan_dir)` takes a mapping of expected path to expected hash:
+`compute_content_hash(content)` is a SHA-256 hex digest of the UTF-8 encoded content.
 
-1. An expected path that does not exist yields `MISSING` — *"Expected file missing: &lt;path&gt;"*.
-2. An expected path that cannot be read (`OSError` or `UnicodeDecodeError`) yields `MODIFIED` — *"Cannot read file: &lt;path&gt;"*.
-3. An expected path whose recomputed hash differs yields `MODIFIED` — *"Content mismatch: &lt;path&gt;"*.
-4. Every file in `scan_dir` that is not a key of `managed_files` yields `UNMANAGED` — *"Unmanaged file found: &lt;path&gt;"*. Files whose suffix is `.bak` or `.tmp` are skipped, and subdirectories are ignored.
+`check_drift(managed_files, scan_dir, *, active_files=None)` compares expected installed hashes with disk:
 
-`DriftReport.clean` is `drift_count == 0 and unmanaged_count == 0`, so unmanaged files alone make the report unclean.
+- A manifest path not present in `active_files` (when supplied) yields `STALE` with the description `Managed file is no longer rendered by the current deployment configuration: <path>` and increments `stale_count`; this takes precedence over missing/modified checks.
+- An active expected path that does not exist yields `MISSING` (`Expected file missing: <path>`).
+- An active expected path that cannot be read (`OSError` or `UnicodeDecodeError`) yields `MODIFIED` (`Cannot read file: <path>`).
+- An active expected path whose recomputed hash differs yields `MODIFIED` (`Content mismatch: <path>`).
+- Every regular file directly in `scan_dir` that is not in `managed_files` yields `UNMANAGED` and increments `unmanaged_count`. Files ending in `.bak` or `.tmp` are skipped; subdirectories are ignored; names in `IGNORED_UNMANAGED_NAMES` are skipped — `config.toml`, `.env`, `devlog.env`, `.devlog-manifest.json` and `.devlog-installation.json`.
 
-### The Managed Manifest
+`DriftReport.clean` is `drift_count == 0 and stale_count == 0`. Unmanaged files are informational and do not make the report unclean.
 
-The manifest is a JSON object mapping absolute path to SHA-256 hash:
+### Manifest Contract and Lifecycle
 
-```json
-{
-  "/etc/devlog/devlog-web.service": "9f2c…",
-  "/etc/devlog/docker-compose.yml": "4b71…"
-}
-```
+The managed manifest is a JSON object mapping absolute installed paths to SHA-256 hashes, written sorted with two-space indentation and a trailing newline. `MANIFEST_FILENAME` is `.devlog-manifest.json`; the default location is `/etc/devlog/.devlog-manifest.json`, and `--base-dir` places it in that base directory. The manifest is written with mode `0o644` through `atomic_write()`.
 
-`save_managed_manifest(manifest_path, files)` writes it with `json.dumps(..., indent=2, sort_keys=True)` after sorting the entries by path, using the same temp-file-plus-`os.replace()` pattern as the installer. `load_managed_manifest(manifest_path)` returns `{}` for a missing file, an unreadable file, or invalid JSON.
+`inspect_managed_manifest(path)` is strict and returns:
 
-The deploy service looks for the manifest at `<base_dir>/.devlog-manifest.json`, where `base_dir` is the `--base-dir` value or `/etc/devlog`. When no manifest is present it falls back to re-rendering every target and hashing the fresh content, so drift is measured against current output rather than against the state recorded at install time.
+- `ManifestInspection(exists=False, error="Managed manifest not found: ...")` when absent.
+- A `corrupt` error when JSON parsing fails, the root is not an object, or an entry key/value is not a non-empty string.
+- An `empty` error when the JSON object has no entries.
+- `files` populated with `Path -> hash` on success.
+
+`load_managed_manifest(path)` keeps the lenient legacy contract: it returns `{}` for any inspection error (missing, corrupt, unreadable or empty). `save_managed_manifest(path, files)` serializes sorted entries and writes atomically with mode `0o644`.
+
+`deploy_install()` updates the manifest only after a successful non-dry-run install: it loads any existing valid manifest, preserving previously recorded entries, updates entries for files actually installed in this run, and writes the merged manifest if it is non-empty. Existing targets skipped without `--force` are not overwritten and keep their prior manifest entries; a first install that skipped pre-existing files without any valid manifest writes no manifest and adds an explanatory warning. Failed installs and dry runs never write or alter the manifest. Config files, secret env files, onboarding state and unrelated files are never recorded. If saving the manifest fails, the service returns `deploy.install.manifest_failed` with the installed paths listed and remediation to fix directory permissions.
+
+`deploy_check()` validates the context and all rendered targets, then inspects the manifest strictly. A missing manifest returns `deploy.check.manifest_missing`; a corrupt or empty manifest returns `deploy.check.manifest_corrupt`; neither falls back to fresh-render hashes. With a valid manifest it computes the set of active paths for all targets using `resolve_target_path()` (applying `--base-dir` when provided, default directories otherwise) and calls `check_drift(manifest_files, base_dir, active_files=active_files)`. It returns `ok=report.clean`, `clean`, `drift_count`, `stale_count`, `unmanaged_count`, and item details. Unmanaged files add a warning (`N unmanaged file(s) found; unmanaged files are informational.`) while `clean` stays true; because the CLI maps warnings to a degraded result, `devlog deploy check` reports exit code 8 for a clean check with informational unmanaged files.
+
+The manifest records the state at install time. `deploy_check()` verifies that each tracked installed file still exists and matches its recorded hash, and marks entries no longer produced by the current render as stale; it does not compare manifest hashes with newly rendered content. Changed configuration or templates become effective only when they are installed (use `--force` to overwrite existing managed targets), after which the manifest records the newly installed content.
 
 ## Lifecycle
 
-`app/deployment/lifecycle.py` shells out to `systemctl`, `journalctl` or `docker compose` through a single wrapper.
+`app/deployment/lifecycle.py` wraps `systemctl`, `journalctl` and `docker compose` through one command runner.
 
-`run_command(cmd, *, timeout=30)` returns `(returncode, stdout, stderr)`. A missing binary yields `-1`, a timeout yields `-2`.
+`run_command(cmd, *, timeout=30)` runs with list arguments and `shell=False`, returning `(returncode, stdout, stderr)`. A missing binary returns `(-1, "", "Command not found: <cmd>")`; a timeout returns `(-2, "", "Command timed out after <n>s")`.
 
-`ServiceBackend` has five members, not two:
+`ServiceBackend` members: `SYSTEMD`, `SYSTEMD_USER`, `DOCKER`, `FOREGROUND`, `UNKNOWN`.
 
-| Member | Selected when |
-|---|---|
-| `SYSTEMD` | `mode == InstallMode.SYSTEM` |
-| `SYSTEMD_USER` | `mode == InstallMode.USER` |
-| `DOCKER` | `mode == InstallMode.DOCKER` |
-| `FOREGROUND` | `mode == InstallMode.DEVELOPMENT` |
-| `UNKNOWN` | fallback |
+`detect_backend(metadata, mode=None)` uses an explicit mode when supplied; when the mode is omitted it uses `metadata.mode` if metadata is present; if neither is available it returns `UNKNOWN`. `SYSTEM → SYSTEMD`, `USER → SYSTEMD_USER`, `DOCKER → DOCKER`, `DEVELOPMENT → FOREGROUND`.
 
-`detect_backend(metadata, mode)` maps the install mode first and only then consults `InstallationMetadata`.
+`resolve_install_mode(explicit=None)` chooses the lifecycle mode in this order:
 
-`ServiceStatus` has five members: `INSTALLED`, `RUNNING`, `DEGRADED`, `FAILED`, `UNMANAGED`. `LifecycleStatus` carries `backend`, `status`, `version`, `pid`, `uptime`, `health` and a free-form `details` mapping.
+1. Explicit `--mode` / `InstallMode` argument.
+2. `DEVLOG_MODE` environment variable (invalid values raise `ValueError`).
+3. Installation metadata found at the system, user or Docker metadata paths (in that order).
+4. `detect_mode().detected_mode` as the final fallback.
 
-`get_service_status(backend, *, user_unit=False, compose_dir=None)`:
+`resolve_installation_metadata(mode)` loads metadata from the resolved mode's `RuntimePaths.installation_metadata.path`. `resolve_compose_dir(mode, metadata=None)` returns `None` for non-Docker modes; for Docker it checks `DEVLOG_COMPOSE_DIR`, then metadata `install_root`, `env_file.parent`, `config_file.parent`, then `/etc/devlog` when it contains a Compose file, then the current directory when it contains a Compose file, and otherwise returns `None`.
 
-- **systemd** — `systemctl [--user] is-active devlog-web.service`. `active` → `RUNNING`, `activating`/`reloading` → `DEGRADED`, `failed` → `FAILED`, `inactive` → `INSTALLED`, anything else → `UNMANAGED`. When running, the PID comes from `systemctl show devlog-web.service --property=MainPID --value` and the uptime from `ps -o etime= -p <pid>`.
-- **docker** — `docker compose [--project-directory <dir>] ps --format json`, one JSON object per line. The `web` service is preferred, falling back to `app`. `running` → `RUNNING`, `restarting`/`starting` → `DEGRADED`, `exited`/`dead` → `FAILED`, `created` → `INSTALLED`, anything else → `UNMANAGED`.
-- **foreground / unknown** — `UNMANAGED` with a hint in `details`.
+Canonical names are defined once for rendering and lifecycle:
 
-The mutating operations are symmetric:
+| Component | systemd unit | Docker service |
+|---|---|---|
+| `web` / `blog` | `devlog-web.service` | `blog` |
+| `worker` / `celery` | `devlog-worker.service` | `celery` |
+| `scheduler` | `devlog-scheduler.service` | unsupported (APScheduler runs in `blog`) |
 
-| Function | systemd | docker | foreground |
+System and user units both use these non-template names. User-scope commands pass `--user` to both `systemctl` and `journalctl`. Docker commands pass `--project-directory <dir>` when a Compose directory is known, plus `-f <compose file>` when a recognized Compose file exists there (`docker-compose.yml`, `docker-compose.yaml`, `compose.yml`, `compose.yaml`).
+
+`ServiceStatus` members are `INSTALLED`, `RUNNING`, `DEGRADED`, `FAILED`, `UNMANAGED`. `LifecycleStatus` carries `backend`, `status`, `version`, `pid`, `uptime`, `health` and `details`.
+
+`get_service_status(backend, *, user_unit=False, compose_dir=None, component="web")`:
+
+- **systemd / systemd user** — `systemctl [--user] is-active <unit>`. `active` → `RUNNING`, `activating`/`reloading` → `DEGRADED`, `failed` → `FAILED`, `inactive` → `INSTALLED`, anything else → `UNMANAGED`. When running, PID comes from `systemctl show <unit> --property=MainPID --value` and uptime from `ps -o etime= -p <pid>`. Details include `active_state`, `unit` and `stderr`.
+- **docker** — `docker compose [--project-directory <dir>] [-f <file>] ps --format json`, parsed as JSON-per-line. The mapped service (`blog` by default) is read from `Service` (falling back to `Name`). `running` → `RUNNING`, `restarting`/`starting` → `DEGRADED`, `exited`/`dead` → `FAILED`, `created` → `INSTALLED`, anything else → `UNMANAGED`; non-zero command status returns `UNMANAGED` with `details["error"]`. Details include `service` and `containers`.
+- **foreground** — `UNMANAGED` with a hint to run `python run.py` directly; **unknown** returns `UNMANAGED` with a hint.
+- **unsupported component** — returns `UNMANAGED` with `details["error"]` (`Unsupported component '<component>' for <backend> backend.`) without running any command.
+
+Mutating operations act on the resolved component (default `web`):
+
+| Function | systemd / systemd user | docker | foreground / unknown |
 |---|---|---|---|
-| `start_service()` | `systemctl [--user] start devlog-web.service` | `docker compose up -d web` | `False`, *"Cannot start foreground service via service manager."* |
-| `stop_service()` | `systemctl [--user] stop devlog-web.service` | `docker compose stop web` | `False`, *"Cannot stop foreground service via service manager."* |
-| `restart_service()` | `systemctl [--user] restart devlog-web.service` | `docker compose restart web` | `False`, *"Cannot restart foreground service via service manager."* |
+| `start_service()` | `systemctl [--user] start <unit>` | `docker compose ... up -d <service>` | `False`, controls not available for foreground; unknown backend message |
+| `stop_service()` | `systemctl [--user] stop <unit>` | `docker compose ... stop <service>` | `False`, same shape |
+| `restart_service()` | `systemctl [--user] restart <unit>` | `docker compose ... restart <service>` | `False`, same shape |
 
-`get_logs(backend, *, follow=False, tail=50, component="web", ...)` runs `journalctl -u devlog-<component>.service --no-pager -n <tail>` (plus `-f` when following) for systemd, and `docker compose logs --tail=<n> <component>` (plus `--follow`) for docker. The timeout is 10 seconds when following and 30 seconds otherwise.
+Unsupported components return `False` with `Unsupported component '<component>' for <backend> backend.` before invoking a command.
 
-Only the web unit is managed by the lifecycle commands — the worker and scheduler units are rendered but never started, stopped or inspected by this layer.
+`get_logs(backend, *, follow=False, tail=50, component="web", user_unit=False, compose_dir=None)` runs `journalctl [--user] -u <unit> --no-pager -n <tail> [-f]` for systemd, and `docker compose ... logs --tail=<n> <service> [--follow]` for Docker. The timeout is 10 seconds when following and 30 seconds otherwise. Foreground and unknown backends return `False` with a message; unsupported components return `False` with the unsupported-component message.
 
 ## Operator CLI
 
-`devlog deploy` is a group with three subcommands, registered by `register_deploy_commands()` in `devlog_cli/commands/deploy.py`. `--mode` accepts `system`, `user`, `docker` or `development` and is required; `--user` is a shorthand that forces the `user` mode; `--json` switches the output format.
+`devlog deploy` is a group with three subcommands registered by `register_deploy_commands()` in `devlog_cli/commands/deploy.py`. `--mode` accepts `system`, `user`, `docker` or `development` and is required on all three; `--user` forces `user` mode; `--json` switches the output format.
 
 | Command | Options | Service call | Backing modules |
 |---|---|---|---|
-| `devlog deploy render` | `--target` (repeatable; `systemd`, `compose`, `caddy`, `nginx`, `logrotate`, `all`), `--print`, `--output DIR` | `deploy_render(mode, targets=…)` | `systemd.py`, `compose.py`, `proxy.py`, `logrotate.py` |
-| `devlog deploy install` | `--target` (repeatable), `--force`, `--dry-run`, `--base-dir DIR` | `deploy_install(mode, targets=…, force=…, dry_run=…, base_dir=…)` | `install.py` |
-| `devlog deploy check` | `--base-dir DIR` | `deploy_check(mode, base_dir=…)` | `drift.py` |
+| `devlog deploy render` | `--mode` (required), `--target` (repeatable; `systemd`, `compose`, `caddy`, `nginx`, `logrotate`, `all`, default `all`), `--print`, `--output DIR`, `--user`, `--json` | `deploy_render(mode, targets=...)` | `systemd.py`, `compose.py`, `proxy.py`, `logrotate.py` |
+| `devlog deploy install` | `--mode` (required), `--target` (repeatable, default all), `--force`, `--dry-run`, `--base-dir DIR`, `--user`, `--json` | `deploy_install(mode, targets=..., force=..., dry_run=..., base_dir=...)` | `install.py` |
+| `devlog deploy check` | `--mode` (required), `--base-dir DIR`, `--user`, `--json` | `deploy_check(mode, base_dir=...)` | `drift.py` |
 
-`render` returns the file contents in the result details; `--print` adds the content to each entry. `--output DIR` writes the rendered files into `DIR`, each named `{target}-{basename}` — for example `systemd-devlog-web.service`. Writing is skipped when `--print` is given.
+`render` returns file metadata in the result details; `--print` embeds each file's content in the result. `--output DIR` writes rendered files into `DIR`, named `{target}-{basename}` (for example `systemd-devlog-web.service` or `compose-docker-compose.env`); writing is skipped when `--print` is given. Files written by `--output` are review copies written with `Path.write_text`; they do not use the atomic installer, do not carry the declared modes, and do not create a manifest. Use `deploy install` for a managed installation.
 
-The lifecycle commands are registered at the top level of the CLI rather than under `deploy`:
+Lifecycle commands are registered at the top level of the CLI by `register_lifecycle_commands()` in `devlog_cli/commands/lifecycle.py`:
 
 | Command | Options | Service call |
 |---|---|---|
-| `devlog start` | — | `lifecycle_start()` |
-| `devlog stop` | — | `lifecycle_stop()` |
-| `devlog restart` | — | `lifecycle_restart()` |
-| `devlog status` | `--json` | `lifecycle_status()` |
-| `devlog logs` | `--follow`/`-f`, `--tail`, `--component`/`-c`, `--json` | `lifecycle_logs()` |
+| `devlog start` | `--mode` | `lifecycle_start(mode=...)` |
+| `devlog stop` | `--mode` | `lifecycle_stop(mode=...)` |
+| `devlog restart` | `--mode` | `lifecycle_restart(mode=...)` |
+| `devlog status` | `--mode`, `--json` | `lifecycle_status(mode=...)` |
+| `devlog logs` | `--mode`, `--follow`/`-f`, `--tail`, `--component`/`-c`, `--json` | `lifecycle_logs(mode=..., follow=..., tail=..., component=...)` |
 
-The deploy service resolves the install mode for the lifecycle commands from `config.server.mode` if that attribute exists, falling back to `"development"`; it then calls `RuntimePaths.for_mode()` and `detect_backend()`.
+Lifecycle `--mode` is optional; when omitted, the service resolves it with `resolve_install_mode()` (explicit mode, then `DEVLOG_MODE`, then installation metadata, then `detect_mode()`). `_lifecycle_ctx()` loads metadata for the resolved mode, selects the backend with `detect_backend(metadata, mode)`, sets `user_unit=True` for `systemd_user`, and resolves `compose_dir` for Docker. The CLI exposes component selection on `logs`; `start`, `stop` and `restart` call the service with its default `web` component, and unsupported components are rejected by the service with a clear failure rather than querying a nonexistent unit or service.
 
-Exit codes follow the shared CLI result model: a clean result is `Result.success` (exit `0`), a result carrying warnings is `Result.degraded` (exit `8`), and a failure is `Result.failure` (exit `1` for the deploy group, `ExitCode.SERVICE_ERROR` for the lifecycle group).
+Exit codes follow the shared CLI result model: a clean result is `Result.success` (exit `0`), a result carrying warnings is `Result.degraded` (status `degraded`, exit `8`), and a failure is `Result.failure` (exit `1` for the deploy group, `ExitCode.SERVICE_ERROR` for lifecycle commands).
 
 ## Notes and Gotchas
 
-Findings verified against the source. Nothing here is fixed — these are recorded, not corrected.
-
-### The rendered compose files name a command that does not exist
-
-Both `render_compose()` and `render_compose_env()` emit the header `# Do not edit manually; regenerate with: devlog deploy compose`. The `deploy` group registers only `render`, `install` and `check`.
-
-### The rendered compose file is not the repository's compose file
-
-The generated `docker-compose.yml` has no Compose profiles and uses the service names `web`, `redis`, `celery` and `scheduler` with `build: .`. The repository bundle in `docker-compose.yml` uses `blog`, `celery`, `redis`, `nginx` and `backup` behind explicit `--profile` selections. The two artifacts are unrelated and the generated one does not inherit the repository's profile requirement (see [Docker](docker.md)).
-
-### The managed manifest is never written
-
-`save_managed_manifest()` is exported and tested, but nothing in the install path calls it, so `<base_dir>/.devlog-manifest.json` never appears. `deploy_check()` therefore always takes its fallback branch and re-renders the targets to recompute the expected hashes, so drift is measured against current output rather than against the state recorded at install time.
-
-### `deploy check` reports unmanaged files as failures
-
-`check_drift()` scans the entire base directory and flags every file that is not in the manifest, skipping only `.bak` and `.tmp` suffixes. In system mode the base directory is also the configuration directory, so `config.toml` and `.env` are reported as unmanaged and `DriftReport.clean` is `False` even when every managed file matches. Verified: a directory holding one matching unit plus `config.toml`, `.env` and `.devlog-manifest.json` yields `drift_count=0` and `unmanaged_count=3`.
-
-### `DriftStatus.STALE` has no producer
-
-`check_drift()` only ever emits `MISSING`, `MODIFIED` and `UNMANAGED`. `STALE` is defined and exported but nothing creates it.
-
-### The metadata fallback in `detect_backend()` is unreachable
-
-`detect_backend()` handles all four `InstallMode` members before it inspects `metadata`, so the `metadata is not None` branch can never run for a valid `InstallMode` argument.
-
-### The lifecycle backend is always `foreground`
-
-`_lifecycle_ctx()` reads `config.server.mode` if the attribute exists. `ServerConfig` has only `host`, `port` and `debug`, so the lookup always fails and the mode falls back to `"development"` → `InstallMode.DEVELOPMENT` → `ServiceBackend.FOREGROUND`. `devlog status` consequently always reports `unmanaged` with the *"run with `python run.py`"* hint, and `devlog start` always returns *"Cannot start foreground service via service manager."* Verified: `hasattr(config.server, "mode")` is `False`.
-
-### The validators are never called by the service or the CLI
-
-`validate_deployment_context()`, `validate_unit()`, `validate_caddyfile()` and `validate_nginx_config()` are exported from `app/deployment/__init__.py` and exercised by the test suite, but the render, install and check paths never invoke them. Nothing rejects a malformed artifact before it is written to disk.
-
-### The compose renderers are not re-exported
-
-`app/deployment/__init__.py` re-exports `render_logrotate` and the proxy renderers but not `render_compose` or `render_compose_env`; those two must be imported from `app.deployment.compose` directly.
-
-### Permissions are applied after the atomic rename
-
-`_atomic_write()` replaces the target first and `os.chmod()` runs afterwards, so there is a window in which the file exists with the process umask rather than its declared mode. This matters for `docker-compose.env`, which is declared `0o600`.
-
-### `InstallPlan.dry_run` is always `False`
-
-`plan_installation()` never sets the field. Dry-run is expressed through `execute_installation(dry_run=True)` instead.
-
-### The nginx `admin` rate-limit zone is declared but never applied
-
-`render_nginx_config()` defines `limit_req_zone $binary_remote_addr zone=admin:10m rate=20r/m;` but only the `login` zone is referenced, by the two exact-match login locations. No `location /admin/` block uses `zone=admin`. The container nginx configuration in `nginx/conf.d/blog.conf` does apply the admin zone (see [Security](security.md)).
-
-### Logrotate rendering is coupled to the logging level
-
-`render_logrotate()` returns `None` when the logging level is `DEBUG` and the log directory does not exist, so a debug-level development install produces no logrotate policy at all.
-
-### The generated compose file references a `.env` that this module never produces
-
-Every service in the generated compose file sets `env_file: .env`, and the compose env header states that secrets must be set in the actual `.env` file — but `render_compose_env()` writes `docker-compose.env`, which the compose file does not reference, and no renderer or installer in `app/deployment/` writes `config.toml` or `.env`. Writing those files is onboarding's responsibility (see [Installation](installation.md)).
+- **Check compares against the manifest, not fresh render output.** `deploy_check()` validates the current render and uses it only to determine which manifest entries are stale; it does not rewrite expected hashes from current render. Apply configuration or template changes with `deploy install --force` and check again.
+- **The default manifest directory is `/etc/devlog`.** Individual targets install to `/etc/systemd/system`, `/etc/nginx/conf.d`, `/etc/caddy`, `/etc/logrotate.d` and `/etc/devlog`, but a no-`--base-dir` install always writes `/etc/devlog/.devlog-manifest.json`. Use `--base-dir` to keep all files and the manifest under one directory.
+- **Unmanaged files are informational in the service, degraded in the CLI.** They are counted in `unmanaged_count` and reported as a warning without making `DriftReport.clean` false; `devlog deploy check` converts that warning into `Result.degraded` (exit `8`).
+- **The Compose validators are structural.** They catch missing services/volumes/profiles, bad env references and leaked secret keys without requiring PyYAML. They do not validate full YAML/Compose semantics; run `docker compose config` with real secrets on the target host.
+- **Generated Compose uses the published image; root Compose uses `build: .`.** Both expose the same services, profiles, volumes and container env contract. The generated stack's relative nginx, cert, backup and log mounts resolve from the Compose project directory (`/etc/devlog` when installed there), so operators using the generated copy must make those paths available there or run it from a prepared project directory.
+- **`--user` forces user mode on the deploy commands only.** Lifecycle commands take `--mode`; they do not define `--user`.
+- **`render --output` is for review.** Only `deploy install` applies atomic writes, `0o600` for `docker-compose.env`, backups and the managed manifest.
+- **Rendered nginx is an include file.** It declares `limit_req_zone` and `upstream` at file scope and must be included from nginx's `http` context, not from a `server` block.
+- **Caddy has no login rate limiter.** The renderer always warns; add a rate-limiting plugin or a WAF in front of Caddy.
+- **No live systemd, Docker, nginx or Caddy runtime validation happens here.** Tests exercise renderers, validators, service wrappers and mocked lifecycle commands; install the units and rendered config on the target host, run `systemctl daemon-reload`, `nginx -t` (or Caddy validation), and `docker compose config` before relying on them.
 
 ## See Also
 
 - [Deployment Overview](overview.md) — The deployment documentation map
 - [Installation](installation.md) — Installer/onboarding boundary, install prefixes, path resolution
-- [Docker](docker.md) — The container path, which this module is not
+- [Docker](docker.md) — The container path and repository Compose stack
 - [CI/CD](cicd.md) — Build and release pipelines
 - [Security](security.md) — Proxy rate limiting, headers, TLS, encryption
+- [Operator CLI](cli.md) — Global flags, command contracts and output model
 - [Filesystem Layout](../core/filesystem.md) — `RuntimePaths`, `InstallMode`, `InstallationMetadata`
 - [Configuration](../core/configuration.md) — The typed config model behind `DevLogConfig`
 - [App Factory](../core/app-factory.md) — Where the app factory installs its configuration, including `DEVLOG_CONFIG`
@@ -355,3 +377,4 @@ Every service in the generated compose file sets `env_file: .env`, and the compo
 - [Scheduler Tasks](../tasks/scheduler.md) — What the scheduler unit is meant to run
 - [`app/deployment/`](../../app/deployment/) — The module itself
 - [`app/services/operations/deploy.py`](../../app/services/operations/deploy.py) — The service wrapper the CLI calls
+- [`devlog_cli/context.py`](../../devlog_cli/context.py) — Selected config/env resolution and child environment

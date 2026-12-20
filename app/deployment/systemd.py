@@ -15,6 +15,60 @@ from app.deployment.model import DeploymentContext, RenderResult
 
 _REQUIRED_SECTIONS = frozenset({"[Unit]", "[Service]", "[Install]"})
 _SHELL_INTERPOLATION_RE = re.compile(r"\$\{?\w+\}?|\$\w+")
+_SAFE_ENV_VALUE_RE = re.compile(r"^[A-Za-z0-9_./:@,+-]+$")
+
+
+def _has_unescaped_percent(value: str) -> bool:
+    """Return True when value contains an odd run of percent characters.
+
+    Systemd expands percent specifiers in unit directives unless a literal
+    percent is written as two percent characters. An odd run therefore leaves
+    at least one unescaped specifier in the value.
+    """
+    index = 0
+    while index < len(value):
+        if value[index] != "%":
+            index += 1
+            continue
+        end = index
+        while end < len(value) and value[end] == "%":
+            end += 1
+        if (end - index) % 2 == 1:
+            return True
+        index = end
+    return False
+
+
+def _validate_env_value(value: str) -> None:
+    if any(char in value for char in ("\n", "\r", "\x00")):
+        raise ValueError("Systemd environment value must not contain newlines or NUL bytes")
+    if _has_unescaped_percent(value):
+        raise ValueError("Systemd environment value contains an unescaped '%' specifier")
+
+
+def _environment_line(key: str, value: str) -> str:
+    """Format one systemd Environment= assignment safely."""
+    _validate_env_value(value)
+    if _SAFE_ENV_VALUE_RE.match(value):
+        return f"Environment={key}={value}"
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'Environment="{key}={escaped}"'
+
+
+def _environment_lines(ctx: DeploymentContext) -> str:
+    """Return the explicit path environment shared by all unit variants.
+
+    These are paths only. Secrets remain in EnvironmentFile and are never
+    embedded in the unit.
+    """
+    assignments = [
+        ("DEVLOG_CONFIG", str(ctx.paths.config_file.path)),
+        ("DEVLOG_ENV_FILE", str(ctx.paths.env_file.path)),
+        ("DEVLOG_DATA_DIR", str(ctx.paths.data_dir.path)),
+        ("DEVLOG_LOG_DIR", str(ctx.paths.log_dir.path)),
+        ("DEVLOG_RUNTIME_DIR", str(ctx.paths.runtime_dir.path)),
+    ]
+    return "\n".join(_environment_line(key, value) for key, value in assignments)
 
 
 def _env_file_path(ctx: DeploymentContext) -> str:
@@ -33,9 +87,10 @@ def _read_write_paths(ctx: DeploymentContext) -> list[str]:
 def _working_directory(ctx: DeploymentContext) -> str:
     """Return the directory the service runs from.
 
-    The application code lives in the release directory — ``app.asgi:asgi_app``
-    and the bundled ``migrations/`` are only importable from there — so a
-    system install runs from the release and not from the data directory.
+    The application code lives in the release directory because
+    app.asgi:asgi_app and the bundled migrations are only importable from
+    there, so a system install runs from the release and not from the data
+    directory.
     """
     release_dir = ctx.paths.release_dir
     if release_dir is not None:
@@ -44,12 +99,12 @@ def _working_directory(ctx: DeploymentContext) -> str:
 
 
 def _runtime_directory(ctx: DeploymentContext) -> str:
-    """Return the systemd ``RuntimeDirectory`` directive for the runtime path.
+    """Return the systemd RuntimeDirectory directive for the runtime path.
 
-    ``/run`` is a tmpfs, so the runtime directory has to be recreated on
-    every boot. ``RuntimeDirectory=`` is how systemd does that: it creates
-    the directory before ``ExecStartPre`` runs and removes it on stop, owned
-    by the service account.
+    /run is a tmpfs, so the runtime directory has to be recreated on every
+    boot. RuntimeDirectory= is how systemd does that: it creates the
+    directory before ExecStartPre runs and removes it on stop, owned by the
+    service account.
 
     The directive is derived from the resolved runtime directory, so it is
     only emitted when that directory sits directly in the systemd runtime
@@ -90,74 +145,82 @@ def _user_release_exec_start(ctx: DeploymentContext) -> str:
     return f"devlog serve --host {ctx.bind_address} --port {ctx.bind_port}"
 
 
+def _build_service_section(
+    ctx: DeploymentContext,
+    *,
+    exec_start: str,
+    system_mode: bool,
+    pre_start: str = "",
+) -> str:
+    rw_paths = _read_write_paths(ctx)
+    lines: list[str] = ["Type=simple"]
+    if system_mode:
+        lines.extend([f"User={ctx.service_user}", f"Group={ctx.service_group}"])
+    lines.extend(
+        [
+            f"EnvironmentFile={_env_file_path(ctx)}",
+            _environment_lines(ctx),
+        ]
+    )
+    if pre_start:
+        lines.append(pre_start)
+    lines.extend(
+        [
+            f"ExecStart={exec_start}",
+            f"WorkingDirectory={_working_directory(ctx)}",
+            "StandardOutput=journal",
+            "StandardError=journal",
+            "Restart=on-failure",
+            "RestartSec=5",
+            "TimeoutStartSec=30",
+            "Umask=0027",
+            _runtime_directory(ctx),
+            "",
+            "NoNewPrivileges=true",
+            "PrivateTmp=true",
+            "ProtectSystem=strict",
+            "ProtectHome=true",
+            f"ReadWritePaths={' '.join(rw_paths)}",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _pre_start_lines(ctx: DeploymentContext) -> str:
+    lines: list[str] = []
+    release_venv = _release_venv(ctx)
+    if release_venv is not None:
+        lines.append(
+            f"ExecStartPre={release_venv}/devlog config check --config {ctx.paths.config_file.path}"
+        )
+    for path in _read_write_paths(ctx):
+        lines.append(f"ExecStartPre=/usr/bin/test -d {path}")
+    return "\n".join(lines)
+
+
 def render_web_unit(
     ctx: DeploymentContext,
     *,
     user_unit: bool = False,
 ) -> RenderResult:
     warnings: list[str] = []
-    unit_name = "devlog-web@.service" if user_unit else "devlog-web.service"
-
-    env_file = _env_file_path(ctx)
-    rw_paths = _read_write_paths(ctx)
-    working_dir = _working_directory(ctx)
-    rw_paths_str = " ".join(rw_paths)
-    runtime_dir_line = _runtime_directory(ctx)
-
-    pre_start_lines = []
-
-    release_venv = _release_venv(ctx)
-    if release_venv is not None:
-        pre_start_lines.append(
-            f"ExecStartPre={release_venv}/devlog config check --config {ctx.paths.config_file.path}"
-        )
-
-    for p in rw_paths:
-        pre_start_lines.append(f"ExecStartPre=/usr/bin/test -d {p}")
-
-    pre_start = "\n".join(pre_start_lines)
+    unit_name = "devlog-web.service"
 
     if user_unit:
-        exec_start = _user_release_exec_start(ctx)
-        service_section = f"""[Service]
-Type=simple
-EnvironmentFile={env_file}
-{pre_start}
-ExecStart={exec_start}
-WorkingDirectory={working_dir}
-Restart=on-failure
-RestartSec=5
-TimeoutStartSec=30
-Umask=0027
-{runtime_dir_line}
-
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths={rw_paths_str}"""
+        service_section = _build_service_section(
+            ctx,
+            exec_start=_user_release_exec_start(ctx),
+            system_mode=False,
+            pre_start=_pre_start_lines(ctx),
+        )
         install_section = "WantedBy=default.target"
     else:
-        exec_start = _release_exec_start(ctx)
-        service_section = f"""[Service]
-Type=simple
-User={ctx.service_user}
-Group={ctx.service_group}
-EnvironmentFile={env_file}
-{pre_start}
-ExecStart={exec_start}
-WorkingDirectory={working_dir}
-Restart=on-failure
-RestartSec=5
-TimeoutStartSec=30
-Umask=0027
-{runtime_dir_line}
-
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths={rw_paths_str}"""
+        service_section = _build_service_section(
+            ctx,
+            exec_start=_release_exec_start(ctx),
+            system_mode=True,
+            pre_start=_pre_start_lines(ctx),
+        )
         install_section = "WantedBy=multi-user.target"
 
     content = f"""[Unit]
@@ -165,6 +228,7 @@ Description=DevLog Blog CMS (version {ctx.version})
 After=network.target
 Documentation=https://github.com/dbowm91/blog
 
+[Service]
 {service_section}
 
 [Install]
@@ -191,55 +255,24 @@ def render_worker_unit(
         return None
 
     warnings: list[str] = []
-    unit_name = "devlog-worker@.service" if user_unit else "devlog-worker.service"
-
-    env_file = _env_file_path(ctx)
-    rw_paths = _read_write_paths(ctx)
-    working_dir = _working_directory(ctx)
-    rw_paths_str = " ".join(rw_paths)
-    runtime_dir_line = _runtime_directory(ctx)
+    unit_name = "devlog-worker.service"
 
     if user_unit:
-        exec_start = "devlog worker"
-        service_section = f"""[Service]
-Type=simple
-EnvironmentFile={env_file}
-ExecStart={exec_start}
-WorkingDirectory={working_dir}
-Restart=on-failure
-RestartSec=5
-TimeoutStartSec=30
-Umask=0027
-{runtime_dir_line}
-
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths={rw_paths_str}"""
+        service_section = _build_service_section(
+            ctx,
+            exec_start="devlog worker",
+            system_mode=False,
+        )
         install_section = "WantedBy=default.target"
     else:
         release_venv = _release_venv(ctx)
         celery_bin = f"{release_venv}/celery" if release_venv else "celery"
         exec_start = f"{celery_bin} -A app.celery_app worker --loglevel=info --concurrency=1"
-        service_section = f"""[Service]
-Type=simple
-User={ctx.service_user}
-Group={ctx.service_group}
-EnvironmentFile={env_file}
-ExecStart={exec_start}
-WorkingDirectory={working_dir}
-Restart=on-failure
-RestartSec=5
-TimeoutStartSec=30
-Umask=0027
-{runtime_dir_line}
-
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths={rw_paths_str}"""
+        service_section = _build_service_section(
+            ctx,
+            exec_start=exec_start,
+            system_mode=True,
+        )
         install_section = "WantedBy=multi-user.target"
 
     content = f"""[Unit]
@@ -247,6 +280,7 @@ Description=DevLog Celery Worker (version {ctx.version})
 After=network.target devlog-web.service
 Documentation=https://github.com/dbowm91/blog
 
+[Service]
 {service_section}
 
 [Install]
@@ -273,55 +307,23 @@ def render_scheduler_unit(
         return None
 
     warnings: list[str] = []
-    unit_name = "devlog-scheduler@.service" if user_unit else "devlog-scheduler.service"
-
-    env_file = _env_file_path(ctx)
-    rw_paths = _read_write_paths(ctx)
-    working_dir = _working_directory(ctx)
-    rw_paths_str = " ".join(rw_paths)
-    runtime_dir_line = _runtime_directory(ctx)
+    unit_name = "devlog-scheduler.service"
 
     if user_unit:
-        exec_start = "devlog scheduler"
-        service_section = f"""[Service]
-Type=simple
-EnvironmentFile={env_file}
-ExecStart={exec_start}
-WorkingDirectory={working_dir}
-Restart=on-failure
-RestartSec=5
-TimeoutStartSec=30
-Umask=0027
-{runtime_dir_line}
-
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths={rw_paths_str}"""
+        service_section = _build_service_section(
+            ctx,
+            exec_start="devlog scheduler",
+            system_mode=False,
+        )
         install_section = "WantedBy=default.target"
     else:
         release_venv = _release_venv(ctx)
         flask_bin = f"{release_venv}/flask" if release_venv else "flask"
-        exec_start = f"{flask_bin} scheduler-start"
-        service_section = f"""[Service]
-Type=simple
-User={ctx.service_user}
-Group={ctx.service_group}
-EnvironmentFile={env_file}
-ExecStart={exec_start}
-WorkingDirectory={working_dir}
-Restart=on-failure
-RestartSec=5
-TimeoutStartSec=30
-Umask=0027
-{runtime_dir_line}
-
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths={rw_paths_str}"""
+        service_section = _build_service_section(
+            ctx,
+            exec_start=f"{flask_bin} scheduler-start",
+            system_mode=True,
+        )
         install_section = "WantedBy=multi-user.target"
 
     content = f"""[Unit]
@@ -329,6 +331,7 @@ Description=DevLog Scheduler (version {ctx.version})
 After=network.target devlog-web.service
 Documentation=https://github.com/dbowm91/blog
 
+[Service]
 {service_section}
 
 [Install]
@@ -352,6 +355,8 @@ def validate_unit(content: str) -> list[str]:
     sections_found: set[str] = set()
 
     for line in lines:
+        if "\x00" in line or "\r" in line:
+            errors.append("Unit content contains a NUL byte or carriage return")
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
             sections_found.add(stripped)
@@ -373,5 +378,8 @@ def validate_unit(content: str) -> list[str]:
             value = stripped[len("ExecStart=") :]
             if _SHELL_INTERPOLATION_RE.search(value):
                 errors.append(f"Shell interpolation in ExecStart: {stripped}")
-
+        if in_service and stripped.startswith("Environment="):
+            value = stripped[len("Environment=") :]
+            if _has_unescaped_percent(value):
+                errors.append(f"Unescaped '%' specifier in Environment: {stripped}")
     return errors

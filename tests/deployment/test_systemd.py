@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
 from app.config.model import (
     CeleryConfig,
     DevLogConfig,
@@ -12,7 +17,7 @@ from app.deployment.systemd import (
     render_scheduler_unit,
     validate_unit,
 )
-from app.filesystem.layout import InstallMode
+from app.filesystem.layout import InstallMode, ResolvedPath
 
 
 def _make_ctx(app, *, mode=InstallMode.SYSTEM, celery_broker="", scheduler_enabled=False):
@@ -79,7 +84,7 @@ class TestRenderWebUnit:
     def test_filename_user(self, app):
         ctx = _make_ctx(app, mode=InstallMode.USER)
         result = render_web_unit(ctx, user_unit=True)
-        assert result.filename == "devlog-web@.service"
+        assert result.filename == "devlog-web.service"
 
     def test_managed_true(self, app):
         ctx = _make_ctx(app)
@@ -130,7 +135,7 @@ class TestRenderWorkerUnit:
     def test_filename_user(self, app):
         ctx = _make_ctx(app, celery_broker="redis://localhost:6379/0")
         result = render_worker_unit(ctx, user_unit=True)
-        assert result.filename == "devlog-worker@.service"
+        assert result.filename == "devlog-worker.service"
 
 
 class TestRenderSchedulerUnit:
@@ -170,7 +175,7 @@ class TestRenderSchedulerUnit:
     def test_filename_user(self, app):
         ctx = _make_ctx(app, scheduler_enabled=True)
         result = render_scheduler_unit(ctx, user_unit=True)
-        assert result.filename == "devlog-scheduler@.service"
+        assert result.filename == "devlog-scheduler.service"
 
 
 class TestValidateUnit:
@@ -261,6 +266,110 @@ WantedBy=multi-user.target
 """
         errors = validate_unit(content)
         assert not any("Shell interpolation" in e for e in errors)
+
+
+class TestEnvironmentHandoff:
+    def _units(self, app, *, system: bool):
+        mode = InstallMode.SYSTEM if system else InstallMode.USER
+        ctx = _make_ctx(
+            app,
+            mode=mode,
+            celery_broker="redis://localhost:6379/0",
+            scheduler_enabled=True,
+        )
+        user_unit = not system
+        return ctx, [
+            render_web_unit(ctx, user_unit=user_unit),
+            render_worker_unit(ctx, user_unit=user_unit),
+            render_scheduler_unit(ctx, user_unit=user_unit),
+        ]
+
+    def test_all_units_export_paths_system_and_user(self, app):
+        for system in (True, False):
+            ctx, units = self._units(app, system=system)
+            for result in units:
+                assert result is not None
+                fields = {
+                    "DEVLOG_CONFIG": str(ctx.paths.config_file.path),
+                    "DEVLOG_ENV_FILE": str(ctx.paths.env_file.path),
+                    "DEVLOG_DATA_DIR": str(ctx.paths.data_dir.path),
+                    "DEVLOG_LOG_DIR": str(ctx.paths.log_dir.path),
+                    "DEVLOG_RUNTIME_DIR": str(ctx.paths.runtime_dir.path),
+                }
+                for key, value in fields.items():
+                    assert f"Environment={key}={value}" in result.content
+                assert f"EnvironmentFile={ctx.paths.env_file.path}" in result.content
+                assert validate_unit(result.content) == []
+
+    def test_units_log_to_journal(self, app):
+        _, units = self._units(app, system=True)
+        for result in units:
+            assert result is not None
+            assert "StandardOutput=journal" in result.content
+            assert "StandardError=journal" in result.content
+
+    def test_environment_path_with_spaces_is_quoted(self, app):
+        ctx = _make_ctx(app, mode=InstallMode.SYSTEM)
+        spaced = ResolvedPath(
+            path=Path("/tmp/devlog data/logs"),
+            provenance=ctx.paths.log_dir.provenance,
+            source=ctx.paths.log_dir.source,
+        )
+        ctx = replace(ctx, paths=replace(ctx.paths, log_dir=spaced))
+        result = render_web_unit(ctx)
+        assert 'Environment="DEVLOG_LOG_DIR=/tmp/devlog data/logs"' in result.content
+        assert validate_unit(result.content) == []
+
+    def test_unescaped_percent_is_rejected_by_renderer(self, app):
+        ctx = _make_ctx(app, mode=InstallMode.SYSTEM)
+        bad = ResolvedPath(
+            path=Path("/tmp/100%/data"),
+            provenance=ctx.paths.data_dir.provenance,
+            source=ctx.paths.data_dir.source,
+        )
+        ctx = replace(ctx, paths=replace(ctx.paths, data_dir=bad))
+        with pytest.raises(ValueError):
+            render_web_unit(ctx)
+
+    def test_newline_is_rejected_by_renderer(self, app):
+        ctx = _make_ctx(app, mode=InstallMode.SYSTEM)
+        bad = ResolvedPath(
+            path=Path("/tmp/bad\npath/data"),
+            provenance=ctx.paths.data_dir.provenance,
+            source=ctx.paths.data_dir.source,
+        )
+        ctx = replace(ctx, paths=replace(ctx.paths, data_dir=bad))
+        with pytest.raises(ValueError):
+            render_web_unit(ctx)
+
+    def test_validator_rejects_unescaped_percent_in_environment(self):
+        content = """[Unit]
+Description=Test
+
+[Service]
+Type=simple
+Environment=DEVLOG_DATA_DIR=/tmp/100%/data
+ExecStart=/usr/bin/test
+
+[Install]
+WantedBy=multi-user.target
+"""
+        errors = validate_unit(content)
+        assert any("Unescaped '%'" in error for error in errors)
+
+    def test_validator_accepts_escaped_percent_in_environment(self):
+        content = """[Unit]
+Description=Test
+
+[Service]
+Type=simple
+Environment="DEVLOG_DATA_DIR=/tmp/100%%/data"
+ExecStart=/usr/bin/test
+
+[Install]
+WantedBy=multi-user.target
+"""
+        assert validate_unit(content) == []
 
 
 class TestNoSecretsInOutput:

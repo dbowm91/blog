@@ -52,9 +52,10 @@ def _build_config_candidates(
     if cli_path is not None:
         candidates.append(_make_candidate(cli_path, "cli"))
 
-    env_var = os.environ.get("DEVLOG_CONFIG")
-    if env_var:
-        candidates.append(_make_candidate(Path(env_var), "env_var"))
+    for env_name, source in (("DEVLOG_CONFIG", "env_var"), ("DEVLOG_CONFIG_FILE", "env_var_alias")):
+        env_var = os.environ.get(env_name)
+        if env_var and env_var.strip():
+            candidates.append(_make_candidate(Path(env_var), source))
 
     if system_mode:
         candidates.append(_make_candidate(Path("/etc/devlog/config.toml"), "system"))

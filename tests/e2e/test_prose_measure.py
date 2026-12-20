@@ -235,7 +235,7 @@ def test_the_hero_keeps_the_full_width_of_its_tile(browser, app_server, app) -> 
 
 
 def test_the_admin_preview_matches_the_published_post(browser, app_server, app) -> None:
-    """The preview renders `.prose`, so it must carry the same measure."""
+    """The preview fills the editor width and keeps the published `.prose` type size."""
     post_id = _make_post(app, "Measure Preview", "measure-preview")
 
     context = browser.new_context(viewport={"width": 1280, "height": 900})
@@ -253,7 +253,12 @@ def test_the_admin_preview_matches_the_published_post(browser, app_server, app) 
               const el = document.querySelector('#markdown-preview');
               if (!el) return null;
               const style = getComputedStyle(el);
-              return { maxWidth: style.maxWidth, fontSize: style.fontSize };
+              const rect = el.getBoundingClientRect();
+              return {
+                maxWidth: style.maxWidth,
+                fontSize: parseFloat(style.fontSize),
+                width: rect.width,
+              };
             }"""
         )
         assert preview is not None, "the admin editor has no markdown preview"
@@ -262,9 +267,15 @@ def test_the_admin_preview_matches_the_published_post(browser, app_server, app) 
         measured = published.evaluate(MEASURE_JS, ".prose")
         published.close()
 
-        assert preview["maxWidth"] == measured["maxWidth"], (
-            f"the preview measure is {preview['maxWidth']}, the published measure is "
-            f"{measured['maxWidth']}"
+        assert preview["maxWidth"] == "none", (
+            f"the preview is constrained instead of filling the editor: {preview}"
+        )
+        assert preview["width"] > measured["columnWidth"], (
+            f"the preview is no wider than the published reading column: {preview}"
+        )
+        assert preview["fontSize"] == measured["fontSize"], (
+            f"the preview type size is {preview['fontSize']}px, the published size is "
+            f"{measured['fontSize']}px"
         )
     finally:
         context.close()

@@ -124,10 +124,17 @@ model lives in `app/services/portfolio.py`; the template is
 project with the categories the projects are grouped by and a table of rows,
 the way a bill of materials reads.
 
-The same page is available as the homepage: `homepage_kind` accepts
-`portfolio`, which renders the portfolio at the root address without
-redirecting. The project directory keeps its own address in every
-configuration.
+`homepage_kind = "portfolio"` makes the homepage a **hybrid view** of the
+same work, not a second copy of the directory. `build_portfolio_model()`
+takes `is_homepage`, and the home headline is "Things I build." where the
+directory says "Every project on this site."; the home title is `Work | …`
+and the directory's is `Projects | …`. The home keeps the focus areas (or
+the shell's toolbar chips), the featured shortlist and a link to the
+directory with the counts, and it draws no project table. `/projects` keeps
+the full table, the "Every project on this site." headline and its own
+canonical address; the home keeps its own canonical at `/`. Both are
+rendered by `projects/portfolio.html`; the project directory keeps its own
+address in every configuration.
 
 The categories the work is grouped by are the `category` column on the
 project — `agents`, `security`, `network`, `tooling`, `platform`, `web` and
@@ -371,9 +378,10 @@ which of the two it is — `data-shell-projects` on the list's section — and
 `app/static/js/public/shell.js` reads it.
 
 Putting the filter away brings the whole list back rather than an empty
-panel. It is a gesture and not a state: it lasts as long as the page is
-open, so a page that loads with no focus area chosen shows none of the
-projects at all.
+panel. On the projects index and project pages the chosen filter is
+remembered across reloads and shown with an active-filter indicator and a
+clear control; elsewhere it lasts only for the current page, so a page that
+loads with no focus area chosen shows none of the projects at all.
 
 The list has no heading of its own. The filter line above it names it, and a
 heading would say the same thing twice.
@@ -425,6 +433,16 @@ status bar's own text measured 3.6:1 on the glass, and it is the one line
 that is always on screen. Labels, keys and metadata take `--text-caption`;
 the icons beside them keep the dim role, because an icon is decoration.
 
+**The filled controls take the derived ink.** The toolbar's GitHub link and the
+All-projects button are `.shell-button.is-primary`: they fill with `--accent`
+and paint `--text-on-accent`, the foreground the theme selected against the
+accent, never a literal white. A literal white measured below the floor on 42
+of the 56 bundled themes (Lucid dark 3.62:1, Matrix 1.31:1). The filter chips
+keep their full label in the strip (`flex: 0 0 auto`) so the strip scrolls
+instead of squeezing; the light category chip mixes its hue at 40% with
+`--text-caption`, so the category keeps its identity without dropping the
+label under the floor.
+
 **The closing line is centred, and it is only the closing line.** The bar is
 three grid tracks — `1fr auto 1fr` — so the line sits in the middle of the
 window rather than in the middle of whatever the left and right happen to
@@ -434,13 +452,14 @@ site is not part of what the site says about itself.
 
 ## The Shell Full Width
 
-Between the two panels there is room for the whole document, and the shell
-takes it. `.public-shell .prose`, `.public-shell .project-page` and
-`.public-shell .post-full` drop their own measures and fill the column.
-
-The reading measure itself lives in `base.css` and only there — the `.prose`
-rule keeps its `em` max-width and its `margin-inline: auto`. The classic
-layout, where the column *is* the page, is unchanged.
+Between the two panels there is room for the whole document. The shell tile
+(`.public-shell .post-full`) and project landing pages (`.public-shell
+.project-page` and its shell wrappers) fill the column, but the prose does
+not: the shell keeps the `base.css` rule rather than overriding it with
+`max-width: none`. The reading measure lives in `base.css` and only there —
+`.prose` keeps its `em` max-width and its `margin-inline: auto`, which at the
+shell's smaller prose size is roughly 490px on desktop. The classic layout,
+where the column *is* the page, shares the same base measure.
 
 **The article takes the whole width of its column.** The window already has
 two side panels, and the article does not take a third share: a gutter inside
@@ -534,7 +553,28 @@ reachable, and the bar's height is measured rather than assumed.
 The drawer is the shell's only menu on a narrow viewport, so the classic
 navbar's own menu button is not drawn there — it would land on a second row
 of the bar. The navigator carries the places as well as the projects, and it
-carries the way in for a reader who is not signed in.
+carries the way in for a reader who is not signed in. At 640px and below the
+drawer also carries the newsletter subscribe form (unique field id, CSRF
+token, accessible label) while the statusbar form is hidden.
+
+The top bar stays one 46px row at 360, 390 and 414px: below 480px
+`shell.css` keeps `.nav-container` on `nowrap` and hides the topbar's
+GitHub anchor, and the drawer carries a GitHub link (`.shell-tree-github`)
+instead. Between 481px and 640px the topbar anchor is the only GitHub
+entry, because the toolbar's right-hand group — the project count and its
+GitHub button — is hidden there so the chip strip keeps the row. The strip
+scrolls on its own; `shell.js` measures `scrollWidth - clientWidth > 1` and
+sets `is-overflowing`, and only then does the right-edge fade mask apply.
+The fade therefore follows measured overflow rather than the viewport width,
+so an overflowing tablet strip at 768 or 900px gets the fade too. On a
+coarse pointer (`pointer: coarse`), the icon buttons, theme toggle, palette
+trigger, chips and compact buttons are at least 44×44 at 390 and 1024px.
+
+The shell palette indexes the site tree plus published post titles. Each
+post item's URL is built with `url_for("public.post", slug=post.slug)`, so
+Enter opens `/post/<slug>`. A non-empty query always ends with a "Search
+the site for …" action that navigates to `/search?q=…`, including Enter
+with no matching item.
 
 ## The Pages Are Places
 
@@ -605,7 +645,9 @@ Five things the shell chrome can do that the server cannot, all in
 
 - **Filtering the navigator.** The filter input above the projects narrows the
   entries to the ones whose name matches, and the table of projects in the
-  middle of the page at the same time. A section with nothing left in it is
+  middle of the page at the same time. An active-filter indicator with a clear
+  control appears while a query is set; on project views the choice persists
+  across reloads, elsewhere it is cleared. A section with nothing left in it is
   hidden with them — except the section that holds the filter, which has to
   stay reachable to be undone. The Navigate group is never narrowed away:
   Home, Posts and Projects are the way back out of a filtered tree.

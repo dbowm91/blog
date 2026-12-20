@@ -710,9 +710,7 @@ class TestTheRegistryMatchesTheModel:
 
         config = DevLogConfig()
         model_sections = [
-            f.name
-            for f in fields(DevLogConfig)
-            if is_dataclass(getattr(config, f.name))
+            f.name for f in fields(DevLogConfig) if is_dataclass(getattr(config, f.name))
         ]
         assert sorted(_SECTION_DEFAULTS) == sorted(model_sections)
 
@@ -730,12 +728,15 @@ class TestTheRegistryMatchesTheModel:
                 continue
             model_defaults = {f.name: getattr(section, f.name) for f in fields(section)}
             if set(registry_defaults) != set(model_defaults):
-                mismatches.append((name, "fields", sorted(model_defaults), sorted(registry_defaults)))
+                mismatches.append(
+                    (name, "fields", sorted(model_defaults), sorted(registry_defaults))
+                )
                 continue
             for field_name, value in model_defaults.items():
                 if registry_defaults[field_name] != value:
                     mismatches.append((name, field_name, value, registry_defaults[field_name]))
         assert mismatches == [], mismatches
+
 
 class TestTheAiKeyProvenance:
     """The key comes from the environment, and the command says which part.
@@ -884,13 +885,12 @@ class TestTheAiKeyProvenance:
         assert field["env_source"] == "process"
         assert "sk-opencode-1234567890" not in result.output
 
-    def test_a_provider_set_to_an_empty_value_is_the_one_the_loader_takes(self, runner, tmp_path):
-        """A variable that is set wins over one that is not, empty or not."""
+    def test_a_provider_set_to_an_empty_value_falls_through_to_the_file(self, runner, tmp_path):
+        """A blank environment value means not provided, so the file supplies it."""
         config_file = self._config(tmp_path, "")
         env_file = _write_config(
             tmp_path / ".env",
-            "AI_PROVIDER=opencode_go\n"
-            "OPENCODE_GO_API_KEY=sk-from-the-file-1234567890\n",
+            "AI_PROVIDER=opencode_go\nOPENCODE_GO_API_KEY=sk-from-the-file-1234567890\n",
         )
         result = self._explain(
             runner,
@@ -900,8 +900,8 @@ class TestTheAiKeyProvenance:
             env={"AI_PROVIDER": "", "AI_API_KEY": "sk-ordinary-1234567890"},
         )
         data = json.loads(result.output)
-        assert data["details"]["env_var"] == "AI_API_KEY"
-        assert data["details"]["env_source"] == "process"
+        assert data["details"]["env_var"] == "OPENCODE_GO_API_KEY"
+        assert data["details"]["env_source"] == "env_file"
 
     def test_an_empty_opencode_key_is_not_the_key(self, runner, tmp_path):
         """The loader needs a value in it before it takes that key."""
@@ -962,15 +962,53 @@ class TestTheProvenanceMatchesTheLoader:
     """
 
     CASES = [
-        ("opencode key in the process", "opencode_go", "", {"OPENCODE_GO_API_KEY": "sk-opencode-1234567890"}),
-        ("opencode key in the file", "opencode_go", "OPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n", {}),
-        ("opencode beats the plain one", "opencode_go", "", {"OPENCODE_GO_API_KEY": "sk-opencode-1234567890", "AI_API_KEY": "sk-process-1234567890"}),
+        (
+            "opencode key in the process",
+            "opencode_go",
+            "",
+            {"OPENCODE_GO_API_KEY": "sk-opencode-1234567890"},
+        ),
+        (
+            "opencode key in the file",
+            "opencode_go",
+            "OPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n",
+            {},
+        ),
+        (
+            "opencode beats the plain one",
+            "opencode_go",
+            "",
+            {
+                "OPENCODE_GO_API_KEY": "sk-opencode-1234567890",
+                "AI_API_KEY": "sk-process-1234567890",
+            },
+        ),
         ("plain key in the process", "", "", {"AI_API_KEY": "sk-process-1234567890"}),
         ("plain key in the file", "", "AI_API_KEY=sk-file-1234567890\n", {}),
-        ("empty opencode key", "opencode_go", "", {"OPENCODE_GO_API_KEY": "", "AI_API_KEY": "sk-process-1234567890"}),
-        ("empty opencode key beats the file", "opencode_go", "OPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n", {"OPENCODE_GO_API_KEY": "", "AI_API_KEY": "sk-process-1234567890"}),
-        ("empty provider beats the file", "", "AI_PROVIDER=opencode_go\nOPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n", {"AI_PROVIDER": "", "AI_API_KEY": "sk-process-1234567890"}),
-        ("provider from the process", "", "", {"AI_PROVIDER": "opencode_go", "OPENCODE_GO_API_KEY": "sk-opencode-1234567890"}),
+        (
+            "empty opencode key",
+            "opencode_go",
+            "",
+            {"OPENCODE_GO_API_KEY": "", "AI_API_KEY": "sk-process-1234567890"},
+        ),
+        (
+            "empty opencode key falls through to the file",
+            "opencode_go",
+            "OPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n",
+            {"OPENCODE_GO_API_KEY": "", "AI_API_KEY": "sk-process-1234567890"},
+        ),
+        (
+            "empty provider falls through to the file",
+            "",
+            "AI_PROVIDER=opencode_go\nOPENCODE_GO_API_KEY=sk-opencode-file-1234567890\n",
+            {"AI_PROVIDER": "", "AI_API_KEY": "sk-process-1234567890"},
+        ),
+        (
+            "provider from the process",
+            "",
+            "",
+            {"AI_PROVIDER": "opencode_go", "OPENCODE_GO_API_KEY": "sk-opencode-1234567890"},
+        ),
         ("no key at all", "", "", {}),
     ]
 
@@ -1028,7 +1066,7 @@ class TestTheProvenanceMatchesTheLoader:
         named = details["env_var"]
         assert named is not None, details
         value = env.get(named)
-        if value is None:
+        if not (value or "").strip():
             value = self._file_value(file_vars, named)
         assert value == config.ai.api_key, (named, details)
 
@@ -1068,11 +1106,7 @@ class TestTheRegistryMatchesTheLoader:
         from app.config.model import DevLogConfig
 
         config = DevLogConfig()
-        return {
-            f.name
-            for f in fields(DevLogConfig)
-            if not is_dataclass(getattr(config, f.name))
-        }
+        return {f.name for f in fields(DevLogConfig) if not is_dataclass(getattr(config, f.name))}
 
     @classmethod
     def _as_field(cls, path: str) -> str | None:
@@ -1128,9 +1162,7 @@ class TestTheRegistryMatchesTheLoader:
         known |= self._top_level_fields()
         known |= set(self.PSEUDO_FIELDS.values())
         unknown = sorted(
-            f"{var} -> {path}"
-            for var, path in _ENV_OVERRIDE_MAP.items()
-            if path not in known
+            f"{var} -> {path}" for var, path in _ENV_OVERRIDE_MAP.items() if path not in known
         )
         assert unknown == [], unknown
 

@@ -1,7 +1,7 @@
 import uuid
 from datetime import timedelta
 
-from typing import Optional
+from typing import Optional, cast
 
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -887,12 +887,12 @@ class Comment(db.Model):  # type: ignore[name-defined]
         still point at itself.
         """
         level = 0
-        node = self.parent
+        node = cast(Comment | None, self.parent)
         seen = {self.id}
         while node is not None and node.id not in seen and level < 32:
             seen.add(node.id)
             level += 1
-            node = node.parent
+            node = cast(Comment | None, node.parent)
         return level
 
     def __repr__(self) -> str:
@@ -913,12 +913,11 @@ class CommentRule(db.Model):  # type: ignore[name-defined]
 
     def __repr__(self) -> str:
         return (
-            f"<CommentRule pattern={self.pattern!r} action={self.action!r} "
-            f"enabled={self.enabled}>"
+            f"<CommentRule pattern={self.pattern!r} action={self.action!r} enabled={self.enabled}>"
         )
 
 
-class ApiToken(db.Model):  # type: ignore[name-defined]  # type: ignore[name-defined]
+class ApiToken(db.Model):  # type: ignore[name-defined]
     __tablename__ = "api_tokens"
 
     id = db.Column(db.Integer, primary_key=True)

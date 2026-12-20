@@ -82,6 +82,7 @@ class TestOnboardHelp:
         assert "--mode" in result.output
         assert "--non-interactive" in result.output
         assert "--dry-run" in result.output
+        assert "--admin-email" in result.output
 
 
 class TestOnboardDetect:
@@ -152,6 +153,26 @@ class TestOnboardRun:
                     "--non-interactive",
                     "--admin-password-file",
                     pw_file,
+                ],
+            )
+
+        assert result.exit_code == 0
+
+    def test_run_dry_run_with_admin_email(self, runner_with_app, tmp_path):
+        pw_file = _write_password_file(tmp_path)
+
+        with patch("app.onboarding.steps._ALL_STEPS", _make_passing_steps()):
+            result = runner_with_app.invoke(
+                main,
+                [
+                    "onboard",
+                    "run",
+                    "--dry-run",
+                    "--non-interactive",
+                    "--admin-password-file",
+                    pw_file,
+                    "--admin-email",
+                    "ops@example.com",
                 ],
             )
 

@@ -131,7 +131,7 @@ subclasses in `results.py` and a further **4** defined locally in
 | Onboarding | `OnboardResumeResult` | `last_step`, `last_step_index`, `stopped_at`, `stopped_reason`, `completed` |
 | Deploy (`deploy.py`) | `DeployRenderResult` | `files` |
 | Deploy (`deploy.py`) | `DeployInstallResult` | `installed_files` |
-| Deploy (`deploy.py`) | `DeployCheckResult` | `clean`, `drift_count` |
+| Deploy (`deploy.py`) | `DeployCheckResult` | `clean`, `drift_count`, `stale_count`, `unmanaged_count` |
 | Deploy (`deploy.py`) | `LifecycleResult` | `status`, `backend`, `details` |
 
 `doctor.py` deliberately does **not** use `OperationResult`. It defines its own
@@ -149,7 +149,7 @@ run status, and a safe-fix plan).
 | `transfer.py` | Site data portability. `export_site_data()` writes atomically (temp file plus `os.replace`) and raises `FileExistsError` unless `force=True`. `validate_import()` is read-only. `import_site_data()` supports `dry_run`, skips duplicates by slug or email, and commits per entity type. `SUPPORTED_EXPORT_VERSIONS = {1}`. | `export_site_data()`, `validate_import()`, `import_site_data()` |
 | `themes.py` | CLI-facing facade over `app/themes/`. Lists descriptors, validates a theme file or a registered name, inspects one theme (CSS, CSS variables, accessibility findings, dark/light classification), refreshes the registry and reports added/removed themes, reports bundled/external paths and configuration, and runs the catalog-wide WCAG contrast pass. | `list_theme_descriptors()`, `validate_theme()`, `inspect_theme()`, `refresh_theme_registry()`, `get_theme_paths()`, `run_accessibility_check()` |
 | `backup.py` | Backup lifecycle with structured results. `create_backup_operation()` delegates the actual work to `app.services.backup.create_backup()` and then verifies the artifact. `verify_backup()` checks existence, size and SQLite integrity. `inspect_backup()` classifies a file as SQLite, gzip or possibly encrypted from its magic bytes. | `create_backup_operation()`, `verify_backup()`, `inspect_backup()` |
-| `deploy.py` | Deployment artefact generation and service lifecycle. Renders systemd units, Compose files, Caddy and Nginx configuration and logrotate rules from a `DeploymentContext`, plans and executes installation with drift tracking, and drives the detected service backend (`systemd`, `systemd_user`, `docker`, `foreground` or `unknown`) for start/stop/restart/status/logs. | `deploy_render()`, `deploy_install()`, `deploy_check()`, `lifecycle_status()`, `lifecycle_start()`, `lifecycle_stop()`, `lifecycle_restart()`, `lifecycle_logs()` |
+| `deploy.py` | Deployment artefact generation and service lifecycle. Renders and validates systemd units, repository-compatible Compose and non-secret env files, Caddy and nginx configuration and logrotate rules from a `DeploymentContext`; plans and executes atomic installation with backups, rollback and a managed manifest; checks drift against that manifest; and drives the resolved service backend (`systemd`, `systemd_user`, `docker`, `foreground` or `unknown`) with canonical unit/service names for start/stop/restart/status/logs. | `deploy_render()`, `deploy_install()`, `deploy_check()`, `lifecycle_status()`, `lifecycle_start()`, `lifecycle_stop()`, `lifecycle_restart()`, `lifecycle_logs()` |
 | `onboard.py` | First-run and reconfiguration. Wraps `app/onboarding/` state detection, planning, the step runner and the metadata record so that onboarding can be driven from a CLI, a script, or a test. | `detect_installation()`, `generate_plan()`, `apply_onboarding()`, `resume_onboarding()` |
 | `doctor.py` | Diagnostics. A registry of named checks, an execution engine, an allowlisted safe-fix registry and detail redaction. Covered in detail below and in [Doctor](doctor.md). | `run_doctor()`, `register_check()`, `get_registry()`, `get_safe_fix_plan()`, `register_safe_fix()`, `register_safe_fix_runner()`, `redact_details()` |
 
@@ -171,7 +171,8 @@ Flask command wrapper -> call same service function -> render compatibility outp
 
 In the standalone CLI, `CliContext.ensure_app_context()` (`devlog_cli/context.py`)
 builds the Flask app lazily — the import is deferred so `--help` and
-`--version` do not pay for app creation — and the handler pushes
+`--version` do not pay for app creation — passes the selected `--config` and
+`--env-file` paths to `create_app()`, and the handler pushes
 `app.app_context()` around the service call. The service's `OperationResult` is
 then converted into a `devlog_cli.result.Result`, which carries an
 `ExitCode` and is rendered by `devlog_cli/output.py:render()` in either human
@@ -197,7 +198,7 @@ formatting and `SystemExit` codes stay in the wrapper.
 | `transfer.py` | `devlog data export`, `import` | `flask export-data`, `flask import-data` |
 | `themes.py` | `devlog themes list`, `validate`, `inspect`, `refresh`, `paths`, `accessibility` | `flask themes list`, `validate`, `inspect`, `refresh`, `paths`, `accessibility` |
 | `backup.py` | `devlog backup create`, `verify`, `inspect` | — |
-| `deploy.py` | `devlog deploy render`, `install`, `check`; `devlog lifecycle start`, `stop`, `restart`, `status`, `logs` | — |
+| `deploy.py` | `devlog deploy render`, `install`, `check`; top-level `devlog start`, `stop`, `restart`, `status`, `logs` | — |
 | `onboard.py` | `devlog onboard detect`, `plan`, `run`, `resume` | — |
 | `doctor.py` | `devlog doctor` (with `--production`, `--check`, `--category`, `--fix-safe`, `--deep`, `--no-parallel`, `--list-checks`) | — |
 
@@ -371,10 +372,18 @@ the size cap used by `validate_theme()` and `get_theme_paths()`.
 clears `Post.image` values; `import_site_data()` writes posts, subscribers,
 tags and pages; `deploy_install()` writes deployment artefacts to the
 filesystem; `run_migrations()` applies schema migrations; `lifecycle_stop()`
-and `lifecycle_restart()` stop a running service. Only the media cleanup and
-the import have a read-only counterpart (`scan_orphaned_media()`,
-`validate_import()` / `dry_run=True`). `export_site_data()` refuses to
+and `lifecycle_restart()` stop a running service; `cleanup_launch_data()`
+deletes seed-matching posts, users, subscribers, tags, and optionally page views.
+The media cleanup, the import, and launch cleanup have a read-only counterpart
+(`scan_orphaned_media()`, `validate_import()` / `dry_run=True`,
+`cleanup_launch_data(apply=False)`). `export_site_data()` refuses to
 overwrite an existing file unless `force=True`.
+
+**Backup operations.** `create_backup_operation()` creates a timestamp-correlated
+database and uploads backup set through `app/services/backup.py`, returns the
+paired `uploads_archive_path` in its details, and warns when S3 storage means
+remote bucket objects are not included. Uploads archive verification, listing,
+and restore are exposed through the `devlog backup` commands.
 
 **Documentation drift in `architecture/services/doctor.md`.** The category
 table in that document lists installation 6, secrets 4 and deployment 9

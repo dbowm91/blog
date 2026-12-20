@@ -68,6 +68,65 @@ def test_init_rejects_unsupported_video_extension(authenticated_client, upload_f
     assert response.status_code == 400
 
 
+def test_init_accepts_audio_and_rejects_unsupported_audio_extension(
+    authenticated_client, upload_folder
+):
+    accepted = _start(authenticated_client, 1024, category="audio", filename="track.ogg")
+    rejected = _start(authenticated_client, 1024, category="audio", filename="track.aac")
+
+    assert accepted.status_code == 201
+    assert accepted.get_json()["category"] == "audio"
+    assert rejected.status_code == 400
+    assert "MP3" in rejected.get_json()["error"]
+
+
+def test_chunked_audio_roundtrip_validates_signature_and_stores_inline_audio(
+    authenticated_client, upload_folder
+):
+    payload = b"OggS" + os.urandom(CHUNK_SIZE + 100 - 4)
+    plan = _start(
+        authenticated_client, len(payload), category="audio", filename="track.ogg"
+    ).get_json()
+    upload_id = plan["upload_id"]
+
+    for index in range(plan["total_chunks"]):
+        start = index * CHUNK_SIZE
+        response = authenticated_client.put(
+            f"/admin/media/chunked/{upload_id}/{index}",
+            data=payload[start : start + CHUNK_SIZE],
+            content_type="application/octet-stream",
+        )
+        assert response.status_code == 200
+
+    response = authenticated_client.post(f"/admin/media/chunked/{upload_id}/complete")
+
+    assert response.status_code == 201
+    item = response.get_json()["item"]
+    assert item["category"] == "audio"
+    assert item["mime_type"] == "audio/ogg"
+    assert item["name"].endswith(".ogg")
+    assert item["url"].startswith("/static/uploads/")
+    assert (upload_folder / item["name"]).read_bytes() == payload
+
+
+def test_chunked_audio_rejects_mismatched_signature(authenticated_client, upload_folder):
+    payload = b"not audio" + os.urandom(20)
+    plan = _start(
+        authenticated_client, len(payload), category="audio", filename="track.mp3"
+    ).get_json()
+    upload_id = plan["upload_id"]
+    authenticated_client.put(
+        f"/admin/media/chunked/{upload_id}/0",
+        data=payload,
+        content_type="application/octet-stream",
+    )
+
+    response = authenticated_client.post(f"/admin/media/chunked/{upload_id}/complete")
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "The audio content does not match its file type."
+
+
 def test_init_rejects_total_above_the_cap(authenticated_client, upload_folder):
     response = _start(authenticated_client, CHUNKED_UPLOAD_MAX_SIZE + 1)
 

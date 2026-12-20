@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -41,13 +42,23 @@ DEFAULT_TARGET_DIRS: dict[str, str] = {
 }
 
 
-def _resolve_install_path(
+def resolve_target_path(
     rendered: RenderResult,
-    base_dir: Path,
+    base_dir: Path | None = None,
 ) -> Path:
+    """Resolve the path an artifact is installed to.
+
+    Without an explicit base directory each target goes to the directory its
+    consumer reads: systemd units into /etc/systemd/system, the nginx include
+    into /etc/nginx/conf.d and so on. An explicit base directory overrides
+    that and sends every rendered file into one directory.
+    """
     if rendered.filename.startswith("/"):
         return Path(rendered.filename)
-    return base_dir / rendered.filename
+    if base_dir is not None:
+        return base_dir / rendered.filename
+    default_dir = DEFAULT_TARGET_DIRS.get(rendered.target, DEFAULT_TARGET_DIRS["compose"])
+    return Path(default_dir) / rendered.filename
 
 
 def plan_installation(
@@ -55,32 +66,25 @@ def plan_installation(
     *,
     force: bool = False,
     base_dir: Path | None = None,
+    dry_run: bool = False,
 ) -> InstallPlan:
     """Plan where the rendered files are written.
 
-    Without an explicit ``base_dir`` each target goes to the directory its
-    consumer reads: systemd units into ``/etc/systemd/system``, the nginx
-    include into ``/etc/nginx/conf.d``, the logrotate file into
-    ``/etc/logrotate.d``. An explicit ``base_dir`` overrides that and sends
-    every file to one directory.
+    Existing targets are skipped unless force is set. With force, the previous
+    file is backed up first so a failed install can restore it.
     """
     managed: list[ManagedFile] = []
     warnings: list[str] = []
 
     for rendered in rendered_files:
-        if base_dir is not None:
-            target = _resolve_install_path(rendered, base_dir)
-        else:
-            default_dir = DEFAULT_TARGET_DIRS.get(rendered.target)
-            if default_dir is None:
-                default_dir = DEFAULT_TARGET_DIRS["compose"]
-            target = _resolve_install_path(rendered, Path(default_dir))
+        target = resolve_target_path(rendered, base_dir)
         backup: Path | None = None
 
         if target.exists():
             if force:
                 warnings.append(f"Overwriting existing file: {target}")
-                backup = _backup_file(target)
+                if not dry_run:
+                    backup = _backup_file(target)
             else:
                 warnings.append(f"File already exists, skipping: {target}")
                 continue
@@ -97,7 +101,7 @@ def plan_installation(
     return InstallPlan(
         files=managed,
         warnings=warnings,
-        dry_run=False,
+        dry_run=dry_run,
     )
 
 
@@ -116,16 +120,71 @@ def backup_file(path: Path) -> Path | None:
     return _backup_file(path)
 
 
-def _atomic_write(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_suffix(path.suffix + ".tmp")
+def _fsync_directory(directory: Path) -> None:
     try:
-        tmp_path.write_text(content)
-        os.replace(str(tmp_path), str(path))
+        dir_fd = os.open(str(directory), os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(dir_fd)
+    except OSError:
+        pass
+    finally:
+        os.close(dir_fd)
+
+
+def _atomic_write(path: Path, content: str, mode: int = 0o644) -> None:
+    """Atomically write content with final permissions before replacement.
+
+    The temporary file is created in the destination directory with O_EXCL
+    and its final mode is applied with fchmod before any content is written or
+    the target is replaced. There is no post-replace chmod window.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = content.encode("utf-8")
+    tmp_path: Path | None = None
+    fd = -1
+    for _ in range(20):
+        candidate = path.parent / f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
+        try:
+            fd = os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, mode)
+        except FileExistsError:
+            continue
+        tmp_path = candidate
+        break
+    if tmp_path is None:
+        raise OSError(f"Could not create temporary file for {path}")
+
+    try:
+        try:
+            os.fchmod(fd, mode)
+            with os.fdopen(fd, "wb", closefd=True) as handle:
+                fd = -1
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except BaseException:
+            if fd >= 0:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+            raise
+        try:
+            os.replace(str(tmp_path), str(path))
+        except BaseException:
+            raise
+        _fsync_directory(path.parent)
     except BaseException:
         if tmp_path.exists():
-            tmp_path.unlink()
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
         raise
+
+
+atomic_write = _atomic_write
 
 
 def _restore_backups(backups: list[tuple[Path, Path]]) -> bool:
@@ -145,12 +204,28 @@ def restore_backups(backups: list[tuple[Path, Path]]) -> bool:
     return _restore_backups(backups)
 
 
+def _rollback(
+    backups: list[tuple[Path, Path]],
+    newly_created: list[Path],
+) -> bool:
+    restored = _restore_backups(backups)
+    removed = True
+    for path in newly_created:
+        try:
+            if path.exists():
+                path.unlink()
+        except OSError:
+            removed = False
+    return restored and removed
+
+
 def execute_installation(
     plan: InstallPlan,
     *,
     dry_run: bool = False,
 ) -> InstallResult:
-    if dry_run:
+    effective_dry_run = dry_run or plan.dry_run
+    if effective_dry_run:
         return InstallResult(
             ok=True,
             installed_files=[mf.path for mf in plan.files],
@@ -162,6 +237,7 @@ def execute_installation(
     backed_up: list[Path] = []
     errors: list[str] = []
     rollback_pairs: list[tuple[Path, Path]] = []
+    newly_created: list[Path] = []
 
     for managed in plan.files:
         try:
@@ -169,18 +245,20 @@ def execute_installation(
                 backed_up.append(managed.backup_path)
                 rollback_pairs.append((managed.path, managed.backup_path))
 
-            _atomic_write(managed.path, managed.content)
-            os.chmod(str(managed.path), managed.permissions)
+            _atomic_write(managed.path, managed.content, managed.permissions)
+            if managed.backup_path is None:
+                newly_created.append(managed.path)
             installed.append(managed.path)
         except OSError as exc:
             errors.append(f"Failed to write {managed.path}: {exc}")
             break
 
     if errors:
-        _restore_backups(rollback_pairs)
+        if not _rollback(rollback_pairs, newly_created):
+            errors.append("Rollback did not fully restore all files.")
         return InstallResult(
             ok=False,
-            installed_files=installed,
+            installed_files=[],
             backed_up_files=backed_up,
             errors=errors,
             warnings=plan.warnings,

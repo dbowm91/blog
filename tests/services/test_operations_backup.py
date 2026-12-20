@@ -36,9 +36,14 @@ def db_path(app):
 
 
 class TestCreateBackupOperation:
-    def test_create_backup_success(self, app, db_path, backup_dir):
+    def test_create_backup_success(self, app, backup_dir, tmp_path, monkeypatch):
         from app.services.operations.backup import create_backup_operation
 
+        operation_db = tmp_path / "operation.sqlite3"
+        with sqlite3.connect(operation_db) as connection:
+            connection.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY)")
+        monkeypatch.setitem(app.config, "SQLALCHEMY_DATABASE_URI", f"sqlite:///{operation_db}")
+        monkeypatch.setitem(app.config, "UPLOAD_FOLDER", str(tmp_path / "uploads"))
         with app.app_context():
             result = create_backup_operation(keep=7)
 
@@ -49,9 +54,14 @@ class TestCreateBackupOperation:
         assert os.path.exists(result.path)
         assert result.verified is True
 
-    def test_create_backup_with_compression(self, app, db_path, backup_dir):
+    def test_create_backup_with_compression(self, app, backup_dir, tmp_path, monkeypatch):
         from app.services.operations.backup import create_backup_operation
 
+        operation_db = tmp_path / "operation-compressed.sqlite3"
+        with sqlite3.connect(operation_db) as connection:
+            connection.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY)")
+        monkeypatch.setitem(app.config, "SQLALCHEMY_DATABASE_URI", f"sqlite:///{operation_db}")
+        monkeypatch.setitem(app.config, "UPLOAD_FOLDER", str(tmp_path / "uploads"))
         with app.app_context():
             result = create_backup_operation(compress=True, keep=7)
 
@@ -144,8 +154,10 @@ class TestVerifyBackup:
 
         assert isinstance(result, BackupVerifyResult)
         assert result.path == backup_path
-        assert result.valid is True
-        assert "could not be fully verified" in result.summary
+        assert result.ok is False
+        assert result.valid is False
+        assert result.code == "backup.verify.invalid"
+        assert "invalid" in result.summary.lower()
 
 
 class TestInspectBackup:
@@ -220,3 +232,20 @@ class TestInspectBackup:
         assert result.is_sqlite is False
         assert result.is_compressed is False
         assert result.file_size > 0
+
+
+def test_create_backup_operation_reports_the_uploads_archive(app, tmp_path, monkeypatch):
+    from app.services.operations.backup import create_backup_operation
+
+    operation_db = tmp_path / "operation-archive.sqlite3"
+    with sqlite3.connect(operation_db) as connection:
+        connection.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY)")
+    monkeypatch.setitem(app.config, "SQLALCHEMY_DATABASE_URI", f"sqlite:///{operation_db}")
+    monkeypatch.setitem(app.config, "UPLOAD_FOLDER", str(tmp_path / "uploads"))
+    with app.app_context():
+        result = create_backup_operation(keep=7)
+
+    assert result.ok is True
+    archive_path = result.details["uploads_archive_path"]
+    assert archive_path
+    assert os.path.isfile(archive_path)

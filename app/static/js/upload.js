@@ -2,6 +2,7 @@ import { getCsrfToken, getCsrfHeaderName } from './shared/utils.js';
 
 const CHUNKED_THRESHOLD_BYTES = 8 * 1024 * 1024;
 const CHUNK_RETRIES = 3;
+const AUDIO_ACCEPT = 'audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/flac,.mp3,.m4a,.ogg,.wav,.flac';
 
 function parseJsonError(xhr, fallback) {
     try {
@@ -127,6 +128,15 @@ export function initUpload() {
             if (existing) existing.remove();
         };
 
+        const failUpload = (session, message) => {
+            if (activeSession !== session) return;
+            activeSession = null;
+            fileInput.value = '';
+            hideUploadProgress();
+            hideUploadError();
+            showUploadError(message);
+        };
+
         const showUploadProgress = (percent) => {
             hideUploadError();
             let progressBar = uploadZone.querySelector('.upload-progress');
@@ -184,11 +194,12 @@ export function initUpload() {
             formData.append('category', uploadCategory.value);
 
             const xhr = new XMLHttpRequest();
-            activeSession = {
+            const session = {
                 abortXhr: () => xhr.abort(),
                 uploadId: null,
                 key: null,
             };
+            activeSession = session;
 
             xhr.upload.addEventListener('progress', (e) => {
                 if (e.lengthComputable) {
@@ -198,26 +209,22 @@ export function initUpload() {
             });
 
             xhr.addEventListener('load', () => {
-                activeSession = null;
+                if (activeSession !== session) return;
                 if (xhr.status >= 200 && xhr.status < 300) {
+                    activeSession = null;
                     hideUploadProgress();
                     window.location.reload();
                 } else {
-                    hideUploadProgress();
-                    showUploadError(parseJsonError(xhr, 'Upload failed. Please try again.'));
+                    failUpload(session, parseJsonError(xhr, 'Upload failed. Please try again.'));
                 }
             });
 
             xhr.addEventListener('error', () => {
-                activeSession = null;
-                hideUploadProgress();
-                showUploadError('Upload failed. Please try again.');
+                failUpload(session, 'Upload failed. Please try again.');
             });
 
             xhr.addEventListener('abort', () => {
-                activeSession = null;
-                hideUploadProgress();
-                showUploadError('Upload cancelled.');
+                failUpload(session, 'Upload cancelled.');
             });
 
             xhr.open('POST', uploadZone.dataset.uploadUrl);
@@ -235,7 +242,7 @@ export function initUpload() {
 
             let cancelled = false;
             let currentXhr = null;
-            activeSession = {
+            const session = {
                 abortXhr: () => {
                     cancelled = true;
                     if (currentXhr) currentXhr.abort();
@@ -243,12 +250,9 @@ export function initUpload() {
                 uploadId: null,
                 key,
             };
+            activeSession = session;
 
-            const fail = (message) => {
-                activeSession = null;
-                hideUploadProgress();
-                showUploadError(message);
-            };
+            const fail = (message) => failUpload(session, message);
 
             try {
                 let uploadId = readStoredSession(key);
@@ -340,19 +344,20 @@ export function initUpload() {
                     return;
                 }
                 await xhrJson('POST', `${base}/chunked/${uploadId}/complete`);
+                if (activeSession !== session) return;
                 activeSession = null;
                 forgetStoredSession(key);
                 hideUploadProgress();
                 window.location.reload();
             } catch (e) {
-                activeSession = null;
-                hideUploadProgress();
-                showUploadError((e && e.message) || 'Upload failed. Please try again.');
+                fail((e && e.message) || 'Upload failed. Please try again.');
             }
         };
 
         const handleUpload = (file) => {
             cancelActiveUpload();
+            hideUploadError();
+            hideUploadProgress();
             if (uploadCategory.value !== 'image' && file.size > CHUNKED_THRESHOLD_BYTES) {
                 handleChunkedUpload(file);
             } else {
@@ -365,9 +370,17 @@ export function initUpload() {
                 ? 'image/png,image/jpeg,image/gif,image/webp'
                 : uploadCategory.value === 'video'
                     ? 'video/mp4,video/webm,.mp4,.webm'
-                    : '';
+                    : uploadCategory.value === 'audio'
+                        ? AUDIO_ACCEPT
+                        : '';
         };
-        uploadCategory.addEventListener('change', updateAcceptedTypes);
+        uploadCategory.addEventListener('change', () => {
+            cancelActiveUpload();
+            updateAcceptedTypes();
+            fileInput.value = '';
+            hideUploadError();
+            hideUploadProgress();
+        });
         updateAcceptedTypes();
 
         uploadZone.addEventListener('click', (event) => {

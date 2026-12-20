@@ -14,12 +14,14 @@ import logging
 from datetime import datetime
 
 from flask import request, session
-from sqlalchemy import select
+from flask_login import current_user
+from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from typing import Any
 
 from app import cache as flask_cache
 from app.extensions import db
+from app.models import Comment
 from app.config import (
     APP_TITLE,
     APP_DESCRIPTION,
@@ -341,6 +343,31 @@ def register_context_processors(app: Any) -> None:
         return get_site_settings()
 
     @app.context_processor
+    def inject_admin_pending_comment_count() -> dict[str, int]:
+        endpoint = request.endpoint or ""
+        auth_endpoints = {
+            "admin.login",
+            "admin.login_2fa",
+            "admin.forgot_password",
+            "admin.reset_password",
+        }
+        if (
+            not request.path.startswith("/admin")
+            or not endpoint.startswith("admin.")
+            or endpoint in auth_endpoints
+            or not current_user.is_authenticated
+            or not current_user.is_admin
+        ):
+            return {"admin_pending_comment_count": 0}
+
+        count = db.session.execute(
+            select(func.count())
+            .select_from(Comment)
+            .where(Comment.approved.is_(False), Comment.is_spam.is_(False))
+        ).scalar_one()
+        return {"admin_pending_comment_count": count}
+
+    @app.context_processor
     def inject_page_menu() -> dict[str, Any]:
         path = request.path if request else ""
         if path.startswith("/admin") or path.startswith("/api"):
@@ -485,7 +512,7 @@ def register_context_processors(app: Any) -> None:
                 "is_meridian_skin": is_meridian_skin,
                 "is_glacier_skin": is_glacier_skin,
                 "is_cardinal_skin": is_cardinal_skin,
-            "is_verdant_skin": is_verdant_skin,
+                "is_verdant_skin": is_verdant_skin,
                 "is_citron_skin": is_citron_skin,
                 "is_tidemark_skin": is_tidemark_skin,
                 "is_bindery_skin": is_bindery_skin,
@@ -505,9 +532,9 @@ def register_context_processors(app: Any) -> None:
             "is_meridian_skin": is_meridian_skin,
             "is_glacier_skin": is_glacier_skin,
             "is_cardinal_skin": is_cardinal_skin,
-                "is_verdant_skin": is_verdant_skin,
-                "is_citron_skin": is_citron_skin,
-                "is_tidemark_skin": is_tidemark_skin,
-                "is_bindery_skin": is_bindery_skin,
+            "is_verdant_skin": is_verdant_skin,
+            "is_citron_skin": is_citron_skin,
+            "is_tidemark_skin": is_tidemark_skin,
+            "is_bindery_skin": is_bindery_skin,
             **preview_state,
         }

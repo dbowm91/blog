@@ -34,9 +34,11 @@ The `devlog` CLI provides config management commands:
 
 | Priority | Source | Example |
 |----------|--------|---------|
-| 1 (highest) | Environment variable | `SECRET_KEY=abc123...` |
-| 2 | config.toml | `posts_per_page = 10` |
-| 3 | Default value | `SESSION_LIFETIME_HOURS = 24` |
+| 1 (highest) | Explicit CLI override | `--set site.base_url=...` |
+| 2 | Nonblank process environment | `BASE_URL=https://blog.example.com` |
+| 3 | Nonblank env-file value | `BASE_URL=https://blog.example.com` |
+| 4 | `config.toml` | `posts_per_page = 10` |
+| 5 | Default value | `SESSION_LIFETIME_HOURS = 24` |
 
 ## Configuration File: `config.toml`
 
@@ -56,6 +58,7 @@ chunked_upload_max_size = 1073741824  # 1GB
 
 [admin]
 username = "admin"
+email = ""  # optional recovery address; existing accounts are not backfilled
 
 [server]
 host = "0.0.0.0"
@@ -99,16 +102,25 @@ The optional `[ai]` section controls editor-only TL;DR and tag suggestions. A bl
 
 | Priority | Source | Example |
 |----------|--------|---------|
-| 1 (highest) | Environment variable | `SECRET_KEY=abc123...` |
-| 2 | config.toml | `posts_per_page = 10` |
-| 3 | Default value | `SESSION_LIFETIME_HOURS = 24` |
+| 1 (highest) | Explicit CLI override | `--set site.base_url=...` |
+| 2 | Nonblank process environment | `BASE_URL=https://blog.example.com` |
+| 3 | Nonblank env-file value | `BASE_URL=https://blog.example.com` |
+| 4 | `config.toml` | `posts_per_page = 10` |
+| 5 | Default value | `SESSION_LIFETIME_HOURS = 24` |
 
 The precedence is implemented in `_build_section()` in `app/config/loader.py`: for a field
 of a named section it prefers the **section-prefixed** key (`APP_TITLE`, `BASE_URL`,
 `SMTP_HOST`, `ENABLE_METRICS`, …) over the bare key, and only falls back to the bare key
 when the prefixed one is absent. The prefixed keys are what the environment-variable
 overrides and the CLI write, so an environment variable or an explicit override really
-does beat the value in `config.toml`.
+does beat the value in `config.toml`. Blank process-environment and env-file values are
+not overrides: they fall through before type coercion. Required blank secrets remain unset
+and still fail the app factory checks. To clear a configured value, edit `config.toml` or
+use an explicit CLI override rather than relying on an empty environment value.
+
+`DEVLOG_CONFIG` is the canonical config-file path variable; `DEVLOG_CONFIG_FILE` remains
+a compatibility alias. An explicit `create_app(config_path=..., env_file=...)` call takes
+precedence over discovered paths.
 
 ### Secrets in `config.toml`
 
@@ -166,6 +178,7 @@ The database URI has a longer chain, resolved by `_resolve_database_uri()` in
 | `SECRET_KEY` | `SECRET_KEY` | **required** | Flask session key (min 32 chars) |
 | `ADMIN_PASSWORD` | `ADMIN_PASSWORD` | **required** | Admin login password |
 | `ADMIN_USERNAME` | `ADMIN_USERNAME` | `admin` | Admin username |
+| `ADMIN_EMAIL` | `ADMIN_EMAIL` | (empty) | Admin recovery email; provisioned on bootstrap without overwriting an existing email |
 | `POSTS_PER_PAGE` | - | `10` | Posts per page (1-100) |
 | `SESSION_LIFETIME_HOURS` | - | `24` | Session timeout |
 | `SESSION_IP_BINDING` | - | `warn` | IP binding mode: `off`, `warn`, `enforce` |
@@ -241,6 +254,15 @@ the environment, so `backend = "s3"` in `config.toml` is no longer inert.
 | `CACHE_REDIS_URL` | `CACHE_REDIS_URL` (falls back to `REDIS_URL`) | `redis://localhost:6379/0` | Cache storage |
 | `CELERY_BROKER_URL` | `CELERY_BROKER_URL` (falls back to `REDIS_URL`) | `redis://localhost:6379/0` | Celery broker/backend |
 
+Production rate limiting uses `RATE_LIMIT_STORAGE_URI` when set; otherwise it falls
+back to `[redis].cache_url`, then `[redis].url`. Development keeps Flask-Limiter's
+in-memory default unless a storage URI is explicitly configured. Compose assigns rate
+limiting to Redis database 1 by default.
+
+`[logging].file_enabled` defaults to `false`, so structured logs go to the console. Set
+`LOG_FILE_ENABLED=true` or the TOML field to add a `WatchedFileHandler`; configure an
+external rotator because the application does not rotate files itself.
+
 ### Database Settings
 
 | Variable | Env Var | Default | Description |
@@ -300,6 +322,15 @@ The typed config system provides multi-layer validation via `app/config/validati
 - Filesystem validation (directory existence, permissions)
 - Dependency validation (cross-field requirements)
 - Compatibility validation (deprecated settings, migration paths)
+
+In production, a blank `[admin] email` / `ADMIN_EMAIL` produces the
+`security.admin_email_missing` warning because password reset and pending
+comment notifications need a deliverable administrator address. Bootstrap
+provisioning applies the configured email to the first administrator without
+overwriting an existing email; existing accounts can be repaired through the
+admin user editor or `devlog admin create <username> --update-existing --email
+<address>`. The doctor's `admin.email` check warns when no administrator has a
+nonblank email.
 
 ### Unknown-Key Policy
 

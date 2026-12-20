@@ -63,7 +63,7 @@ def contact_context(page: Page, form_values: dict | None = None) -> dict:
     }
 
 
-def render_contact_page(page: Page, form_values: dict | None = None) -> ResponseReturnValue:
+def render_contact_page(page: Page, form_values: dict | None = None) -> str:
     """Render the contact page.
 
     The form values are passed back when a submission was refused, so a
@@ -92,7 +92,7 @@ def register_contact_routes(public: object) -> None:
         page = contact_page()
 
         if page is None:
-            abort(404)
+            return abort(404)
 
         if submission is None:
             for error in errors:

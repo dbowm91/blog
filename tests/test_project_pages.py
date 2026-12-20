@@ -666,6 +666,26 @@ class TestThePublicProjectRoutes:
 
         assert 'href="/projects/alpha"' in html
 
+    def test_an_unasserted_license_is_not_shown(self, app, client, db):
+        _require_public_shell(app)
+        _enable_shell(db)
+        _make_project(title="Alpha", slug="alpha", license="NOASSERTION")
+
+        html = client.get("/projects/alpha").get_data(as_text=True)
+
+        assert "NOASSERTION" not in html
+        assert "<dt>License</dt>" not in html
+
+    def test_an_identified_license_is_still_shown(self, app, client, db):
+        _require_public_shell(app)
+        _enable_shell(db)
+        _make_project(title="Alpha", slug="alpha", license="MIT")
+
+        html = client.get("/projects/alpha").get_data(as_text=True)
+
+        assert "<dt>License</dt>" in html
+        assert "MIT" in html
+
 
 class TestTheProjectLayouts:
     @pytest.mark.parametrize(
@@ -1353,8 +1373,14 @@ class TestThePortfolioHomepage:
         )
 
         html = authenticated_client.get("/").get_data(as_text=True)
+        assert "Things I build." in html
+        assert "portfolio-home-actions" in html
+        assert 'href="/projects"' in html
+        assert "data-portfolio-row" not in html
 
-        assert "Alpha" in html
+        directory = authenticated_client.get("/projects").get_data(as_text=True)
+        assert "Alpha" in directory
+        assert "data-portfolio-row" in directory
 
     def test_the_portfolio_lists_every_published_project(self, app, client, db):
         _require_public_shell(app)
@@ -1367,6 +1393,30 @@ class TestThePortfolioHomepage:
         assert "Alpha" in html
         assert "Beta" in html
         assert "Draft" not in html
+
+    def test_the_hybrid_home_is_not_a_second_directory(self, app, client, db):
+        _require_public_shell(app)
+        _make_project(title="Alpha", slug="alpha")
+        _make_project(title="Beta", slug="beta", featured=True)
+        row = _settings_row()
+        row.homepage_kind = "portfolio"
+        db.session.commit()
+
+        home = client.get("/").get_data(as_text=True)
+        directory = client.get("/projects").get_data(as_text=True)
+
+        assert "Things I build." in home
+        assert "Every project on this site." not in home
+        assert "<title>Work | " in home
+        assert "<title>Projects | " in directory
+        assert "data-portfolio-row" not in home
+        assert "data-portfolio-row" in directory
+        assert "portfolio-home-actions" in home
+
+        home_canonical = re.search(r'<link rel="canonical" href="([^"]+)"', home)
+        directory_canonical = re.search(r'<link rel="canonical" href="([^"]+)"', directory)
+        assert home_canonical and home_canonical.group(1).endswith("/")
+        assert directory_canonical and directory_canonical.group(1).endswith("/projects")
 
     def test_the_portfolio_counts_the_projects(self, app, client, db):
         _require_public_shell(app)
@@ -2376,9 +2426,9 @@ class TestTheShellChromeFooter:
 class TestTheShellFullWidth:
     """The shell is a technical surface, and the column is the window.
 
-    Between the two panels there is room for the whole document. The blog's
-    reading measure still holds in the classic layout, where the column is
-    the page.
+    The blog's reading measure still holds in every layout: base.css owns
+    the prose cap and the shell does not override it. Project pages keep
+    their own document measure in the shell.
     """
 
     def _shell_css(self) -> str:
@@ -2386,12 +2436,12 @@ class TestTheShellFullWidth:
             Path(__file__).resolve().parent.parent / "app" / "static" / "css" / "shell.css"
         ).read_text()
 
-    def test_the_prose_takes_the_whole_column(self):
+    def test_the_prose_keeps_the_reading_measure(self):
         css = self._shell_css()
 
-        rule = css.split(".public-shell .prose {", 1)[1].split("}", 1)[0]
-        assert "max-width: none" in rule
-        assert "margin-inline: 0" in rule
+        assert "max-width: none" not in css.split(".public-shell .prose {", 1)[1].split("}", 1)[0]
+        rule = css.split(".public-shell .post-full {", 1)[1].split("}", 1)[0]
+        assert "max-width: none" not in rule
 
     def test_the_project_page_takes_the_whole_column(self):
         css = self._shell_css()

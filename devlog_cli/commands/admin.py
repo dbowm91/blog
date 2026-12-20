@@ -26,6 +26,7 @@ def _prompt_password(interactive: bool) -> str:
 def _handle_admin_create(
     ctx: click.Context,
     username: str | None,
+    email: str | None,
     password_file: str | None,
     update_existing: bool,
 ) -> None:
@@ -45,7 +46,7 @@ def _handle_admin_create(
         from app.services.operations.admin import create_admin, ConflictError
 
         try:
-            result = create_admin(username, password, update_existing=update_existing)
+            result = create_admin(username, password, email=email, update_existing=update_existing)
         except ValueError as e:
             r = Result.failure(
                 code="admin.create.invalid",
@@ -171,20 +172,26 @@ def register_admin_commands(admin_group: click.Group) -> None:
         help="Read password from file (non-interactive).",
     )
     @click.option(
+        "--email",
+        default=None,
+        help="Admin recovery email address.",
+    )
+    @click.option(
         "--update-existing",
         is_flag=True,
         default=False,
-        help="Promote and reset password if user already exists.",
+        help="Promote/reset an existing user and update email when supplied.",
     )
     @click.pass_context
     def admin_create(
         ctx: click.Context,
         username: str | None,
+        email: str | None,
         password_file: str | None,
         update_existing: bool,
     ) -> None:
         """Create a new admin user, or promote an existing user."""
-        _handle_admin_create(ctx, username, password_file, update_existing)
+        _handle_admin_create(ctx, username, email, password_file, update_existing)
 
     @admin_group.command("promote")
     @click.argument("username")

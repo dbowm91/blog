@@ -74,10 +74,15 @@ def _granian_command(
     return command
 
 
-def _run_foreground(command: list[str], *, description: str) -> None:
+def _run_foreground(
+    command: list[str],
+    *,
+    description: str,
+    env: dict[str, str] | None = None,
+) -> None:
     """Run a command in the foreground and exit with its status."""
     try:
-        completed = subprocess.run(command, check=False)
+        completed = subprocess.run(command, check=False, env=env)
     except FileNotFoundError as e:
         r = Result.failure(
             code="serve.missing_dependency",
@@ -114,7 +119,7 @@ def _add_serve_command(main: click.Group) -> None:
         bind_port = port or config_port
 
         command = _granian_command(bind_host, bind_port, workers, timeout)
-        _run_foreground(command, description="the ASGI server")
+        _run_foreground(command, description="the ASGI server", env=cli_ctx.child_env())
 
 
 def _add_worker_command(main: click.Group) -> None:
@@ -138,7 +143,7 @@ def _add_worker_command(main: click.Group) -> None:
             f"--loglevel={loglevel}",
             f"--concurrency={concurrency}",
         ]
-        _run_foreground(command, description="the Celery worker")
+        _run_foreground(command, description="the Celery worker", env=cli_ctx.child_env())
 
 
 def _add_scheduler_command(main: click.Group) -> None:

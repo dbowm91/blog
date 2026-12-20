@@ -118,6 +118,25 @@ Measured over the whole catalogue, 18 themes need no change to `text_caption`,
 Rose Pine Dawn and Solarized Dark — need the extreme fallback. Across the 47
 themes the primary path resolves, the median mix factor is 0.131.
 
+A reader-facing label takes a readable role — `--text-caption` or
+`--text-secondary` — in every stylesheet, including the admin. The admin's
+chart labels, trending counts, post-list tags and headers, editor hints,
+settings specimen labels, media sizes, upload progress and footer copyright
+use `--text-caption`. `--text-dim` and `--text-muted` stay decorative:
+icon strokes, separators, disabled states and placeholders. In Lucid dark the
+dim role measures 2.83:1 on a panel and 3.02:1 on the page, so it cannot
+carry text a reader must read. `tests/themes/test_review_contrast.py` audits
+the readable admin rules against all three surfaces in Lucid and Lucid Light
+and asserts the decorative roles stay below 4.5:1 in dark.
+
+A filled control takes `--text-on-accent`. The shell's primary button
+(`.shell-button.is-primary`) fills with `--accent` and paints the derived
+foreground, which clears 4.5:1 against the accent on all 56 bundled themes —
+Lucid and Matrix select black, Lucid Light selects white. A literal white fell
+below the floor on 42 of the 56 themes. The light category chip mixes its
+category hue at 40% with `--text-caption`: the hue stays visible, while the
+derived caption carries the contrast.
+
 ### The Two Compatibility Layers
 
 `CSS_VARS` is the semantic layer (`--blog-*`). `ALIASES` is the backward
@@ -446,6 +465,16 @@ Both layers follow the same shape — registry, service, settings, per-process
 cache — so there is one mechanism to learn rather than two. The appearance
 service derives its backdrop tint from the theme's `bg` and `accent`, so the
 two layers compose without the theme knowing that backdrops exist.
+
+### The Admin Identity Is Deliberately Separate
+
+The admin is a distinct work surface and keeps its own identity: the
+`{Admin}` wordmark in `admin/base.html` and the accent of the configured
+theme (Lucid's burgundy in light, red in dark), while the public Bindery
+skin overrides the shell's accent to its own blue. This split is intentional
+and not a defect — no colour change is planned to unify the two. The admin
+and the public shell each stay internally coherent, and the shared text
+roles below hold in both.
 
 ## Operator Surface
 

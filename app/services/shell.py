@@ -530,7 +530,7 @@ def _build_properties(
             project = None
 
         if project is not None:
-            from app.services.portfolio import category_label, status_label
+            from app.services.portfolio import category_label, license_label, status_label
 
             if getattr(project, "archived", False):
                 state = "Archived"
@@ -547,7 +547,7 @@ def _build_properties(
             language = (getattr(project, "language", "") or "").strip()
             if language:
                 rows.append(ShellProperty(label="Language", value=language))
-            licence = (getattr(project, "license", "") or "").strip()
+            licence = license_label(getattr(project, "license", ""))
             if licence:
                 rows.append(ShellProperty(label="License", value=licence))
             category = (getattr(project, "category", "") or "").strip()
@@ -682,6 +682,27 @@ def _build_palette(nodes: tuple[ShellNode, ...]) -> tuple[ShellPaletteItem, ...]
                     meta=child.meta,
                 )
             )
+
+    try:
+        from app.models import Post
+
+        posts = Post.query.filter_by(published=True).order_by(Post.created_at.desc()).all()
+    except Exception:
+        logger.warning(
+            "shell: could not list published posts for the command palette", exc_info=True
+        )
+        posts = []
+
+    from flask import url_for
+
+    items.extend(
+        ShellPaletteItem(
+            label=post.title,
+            url=url_for("public.post", slug=post.slug),
+            kind="post",
+        )
+        for post in posts
+    )
     return tuple(items)
 
 

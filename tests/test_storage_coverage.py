@@ -487,3 +487,55 @@ def test_generate_responsive_variants_local_queues_the_task():
         storage_module._generate_responsive_variants_local("/var/uploads/photo.jpg")
 
     mock_task.delay.assert_called_once_with("photo.jpg")
+
+
+def test_local_storage_reads_headers_and_opens_a_file_stream(tmp_path):
+    backend = LocalStorageBackend(str(tmp_path))
+    backend.save("header.bin", b"header plus payload")
+
+    assert backend.read_header("header.bin", 6) == b"header"
+    with backend.open_stream("header.bin") as stream:
+        assert stream is not None
+        assert stream.read() == b"header plus payload"
+    assert backend.read_header("missing.bin") == b""
+    assert backend.open_stream("missing.bin") is None
+
+
+def test_s3_header_read_closes_body_and_stream_open_returns_body():
+    backend = _s3_with_client()
+    header_body = MagicMock()
+    header_body.read.return_value = b"first bytes"
+    backend._client.get_object.return_value = {"Body": header_body}
+
+    assert backend.read_header("movie.mp4", 11) == b"first bytes"
+    backend._client.get_object.assert_called_once_with(
+        Bucket="blog-bucket", Key="movie.mp4", Range="bytes=0-10"
+    )
+    header_body.close.assert_called_once_with()
+
+    stream_body = MagicMock()
+    backend._client.get_object.return_value = {"Body": stream_body}
+    assert backend.open_stream("movie.mp4") is stream_body
+
+
+def test_upload_processing_logs_a_warning_when_celery_is_unavailable(monkeypatch, tmp_path, caplog):
+    import logging
+    from unittest.mock import Mock
+
+    from app.tasks import generate_image_variants
+
+    backend = LocalStorageBackend(str(tmp_path))
+    monkeypatch.setattr(storage_module, "get_storage", lambda: backend)
+    monkeypatch.setattr(generate_image_variants, "delay", Mock(side_effect=RuntimeError("offline")))
+
+    with caplog.at_level(logging.WARNING, logger="app.storage"):
+        result, error = storage_module.upload_with_processing(
+            "photo.png", b"bytes", generate_variants=True
+        )
+
+    assert result == "photo.png"
+    assert error is None
+    assert any(
+        record.levelno == logging.WARNING and "Celery unavailable" in record.getMessage()
+        for record in caplog.records
+    )

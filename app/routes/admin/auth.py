@@ -6,11 +6,11 @@ import qrcode
 import io
 import base64
 from datetime import datetime, timedelta, timezone
-from typing import Any, cast
+from typing import Any
 
 from flask import redirect, url_for, request, flash, session, abort, render_template
 from flask_login import login_user, logout_user, login_required, current_user
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
@@ -20,7 +20,14 @@ from app.routes.admin.helpers import logger
 
 from app.tasks import send_password_reset_task
 from app.routes.admin.helpers import _check_password_complexity
-from app.config import MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION_MINUTES, LOGIN_FAILURE_DELAY
+from app.config import (
+    LOCKOUT_DURATION_MINUTES,
+    LOGIN_FAILURE_DELAY,
+    MAX_FAILED_ATTEMPTS,
+    TOKEN_ENUMERATION_DELAY,
+)
+from app.services.operations.admin import change_user_password
+from app.utils import is_valid_email
 
 
 def _hash_token(token: str) -> str:
@@ -177,25 +184,46 @@ def forgot_password() -> Any:
             return redirect(url_for("admin.forgot_password"))
 
         user = db.session.execute(select(User).filter_by(username=identifier)).scalar_one_or_none()
+        if user is None:
+            matches = (
+                db.session.execute(
+                    select(User).where(func.lower(User.email) == identifier.casefold())
+                )
+                .scalars()
+                .all()
+            )
+            if len(matches) == 1:
+                user = matches[0]
+            elif len(matches) > 1:
+                logger.warning(
+                    "Password reset email match is ambiguous: match_count=%d", len(matches)
+                )
 
-        if user:
-            token = secrets.token_hex(32)
-            user.reset_token = _hash_token(token)
-            user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
-            try:
-                db.session.commit()
+        if user is not None:
+            recipient = (user.email or "").strip()
+            if not recipient or not is_valid_email(recipient):
+                logger.warning(
+                    "Password reset requested without a deliverable email: user_id=%d", user.id
+                )
+            else:
+                token = secrets.token_hex(32)
+                user.reset_token = _hash_token(token)
+                user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
                 try:
-                    send_password_reset_task.delay(user.id, token)
-                except Exception:
-                    logger.warning("Failed to queue password reset email for user_id=%d", user.id)
-                flash("If that account exists, a password reset email has been sent.", "success")
-            except (IntegrityError, OperationalError):
-                db.session.rollback()
-                flash("An error occurred. Please try again.", "error")
-        else:
-            flash("If that account exists, a password reset email has been sent.", "success")
-            time.sleep(0.1)
+                    db.session.commit()
+                except (IntegrityError, OperationalError):
+                    db.session.rollback()
+                    logger.exception("Failed to save password reset request: user_id=%d", user.id)
+                else:
+                    try:
+                        send_password_reset_task.delay(user.id, token)
+                    except Exception:
+                        logger.exception(
+                            "Failed to queue password reset email: user_id=%d", user.id
+                        )
 
+        flash("If that account exists, a password reset email has been sent.", "success")
+        time.sleep(TOKEN_ENUMERATION_DELAY)
         return redirect(url_for("admin.login"))
 
     return render_template("admin/forgot-password.html")
@@ -234,15 +262,13 @@ def reset_password(token: str) -> Any:
             flash("Passwords do not match.", "error")
             return redirect(url_for("admin.reset_password", token=token))
 
-        user.set_password(password)
-        user.reset_token = None
-        user.reset_token_expires_at = None
-
-        for admin_session in cast(list[AdminSession], user.admin_sessions):
-            db.session.delete(admin_session)
-
         try:
-            db.session.commit()
+            change_user_password(
+                user,
+                password,
+                action="user.password_reset",
+                details="Password reset using recovery token",
+            )
         except (IntegrityError, OperationalError):
             db.session.rollback()
             flash("An error occurred. Please try again.", "error")
@@ -361,11 +387,27 @@ def login_2fa() -> Any:
         return redirect(url_for("admin.login"))
 
     user = db.session.get(User, user_id)
-    if not user or not user.totp_enabled or not user.totp_secret:
+    if not user:
+        session.pop("pending_2fa_user_id", None)
+        return redirect(url_for("admin.login"))
+
+    db.session.refresh(user, attribute_names=["locked_until"])
+    if user.is_locked():
+        session.pop("pending_2fa_user_id", None)
+        flash("Account is locked due to too many failed attempts. Try again later.", "error")
+        return redirect(url_for("admin.login"))
+
+    if not user.totp_enabled or not user.totp_secret:
         session.pop("pending_2fa_user_id", None)
         return redirect(url_for("admin.login"))
 
     if request.method == "POST":
+        db.session.refresh(user, attribute_names=["locked_until"])
+        if user.is_locked():
+            session.pop("pending_2fa_user_id", None)
+            flash("Account is locked due to too many failed attempts. Try again later.", "error")
+            return redirect(url_for("admin.login"))
+
         token = request.form.get("token", "").strip()
         secret = user.totp_secret
         if secret and pyotp.TOTP(secret).verify(token):
@@ -410,6 +452,18 @@ def login_2fa() -> Any:
             session["admin_session_ip"] = request.remote_addr
             logger.info("Login via backup code: user_id=%d", user.id)
             return redirect(url_for("admin.dashboard"))
+
+        user.record_failed_login(MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION_MINUTES)
+        try:
+            db.session.commit()
+        except (IntegrityError, OperationalError):
+            db.session.rollback()
+            logger.exception("Failed to record 2FA login attempt: user_id=%d", user.id)
+        if user.failed_login_count >= MAX_FAILED_ATTEMPTS:
+            session.pop("pending_2fa_user_id", None)
+            flash("Account is locked due to too many failed attempts. Try again later.", "error")
+            time.sleep(LOGIN_FAILURE_DELAY)
+            return redirect(url_for("admin.login"))
 
         flash("Invalid code. Please try again.", "error")
         time.sleep(LOGIN_FAILURE_DELAY)

@@ -10,6 +10,11 @@ from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import _check_password_complexity, logger
 from app.csrf import generate_csrf_token
 from app.services.profile import save_profile, validate_profile_payload
+from app.services.operations.admin import (
+    ConflictError,
+    change_user_password,
+    normalize_user_email,
+)
 from sqlalchemy import select, func, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -51,6 +56,11 @@ def create_user() -> ResponseReturnValue:
     username = request.form.get("username", "").strip()[:80]
     password = request.form.get("password", "").strip()
     is_admin = "is_admin" in request.form
+    try:
+        email = normalize_user_email(request.form.get("email", ""))
+    except (ValueError, ConflictError) as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin.users_list"))
 
     if not username or not password:
         flash("Username and password are required.", "error")
@@ -68,10 +78,22 @@ def create_user() -> ResponseReturnValue:
         flash(f"User '{username}' already exists.", "error")
         return redirect(url_for("admin.users_list"))
 
-    user = User(username=username, is_admin=is_admin)
+    user = User(username=username, is_admin=is_admin, email=email)
     user.set_password(password)
     db.session.add(user)
     try:
+        db.session.flush()
+        if email is not None:
+            db.session.add(
+                AdminAuditLog(
+                    actor_id=current_user.id,
+                    action="user.email_create",
+                    target_id=user.id,
+                    target_type="user",
+                    details="Email address set during account creation",
+                    ip_address=request.remote_addr,
+                )
+            )
         db.session.commit()
     except (IntegrityError, OperationalError):
         db.session.rollback()
@@ -133,6 +155,7 @@ def user_profile(user_id: int) -> ResponseReturnValue:
         abort(404)
 
     if request.method == "POST":
+        previous_email = user.email
         payload = validate_profile_payload(request.form)
         avatar = request.files.get("avatar")
         remove_avatar = "remove_avatar" in request.form
@@ -140,16 +163,30 @@ def user_profile(user_id: int) -> ResponseReturnValue:
         if not ok:
             flash(error, "error")
             return redirect(url_for("admin.user_profile", user_id=user_id))
+        updated_user = db.session.get(User, user_id)
+        target_id = updated_user.id if updated_user is not None else user_id
+        current_email = updated_user.email if updated_user is not None else previous_email
         db.session.add(
             AdminAuditLog(
                 actor_id=current_user.id,
                 action="user.profile_update",
-                target_id=user.id,
+                target_id=target_id,
                 target_type="user",
                 details="Profile updated",
                 ip_address=request.remote_addr,
             )
         )
+        if current_email != previous_email:
+            db.session.add(
+                AdminAuditLog(
+                    actor_id=current_user.id,
+                    action="user.email_update",
+                    target_id=target_id,
+                    target_type="user",
+                    details="Email address updated",
+                    ip_address=request.remote_addr,
+                )
+            )
         try:
             db.session.commit()
         except (IntegrityError, OperationalError):
@@ -316,13 +353,20 @@ def change_password(user_id: int) -> ResponseReturnValue:
             "error",
         )
         return redirect(url_for("admin.users_list"))
-    user.set_password(password)
+    self_change = user.id == current_user.id
     try:
-        db.session.commit()
+        change_user_password(user, password, actor_id=current_user.id)
     except (IntegrityError, OperationalError):
         db.session.rollback()
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.users_list"))
-    logger.info("Password changed: user_id=%d", user_id)
+    logger.info("Password changed: actor_id=%d target_id=%d", current_user.id, user_id)
+    if self_change:
+        from flask_login import logout_user
+
+        logout_user()
+        session.clear()
+        flash("Password changed. Please sign in again.", "success")
+        return redirect(url_for("admin.login"))
     flash(f"Password changed for '{user.username}'.", "success")
     return redirect(url_for("admin.users_list"))

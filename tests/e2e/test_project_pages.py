@@ -98,9 +98,10 @@ def test_the_projects_are_in_the_navigator_only_where_they_belong(app, app_serve
     """The navigator carries the projects where the page is about them.
 
     The projects are the whole of the pages about them, so the navigator
-    lists all of them there. On any other page the list is shown only when
-    the reader has narrowed it to a focus area — a choice that survives the
-    page — and a page loaded with nothing chosen carries none of them.
+    lists all of them there and remembers a chosen focus area across loads.
+    On any other page the list is shown only while the reader narrows it to
+    a focus area for that page, and a page loaded with nothing chosen
+    carries none of them.
     """
     slug = f"scoped-project-{uuid4().hex[:10]}"
     other_slug = f"scoped-other-{uuid4().hex[:10]}"
@@ -156,23 +157,33 @@ def test_the_projects_are_in_the_navigator_only_where_they_belong(app, app_serve
         page.wait_for_timeout(200)
         assert in_the_navigator() == 1
 
-        # The choice survives the page it was made on.
+        # The narrowing does not leak to the next page.
         page.goto(f"{app_server}/posts", wait_until="networkidle")
-        assert page.locator("#shell-tree-filter").input_value() == "Networking"
-        assert in_the_navigator() == 1
-
-        # Choosing the area again brings the whole list back.
-        page.locator('[data-portfolio-filter="Networking"]').click()
-        page.wait_for_timeout(200)
-        assert in_the_navigator() == listed()
-
-        # A page loaded with nothing chosen carries no projects at all.
-        page.reload(wait_until="networkidle")
+        assert page.locator("#shell-tree-filter").input_value() == ""
         assert page.locator("[data-shell-project-list]").is_hidden()
         assert in_the_navigator() == 0
 
-        # The pages about the projects carry all of them.
+        # The pages about the projects carry all of them and keep a choice.
         page.goto(f"{app_server}/projects", wait_until="networkidle")
+        assert in_the_navigator() == listed()
+
+        page.locator('[data-portfolio-filter="Networking"]').click()
+        page.wait_for_timeout(200)
+        assert page.locator("#shell-tree-filter").input_value() == "Networking"
+        assert page.locator("#shell-tree-filter-active").is_visible()
+        page.reload(wait_until="networkidle")
+        assert page.locator("#shell-tree-filter").input_value() == "Networking"
+        assert page.locator("#shell-tree-filter-active").is_visible()
+        assert in_the_navigator() == 1
+
+        # Clearing the held focus area brings the whole list back and stays cleared.
+        page.locator("#shell-tree-filter-clear").click()
+        page.wait_for_timeout(200)
+        assert page.locator("#shell-tree-filter").input_value() == ""
+        assert page.locator("#shell-tree-filter-active").is_hidden()
+        assert in_the_navigator() == listed()
+        page.reload(wait_until="networkidle")
+        assert page.locator("#shell-tree-filter").input_value() == ""
         assert in_the_navigator() == listed()
     finally:
         with app.app_context():

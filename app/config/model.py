@@ -118,6 +118,7 @@ class AppConfig:
 @dataclass(frozen=True)
 class AdminConfig:
     username: str = "admin"
+    email: str = ""
 
 
 @dataclass(frozen=True)
@@ -264,6 +265,7 @@ class WebhookConfig:
 @dataclass(frozen=True)
 class LoggingConfig:
     level: str = "INFO"
+    file_enabled: bool = False
 
 
 @dataclass(frozen=True)

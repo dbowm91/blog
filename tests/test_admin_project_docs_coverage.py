@@ -622,7 +622,12 @@ class TestDocumentAssets:
         asset = db.session.execute(select(ProjectDocumentAsset)).scalar_one()
         assert asset.path == "images/diagram.png"
         assert asset.content_type == "image/png"
-        assert asset.file_size == len(PNG_BYTES)
+        from app.storage import get_storage
+
+        stored = get_storage().load(asset.storage_key)
+        assert stored is not None
+        assert stored.startswith(b"\x89PNG\r\n\x1a\n")
+        assert asset.file_size == len(stored)
 
     def test_an_uploaded_image_replaces_the_previous_one(self, authenticated_client, db, project):
         storage = MagicMock()

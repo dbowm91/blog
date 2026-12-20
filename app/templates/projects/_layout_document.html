@@ -13,6 +13,7 @@
 {% set project_year = project.created_at.year if project.created_at else "" %}
 {% set project_status = project.status | project_status %}
 {% set project_status_color = project.status | project_status_color %}
+{% set license_label = project.license | project_license %}
 {% set project_words = (project.body or "") | wordcount %}
 {% set project_read = ((project_words / 200) | round | int) if project_words else 1 %}
 {% set project_read = project_read if project_read > 0 else 1 %}
@@ -74,10 +75,10 @@
                 <dd>{{ project.language }}</dd>
             </div>
             {% endif %}
-            {% if project.license %}
+            {% if license_label %}
             <div class="project-sheet-fact">
                 <dt>License</dt>
-                <dd>{{ project.license }}</dd>
+                <dd>{{ license_label }}</dd>
             </div>
             {% endif %}
             {% if show_github_stars and project.github_stars %}
@@ -146,7 +147,7 @@
                 <strong>{% if project.github_owner and project.github_repository %}{{ project.github_owner | escape }}/{{ project.github_repository | escape }}{% else %}Repository{% endif %}</strong>
                 <small>
                     {%- if project.language %}{{ project.language | escape }}{% endif -%}
-                    {%- if project.license %} · {{ project.license | escape }}{% endif -%}
+                    {%- if license_label %} · {{ license_label | escape }}{% endif -%}
                     {%- if show_github_stars and project.github_stars %} · {{ project.github_stars }} star{{ '' if project.github_stars == 1 else 's' }}{% endif -%}
                     {%- if project.topics %} · {{ project.topics[:3] | join(', ') }}{% endif -%}
                 </small>

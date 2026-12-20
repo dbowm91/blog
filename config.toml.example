@@ -40,6 +40,7 @@ analytics_days_max = 365
 
 [admin]
 username = "admin"
+email = ""                    # recovery address; existing accounts are not backfilled automatically
 # password is read from ADMIN_PASSWORD environment variable
 
 [server]
@@ -117,9 +118,9 @@ max_overflow = 20
 pool_recycle = 3600              # seconds
 
 [redis]
-# CACHE_REDIS_URL and RATE_LIMIT_URL fall back to this url if not set.
+# Cache and rate-limit storage fall back to this URL when not set.
 url = "redis://localhost:6379/0"
-# Override individually (fall back to url above):
+# Override individually (production rate limiting falls back to cache_url, then url):
 cache_url = ""
 rate_limit_url = ""
 
@@ -172,6 +173,8 @@ encryption_key = ""
 
 [logging]
 level = "INFO"
+# Console logging is the default; enable only when external rotation is configured.
+file_enabled = false
 
 [search]
 provider = "sqlite"

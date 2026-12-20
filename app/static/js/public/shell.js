@@ -42,6 +42,14 @@ function writePreference(name, value) {
     }
 }
 
+function removePreference(name) {
+    try {
+        window.localStorage.removeItem(STORAGE_PREFIX + name);
+    } catch (err) {
+        return;
+    }
+}
+
 function setupToggles() {
     TOGGLES.forEach((toggle) => {
         const button = document.getElementById(toggle.button);
@@ -70,6 +78,9 @@ function setupTreeFilter() {
     const input = document.getElementById('shell-tree-filter');
     const nav = document.getElementById('shell-tree-nav');
     const empty = document.getElementById('shell-tree-empty');
+    const activeFilter = document.getElementById('shell-tree-filter-active');
+    const activeFilterValue = document.getElementById('shell-tree-filter-value');
+    const clearFilter = document.getElementById('shell-tree-filter-clear');
     if (!input || !nav) return;
 
     const items = Array.from(nav.querySelectorAll('[data-shell-tree-item]'));
@@ -100,16 +111,14 @@ function setupTreeFilter() {
        only the inventory narrows. */
     let typed = '';
 
-    /* A choice of focus area survives the page. The reader picks an area on
-       the toolbar, opens a project from the narrowed list, and the choice
-       has to still be there when the project opens — otherwise the choice
-       is lost the moment it is acted on. The filter is one value, so it is
-       kept in the same place the panel states are kept. */
-    const stored = readPreference(FILTER_PREFERENCE);
+    if (!onProjectsPage) removePreference(FILTER_PREFERENCE);
+    const stored = onProjectsPage ? readPreference(FILTER_PREFERENCE) : null;
     if (stored) input.value = stored;
     typed = input.value;
 
-    const persist = () => writePreference(FILTER_PREFERENCE, input.value.trim());
+    const persist = () => {
+        if (onProjectsPage) writePreference(FILTER_PREFERENCE, input.value.trim());
+    };
 
     const narrowTree = () => {
         const query = typed.toLowerCase();
@@ -168,7 +177,10 @@ function setupTreeFilter() {
        a filter that survived the page is still a filter that is held down,
        and a reader using a screen reader is told so too. */
     const syncFilters = () => {
-        const query = input.value.trim().toLowerCase();
+        const rawQuery = input.value.trim();
+        const query = rawQuery.toLowerCase();
+        if (activeFilter) activeFilter.hidden = !rawQuery;
+        if (activeFilterValue) activeFilterValue.textContent = rawQuery;
         filters.forEach((filter) => {
             const value = (
                 filter.dataset.shellTag ||
@@ -180,6 +192,14 @@ function setupTreeFilter() {
             filter.setAttribute('aria-pressed', held ? 'true' : 'false');
         });
     };
+
+    if (clearFilter) {
+        clearFilter.addEventListener('click', () => {
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+        });
+    }
 
     filters.forEach((filter) => {
         filter.addEventListener('click', () => {
@@ -262,6 +282,30 @@ function setupNavigatorDrawer() {
 }
 
 /**
+ * The toolbar's chip strip.
+ *
+ * The strip scrolls when it runs out of room, and a chip cut off at the
+ * right edge reads as broken unless the edge says there is more. The mask
+ * belongs to actual overflow rather than to a viewport width: at 768 and
+ * 900 pixels the strip can overflow, and at a wider window it does not.
+ */
+function setupToolbarOverflow() {
+    const strip = document.querySelector('.shell-toolbar-chips');
+    if (!strip) return;
+
+    const apply = () => {
+        strip.classList.toggle('is-overflowing', strip.scrollWidth - strip.clientWidth > 1);
+    };
+
+    apply();
+    strip.addEventListener('scroll', apply);
+    window.addEventListener('resize', apply);
+    if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(apply).observe(strip);
+    }
+}
+
+/**
  * The project inventory: a table of rows, filtered by the same query the
  * navigator uses, sorted by the buttons above it, and navigable from anywhere
  * in a row.
@@ -334,9 +378,13 @@ function setupInventory() {
 }
 
 export default function initShell() {
-    if (!document.body.classList.contains('public-shell')) return;
+    if (!document.body.classList.contains('public-shell')) {
+        removePreference(FILTER_PREFERENCE);
+        return;
+    }
     setupToggles();
     setupNavigatorDrawer();
+    setupToolbarOverflow();
     setupTreeFilter();
     setupInventory();
 }

@@ -1,13 +1,10 @@
 from __future__ import annotations
 
 import os
-import shutil
-import gzip
-import tempfile
 import sqlite3
 from datetime import datetime, timezone
 
-from flask import render_template, redirect, url_for, request, flash, send_file, abort
+from flask import render_template, redirect, url_for, request, flash, send_file, abort, current_app
 from flask.typing import ResponseReturnValue
 
 from app.extensions import db
@@ -28,12 +25,14 @@ def backup() -> ResponseReturnValue:
     GET: Renders backup page listing all database backups in instance/backups/.
     Requires: Admin authentication.
     """
+    from app.services.backup import is_database_backup_filename
+
     backup_dir = _get_backup_dir()
     backups = []
     if os.path.isdir(backup_dir):
         for fname in sorted(os.listdir(backup_dir), reverse=True):
-            if fname.startswith("blog_") and (
-                fname.endswith(".db") or fname.endswith(".db.gz") or fname.endswith(".db.gpg")
+            if is_database_backup_filename(fname) and os.path.isfile(
+                os.path.join(backup_dir, fname)
             ):
                 fpath = os.path.join(backup_dir, fname)
                 stat = os.stat(fpath)
@@ -61,13 +60,20 @@ def create_backup() -> ResponseReturnValue:
         compress (checkbox) - Enable gzip compression
         encrypt (checkbox) - Enable AES-256-GCM encryption (requires BACKUP_ENCRYPTION_KEY env var)
     """
-    from app.services.backup import create_backup as _create_backup
+    from app.services.backup import create_backup as _create_backup, resolve_uploads_dir
 
     compress = "compress" in request.form
     encrypt = "encrypt" in request.form
     db_path = _resolve_database_path()
     backup_dir = _get_backup_dir()
-    result = _create_backup(db_path, backup_dir, compress=compress, keep=10, encrypt=encrypt)
+    result = _create_backup(
+        db_path,
+        backup_dir,
+        compress=compress,
+        keep=10,
+        encrypt=encrypt,
+        uploads_dir=resolve_uploads_dir(current_app),
+    )
     if result:
         flash("Backup created successfully.", "success")
     else:
@@ -121,68 +127,15 @@ def restore_backup(filename) -> ResponseReturnValue:
     if not os.path.exists(real_path):
         abort(404)
     db_path = _resolve_database_path()
-    db.session.remove()
-    db.engine.dispose()
-    from app.services.backup import restore_database
+    from app.services.backup import prepare_database_backup, restore_database
 
-    is_encrypted = filename.endswith(".gpg")
-    is_compressed = filename.endswith(".gz")
-
-    tmp_restored = None
     try:
-        if is_encrypted:
-            from app.backup_encryption import decrypt_backup_file
-
-            with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-                tmp_path = tmp.name
-            success = decrypt_backup_file(real_path, tmp_path)
-            if not success:
-                flash("Failed to decrypt backup file.", "error")
-                return redirect(url_for("admin.backup"))
-            from pathlib import Path
-
-            from app.backup_integrity import verify_backup_integrity
-
-            is_valid, message = verify_backup_integrity(Path(tmp_path))
-            if not is_valid:
-                os.unlink(tmp_path)
-                flash(f"Backup integrity check failed: {message}", "error")
-                return redirect(url_for("admin.backup"))
-            tmp_restored = tmp_path
-            restore_database(db_path, tmp_path)
-            os.unlink(tmp_path)
-        elif is_compressed:
-            with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-                tmp_path = tmp.name
-            with gzip.open(real_path, "rb") as f_in:
-                with open(tmp_path, "wb") as f_out:
-                    shutil.copyfileobj(f_in, f_out)
-            from pathlib import Path
-
-            from app.backup_integrity import verify_backup_integrity
-
-            is_valid, message = verify_backup_integrity(Path(tmp_path))
-            if not is_valid:
-                os.unlink(tmp_path)
-                flash(f"Backup integrity check failed: {message}", "error")
-                return redirect(url_for("admin.backup"))
-            tmp_restored = tmp_path
-            restore_database(db_path, tmp_path)
-            os.unlink(tmp_path)
-        else:
-            from pathlib import Path
-
-            from app.backup_integrity import verify_backup_integrity
-
-            is_valid, message = verify_backup_integrity(Path(real_path))
-            if not is_valid:
-                flash(f"Backup integrity check failed: {message}", "error")
-                return redirect(url_for("admin.backup"))
-            restore_database(db_path, real_path)
-    except (OSError, ValueError, SQLAlchemyError, sqlite3.Error) as e:
-        if tmp_restored and os.path.exists(tmp_restored):
-            os.unlink(tmp_restored)
-        flash(f"Restore failed: {e}", "error")
+        with prepare_database_backup(real_path) as prepared_path:
+            db.session.remove()
+            db.engine.dispose()
+            restore_database(db_path, prepared_path)
+    except (OSError, EOFError, ValueError, RuntimeError, SQLAlchemyError, sqlite3.Error) as error:
+        flash(f"Restore failed: {error}", "error")
         return redirect(url_for("admin.backup"))
 
     flash(
@@ -212,6 +165,11 @@ def delete_backup(filename) -> ResponseReturnValue:
         abort(400)
     if os.path.exists(real_path):
         if safe_delete_file(real_path):
+            from app.services.backup import uploads_archive_path_for_backup
+
+            archive_path = uploads_archive_path_for_backup(real_path)
+            if archive_path and os.path.exists(archive_path):
+                safe_delete_file(archive_path)
             flash(f"Backup {filename} deleted.", "success")
         else:
             flash("Failed to delete backup file.", "error")

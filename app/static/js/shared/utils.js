@@ -203,6 +203,12 @@ export function initSharedUtils() {
 
     // --- Element references ---
     const navbar = document.querySelector(".navbar");
+    const shellScroller = document.querySelector('main#main-content.shell-main');
+    const scrollTarget = shellScroller || window;
+    const scrollTop = () => shellScroller ? shellScroller.scrollTop : window.scrollY;
+    const scrollDistance = () => shellScroller
+        ? shellScroller.scrollHeight - shellScroller.clientHeight
+        : document.documentElement.scrollHeight - window.innerHeight;
 
     // --- Back to top button ---
     const backToTop = document.createElement("button");
@@ -220,10 +226,10 @@ export function initSharedUtils() {
             scrollTimeout = null;
 
             if (navbar) {
-                navbar.classList.toggle('navbar-shrunk', window.scrollY > 60);
+                navbar.classList.toggle('navbar-shrunk', scrollTop() > 60);
             }
 
-            if (window.scrollY > 300) {
+            if (scrollTop() > 300) {
                 backToTop.classList.add("visible");
             } else {
                 backToTop.classList.remove("visible");
@@ -231,17 +237,22 @@ export function initSharedUtils() {
 
             const readingProgress = document.querySelector('.reading-progress');
             if (readingProgress) {
-                const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-                const progress = scrollHeight > 0 ? (window.scrollY / scrollHeight) * 100 : 0;
+                const distance = scrollDistance();
+                const progress = distance > 0 ? (scrollTop() / distance) * 100 : 0;
                 readingProgress.style.width = `${Math.min(progress, 100)}%`;
             }
         }, 100);
     };
 
-    window.addEventListener("scroll", combinedScrollHandler, { passive: true });
+    scrollTarget.addEventListener("scroll", combinedScrollHandler, { passive: true });
+    combinedScrollHandler();
 
     backToTop.addEventListener("click", () => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (shellScroller) {
+            shellScroller.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
     });
 
     // --- Smooth flash dismissal ---

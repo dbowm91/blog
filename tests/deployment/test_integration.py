@@ -17,7 +17,7 @@ from app.config.model import (
     ServerConfig,
     SiteConfig,
 )
-from app.deployment.compose import render_compose
+from app.deployment.compose import render_compose, render_compose_env
 from app.deployment.model import DeploymentContext
 from app.deployment.proxy import render_caddyfile, render_nginx_config
 from app.deployment.systemd import render_web_unit, validate_unit
@@ -162,6 +162,7 @@ class TestDockerComposeConfig:
         result = render_compose(ctx)
         compose_file = tmp_path / "docker-compose.yml"
         compose_file.write_text(result.content)
+        (tmp_path / "docker-compose.env").write_text(render_compose_env(ctx).content)
         env_file = tmp_path / ".env"
         env_file.write_text("SECRET_KEY=test\nADMIN_PASSWORD=test\n")
         proc = subprocess.run(

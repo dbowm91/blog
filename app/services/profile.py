@@ -17,6 +17,7 @@ from werkzeug.datastructures import FileStorage
 
 from app.extensions import db
 from app.models import User
+from app.services.operations.admin import ConflictError, normalize_user_email
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ class ProfilePayload:
     display_name: str
     bio_short: str
     bio_full: str
+    email: str | None = None
 
 
 def validate_profile_payload(form: Mapping[str, str]) -> ProfilePayload:
@@ -43,10 +45,12 @@ def validate_profile_payload(form: Mapping[str, str]) -> ProfilePayload:
     display_name = str(form.get("display_name") or "").strip()[:MAX_DISPLAY_NAME_LENGTH]
     bio_short = str(form.get("bio_short") or "").strip()[:MAX_BIO_SHORT_LENGTH]
     bio_full = str(form.get("bio_full") or "")
+    email = str(form.get("email") or "").strip() if "email" in form else None
     return ProfilePayload(
         display_name=display_name,
         bio_short=bio_short,
         bio_full=bio_full,
+        email=email,
     )
 
 
@@ -77,6 +81,13 @@ def save_profile(
     target.display_name = payload.display_name
     target.bio_short = payload.bio_short
     target.bio_full = payload.bio_full
+    if payload.email is not None:
+        try:
+            target.email = normalize_user_email(payload.email, exclude_user_id=target.id)
+        except (ValueError, ConflictError) as error:
+            if new_filename:
+                _delete_stored_file(new_filename)
+            return False, str(error)
     if new_filename:
         target.avatar_path = new_filename
     elif remove_avatar:

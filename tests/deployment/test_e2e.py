@@ -99,7 +99,7 @@ class TestLifecycleEndToEnd:
 
         mock_run.side_effect = [
             (0, "", ""),
-            (0, json.dumps({"Service": "web", "State": "running"}), ""),
+            (0, json.dumps({"Service": "blog", "State": "running"}), ""),
             (0, "container log", ""),
             (0, "", ""),
         ]

@@ -141,6 +141,78 @@ class TestDeployInstallExitCodes:
         assert result.exit_code != 0
 
 
+class TestHeaderCommandRegistered:
+    def test_render_command_is_registered(self, runner):
+        from devlog_cli.main import main
+
+        deploy_group = main.commands["deploy"]
+        commands = getattr(deploy_group, "commands", {})
+        assert "render" in commands
+        assert "install" in commands
+        assert "check" in commands
+
+    def test_generated_header_command_has_no_nonexistent_subcommand(self, runner):
+        from app.config.model import DevLogConfig
+        from app.deployment.compose import render_compose, render_compose_env
+        from app.deployment.model import DeploymentContext
+        from app.filesystem.layout import InstallMode
+
+        ctx = DeploymentContext.from_config(DevLogConfig(), mode=InstallMode.DOCKER)
+        for content in (render_compose(ctx).content, render_compose_env(ctx).content):
+            assert "devlog deploy render --mode docker --target compose" in content
+            assert "devlog deploy compose" not in content
+
+
+class TestLifecycleModeOption:
+    @patch("app.services.operations.deploy.lifecycle_start")
+    def test_start_passes_mode(self, mock_start, runner):
+        from app.services.operations.deploy import LifecycleResult
+
+        mock_start.return_value = LifecycleResult(
+            ok=True,
+            code="lifecycle.start.ok",
+            summary="Service started.",
+            backend="systemd",
+        )
+        result = runner.invoke(main, ["start", "--mode", "system"])
+        assert result.exit_code == 0
+        mock_start.assert_called_once_with(mode="system")
+
+    @patch("app.services.operations.deploy.lifecycle_status")
+    def test_status_passes_mode(self, mock_status, runner):
+        from app.services.operations.deploy import LifecycleResult
+
+        mock_status.return_value = LifecycleResult(
+            ok=True,
+            code="lifecycle.status.ok",
+            summary="ok",
+            backend="systemd",
+        )
+        result = runner.invoke(main, ["status", "--mode", "user"])
+        assert result.exit_code == 0
+        mock_status.assert_called_once_with(mode="user")
+
+    @patch("app.services.operations.deploy.lifecycle_logs")
+    def test_logs_passes_mode(self, mock_logs, runner):
+        from app.services.operations.deploy import LifecycleResult
+
+        mock_logs.return_value = LifecycleResult(
+            ok=True,
+            code="lifecycle.logs.ok",
+            summary="ok",
+            backend="docker",
+        )
+        result = runner.invoke(main, ["logs", "--mode", "docker", "-c", "worker", "--tail", "5"])
+        assert result.exit_code == 0
+        mock_logs.assert_called_once_with(follow=False, tail=5, component="worker", mode="docker")
+
+    def test_lifecycle_help_lists_mode(self, runner):
+        for command in ("start", "stop", "restart", "status", "logs"):
+            result = runner.invoke(main, [command, "--help"])
+            assert result.exit_code == 0
+            assert "--mode" in result.output
+
+
 class TestLifecycleExitCodes:
     @patch("app.services.operations.deploy.lifecycle_start")
     def test_start_success_returns_zero(self, mock_start, runner):

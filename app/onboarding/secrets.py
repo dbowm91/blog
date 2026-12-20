@@ -25,6 +25,9 @@ def resolve_secrets(inp: object, existing: dict[str, str] | None = None) -> dict
     result["SECRET_KEY"] = existing.get("SECRET_KEY") or generate_secret_key()
     admin_pw = getattr(inp, "admin_password", "") or ""
     result["ADMIN_PASSWORD"] = existing.get("ADMIN_PASSWORD") or str(admin_pw)
+    admin_email = existing.get("ADMIN_EMAIL") or getattr(inp, "admin_email", "") or ""
+    if admin_email:
+        result["ADMIN_EMAIL"] = str(admin_email)
 
     if getattr(inp, "enable_newsletter", False) or getattr(inp, "smtp_host", ""):
         smtp_pw = getattr(inp, "smtp_password", "") or ""
@@ -54,6 +57,8 @@ def write_env_file(path: Path, secrets_dict: dict[str, str]) -> None:
         f"SECRET_KEY={secrets_dict.get('SECRET_KEY', '')}",
         f"ADMIN_PASSWORD={secrets_dict.get('ADMIN_PASSWORD', '')}",
     ]
+    if secrets_dict.get("ADMIN_EMAIL"):
+        lines.append(f"ADMIN_EMAIL={secrets_dict['ADMIN_EMAIL']}")
 
     if secrets_dict.get("HEALTH_CHECK_SECRET"):
         lines.append(f"HEALTH_CHECK_SECRET={secrets_dict['HEALTH_CHECK_SECRET']}")

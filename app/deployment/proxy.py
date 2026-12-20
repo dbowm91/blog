@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from urllib.parse import urlparse
 
 from app.deployment.model import DeploymentContext, RenderResult
@@ -248,6 +249,19 @@ def render_nginx_config(ctx: DeploymentContext) -> RenderResult:
         lines.append("    }")
         lines.append("")
 
+    lines.append("    # Non-login admin routes use the longer-lived admin zone. Exact")
+    lines.append("    # login locations above still take precedence for the login zone.")
+    lines.append("    location /admin/ {")
+    lines.append("        limit_req zone=admin burst=10 nodelay;")
+    lines.append("        limit_req_status 429;")
+    lines.append("        proxy_pass http://devlog_backend;")
+    lines.append("        proxy_set_header Host              $host;")
+    lines.append("        proxy_set_header X-Real-IP         $remote_addr;")
+    lines.append("        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;")
+    lines.append("        proxy_set_header X-Forwarded-Proto $scheme;")
+    lines.append("    }")
+    lines.append("")
+
     lines.append("    location / {")
     lines.append("        proxy_pass http://devlog_backend;")
     lines.append("        proxy_set_header Host              $host;")
@@ -297,6 +311,14 @@ def validate_caddyfile(content: str) -> list[str]:
 
 def validate_nginx_config(content: str) -> list[str]:
     errors: list[str] = []
+    declared_zones = set(re.findall(r"zone=([A-Za-z0-9_]+):", content))
+    for line_no, line in enumerate(content.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        match = re.search(r"limit_req\s+zone=([A-Za-z0-9_]+)", stripped)
+        if match and match.group(1) not in declared_zones:
+            errors.append(f"Unknown rate-limit zone '{match.group(1)}' at line {line_no}")
     brace_count = 0
     for line_no, line in enumerate(content.splitlines(), 1):
         stripped = line.strip()
@@ -308,14 +330,25 @@ def validate_nginx_config(content: str) -> list[str]:
             break
     if brace_count != 0:
         errors.append(f"Unmatched braces: {brace_count} unclosed block(s)")
+    in_upstream = False
     for line_no, line in enumerate(content.splitlines(), 1):
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        if stripped.startswith("server ") or stripped.startswith("upstream "):
-            if "{" not in stripped and not stripped.endswith("{"):
-                errors.append(f"Missing opening brace for directive at line {line_no}")
         if stripped.startswith("listen ") or stripped.startswith("server_name "):
             if not stripped.endswith(";"):
                 errors.append(f"Missing semicolon at line {line_no}")
+        if stripped.startswith("upstream "):
+            if "{" not in stripped and not stripped.endswith("{"):
+                errors.append(f"Missing opening brace for directive at line {line_no}")
+            elif "{" in stripped and "}" not in stripped:
+                in_upstream = True
+            continue
+        if in_upstream:
+            if stripped == "}":
+                in_upstream = False
+            continue
+        if stripped.startswith("server "):
+            if "{" not in stripped and not stripped.endswith("{"):
+                errors.append(f"Missing opening brace for directive at line {line_no}")
     return errors

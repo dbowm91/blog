@@ -59,6 +59,13 @@ def send_confirmation(subscriber: Any) -> None:
 
 
 def send_password_reset(user: Any, token: str) -> None:
+    recipient = (getattr(user, "email", None) or "").strip()
+    if not recipient:
+        logger.warning(
+            "Password reset email skipped: user_id=%s has no recipient", getattr(user, "id", None)
+        )
+        return
+
     reset_url = f"{BASE_URL}/admin/reset/{token}"
     html = render_template(
         "email/password_reset.html",
@@ -72,7 +79,7 @@ def send_password_reset(user: Any, token: str) -> None:
         f"If you didn't request this, you can safely ignore this email.\n"
         f"This link will expire in 1 hour."
     )
-    _send_email(user.email, f"Password Reset for {APP_TITLE}", html, text)
+    _send_email(recipient, f"Password Reset for {APP_TITLE}", html, text)
 
 
 def send_contact_message(message: Any) -> None:

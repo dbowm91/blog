@@ -1312,6 +1312,28 @@ class TestComprehensiveDoctorRun:
             assert parsed["ok"] in (True, False)
 
 
+class TestAdminEmailCheck:
+    def test_warns_when_no_admin_has_email(self, app, db):
+        with app.app_context():
+            result = run_doctor(check_ids=["admin.email"])
+        assert len(result.checks) == 1
+        assert result.checks[0].check_id == "admin.email"
+        assert result.checks[0].status == CheckStatus.WARN
+
+    def test_passes_when_an_admin_has_email(self, app, db):
+        from app.extensions import db as _db
+        from app.models import User
+
+        with app.app_context():
+            user = User(username="emailadmin", email="ops@example.com", is_admin=True)
+            user.set_password("SecurePass1!")
+            _db.session.add(user)
+            _db.session.commit()
+            result = run_doctor(check_ids=["admin.email"])
+        assert len(result.checks) == 1
+        assert result.checks[0].status == CheckStatus.PASS
+
+
 class TestParallelExecution:
     def test_parallel_batches_are_created(self, app, db):
         checks = [

@@ -280,3 +280,211 @@ class TestBackupCodeSingleUse:
                     follow_redirects=True,
                 )
                 assert b"Invalid" in response2.data
+
+
+def _begin_2fa_login(client, admin_user, db):
+    admin_user.set_totp_secret("TESTSECRET123456")
+    admin_user.totp_enabled = True
+    db.session.commit()
+    with patch.object(User, "check_password", return_value=True):
+        response = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+        )
+    assert response.status_code == 302
+    assert "/admin/login-2fa" in response.location
+
+
+class Test2FALockout:
+    """Tests for failure counting and lockout in the admin 2FA flow."""
+
+    def test_repeated_invalid_totp_locks_account_and_clears_pending(self, client, admin_user, db):
+        from app.config import MAX_FAILED_ATTEMPTS
+
+        _begin_2fa_login(client, admin_user, db)
+        with patch("pyotp.TOTP.verify", return_value=False):
+            with patch("app.routes.admin.auth.time.sleep"):
+                responses = [
+                    client.post("/admin/login-2fa", data={"token": "000000"})
+                    for _ in range(MAX_FAILED_ATTEMPTS)
+                ]
+
+        assert responses[-1].status_code == 302
+        assert responses[-1].headers["Location"].endswith("/admin/login")
+        db.session.expire_all()
+        user = db.session.get(User, admin_user.id)
+        assert user.failed_login_count == MAX_FAILED_ATTEMPTS
+        assert user.is_locked()
+        with client.session_transaction() as sess:
+            assert "pending_2fa_user_id" not in sess
+
+    def test_pending_post_cannot_bypass_external_lock(self, client, admin_user, db):
+        from datetime import timedelta
+        from app.config import LOCKOUT_DURATION_MINUTES, MAX_FAILED_ATTEMPTS
+        from app.utils import utc_now
+
+        _begin_2fa_login(client, admin_user, db)
+        user = db.session.get(User, admin_user.id)
+        user.failed_login_count = MAX_FAILED_ATTEMPTS
+        user.locked_until = utc_now() + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
+        db.session.commit()
+
+        with patch("pyotp.TOTP.verify", return_value=True):
+            response = client.post("/admin/login-2fa", data={"token": "123456"})
+
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith("/admin/login")
+        with client.session_transaction() as sess:
+            assert "pending_2fa_user_id" not in sess
+            assert "_user_id" not in sess
+
+    def test_pending_get_cannot_bypass_external_lock(self, client, admin_user, db):
+        from datetime import timedelta
+        from app.config import LOCKOUT_DURATION_MINUTES, MAX_FAILED_ATTEMPTS
+        from app.utils import utc_now
+
+        _begin_2fa_login(client, admin_user, db)
+        user = db.session.get(User, admin_user.id)
+        user.failed_login_count = MAX_FAILED_ATTEMPTS
+        user.locked_until = utc_now() + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
+        db.session.commit()
+
+        response = client.get("/admin/login-2fa", follow_redirects=True)
+
+        assert response.status_code == 200
+        assert b"locked" in response.data.lower()
+        with client.session_transaction() as sess:
+            assert "pending_2fa_user_id" not in sess
+
+    def test_locked_account_rejects_password_and_valid_totp(self, client, admin_user, db):
+        from datetime import timedelta
+        from app.config import LOCKOUT_DURATION_MINUTES, MAX_FAILED_ATTEMPTS
+        from app.utils import utc_now
+
+        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.totp_enabled = True
+        admin_user.failed_login_count = MAX_FAILED_ATTEMPTS
+        admin_user.locked_until = utc_now() + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
+        db.session.commit()
+
+        with patch("pyotp.TOTP.verify", return_value=True):
+            response = client.post(
+                "/admin/login",
+                data={"username": "admin", "password": TEST_PASSWORD},
+                follow_redirects=True,
+            )
+
+        assert response.status_code == 200
+        assert b"locked" in response.data.lower()
+        with client.session_transaction() as sess:
+            assert "pending_2fa_user_id" not in sess
+            assert "_user_id" not in sess
+
+    def test_successful_totp_resets_failure_counter(self, client, admin_user, db):
+        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.totp_enabled = True
+        admin_user.failed_login_count = 2
+        admin_user.locked_until = None
+        db.session.commit()
+
+        with patch("pyotp.TOTP.verify", return_value=True):
+            with patch.object(User, "check_password", return_value=True):
+                client.post(
+                    "/admin/login",
+                    data={"username": "admin", "password": TEST_PASSWORD},
+                )
+                response = client.post("/admin/login-2fa", data={"token": "123456"})
+
+        assert response.status_code == 302
+        assert client.get("/admin/").status_code == 200
+        db.session.expire_all()
+        user = db.session.get(User, admin_user.id)
+        assert user.failed_login_count == 0
+        assert user.locked_until is None
+        with client.session_transaction() as sess:
+            assert "pending_2fa_user_id" not in sess
+            assert sess.get("_user_id") == str(admin_user.id)
+
+    def test_successful_backup_code_resets_failure_counter(self, client, admin_user, db):
+        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.totp_enabled = True
+        admin_user.backup_codes_hashed = [
+            "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f"
+        ]
+        admin_user.failed_login_count = 2
+        admin_user.locked_until = None
+        db.session.commit()
+
+        with patch("pyotp.TOTP.verify", return_value=False):
+            with patch.object(User, "check_password", return_value=True):
+                client.post(
+                    "/admin/login",
+                    data={"username": "admin", "password": TEST_PASSWORD},
+                )
+                response = client.post("/admin/login-2fa", data={"token": "12345678"})
+
+        assert response.status_code == 302
+        assert client.get("/admin/").status_code == 200
+        db.session.expire_all()
+        user = db.session.get(User, admin_user.id)
+        assert user.failed_login_count == 0
+        assert user.locked_until is None
+
+    def test_invalid_backup_code_counts_toward_lockout(self, client, admin_user, db):
+        from app.config import MAX_FAILED_ATTEMPTS
+
+        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.totp_enabled = True
+        admin_user.backup_codes_hashed = [
+            "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f"
+        ]
+        admin_user.failed_login_count = MAX_FAILED_ATTEMPTS - 1
+        db.session.commit()
+
+        with patch("pyotp.TOTP.verify", return_value=False):
+            with patch.object(User, "check_password", return_value=True):
+                client.post(
+                    "/admin/login",
+                    data={"username": "admin", "password": TEST_PASSWORD},
+                )
+                with patch("app.routes.admin.auth.time.sleep"):
+                    response = client.post("/admin/login-2fa", data={"token": "87654321"})
+
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith("/admin/login")
+        db.session.expire_all()
+        user = db.session.get(User, admin_user.id)
+        assert user.failed_login_count == MAX_FAILED_ATTEMPTS
+        assert user.is_locked()
+        assert len(user.backup_codes_hashed) == 1
+        with client.session_transaction() as sess:
+            assert "pending_2fa_user_id" not in sess
+
+    def test_lockout_expiry_allows_fresh_login_with_valid_totp(self, client, admin_user, db):
+        from datetime import timedelta
+        from app.config import LOCKOUT_DURATION_MINUTES, MAX_FAILED_ATTEMPTS
+        from app.utils import utc_now
+
+        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.totp_enabled = True
+        admin_user.failed_login_count = MAX_FAILED_ATTEMPTS
+        admin_user.locked_until = utc_now() + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
+        db.session.commit()
+
+        future = utc_now() + timedelta(minutes=LOCKOUT_DURATION_MINUTES + 1)
+        with patch("app.models.utc_now", return_value=future):
+            with patch("pyotp.TOTP.verify", return_value=True):
+                response = client.post(
+                    "/admin/login",
+                    data={"username": "admin", "password": TEST_PASSWORD},
+                )
+                assert response.status_code == 302
+                assert "/admin/login-2fa" in response.location
+                response = client.post("/admin/login-2fa", data={"token": "123456"})
+
+        assert response.status_code == 302
+        assert client.get("/admin/").status_code == 200
+        db.session.expire_all()
+        user = db.session.get(User, admin_user.id)
+        assert user.failed_login_count == 0
+        assert user.locked_until is None

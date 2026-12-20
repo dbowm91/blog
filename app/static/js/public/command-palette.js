@@ -48,13 +48,35 @@ function score(item, query) {
 }
 
 function filter(query) {
-    const trimmed = query.trim().toLowerCase();
-    return index
-        .map((item) => ({ item, rank: score(item, trimmed) }))
+    const trimmed = query.trim();
+    const normalized = trimmed.toLowerCase();
+    const matches = index
+        .map((item) => ({ item, rank: score(item, normalized) }))
         .filter((entry) => entry.rank > 0)
         .sort((a, b) => b.rank - a.rank)
-        .slice(0, MAX_RESULTS)
+        .slice(0, trimmed ? MAX_RESULTS - 1 : MAX_RESULTS)
         .map((entry) => entry.item);
+
+    if (!trimmed) return matches;
+    return [
+        ...matches,
+        {
+            label: `Search the site for “${trimmed}”`,
+            url: `/search?q=${encodeURIComponent(trimmed)}`,
+            kind: 'search',
+            meta: 'Search all posts and pages',
+        },
+    ];
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    })[character]);
 }
 
 function renderResults() {
@@ -71,9 +93,9 @@ function renderResults() {
             (item, position) => `
         <li class="shell-palette-item${position === cursor ? ' is-selected' : ''}"
             role="option" aria-selected="${position === cursor}" data-index="${position}">
-            <span class="shell-palette-kind">${item.kind || 'page'}</span>
-            <span class="shell-palette-label">${item.label}</span>
-            ${item.meta ? `<span class="shell-palette-meta">${item.meta}</span>` : ''}
+            <span class="shell-palette-kind">${escapeHtml(item.kind || 'page')}</span>
+            <span class="shell-palette-label">${escapeHtml(item.label || '')}</span>
+            ${item.meta ? `<span class="shell-palette-meta">${escapeHtml(item.meta)}</span>` : ''}
         </li>`
         )
         .join('');
@@ -151,7 +173,6 @@ export default function initCommandPalette() {
     if (!palette) return;
 
     index = readIndex();
-    if (!index.length) return;
 
     const input = document.getElementById(INPUT_ID);
     const list = document.getElementById(LIST_ID);

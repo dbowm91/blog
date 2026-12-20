@@ -11,7 +11,7 @@
     </div>
 
     <nav class="media-categories" aria-label="Media categories">
-        {% for key, label in [('all', 'All'), ('image', 'Images'), ('video', 'Videos'), ('other', 'Other')] %}
+        {% for key, label in [('all', 'All'), ('image', 'Images'), ('video', 'Videos'), ('audio', 'Audio'), ('other', 'Other')] %}
         <a class="btn btn-small{% if category == key %} btn-primary{% else %} btn-ghost{% endif %}"
            href="{{ url_for('admin.media', category=key, search=search or None) }}"
            {% if category == key %}aria-current="page"{% endif %}>
@@ -34,6 +34,7 @@
         <select id="upload-category" name="category">
             <option value="image">Image</option>
             <option value="video">Video (MP4 or WebM)</option>
+            <option value="audio">Audio (MP3, M4A, OGG, WAV, or FLAC)</option>
             <option value="other">Other file (download only)</option>
         </select>
     </div>
@@ -55,6 +56,8 @@
                 <img src="{{ f.url }}" alt="{{ f.display_name }}" loading="lazy" decoding="async">
                 {% elif f.category == 'video' %}
                 <video src="{{ f.url }}" preload="metadata" controls aria-label="Preview {{ f.display_name }}"></video>
+                {% elif f.category == 'audio' %}
+                <audio controls preload="metadata" src="{{ f.url }}" aria-label="Preview {{ f.display_name }}"></audio>
                 {% else %}
                 <div class="media-file-placeholder" aria-hidden="true">FILE</div>
                 {% endif %}
@@ -67,7 +70,7 @@
                 {% if f.url %}
                 <button class="btn btn-small btn-ghost media-copy-btn" data-url="{{ f.url }}">Copy URL</button>
                 {% endif %}
-                {% if f.category == 'other' and f.download_url %}
+                {% if f.category in ['other', 'audio'] and f.download_url %}
                 <a class="btn btn-small btn-ghost" href="{{ f.download_url }}">Download</a>
                 {% endif %}
                 <form method="POST" action="{{ f.delete_url }}" class="inline-form" data-confirm="Delete {{ f.display_name }}?">
@@ -95,7 +98,7 @@
     {% elif search %}
     <div class="empty-state"><h3>No files match your search</h3><p>Try a different term or category.</p></div>
     {% else %}
-    <div class="empty-state"><h3>No files in this category</h3><p>Upload images, MP4/WebM videos, or other files using the controls above.</p></div>
+    <div class="empty-state"><h3>No files in this category</h3><p>Upload images, MP4/WebM videos, audio, or other files using the controls above.</p></div>
     {% endif %}
 </div>
 {% endblock %}

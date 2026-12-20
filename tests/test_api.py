@@ -9,6 +9,20 @@ from app.models import Post, Tag, Subscriber, PageView, ShareEvent
 from app.utils import utc_now
 
 
+def test_openapi_spec_is_served(client):
+    response = client.get("/openapi.yaml")
+
+    assert response.status_code == 200
+    assert b"openapi:" in response.data
+
+
+def test_api_docs_serves_swagger_ui(client):
+    response = client.get("/api/docs", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"swagger-ui" in response.data.lower()
+
+
 def test_api_requires_key(client):
     """Test that API endpoints require API key."""
     response = client.get("/api/posts")

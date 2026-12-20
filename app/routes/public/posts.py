@@ -22,7 +22,12 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
 from app.models import MAX_COMMENT_DEPTH, Post, ShareEvent, PostSeries, Comment
-from app.config import MAX_VIEWED_POSTS, BASE_URL
+from app.config import (
+    MAX_VIEWED_POSTS,
+    BASE_URL,
+    COMMENT_MIN_LENGTH,
+    COMMENT_MAX_LENGTH,
+)
 from app import limiter
 from app.middleware.rate_limit import PUBLIC_READ_LIMIT
 
@@ -199,6 +204,8 @@ def register_post_routes(public: Any) -> None:
             comments=list(comments),
             reply_target=_reply_target(post_obj),
             max_reply_depth=MAX_COMMENT_DEPTH,
+            comment_min_length=COMMENT_MIN_LENGTH,
+            comment_max_length=COMMENT_MAX_LENGTH,
             series_nav=_build_series_nav(post_obj),
             share_url=share_url,
             short_code=short_code,

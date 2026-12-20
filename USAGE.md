@@ -522,6 +522,14 @@ configured URI (`<data_dir>/devlog.sqlite3` by default) and writes to the
 directory above — the admin **Create Backup** button, the APScheduler daily
 backup and `devlog backup create` alike.
 
+**Backup sets and uploads restore:** each backup pairs
+`blog_<timestamp>.db*` with `blog_<timestamp>_uploads.tar*` (`.gz`/`.gpg`
+suffixes match). The admin **Restore** action restores the database only;
+verify and restore uploads archives with `devlog backup verify-uploads`,
+`devlog backup list-uploads`, and `devlog backup restore-uploads <archive>
+--uploads-dir <dir> --apply`. With S3 storage, the archive covers only the
+local uploads directory, not remote bucket objects.
+
 **Backup encryption:**
 ```bash
 export BACKUP_ENCRYPTION_KEY="your-secure-passphrase"
@@ -590,6 +598,29 @@ The admin settings live on one page, `/admin/settings`, split into sections:
 Each section posts to its own endpoint: `/admin/settings/theme`,
 `/admin/settings/appearance` and `/admin/settings/site`.
 
+### Comment Moderation and Settings
+
+New comments are held for moderation and do not appear until approved. The
+**Comments** page in the admin navigation lists pending comments; spam-marked
+comments are excluded from the awaiting-review count and are available under
+the Spam filter. Replies nest up to 3 levels.
+
+Comment limits are configuration-only and apply without a database migration:
+
+| Setting | Environment variable | `config.toml` (`[comments]`) | Default |
+|---------|----------------------|-----------------------------|---------|
+| Minimum comment length | `COMMENT_MIN_LENGTH` | `min_length` | `3` |
+| Maximum comment length | `COMMENT_MAX_LENGTH` | `max_length` | `5000` |
+| Rate limit per IP | `COMMENT_RATE_LIMIT_PER_IP` | `rate_limit_per_ip` | `5 per minute` |
+| Rate limit per post | `COMMENT_RATE_LIMIT_PER_POST` | `rate_limit_per_post` | `3 per minute` |
+| Spam keywords | `COMMENT_SPAM_WORDS` | `spam_words` | empty (comma-separated) |
+| Pending comment email | `COMMENT_NOTIFY_PENDING` | `notify_pending` | `false` |
+
+Set these under `[comments]` in `config.toml` or as environment variables in
+production; environment variables take precedence. The public comment form's
+`maxlength` attributes follow `COMMENT_MIN_LENGTH` and `COMMENT_MAX_LENGTH`,
+and the submission endpoint re-checks every limit.
+
 **CSS Custom Properties:**
 ```css
 :root {
@@ -627,7 +658,7 @@ list:
 | all | `admin:*` |
 
 An exact scope grants that operation; a category wildcard grants every scope
-in that category; `admin:*` grants everything. See `docs/openapi.yaml` for
+in that category; `admin:*` grants everything. See `app/openapi.yaml` for
 the API documentation.
 
 ### CLI Commands
@@ -850,19 +881,24 @@ Go to `/admin/media`
 
 ### Uploading Media and Attachments
 
-The media manager has **All**, **Images**, **Videos**, and **Other** categories. Choose an upload category before selecting or dropping a file.
+The media manager has **All**, **Images**, **Videos**, **Audio**, and **Other** categories. Choose an upload category before selecting or dropping a file.
 
-- **Images:** PNG, JPEG, GIF, WebP; content signature is checked and responsive variants are generated.
+- **Images:** PNG, JPEG, GIF, WebP; content signature and Pillow decoding are checked, and images over 40 million decoded pixels or 16,384 pixels on either side are rejected. EXIF metadata, including GPS, is stripped from stored originals.
 - **Videos:** MP4 and WebM; container signature is checked and video is stored without image processing. No transcoding is performed.
+- **Audio:** MP3, M4A, OGG, WAV, and FLAC; each extension must match its container signature. Audio is stored without transcoding and can be played inline.
 - **Other:** arbitrary file content is accepted as a download-only attachment with a sanitized display name.
 
-All uploads are limited to 10 MiB by default (`MAX_UPLOAD_SIZE`). The configured maximum is checked server-side; the browser-provided MIME type is not trusted.
+The standard upload limit is 10 MiB by default (`MAX_UPLOAD_SIZE`). The media-library dropzone uses resumable chunked uploads for videos and audio larger than 8 MiB, up to `CHUNKED_UPLOAD_MAX_SIZE` (1 GiB by default). The editor picker's direct upload remains subject to the standard limit. Limits are checked server-side; the browser-provided MIME type is not trusted.
 
 ### Responsive Images
 
 On upload, images are automatically resized to create variants:
 - 400w, 800w, 1200w widths
 - WebP and AVIF format when supported
+
+Responsive variants are queued through Celery. If variant generation fails or Celery is unavailable, the original upload remains available and the failure is logged for operators; variants may be absent until operations resolves it.
+
+Animated GIF and WebP files are re-encoded with their frames and timing retained where Pillow supports the source. Re-encoding can change image data, and metadata such as EXIF/GPS is intentionally removed.
 
 Templates use `srcset` for responsive loading:
 ```html
@@ -875,9 +911,9 @@ Templates use `srcset` for responsive loading:
 
 ### Using Inline Media, Attachments, and Embeds
 
-The shared post and page Markdown editors provide separate **Insert media** and **Insert attachment** controls. Media opens the server-categorized image/video library and supports inline upload; choose Image or Video before uploading. Attachment opens the Other category by default and uploads arbitrary files as download-only attachments. Use its category selector to choose existing images or videos as downloads. The picker uses the server catalog rather than browser MIME or filename guesses. Both upload paths use the configured server-side `MAX_UPLOAD_SIZE` limit (10 MiB by default), and failed uploads leave the editor draft unchanged.
+The shared post and page Markdown editors provide separate **Insert media** and **Insert attachment** controls. Media opens the server-categorized image/video/audio library and supports inline upload; choose Image, Video, or Audio before uploading. Attachment opens the Other category by default and uploads arbitrary files as download-only attachments. Use its category selector to choose existing images, videos, or audio as downloads. The picker uses the server catalog rather than browser MIME or filename guesses. Editor-picker uploads use the configured server-side `MAX_UPLOAD_SIZE` limit (10 MiB by default), and failed uploads leave the editor draft unchanged.
 
-Use **Insert media** for inline images and videos. In Markdown source:
+Use **Insert media** for inline images, videos, and audio. In Markdown source:
 
 ```markdown
 ![Alt text](/static/uploads/filename.png)
@@ -885,15 +921,23 @@ Use **Insert media** for inline images and videos. In Markdown source:
 <video controls>
   <source src="/static/uploads/filename.mp4" type="video/mp4">
 </video>
+
+<audio controls preload="metadata">
+  <source src="/static/uploads/filename.mp3" type="audio/mpeg">
+</audio>
 ```
 
-The Attachment control inserts a Markdown download link, even when the selected file is an image or video:
+Inline audio and video URLs are sanitized to same-origin upload paths or configured HTTPS storage/CDN origins permitted by the Content Security Policy. Arbitrary external media URLs, script/data URLs, and event-handler attributes are not accepted.
+
+The Attachment control inserts a Markdown download link, even when the selected file is an image, video, or audio file:
 
 ```markdown
 [Download the source file](/media/download/<generated-attachment-key>)
 ```
 
-Uploaded attachments are served as downloads with a generic binary content type; HTML/SVG/script files are not rendered inline by the blog origin.
+Uploaded attachments are served as downloads with a generic binary content type; HTML/SVG/script files are not rendered inline by the blog origin. The generated `/media/download/<key>` URLs are public and are not an access-control mechanism, so do not upload confidential files.
+
+Audio feed enclosures are deferred and are not currently emitted by RSS, Atom, or JSON Feed.
 
 For an approved YouTube embed, use the special HTML block syntax and the YouTube-nocookie embed URL:
 
@@ -912,7 +956,7 @@ For the post's featured image, use the **Featured image** file picker in the pos
 1. Go to `/admin/media` and choose the category or search for the file.
 2. Click **Delete** and confirm.
 
-**Warning:** Deletion is permanent. Content that refers to a deleted object will have a broken image, video, or download link.
+**Warning:** Deletion is permanent. Content that refers to a deleted object will have a broken image, video, audio, or download link.
 
 ### Image Storage
 
@@ -920,7 +964,8 @@ For the post's featured image, use the **Featured image** file picker in the pos
 Media objects are stored in `app/static/uploads/`. This directory should be included in
 backups. Override the location with the `UPLOAD_FOLDER` environment variable.
 Arbitrary attachments have a generated `.attachment` suffix and are always delivered
-with download headers.
+with download headers. Their download URLs are public; the `.attachment` key and forced
+download response do not make private-file access controls.
 
 **S3 storage:**
 Media objects are stored in S3-compatible storage. Attachment objects use
@@ -940,9 +985,10 @@ would be removed.
 ### How Image Uploads Work
 
 1. File uploaded to storage
-2. Magic bytes detected to verify file type
-3. Extension set based on detected type (not user-provided)
-4. Filename: `<random-uuid-hex>.<ext>`
+2. Magic bytes and Pillow decoding verify the image type and file integrity
+3. The decoded image is limited to 40 million pixels and 16,384 pixels per side
+4. The image is re-encoded without EXIF/GPS metadata, with orientation applied
+5. Filename: `<random-uuid-hex>.<ext>`
 
 ---
 

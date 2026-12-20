@@ -214,3 +214,59 @@ def test_deliver_single_webhook_task_survives_lookup_failure(db):
         result = deliver_single_webhook_task.apply(args=(event_id, 999))
 
     assert result.get() is False
+
+
+def test_send_password_reset_task_skips_user_without_email(db, admin_user):
+    """A user with no recipient is skipped without sending or retrying."""
+    from app.models import User
+    from app.tasks import send_password_reset_task
+
+    user = db.session.get(User, admin_user.id)
+    user.email = None
+    db.session.commit()
+
+    with patch("app.email._send_email") as mock_send:
+        result = send_password_reset_task.apply(args=(admin_user.id, "test-token"))
+
+    assert result.get() is False
+    mock_send.assert_not_called()
+
+
+def test_send_password_reset_skips_missing_recipient():
+    """The email helper guards a missing recipient instead of sending to None."""
+    from types import SimpleNamespace
+    from app.email import send_password_reset
+
+    with patch("app.email._send_email") as mock_send:
+        send_password_reset(SimpleNamespace(id=1, email=None), "token")
+        send_password_reset(SimpleNamespace(id=2, email="   "), "token")
+
+    mock_send.assert_not_called()
+
+
+def test_notify_pending_comment_sends_only_to_admins_with_email(db, admin_user, sample_post):
+    """Pending-comment notifications skip admins without a deliverable email."""
+    from app.models import Comment, User
+    from app.tasks import notify_pending_comment_task
+
+    second = User(username="secondadmin", email="second@example.com", is_admin=True)
+    second.set_password("SecondPass1!")
+    silent = User(username="silentadmin", email=None, is_admin=True)
+    silent.set_password("SilentPass1!")
+    comment = Comment(
+        post_id=sample_post.id,
+        author_name="Reader",
+        author_email="reader@example.com",
+        content="Pending comment body",
+        approved=False,
+    )
+    db.session.add_all([second, silent, comment])
+    db.session.commit()
+    comment_id = comment.id
+
+    with patch("app.email._send_email") as mock_send:
+        result = notify_pending_comment_task.apply(args=(comment_id,))
+
+    assert result.get() is True
+    recipients = [call.args[0] for call in mock_send.call_args_list]
+    assert sorted(recipients) == ["admin@example.com", "second@example.com"]

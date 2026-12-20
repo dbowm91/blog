@@ -347,15 +347,24 @@
    room the bar has, so where the shell stacks the bar's labels go back to
    the site's own mono face and keep their own size.
 
-   The brand and the panel's heads keep the bitmap face: they have the
-   room, and on a phone the brand is the one piece of chrome a reader
-   always sees. */
+   The brand name and the panel's heads keep the bitmap face: they have
+   the room, and on a phone the brand name is the one piece of chrome a
+   reader always sees. The descriptor beside it is small text and returns
+   to the mono face with the bar's labels. */
 @media (max-width: 900px) {
     .public-shell.pixel-skin .shell-statusbar,
     .public-shell.pixel-skin .shell-toolbar-count,
     .public-shell.pixel-skin .shell-toolbar-note {
         font-family: var(--font-mono);
         font-size: 0.66rem;
+        letter-spacing: normal;
+    }
+
+    /* The descriptor sits beside the brand mark in the same bar, so it
+       cannot stay at the bitmap face's sixteen-pixel step either. */
+    .public-shell.pixel-skin .shell-brand-doc {
+        font-family: var(--font-mono);
+        font-size: 0.63rem;
         letter-spacing: normal;
     }
 }

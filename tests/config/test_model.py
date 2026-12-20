@@ -184,6 +184,7 @@ class TestSectionDefaults:
     def test_logging_defaults(self) -> None:
         log = LoggingConfig()
         assert log.level == "INFO"
+        assert log.file_enabled is False
 
     def test_search_defaults(self) -> None:
         search = SearchConfig()

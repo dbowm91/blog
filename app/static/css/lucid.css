@@ -1172,7 +1172,7 @@
 }
 
 .public-shell.lucid-skin .shell-property dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.lucid-skin .shell-properties-links a:hover,

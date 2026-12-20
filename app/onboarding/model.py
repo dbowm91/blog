@@ -40,6 +40,7 @@ class OnboardingInput:
     bind_port: int = 5000
     behind_reverse_proxy: bool = False
     admin_username: str = "admin"
+    admin_email: str = ""
     admin_password: str = ""
     enable_newsletter: bool = False
     smtp_host: str = ""
@@ -96,7 +97,7 @@ def build_config_from_input(inp: OnboardingInput, *, data_dir: Path | None = Non
             title=inp.site_title,
             description=inp.site_description,
         ),
-        admin=AdminConfig(inp.admin_username),
+        admin=AdminConfig(username=inp.admin_username, email=inp.admin_email),
         server=ServerConfig(
             host=host,
             port=inp.bind_port,

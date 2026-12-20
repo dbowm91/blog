@@ -74,13 +74,13 @@ def _first_unapproved_ancestor(
     """
     approving = also_approving or set()
     seen = {comment.id}
-    node = comment.parent
+    node = cast(Comment | None, comment.parent)
     steps = 0
     while node is not None and node.id not in seen and steps < 32:
         if not node.approved and node.id not in approving:
             return node
         seen.add(node.id)
-        node = node.parent
+        node = cast(Comment | None, node.parent)
         steps += 1
     return None
 
@@ -175,8 +175,8 @@ def comments_list() -> Any:
     query = (
         select(Comment)
         .options(
-            joinedload(cast(QueryableAttribute, Comment.post)),
-            joinedload(cast(QueryableAttribute, Comment.parent)),
+            joinedload(cast(QueryableAttribute[Any], Comment.post)),
+            joinedload(cast(QueryableAttribute[Any], Comment.parent)),
         )
         .order_by(Comment.created_at.desc())
     )
@@ -204,14 +204,14 @@ def comments_list() -> Any:
 
     counts = {
         "pending": db.session.execute(
-            select(func.count()).select_from(Comment).where(Comment.approved.is_(False))
+            select(func.count())
+            .select_from(Comment)
+            .where(Comment.approved.is_(False), Comment.is_spam.is_(False))
         ).scalar_one(),
         "spam": db.session.execute(
             select(func.count()).select_from(Comment).where(Comment.is_spam.is_(True))
         ).scalar_one(),
-        "rules": db.session.execute(
-            select(func.count()).select_from(CommentRule)
-        ).scalar_one(),
+        "rules": db.session.execute(select(func.count()).select_from(CommentRule)).scalar_one(),
     }
 
     return render_template(
@@ -304,16 +304,12 @@ def bulk_comments() -> Any:
         flash("Choose one of the available actions.", "error")
         return _back_to_list()
 
-    selected = [
-        int(value) for value in request.form.getlist("comment_ids") if str(value).isdigit()
-    ]
+    selected = [int(value) for value in request.form.getlist("comment_ids") if str(value).isdigit()]
     if not selected:
         flash("Select at least one comment.", "error")
         return _back_to_list()
 
-    comments = (
-        db.session.execute(select(Comment).where(Comment.id.in_(selected))).scalars().all()
-    )
+    comments = db.session.execute(select(Comment).where(Comment.id.in_(selected))).scalars().all()
     if not comments:
         flash("Those comments no longer exist.", "error")
         return _back_to_list()
@@ -386,9 +382,7 @@ def bulk_comments() -> Any:
 
 
 def _render_rules_page(test_text: str = "", test_results: Any = None) -> Any:
-    rules = (
-        db.session.execute(select(CommentRule).order_by(CommentRule.id.asc())).scalars().all()
-    )
+    rules = db.session.execute(select(CommentRule).order_by(CommentRule.id.asc())).scalars().all()
     return render_template(
         "admin/comment_rules.html",
         rules=rules,
@@ -467,8 +461,7 @@ def add_comment_rule() -> Any:
         _audit(
             "comment.rule_add",
             None,
-            f"{len(added)} rules, action {action} "
-            f"({_listed_ids([rule.id for rule in added])})",
+            f"{len(added)} rules, action {action} ({_listed_ids([rule.id for rule in added])})",
             target_type="comment_rule",
         )
     except (IntegrityError, OperationalError):
@@ -523,17 +516,13 @@ def delete_comment_rule(rule_id: int) -> Any:
 @admin_required
 def delete_comment_rules() -> Any:
     """Delete the rules selected in the list."""
-    selected = [
-        int(value) for value in request.form.getlist("rule_ids") if str(value).isdigit()
-    ]
+    selected = [int(value) for value in request.form.getlist("rule_ids") if str(value).isdigit()]
     if not selected:
         flash("Select at least one rule.", "error")
         return redirect(url_for("admin.comment_rules"))
 
     rules = (
-        db.session.execute(select(CommentRule).where(CommentRule.id.in_(selected)))
-        .scalars()
-        .all()
+        db.session.execute(select(CommentRule).where(CommentRule.id.in_(selected))).scalars().all()
     )
     if not rules:
         flash("Those rules no longer exist.", "error")

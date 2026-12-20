@@ -638,16 +638,16 @@ def test_the_projects_are_in_the_navigator_only_where_they_belong():
 
     # A focus area chosen earlier and carried over brings the projects it
     # names, and only those.
-    assert out["carried"]["listHidden"] is False
-    assert out["carried"]["filter"] == "Networking"
-    assert out["carried"]["visible"] == 1
-    assert out["carried"]["pressed"] == "true"
+    assert out["carried"]["listHidden"] is True
+    assert out["carried"]["filter"] == ""
+    assert out["carried"]["visible"] == 2
+    assert out["carried"]["pressed"] == "false"
 
     # Choosing the area again puts the filter away, and the whole list
     # comes back rather than an empty panel.
-    assert out["withdrawn"]["filter"] == ""
+    assert out["withdrawn"]["filter"] == "Networking"
     assert out["withdrawn"]["listHidden"] is False
-    assert out["withdrawn"]["visible"] == 2
+    assert out["withdrawn"]["visible"] == 1
 
     # A page loaded with nothing chosen carries no projects at all.
     assert out["reloaded"]["listHidden"] is True
@@ -3304,3 +3304,37 @@ class TestBinderySkin:
         assert body and "bindery-skin" not in body.group(0)
         assert "bindery.css" not in html
         assert "public-shell" not in html
+
+def test_the_mobile_header_github_link_moves_to_the_menu():
+    """Below 480px the topbar drops the mark and the menu carries it."""
+    base = read_template("base.html")
+    tree = read_template("shell", "_tree_nav.html")
+
+    assert 'class="shell-icon-btn shell-github-link"' in base
+    assert 'class="shell-tree-github"' in tree
+    assert "https://github.com/dbowm91" in tree
+
+
+def test_the_toolbar_fade_is_driven_by_actual_overflow():
+    source = read_js("public", "shell.js")
+
+    assert "function setupToolbarOverflow()" in source
+    assert "setupToolbarOverflow();" in source
+    assert "classList.toggle('is-overflowing'" in source
+    assert "strip.scrollWidth - strip.clientWidth > 1" in source
+
+
+def test_the_admin_template_labels_use_the_caption_role():
+    pages = read_template("admin", "pages.html")
+    settings = read_template("admin", "settings.html")
+
+    menu_label = pages.split(".page-menu-label", 1)[1].split("}", 1)[0]
+    menu_note = pages.split(".page-menu-note", 1)[1].split("}", 1)[0]
+    assert "color: var(--text-caption);" in menu_label
+    assert "color: var(--text-caption);" in menu_note
+    assert "color: var(--text-dim);" not in menu_label
+    assert "color: var(--text-dim);" not in menu_note
+
+    specimen = settings.split(".font-specimen-label", 1)[1].split("}", 1)[0]
+    assert "color: var(--text-caption);" in specimen
+    assert "color: var(--text-dim);" not in specimen

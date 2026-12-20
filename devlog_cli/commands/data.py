@@ -139,6 +139,48 @@ def data_import(
     raise SystemExit(r.exit_code)
 
 
+@data.command("cleanup-launch")
+@click.option(
+    "--apply",
+    "do_apply",
+    is_flag=True,
+    default=False,
+    help="Apply the cleanup; default is a dry-run.",
+)
+@click.option(
+    "--clear-analytics", is_flag=True, default=False, help="Also clear all PageView rows."
+)
+@click.pass_context
+def data_cleanup_launch(ctx: click.Context, do_apply: bool, clear_analytics: bool) -> None:
+    """Preview or remove launch seed data."""
+    cli_ctx: CliContext = ctx.obj
+
+    try:
+        app = cli_ctx.ensure_app_context()
+        with app.app_context():
+            from app.services.launch_cleanup import cleanup_launch_data
+
+            result = cleanup_launch_data(apply=do_apply, clear_analytics=clear_analytics)
+    except Exception as exc:
+        r = Result.failure(
+            code="data.cleanup_launch.error",
+            summary=f"Launch cleanup failed: {exc}",
+            exit_code=ExitCode.SERVICE_ERROR,
+        )
+        render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+        raise SystemExit(r.exit_code)
+
+    r = Result.success(
+        code=result.code,
+        summary=result.summary,
+        details=result.details,
+        warnings=result.warnings,
+        remediation=result.remediation,
+    )
+    render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose or not cli_ctx.json_mode)
+    raise SystemExit(r.exit_code)
+
+
 def register_data_commands(data_group: click.Group) -> None:
-    for cmd in [data_export, data_import]:
+    for cmd in [data_export, data_import, data_cleanup_launch]:
         data_group.add_command(cmd)

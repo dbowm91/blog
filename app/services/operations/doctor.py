@@ -2245,6 +2245,38 @@ def _check_scheduler_stale(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
+def _check_admin_email(**kwargs: Any) -> CheckResult:
+    try:
+        from sqlalchemy import func, select
+
+        from app.extensions import db
+        from app.models import User
+
+        admin_id = db.session.execute(
+            select(User.id)
+            .where(
+                User.is_admin.is_(True),
+                User.email.is_not(None),
+                func.trim(User.email) != "",
+            )
+            .limit(1)
+        ).scalar_one_or_none()
+        if admin_id is None:
+            return _make_result(
+                **kwargs,
+                status=CheckStatus.WARN,
+                summary="No administrator has a recovery email address",
+                remediation=["Set an administrator email in the profile editor or the admin CLI."],
+            )
+        return _make_result(
+            **kwargs,
+            status=CheckStatus.PASS,
+            summary="An administrator recovery email is configured",
+        )
+    except Exception as e:
+        return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
+
+
 def _check_smtp_config(**kwargs: Any) -> CheckResult:
     cfg = _ctx_config()
     if cfg is None:
@@ -3725,6 +3757,17 @@ def _register_all_checks() -> None:
                 timeout_seconds=5,
             ),
             _check_scheduler_stale,
+        ),
+        (
+            CheckDefinition(
+                "admin.email",
+                CheckCategory.EMAIL,
+                "Administrator recovery email",
+                Severity.RECOMMENDED,
+                timeout_seconds=5,
+                remediation=["Set an email on at least one administrator account."],
+            ),
+            _check_admin_email,
         ),
         (
             CheckDefinition(

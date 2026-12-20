@@ -250,42 +250,44 @@ class TestCalculateBackupCrc:
     """Tests for calculate_backup_crc function."""
 
     def test_calculate_backup_crc_uncompressed(self, tmp_path):
-        """Test CRC calculation for uncompressed file."""
+        """Test CRC calculation for a valid uncompressed database."""
         from app.backup_integrity import calculate_backup_crc
 
         file_path = tmp_path / "data.db"
-        file_path.write_bytes(b"hello world")
+        with sqlite3.connect(file_path) as connection:
+            connection.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY)")
+        database_bytes = file_path.read_bytes()
 
         result = calculate_backup_crc(file_path)
-        expected = hex(zlib.crc32(b"hello world") & 0xFFFFFFFF)
+        expected = hex(zlib.crc32(database_bytes) & 0xFFFFFFFF)
         assert result == expected
 
     def test_calculate_backup_crc_gzipped(self, tmp_path):
-        """Test CRC calculation for gzipped file."""
+        """Test CRC calculation for a gzipped valid database."""
         from app.backup_integrity import calculate_backup_crc
-        import zlib
 
         file_path = tmp_path / "data.db"
-        file_path.write_bytes(b"hello world")
+        with sqlite3.connect(file_path) as connection:
+            connection.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY)")
+        database_bytes = file_path.read_bytes()
 
         gz_path = tmp_path / "data.db.gz"
-        with gzip.open(gz_path, "wb") as f:
-            f.write(b"hello world")
+        with gzip.open(gz_path, "wb") as compressed:
+            compressed.write(database_bytes)
 
         result = calculate_backup_crc(gz_path)
-        expected = hex(zlib.crc32(b"hello world") & 0xFFFFFFFF)
+        expected = hex(zlib.crc32(database_bytes) & 0xFFFFFFFF)
         assert result == expected
 
     def test_calculate_backup_crc_empty_file(self, tmp_path):
-        """Test CRC calculation for empty file."""
+        """CRC calculation refuses an empty invalid backup."""
         from app.backup_integrity import calculate_backup_crc
 
         empty_file = tmp_path / "empty.db"
         empty_file.write_bytes(b"")
 
-        result = calculate_backup_crc(empty_file)
-        expected = hex(zlib.crc32(b"") & 0xFFFFFFFF)
-        assert result == expected
+        with pytest.raises(ValueError, match="empty"):
+            calculate_backup_crc(empty_file)
 
 
 class TestDetectBackupCorruption:

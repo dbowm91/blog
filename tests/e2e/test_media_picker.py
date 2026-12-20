@@ -79,6 +79,7 @@ def test_post_media_and_attachment_pickers_insert_and_track_history(page, app_se
     page.get_by_role("button", name="image: meadow.png").click()
     assert body.input_value() == "Alpha ![beta](</static/uploads/meadow.png>)"
     assert page.evaluate("window.__mediaPickerEvents") == {"input": 1, "structural": 1}
+    page.locator("#toggle-preview-btn").click()
     page.locator("#markdown-preview img").wait_for(state="visible")
     assert page.url.endswith("/admin/new")
     expect(page.locator("#char-count")).not_to_have_text("0 characters")

@@ -153,7 +153,7 @@ def register_browse_routes(public):
             return render_project(target.project, is_homepage=True)
 
         if target.kind == HOME_KIND_PORTFOLIO:
-            return render_portfolio_index()
+            return render_portfolio_index(is_homepage=True)
 
         return render_post_index(pagination_endpoint="public.index")
 

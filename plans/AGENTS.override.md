@@ -280,6 +280,38 @@ and [`architecture/frontend/static-assets.md`](../architecture/frontend/static-a
 The skin dresses the shell. The classic layout keeps its own chrome, and the
 prose's typography stays with `base.css`.
 
+### 8. Pre-launch Review Fixes — Phases 01–02 shipped, Phase 03 proposed (2026-12-18)
+
+Roadmap: [`prelaunch_review_roadmap.md`](prelaunch_review_roadmap.md)
+
+**Phases 01 and 02 complete (2026-12-18); Phase 03 proposed — not started.**
+Origin: the 2026-12-18 pre-launch review of the running site on a snapshot of
+working data. The operator approved the hybrid home (PR-06) and keeping the
+admin/public brand split (PR-08).
+
+| Phase | File | Status |
+|---|---|---|
+| 01 | [`prelaunch_review_phase_01_public_ux.md`](prelaunch_review_phase_01_public_ux.md) | **Complete.** PR-01 to PR-06 implemented and verified; hybrid home approved, `/projects` kept as the catalogue. Evidence in the plan's `## Completion`. |
+| 02 | [`prelaunch_review_phase_02_admin_dark_theme.md`](prelaunch_review_phase_02_admin_dark_theme.md) | **Complete.** PR-07 implemented and audited (149 admin-dark label instances, minimum 4.65:1); PR-08 decided — keep the admin/public brand split. |
+| 03 | [`prelaunch_review_phase_03_production_hosting.md`](prelaunch_review_phase_03_production_hosting.md) | **Proposed — not started.** S3 CSP, S3 dependency handling, Compose env parity and the staging verification record. |
+
+Shipped outcome: [`architecture/frontend/overview.md`](../architecture/frontend/overview.md)
+(hybrid home, narrow shell chrome) and [`architecture/core/themes.md`](../architecture/core/themes.md)
+(admin identity, readable text roles).
+
+**Order:** 01 → 02 → 03. Phases 01 and 02 shipped and were disjoint (public vs
+admin); Phase 03 owns CSP, storage, Compose and staging and merges last. No
+phase needs a migration. Do not modify the working database or uploads; verify
+on a snapshot and confirm the database hash is unchanged. The existing
+text-role contract applies: `--text-caption` and `--accent-text` are readable,
+`--text-dim` and `--text-muted` stay decorative.
+
+**Production-readiness follow-up:** the 2026-12-19 review's PDR-01 to PDR-19
+series has shipped locally; see Historical Plans → Production Readiness Fixes
+for the phase records and outcome documents. It does not duplicate PR-09 to
+PR-12, which remain open in §8 Phase 03. The combined PR-12 and PDR staging
+record is still required before any production-ready claim.
+
 ## Historical Plans
 
 The **Frontend Corrective** series (2026-10-23) closed 50 findings across the public
@@ -287,6 +319,49 @@ site, admin dashboard, stylesheet layer, and JavaScript module layer. It is the
 first plan series to carry per-phase `## Completion` sections with verification
 evidence — use that format for future series. The **Site Identity, Authorship and
 Layout** series (2026-10-24) follows the same format.
+
+### Production Readiness Fixes (2026-12-19)
+
+Closed PDR-01 to PDR-19 across container/proxy packaging, configuration and
+runtime operations, backup integrity, account recovery/authentication, and
+managed deployment. All five phase files carry `## Completion`; verification was
+local, and Docker, live SMTP/Redis/Celery/TLS/S3, nginx, and systemd lifecycle
+checks remain operator-run in the combined PR-12 staging record. PR-09 to PR-12
+remain open in `prelaunch_review_phase_03_production_hosting.md`.
+
+| File | Status | Shipped outcome |
+|---|---|---|
+| `production_readiness_roadmap.md` | Design of record — phases 01–05 complete locally; operator checks remain unrun. | [`architecture/deployment/docker.md`](../architecture/deployment/docker.md), [`architecture/core/configuration.md`](../architecture/core/configuration.md), [`architecture/services/backup.md`](../architecture/services/backup.md), [`architecture/deployment/managed-deployment.md`](../architecture/deployment/managed-deployment.md) |
+| `production_readiness_phase_01_container_and_proxy_packaging.md` | Complete — nginx static proxy and certificate mount; packaged `app/openapi.yaml`. | [`architecture/deployment/docker.md`](../architecture/deployment/docker.md), [`architecture/deployment/security.md`](../architecture/deployment/security.md) |
+| `production_readiness_phase_02_configuration_and_runtime_operations.md` | Complete — blank env fallthrough, `DEVLOG_CONFIG_FILE` alias, config-aware app factory, Redis rate limiting, multi-worker logging. | [`architecture/core/configuration.md`](../architecture/core/configuration.md), [`architecture/deployment/docker.md`](../architecture/deployment/docker.md) |
+| `production_readiness_phase_03_backup_and_restore.md` | Complete — shared backup format pipeline, automatic encryption policy, one-shot Compose backup. | [`architecture/services/backup.md`](../architecture/services/backup.md), [`architecture/tasks/scheduler.md`](../architecture/tasks/scheduler.md) |
+| `production_readiness_phase_04_account_recovery_and_authentication.md` | Complete — admin email provisioning/recovery, shared password/session revocation, 2FA lockout. | [`architecture/core/configuration.md`](../architecture/core/configuration.md), [`architecture/routes/admin-routes.md`](../architecture/routes/admin-routes.md) |
+| `production_readiness_phase_05_managed_deployment.md` | Complete — systemd/CLI config handoff, generated Compose, manifest/drift, lifecycle, fail-closed validation, nginx admin zone. | [`architecture/deployment/managed-deployment.md`](../architecture/deployment/managed-deployment.md), [`architecture/deployment/cli.md`](../architecture/deployment/cli.md), [`architecture/services/operations.md`](../architecture/services/operations.md) |
+
+### Appearance Review — Themes and Skins (2026-12-18)
+
+A third review of the running site: the 36 project pages were checked against
+their GitHub facts, then all 56 bundled Halloy themes and 15 skins were rendered
+in both colour schemes and the confirmed defects fixed. No bundled theme TOML was
+changed.
+
+| File | Status | Shipped outcome |
+|---|---|---|
+| `appearance_review_2026_12_18.md` | Complete — 8 findings closed; verified on the isolated snapshot | [`architecture/frontend/overview.md`](../architecture/frontend/overview.md), [`architecture/core/themes.md`](../architecture/core/themes.md) |
+
+### Launch Readiness — Pre-launch Review Fixes (2026-12-17)
+
+Closed the pre-launch review findings that can be implemented in the checkout.
+Each phase file carries a `## Completion` section; staging checks that require
+real services (SMTP, Redis/Celery, Docker/Granian, S3) remain operator-run and
+are recorded in the roadmap and phase 02 completion.
+
+| File | Status | Shipped outcome |
+|---|---|---|
+| `launch_readiness_roadmap.md` | Design of record — phases 01–03 complete locally; staging checks remain operator-run. | [`architecture/routes/public-routes.md`](../architecture/routes/public-routes.md), [`architecture/infrastructure/storage.md`](../architecture/infrastructure/storage.md) |
+| `launch_readiness_phase_01_public_admin.md` | Complete — public shell/reading UX, admin charts/comments/preview, comments/contact/privacy, mypy. | [`architecture/frontend/overview.md`](../architecture/frontend/overview.md), [`architecture/routes/public-routes.md`](../architecture/routes/public-routes.md), [`architecture/routes/admin-routes.md`](../architecture/routes/admin-routes.md) |
+| `launch_readiness_phase_02_operations_media_safety.md` | Complete — env/compose template, uploads backup/restore, streaming downloads, cleanup CLI, staging runbook. | [`architecture/services/backup.md`](../architecture/services/backup.md), [`architecture/deployment/cli.md`](../architecture/deployment/cli.md), [`architecture/deployment/docker.md`](../architecture/deployment/docker.md), [`architecture/services/operations.md`](../architecture/services/operations.md) |
+| `launch_readiness_phase_03_audio_media_hardening.md` | Complete — first-class audio, image decode/EXIF hardening, variant warning, upload retry. | [`architecture/infrastructure/storage.md`](../architecture/infrastructure/storage.md), [`architecture/routes/admin-routes.md`](../architecture/routes/admin-routes.md), `USAGE.md` |
 
 ### Configuration, Installation and Operator CLI — Releases 1–3 (2026-07-16)
 

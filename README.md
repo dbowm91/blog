@@ -154,6 +154,7 @@ any field.
 | `SECRET_KEY` | Yes | Session signing key (32+ chars) |
 | `ADMIN_PASSWORD` | Yes | Initial admin password |
 | `ADMIN_USERNAME` | No | Admin username (default `admin`) |
+| `ADMIN_EMAIL` | No | Admin recovery email; used for password reset and notifications. Existing accounts are not backfilled automatically |
 | `API_KEY` | No | REST API key — grants all scopes |
 | `SMTP_USER` / `SMTP_PASSWORD` | No | SMTP credentials for the newsletter |
 | `REDIS_URL` | No | Cache, rate limits and Celery broker |
@@ -179,7 +180,7 @@ any field.
 | [SECURITY.md](SECURITY.md) | Security model and vulnerability reporting |
 | [docs/](docs/) | Operator guides, the API reference, and theme authoring |
 | [docs/themes/](docs/themes/) | The Halloy theme schema, token contract and operator guide |
-| [docs/openapi.yaml](docs/openapi.yaml) | OpenAPI spec (also served at `/api/docs`) |
+| [app/openapi.yaml](app/openapi.yaml) | OpenAPI spec (also served at `/api/docs`) |
 | [AGENTS.md](AGENTS.md) | Conventions for coding agents |
 | [.skills/](.skills/) | Agent-facing skills: codebase map, architecture review, release validation |
 

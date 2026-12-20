@@ -112,6 +112,123 @@ class TestAdminParity:
         result = runner.invoke(main, ["admin", "list"])
         assert "SecretPass1!" not in result.output
 
+    def test_devlog_admin_create_with_email(self, runner, app, db, tmp_path):
+        password_file = tmp_path / "pw.txt"
+        password_file.write_text("ParityPass1!")
+        result = runner.invoke(
+            main,
+            [
+                "admin",
+                "create",
+                "cli_email_admin",
+                "--email",
+                "CliAdmin@Example.com",
+                "--password-file",
+                str(password_file),
+            ],
+        )
+        assert result.exit_code == 0
+        from app.models import User
+
+        with app.app_context():
+            user = db.session.execute(
+                db.select(User).filter_by(username="cli_email_admin")
+            ).scalar_one()
+            assert user.email == "cliadmin@example.com"
+            assert user.is_admin is True
+
+    def test_devlog_admin_create_update_existing_email_revokes_sessions(
+        self, runner, app, db, tmp_path
+    ):
+        from app.models import AdminSession, User
+        from app.services.operations.admin import create_admin
+
+        with app.app_context():
+            create_admin("cli_existing", "OldPass1!", update_existing=False)
+            user = db.session.execute(
+                db.select(User).filter_by(username="cli_existing")
+            ).scalar_one()
+            user.reset_token = "hashed-reset"
+            session = AdminSession(user_id=user.id, session_id="cli-old-session")
+            db.session.add(session)
+            db.session.commit()
+            user_id = user.id
+            session_id = session.id
+
+        password_file = tmp_path / "pw.txt"
+        password_file.write_text("NewParityPass1!")
+        result = runner.invoke(
+            main,
+            [
+                "admin",
+                "create",
+                "cli_existing",
+                "--update-existing",
+                "--email",
+                "Existing@Example.com",
+                "--password-file",
+                str(password_file),
+            ],
+        )
+        assert result.exit_code == 0
+        db.session.expire_all()
+        with app.app_context():
+            updated = db.session.get(User, user_id)
+            assert updated.is_admin is True
+            assert updated.email == "existing@example.com"
+            assert updated.check_password("NewParityPass1!")
+            assert updated.reset_token is None
+            assert db.session.get(AdminSession, session_id) is None
+
+    def test_devlog_admin_reset_password_revokes_browser_session(self, runner, app, db, tmp_path):
+        from app.models import AdminSession, User
+        from app.services.operations.admin import create_admin
+
+        with app.app_context():
+            create_admin("cli_reset", "OldParityPass1!")
+            user_id = db.session.execute(
+                db.select(User.id).filter_by(username="cli_reset")
+            ).scalar_one()
+
+        browser = app.test_client()
+        login = browser.post(
+            "/admin/login", data={"username": "cli_reset", "password": "OldParityPass1!"}
+        )
+        assert login.status_code == 302
+        assert browser.get("/admin/").status_code == 200
+
+        password_file = tmp_path / "pw.txt"
+        password_file.write_text("NewParityPass1!")
+        result = runner.invoke(
+            main,
+            [
+                "admin",
+                "reset-password",
+                "cli_reset",
+                "--password-file",
+                str(password_file),
+            ],
+        )
+        assert result.exit_code == 0
+        assert browser.get("/admin/").status_code == 302
+        db.session.expire_all()
+        with app.app_context():
+            user = db.session.get(User, user_id)
+            assert user.check_password("NewParityPass1!")
+            sessions = (
+                db.session.execute(db.select(AdminSession).where(AdminSession.user_id == user_id))
+                .scalars()
+                .all()
+            )
+            assert sessions == []
+
+        fresh = app.test_client()
+        new_login = fresh.post(
+            "/admin/login", data={"username": "cli_reset", "password": "NewParityPass1!"}
+        )
+        assert new_login.status_code == 302
+        assert fresh.get("/admin/").status_code == 200
+
 
 class TestDatabaseParity:
     def test_service_check_integrity(self, app, db):

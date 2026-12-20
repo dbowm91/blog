@@ -70,7 +70,7 @@ def set_sqlite_pragma(dbapi_connection: Any, connection_record: Any) -> None:
 ```
 
 ### 7. Database Initialization
-- Auto-create first admin user if none exists
+- Auto-create first admin user if none exists, applying `[admin] email` / `ADMIN_EMAIL` when present without overwriting an existing user's email
 - Initialize `SiteSettings` if none exist
 - Initialize FTS5 search tables
 - Run integrity check (`PRAGMA integrity_check` for SQLite; skipped for non-SQLite dialects)
@@ -205,7 +205,7 @@ Configuration is loaded from `config.toml` with environment variable overrides.
 | Category | Settings |
 |----------|----------|
 | **App** | `SECRET_KEY`, `POSTS_PER_PAGE`, `SESSION_LIFETIME_HOURS` |
-| **Admin** | `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
+| **Admin** | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_EMAIL` |
 | **Server** | `SERVER_HOST`, `SERVER_PORT`, `DEBUG` |
 | **Author** | `AUTHOR_NAME`, `AUTHOR_ROLE`, `AUTHOR_AVATAR` |
 | **Site** | `BASE_URL`, `CDN_URL`, `RELATED_POSTS_COUNT` |

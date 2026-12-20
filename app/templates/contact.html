@@ -58,9 +58,10 @@
             </div>
 
             <label class="contact-check">
-                <input type="checkbox" name="human" value="1"{% if form_values.get('human') %} checked{% endif %}>
+                <input type="checkbox" name="human" value="1" required aria-describedby="contact-human-hint"{% if form_values.get('human') %} checked{% endif %}>
                 <span>I'm a human, and I'd like a reply by email.</span>
             </label>
+            <p class="contact-note" id="contact-human-hint">Please check this box before sending your message. See our <a href="{{ url_for('public.privacy') }}">privacy notice</a>.</p>
 
             <div class="contact-actions">
                 <button type="submit" class="btn btn-primary">Send message</button>

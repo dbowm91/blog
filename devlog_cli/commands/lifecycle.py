@@ -11,6 +11,17 @@ from devlog_cli.exit_codes import ExitCode
 from devlog_cli.output import render
 from devlog_cli.result import Result
 
+MODE_CHOICES = ["system", "user", "docker", "development"]
+
+
+def _mode_option(func):
+    return click.option(
+        "--mode",
+        type=click.Choice(MODE_CHOICES, case_sensitive=False),
+        default=None,
+        help="Installation mode (default: detect from installation metadata or DEVLOG_MODE).",
+    )(func)
+
 
 def _handle_lifecycle_result(
     cli_ctx: CliContext,
@@ -44,8 +55,9 @@ def _handle_lifecycle_result(
 
 def _add_start_command(main: click.Group) -> None:
     @main.command("start")
+    @_mode_option
     @click.pass_context
-    def lifecycle_start(ctx: click.Context) -> None:
+    def lifecycle_start(ctx: click.Context, mode: str | None) -> None:
         """Start the DevLog service."""
         cli_ctx: CliContext = ctx.obj
 
@@ -54,7 +66,7 @@ def _add_start_command(main: click.Group) -> None:
             with app.app_context():
                 from app.services.operations.deploy import lifecycle_start
 
-                result = lifecycle_start()
+                result = lifecycle_start(mode=mode)
         except ImportError as e:
             r = Result.failure(
                 code="lifecycle.start.missing_module",
@@ -78,8 +90,9 @@ def _add_start_command(main: click.Group) -> None:
 
 def _add_stop_command(main: click.Group) -> None:
     @main.command("stop")
+    @_mode_option
     @click.pass_context
-    def lifecycle_stop(ctx: click.Context) -> None:
+    def lifecycle_stop(ctx: click.Context, mode: str | None) -> None:
         """Stop the DevLog service."""
         cli_ctx: CliContext = ctx.obj
 
@@ -88,7 +101,7 @@ def _add_stop_command(main: click.Group) -> None:
             with app.app_context():
                 from app.services.operations.deploy import lifecycle_stop
 
-                result = lifecycle_stop()
+                result = lifecycle_stop(mode=mode)
         except ImportError as e:
             r = Result.failure(
                 code="lifecycle.stop.missing_module",
@@ -112,8 +125,9 @@ def _add_stop_command(main: click.Group) -> None:
 
 def _add_restart_command(main: click.Group) -> None:
     @main.command("restart")
+    @_mode_option
     @click.pass_context
-    def lifecycle_restart(ctx: click.Context) -> None:
+    def lifecycle_restart(ctx: click.Context, mode: str | None) -> None:
         """Restart the DevLog service."""
         cli_ctx: CliContext = ctx.obj
 
@@ -122,7 +136,7 @@ def _add_restart_command(main: click.Group) -> None:
             with app.app_context():
                 from app.services.operations.deploy import lifecycle_restart
 
-                result = lifecycle_restart()
+                result = lifecycle_restart(mode=mode)
         except ImportError as e:
             r = Result.failure(
                 code="lifecycle.restart.missing_module",
@@ -146,9 +160,10 @@ def _add_restart_command(main: click.Group) -> None:
 
 def _add_status_command(main: click.Group) -> None:
     @main.command("status")
+    @_mode_option
     @click.option("--json", "json_mode", is_flag=True, default=False, help="Output in JSON format.")
     @click.pass_context
-    def lifecycle_status(ctx: click.Context, json_mode: bool) -> None:
+    def lifecycle_status(ctx: click.Context, mode: str | None, json_mode: bool) -> None:
         """Show DevLog service status."""
         cli_ctx: CliContext = ctx.obj
         json_mode = json_mode or cli_ctx.json_mode
@@ -158,7 +173,7 @@ def _add_status_command(main: click.Group) -> None:
             with app.app_context():
                 from app.services.operations.deploy import lifecycle_status
 
-                result = lifecycle_status()
+                result = lifecycle_status(mode=mode)
         except ImportError as e:
             r = Result.failure(
                 code="lifecycle.status.missing_module",
@@ -184,6 +199,7 @@ def _add_status_command(main: click.Group) -> None:
 
 def _add_logs_command(main: click.Group) -> None:
     @main.command("logs")
+    @_mode_option
     @click.option("--follow", "-f", is_flag=True, default=False, help="Follow log output.")
     @click.option("--tail", default=50, type=int, help="Number of lines to show (default: 50).")
     @click.option(
@@ -193,6 +209,7 @@ def _add_logs_command(main: click.Group) -> None:
     @click.pass_context
     def lifecycle_logs(
         ctx: click.Context,
+        mode: str | None,
         follow: bool,
         tail: int,
         component: str,
@@ -207,7 +224,7 @@ def _add_logs_command(main: click.Group) -> None:
             with app.app_context():
                 from app.services.operations.deploy import lifecycle_logs
 
-                result = lifecycle_logs(follow=follow, tail=tail, component=component)
+                result = lifecycle_logs(follow=follow, tail=tail, component=component, mode=mode)
         except ImportError as e:
             r = Result.failure(
                 code="lifecycle.logs.missing_module",

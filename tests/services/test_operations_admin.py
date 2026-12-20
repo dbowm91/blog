@@ -7,7 +7,7 @@ os.environ.setdefault("ADMIN_PASSWORD", "test-password-123")
 
 import pytest
 
-from app.models import User
+from app.models import AdminAuditLog, AdminSession, User
 from app.services.operations.admin import (
     create_admin,
     promote_admin,
@@ -80,6 +80,41 @@ class TestCreateAdmin:
         refreshed = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
         assert refreshed.check_password("NewPassword1!")
 
+    def test_create_admin_normalizes_and_audits_email(self, db, _app_context):
+        create_admin("emailadmin", "SecurePass1!", email=" Ops@Example.com ")
+        user = db.session.execute(db.select(User).filter_by(username="emailadmin")).scalar_one()
+        audit = db.session.execute(
+            db.select(AdminAuditLog).where(AdminAuditLog.action == "user.email_create")
+        ).scalar_one()
+
+        assert user.email == "ops@example.com"
+        assert audit.target_id == user.id
+
+    def test_create_admin_rejects_duplicate_email_case_insensitively(
+        self, db, admin_user, _app_context
+    ):
+        with pytest.raises(ConflictError, match="Email address is already in use"):
+            create_admin("newadmin", "SecurePass1!", email="ADMIN@EXAMPLE.COM")
+
+    def test_create_existing_user_updates_email_and_revokes_sessions(
+        self, db, admin_user, _app_context
+    ):
+        session = AdminSession(user_id=admin_user.id, session_id="existing-admin-session")
+        db.session.add(session)
+        db.session.commit()
+        session_id = session.id
+
+        create_admin("admin", "NewPassword1!", email="new@example.com", update_existing=True)
+
+        refreshed = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
+        assert refreshed.email == "new@example.com"
+        assert refreshed.check_password("NewPassword1!")
+        assert db.session.get(AdminSession, session_id) is None
+        assert refreshed.reset_token is None
+        assert db.session.execute(
+            db.select(AdminAuditLog).where(AdminAuditLog.action == "user.email_update")
+        ).scalar_one()
+
     def test_password_complexity_failure(self, db, _app_context):
         with pytest.raises(ValueError, match="at least 8 characters"):
             create_admin("newadmin", "weak")
@@ -148,6 +183,58 @@ class TestResetAdminPassword:
     def test_reset_password_complexity_failure(self, db, admin_user, _app_context):
         with pytest.raises(ValueError, match="at least 8 characters"):
             reset_admin_password("admin", "weak")
+
+    def test_reset_password_revokes_sessions_and_clears_reset_token(
+        self, db, admin_user, _app_context
+    ):
+        from datetime import datetime, timedelta, timezone
+
+        user = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
+        other = User(username="otheradmin", email="other@example.com", is_admin=True)
+        other.set_password("OtherPass1!")
+        db.session.add(other)
+        db.session.flush()
+        admin_session = AdminSession(user_id=user.id, session_id="admin-session")
+        other_session = AdminSession(user_id=other.id, session_id="other-session")
+        db.session.add_all([admin_session, other_session])
+        user.reset_token = "hashed-token"
+        user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
+        db.session.commit()
+        admin_session_id = admin_session.id
+        other_session_id = other_session.id
+
+        result = reset_admin_password("admin", "NewPassword1!")
+
+        assert result.ok is True
+        refreshed = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
+        assert refreshed.check_password("NewPassword1!")
+        assert refreshed.reset_token is None
+        assert refreshed.reset_token_expires_at is None
+        assert db.session.get(AdminSession, admin_session_id) is None
+        assert db.session.get(AdminSession, other_session_id) is not None
+        audit = db.session.execute(
+            db.select(AdminAuditLog).where(AdminAuditLog.action == "user.password_reset")
+        ).scalar_one()
+        assert audit.target_id == refreshed.id
+
+    def test_reset_password_rejects_weak_password_without_changing_state(
+        self, db, admin_user, _app_context
+    ):
+        from tests.conftest import TEST_PASSWORD
+
+        user = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
+        session = AdminSession(user_id=user.id, session_id="keep-session")
+        db.session.add(session)
+        db.session.commit()
+        session_id = session.id
+
+        with pytest.raises(ValueError, match="at least 8 characters"):
+            reset_admin_password("admin", "weak")
+
+        refreshed = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
+        assert refreshed.check_password(TEST_PASSWORD)
+        assert not refreshed.check_password("weak")
+        assert db.session.get(AdminSession, session_id) is not None
 
 
 class TestListAdmins:

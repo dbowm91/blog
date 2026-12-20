@@ -76,7 +76,7 @@ def _get_cached_media_list(
         all_files = [
             item for item in all_files if search.casefold() in str(item["display_name"]).casefold()
         ]
-    if category in {"image", "video", "other"}:
+    if category in {"image", "video", "audio", "other"}:
         all_files = [item for item in all_files if item["category"] == category]
     return all_files
 
@@ -90,7 +90,9 @@ def _api_media_item(item: dict[str, object]) -> dict[str, object]:
         "category": item["category"],
         "size": item["size"],
         "mime_type": item["mime_type"],
-        "url": item["url"] if item["category"] in {"image", "video"} else item["download_url"],
+        "url": (
+            item["url"] if item["category"] in {"image", "video", "audio"} else item["download_url"]
+        ),
         "download_url": item["download_url"],
         "mtime": mtime.isoformat() if mtime else None,
         "delete_url": url_for("admin.delete_media", filename=filename),
@@ -103,7 +105,7 @@ def media() -> ResponseReturnValue:
     page = max(1, request.args.get("page", 1, type=int))
     search = request.args.get("search", "", type=str).strip()
     category = request.args.get("category", "all", type=str)
-    if category not in {"all", "image", "video", "other"}:
+    if category not in {"all", "image", "video", "audio", "other"}:
         category = "all"
     all_files = _get_cached_media_list(
         current_app.config["UPLOAD_FOLDER"], search, None if category == "all" else category
@@ -118,7 +120,7 @@ def media() -> ResponseReturnValue:
             for item in _get_cached_media_list(current_app.config["UPLOAD_FOLDER"])
             if item["category"] == value
         )
-        for value in ("image", "video", "other")
+        for value in ("image", "video", "audio", "other")
     }
     return render_template(
         "admin/media.html",
@@ -138,7 +140,7 @@ def media() -> ResponseReturnValue:
 @author_required
 def media_items() -> ResponseReturnValue:
     category = request.args.get("category", "all", type=str)
-    if category not in {"all", "image", "video", "other"}:
+    if category not in {"all", "image", "video", "audio", "other"}:
         return jsonify({"error": "Invalid media category."}), 400
     search = request.args.get("search", "", type=str).strip()[:100]
     items = _get_cached_media_list(

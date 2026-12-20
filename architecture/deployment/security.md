@@ -9,7 +9,14 @@ Security architecture and features.
 | Password Hashing | `werkzeug.security` (pbkdf2:sha256) |
 | Session Management | Flask-Login with IP binding |
 | 2FA | TOTP via `pyotp` |
-| Account Lockout | After 5 failed attempts (configurable) |
+| Account Lockout | After 5 failed password, TOTP, or backup-code attempts (configurable via `MAX_FAILED_ATTEMPTS` / `LOCKOUT_DURATION_MINUTES`) |
+
+### Account Recovery and Session Revocation
+
+- Administrators need a recovery email for password reset and pending-comment notifications. Configure it at bootstrap with `[admin] email` / `ADMIN_EMAIL`, or set/update it in the admin user editor or with `devlog admin create <username> --update-existing --email <address>`. Existing accounts are not backfilled automatically. Production config validation warns with `security.admin_email_missing` and the `admin.email` doctor check warns when no administrator has a nonblank email.
+- `/admin/forgot-password` accepts a username or case-insensitive email, always responds generically, and only queues mail for an account with a deliverable email. Missing or ambiguous recipients are logged without queuing a retrying task.
+- Password changes and resets (UI, CLI, update-existing, and reset-token flows) clear reset tokens and revoke all tracked `AdminSession` rows for the target user in the same transaction, with an audit entry. A self-service password change also logs out the current browser session.
+- Failed TOTP and backup-code attempts count toward the per-account lockout; a locked account cannot finish a pending 2FA login, and a successful TOTP or backup-code login resets the failure counter.
 
 ## Session Security
 
@@ -99,16 +106,15 @@ The limiter's default limit is `PUBLIC_READ_LIMIT` as well, so a route that
 forgets to declare its own inherits the ceiling rather than the old default.
 
 The generated native deployment config (`app/deployment/proxy.py`) emits the
-same zones and the same two login locations. It must be included from the
-**http** context, because `limit_req_zone` is only valid there.
+same zones, the exact `/login` and `/admin/login` locations on the `login`
+zone, and a `/admin/` location after them on the `admin` zone (`burst=10
+nodelay`, `limit_req_status 429`); `/health` remains exempt. It must be
+included from the **http** context, because `limit_req_zone` is only valid
+there.
 
 ## SSL/TLS Certificates
 
-nginx references Let's Encrypt certificate paths in `nginx/conf.d/blog.conf:18-19`:
-- Certificate: `/etc/letsencrypt/live/blog.example.com/fullchain.pem`
-- Key: `/etc/letsencrypt/live/blog.example.com/privkey.pem`
-
-**Note**: No automated certificate setup or renewal documentation exists. Certificates must be provisioned externally (e.g., certbot, traefik, or manual mounting).
+The bundled nginx config reads `/etc/nginx/certs/fullchain.pem` and `/etc/nginx/certs/privkey.pem`. Both Compose nginx services mount `${NGINX_CERT_DIR:-./nginx/certs}` read-only at `/etc/nginx/certs`; provide those files in the selected host directory before enabling the optional `reverse-proxy` profile. Certificates are provisioned and renewed by the operator.
 
 ## Nginx Process Model
 

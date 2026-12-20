@@ -422,7 +422,7 @@
     border-top: 1px solid var(--border);
     text-align: center;
     font-size: 0.8rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .footer-text {

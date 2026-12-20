@@ -32,6 +32,7 @@ compatibility wrapper over the same services, not the primary interface.
 | `devlog_cli/commands/deploy.py` | `deploy` group — rendering and installing host-level configuration |
 | `devlog_cli/commands/doctor.py` | `doctor` command — diagnostic check runner |
 | `devlog_cli/commands/lifecycle.py` | `start`, `stop`, `restart`, `status`, `logs` — service lifecycle control |
+| `devlog_cli/commands/serve.py` | `serve`, `worker`, `scheduler` — foreground runners and child-environment handoff |
 
 ## Invocation Contract
 
@@ -95,7 +96,10 @@ The `lifecycle` commands are registered directly on the root group, so they are
 systemd units call them, because a user installation has no single system-wide
 release prefix; `serve` runs granian against `app.asgi:asgi_app`, `worker` runs
 `celery -A app.celery_app worker`, and `scheduler` starts APScheduler in-process
-and blocks until `SIGINT` or `SIGTERM`.
+and blocks until `SIGINT` or `SIGTERM`. `serve` and `worker` spawn their child
+process with `CliContext.child_env()`, which exports the resolved
+`DEVLOG_CONFIG` and `DEVLOG_ENV_FILE` paths while preserving inherited
+environment; `scheduler` runs in the already-configured parent process.
 
 ## `CliContext`
 
@@ -124,9 +128,12 @@ with app.app_context():
     result = some_service_function()
 ```
 
-`create_app()` takes no arguments, so `ensure_app_context()` does **not** propagate `config_path`
-or `env_file` into the application; the app resolves its own configuration through
-`load_effective_config()`.
+`ensure_app_context()` calls `create_app(config_path=self.config_path, env_file=self.env_file)`, so the
+global `--config` and `--env-file` flags reach the Flask app and every service command built on it.
+`selected_paths()` resolves the effective config and env files with `resolve_config_path()` and
+`resolve_env_file_path()` (the same resolution `create_app()` uses) and returns either path or
+`None`. `child_env()` copies `os.environ` and exports `DEVLOG_CONFIG` / `DEVLOG_ENV_FILE` for the
+selected paths; it adds no secrets.
 
 ## The `Result` Model
 
@@ -332,11 +339,16 @@ This group calls `app/filesystem/` directly rather than the operations service l
 
 ### `devlog deploy`
 
+`--mode` (`system`, `user`, `docker`, `development`) is required on all three
+subcommands; `--user` forces `user` mode; `--json` switches output. Render,
+install and check validate the deployment context and every rendered artifact
+before returning or writing.
+
 | Command | Purpose | Calls |
 |---------|---------|-------|
-| `render` | Render systemd units, compose and proxy files; `--target` selects components, `--output` writes them to a directory, `--print` embeds them in the result | `app.services.operations.deploy.deploy_render()` |
-| `install` | Install rendered files into the host; `--dry-run` previews, `--force` overwrites, `--base-dir` overrides the target root | `app.services.operations.deploy.deploy_install()` |
-| `check` | Check the installed state for drift against the expected configuration | `app.services.operations.deploy.deploy_check()` |
+| `render` | Render systemd, Compose, Caddy, nginx and logrotate files; `--target` (`systemd`, `compose`, `caddy`, `nginx`, `logrotate`, `all`) is repeatable and defaults to `all`; `--output DIR` writes review copies, `--print` embeds content in the result | `app.services.operations.deploy.deploy_render()` |
+| `install` | Install rendered files; `--target` selects components (default all), `--dry-run` previews without writing or backups, `--force` overwrites with `.bak` backups, `--base-dir` overrides the target root and manifest directory | `app.services.operations.deploy.deploy_install()` |
+| `check` | Check installed files against the managed manifest; missing/corrupt manifests fail explicitly, stale entries are reported, unmanaged files are informational warnings | `app.services.operations.deploy.deploy_check()` |
 
 ### `devlog doctor`
 
@@ -350,13 +362,18 @@ See [Doctor Service](../services/doctor.md) for the check registry and severity 
 
 These are registered directly on the root group.
 
+All five accept optional `--mode`; omitted resolves through `DEVLOG_MODE`,
+installation metadata and `detect_mode()`. `start`/`stop`/`restart` manage the
+web component; `logs` accepts `--component` (`web`, `worker`/`celery`, or
+`scheduler` where supported).
+
 | Command | Purpose | Calls |
 |---------|---------|-------|
-| `devlog start` | Start the DevLog service | `app.services.operations.deploy.lifecycle_start()` |
-| `devlog stop` | Stop the DevLog service | `app.services.operations.deploy.lifecycle_stop()` |
-| `devlog restart` | Restart the DevLog service | `app.services.operations.deploy.lifecycle_restart()` |
-| `devlog status` | Show the DevLog service status | `app.services.operations.deploy.lifecycle_status()` |
-| `devlog logs` | Show service logs; `--follow` streams, `--tail` bounds the output, `--component` filters | `app.services.operations.deploy.lifecycle_logs()` |
+| `devlog start` | Start the DevLog service (`--mode`) | `app.services.operations.deploy.lifecycle_start()` |
+| `devlog stop` | Stop the DevLog service (`--mode`) | `app.services.operations.deploy.lifecycle_stop()` |
+| `devlog restart` | Restart the DevLog service (`--mode`) | `app.services.operations.deploy.lifecycle_restart()` |
+| `devlog status` | Show the DevLog service status (`--mode`, `--json`) | `app.services.operations.deploy.lifecycle_status()` |
+| `devlog logs` | Show service logs (`--mode`, `--follow`/`-f`, `--tail`, `--component`/`-c`, `--json`) | `app.services.operations.deploy.lifecycle_logs()` |
 
 ### `devlog version`
 
@@ -438,10 +455,11 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
    no section, so they are listed with their value but without the provenance the sectioned fields
    get, and `config explain` cannot reach them at all — it reads a field as `section.name`.
 
-6. **The global `--config` and `--env-file` never reach the Flask app.**
-   `CliContext.ensure_app_context()` calls `create_app()`, which takes no arguments and resolves
-   configuration through `load_effective_config()` on its own. Only the `config` group reads
-   `cli_ctx.config_path` and `cli_ctx.env_file`.
+6. **`ensure_app_context()` propagates the selected config and env files.**
+   `CliContext.ensure_app_context()` passes `config_path` and `env_file` to
+   `create_app()`, and `serve`/`worker` pass `child_env()` to their subprocesses so
+   children inherit `DEVLOG_CONFIG` / `DEVLOG_ENV_FILE`. The `config` group still reads
+   its own command options and falls back to the global paths.
 
 7. **Two groups bypass the operations service layer.** `config` calls `app/config/` directly and
    `paths` calls `app/filesystem/` directly. Everything else goes through
@@ -486,8 +504,9 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
     `--print` embeds the file contents in the result's `details` instead of writing to stdout.
     `deploy install` with no `--target` installs all components.
 
-15. **`--user` overrides `--mode` on the deploy and lifecycle commands.** Supplying `--user`
-    forces the effective mode to `user` regardless of the `--mode` value.
+15. **`--user` overrides `--mode` on the deploy commands.** Supplying `--user` forces the
+    effective mode to `user` regardless of `--mode` on `render`/`install`/`check`. The
+    lifecycle commands take `--mode` but define no `--user` option.
 
 16. **Five groups are defined twice.** `devlog_cli/commands/config.py`, `db.py`, `backup.py`,
     `data.py` and `media.py` each declare a module-level `click.group()` with the same name as the
@@ -504,6 +523,30 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
 18. **The version falls back to `0.0.0-dev`.** `devlog_cli/__init__.py` reads the version from
     installed distribution metadata, so running from a source checkout that was never installed
     reports `0.0.0-dev`.
+
+## Backup and Launch Cleanup Commands (2026-12-17)
+
+`devlog backup create` creates a paired database and uploads backup set
+(`blog_<timestamp>.db` plus `blog_<timestamp>_uploads.tar`, honoring
+`--compress`, `--encrypt`, and `--keep`). Results include `uploads_archive_path`;
+when S3 storage is active, a warning notes that the archive covers only the local
+uploads directory.
+
+| Command | Behavior |
+|---|---|
+| `devlog backup verify-uploads <archive>` | Decrypts when needed, validates archive members and layouts, and reads every member |
+| `devlog backup list-uploads <archive>` | Lists safe member paths in the archive |
+| `devlog backup restore-uploads <archive> [--uploads-dir DIR] --apply` | Restores into `DIR` (default: configured uploads directory); refuses to run without `--apply`, and refuses unsafe members, root targets, or symlink targets |
+
+`devlog data cleanup-launch` previews removal of launch seed data (dry run by
+default) and only changes the database with `--apply`. It selects sample posts whose
+title and slug both match `Sample Post N: Testing the Blog` / `sample-post-N`
+(with matching N), seeded non-admin users `author1`–`author3` only when they have no
+referenced content (skipped users are reported), and subscribers matching
+`subscriberN@example.com`. Orphaned tags are deleted after a re-check. Page views
+attached to removed posts are removed with them; `--clear-analytics` additionally
+clears all `PageView` rows (not `ShareEvent`). `--apply` runs transactionally,
+removes FTS entries for deleted posts, and rolls back if FTS removal fails.
 
 ## See Also
 

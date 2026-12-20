@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 import sqlite3
 import secrets
 import logging
-from logging.handlers import RotatingFileHandler
+from logging.handlers import WatchedFileHandler
 from datetime import datetime
 from flask import (
     Flask,
@@ -21,6 +21,7 @@ from flask import (
     send_from_directory,
     Response,
 )
+from flask.logging import default_handler
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_limiter import Limiter
 from flask_compress import Compress
@@ -132,7 +133,7 @@ class StructuredLogFormatter(logging.Formatter):
 
 
 def configure_logging(app: Flask) -> None:
-    """Configure application logging with request context."""
+    """Configure console logging and optional externally rotated file logging."""
 
     class RequestIdFilter(logging.Filter):
         """Inject request_id into log records."""
@@ -144,8 +145,30 @@ def configure_logging(app: Flask) -> None:
                 record.request_id = "-"
             return True
 
-    if not app.debug and not app.testing:
-        cfg = getattr(app, "devlog_config", None)
+    app_logger = app.logger
+    for handler in list(app_logger.handlers):
+        managed = getattr(handler, "_devlog_managed", False)
+        if handler is default_handler or managed:
+            app_logger.removeHandler(handler)
+            if managed:
+                handler.close()
+
+    if app.debug or app.testing:
+        return
+
+    formatter = StructuredLogFormatter()
+    console_handler = logging.StreamHandler()
+    console_handler.set_name("devlog-console")
+    setattr(console_handler, "_devlog_managed", True)
+    console_handler.setFormatter(formatter)
+    console_handler.addFilter(RequestIdFilter())
+    console_handler.setLevel(logging.INFO)
+    app_logger.addHandler(console_handler)
+    app_logger.setLevel(logging.INFO)
+
+    cfg = getattr(app, "devlog_config", None)
+    logging_config = getattr(cfg, "logging", None)
+    if getattr(logging_config, "file_enabled", False):
         paths = getattr(cfg, "paths", None)
         configured_log_dir = getattr(paths, "log_dir", "") if paths is not None else ""
         log_dir = configured_log_dir or os.path.join(
@@ -153,24 +176,26 @@ def configure_logging(app: Flask) -> None:
         )
         os.makedirs(log_dir, exist_ok=True)
 
-        file_handler = RotatingFileHandler(
-            os.path.join(log_dir, "blog.log"), maxBytes=10240000, backupCount=10
-        )
+        file_handler = WatchedFileHandler(Path(log_dir) / "blog.log", mode="a", encoding="utf-8")
+        file_handler.set_name("devlog-file")
+        setattr(file_handler, "_devlog_managed", True)
         file_handler.setFormatter(StructuredLogFormatter())
         file_handler.addFilter(RequestIdFilter())
         file_handler.setLevel(logging.INFO)
-        app.logger.addHandler(file_handler)
+        app_logger.addHandler(file_handler)
 
-        app.logger.setLevel(logging.INFO)
-        app.logger.info("Blog startup")
+    app_logger.info("Blog startup")
 
 
-def create_app() -> Flask:
+def create_app(config_path: Path | str | None = None, env_file: Path | str | None = None) -> Flask:
     from app.appearance.service import get_appearance_service
     from app.config.loader import load_effective_config
     from app.themes.service import get_theme_service
 
-    cfg = load_effective_config()
+    cfg = load_effective_config(
+        config_path=Path(config_path) if config_path is not None else None,
+        env_file=Path(env_file) if env_file is not None else None,
+    )
     if not cfg.secret_key:
         raise RuntimeError(
             "SECRET_KEY is required. Set it via the SECRET_KEY environment variable."
@@ -266,7 +291,7 @@ def create_app() -> Flask:
         """
         return req.path.startswith("/static/")
 
-    if os.environ.get("FLASK_ENV") == "production":
+    if cfg.is_production():
         cache_redis_url = cfg.redis.cache_url or cfg.redis.url
         cache_config = {
             "CACHE_TYPE": "RedisCache",
@@ -337,7 +362,7 @@ def create_app() -> Flask:
 
     @app.route("/openapi.yaml")
     def openapi_spec():
-        return send_from_directory(app.root_path, "../docs/openapi.yaml")
+        return send_from_directory(app.root_path, "openapi.yaml")
 
     from app.filters import register_filters  # noqa: E402
 
@@ -508,18 +533,45 @@ def create_app() -> Flask:
             existing_user = db.session.execute(
                 db.select(User).order_by(User.id).limit(1)
             ).scalar_one_or_none()
+            from app.services.operations.admin import ConflictError, normalize_user_email
+
             if not existing_user:
-                user = User(username=cfg.admin.username, is_admin=True)
+                try:
+                    admin_email = normalize_user_email(cfg.admin.email)
+                except (ValueError, ConflictError):
+                    app.logger.warning("Configured admin email is invalid or already in use")
+                    admin_email = None
+                user = User(username=cfg.admin.username, email=admin_email, is_admin=True)
                 user.set_password(cfg.admin_password)
                 db.session.add(user)
                 try:
                     db.session.commit()
                 except IntegrityError:
                     db.session.rollback()
-            elif not existing_user.is_admin:
-                # Promote first user to admin if not already
-                existing_user.is_admin = True
-                db.session.commit()
+            else:
+                changed = False
+                if not existing_user.is_admin:
+                    existing_user.is_admin = True
+                    changed = True
+                if cfg.admin.email and not existing_user.email:
+                    try:
+                        existing_user.email = normalize_user_email(
+                            cfg.admin.email, exclude_user_id=existing_user.id
+                        )
+                        changed = True
+                    except (ValueError, ConflictError):
+                        app.logger.warning(
+                            "Configured admin email could not be applied to bootstrap user_id=%d",
+                            existing_user.id,
+                        )
+                if changed:
+                    try:
+                        db.session.commit()
+                    except (IntegrityError, OperationalError):
+                        db.session.rollback()
+                        app.logger.exception(
+                            "Failed to update bootstrap admin: user_id=%d", existing_user.id
+                        )
         except OperationalError:
             db.session.rollback()
 
@@ -543,6 +595,14 @@ def create_app() -> Flask:
             db.session.rollback()
 
     configure_logging(app)
+    rate_limit_uri = str(app.config["RATELIMIT_STORAGE_URI"]).strip()
+    if cfg.is_production() and (
+        not rate_limit_uri or rate_limit_uri.lower().startswith("memory://")
+    ):
+        app.logger.warning(
+            "Production rate limiting is using in-memory storage; set RATE_LIMIT_STORAGE_URI "
+            "to a shared Redis URL."
+        )
 
     def _check_database_integrity(app: Flask) -> None:
         """Run PRAGMA integrity_check for SQLite; skip for other dialects."""
@@ -574,7 +634,7 @@ def create_app() -> Flask:
             dialect = db.engine.dialect.name
         except Exception:
             dialect = "unknown"
-        if dialect != "sqlite" and os.environ.get("FLASK_ENV") == "production":
+        if dialect != "sqlite" and cfg.is_production():
             logger.warning(
                 "Non-SQLite database dialect '%s' is experimental in DevLog v1. "
                 "SQLite WAL is the supported production database for single-server deployments.",

@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from app.deployment.drift import (
     DriftStatus,
     check_drift,
     compute_content_hash,
+    inspect_managed_manifest,
     load_managed_manifest,
     save_managed_manifest,
 )
-from pathlib import Path
 
 
 class TestComputeContentHash:
@@ -68,7 +71,7 @@ class TestCheckDrift:
         assert report.items[0].status == DriftStatus.MODIFIED
         assert report.items[0].actual_hash is not None
 
-    def test_unmanaged_files(self, tmp_path):
+    def test_unmanaged_files_are_informational(self, tmp_path):
         managed_file = tmp_path / "managed.txt"
         managed_file.write_text("managed")
         unmanaged_file = tmp_path / "unmanaged.txt"
@@ -77,9 +80,36 @@ class TestCheckDrift:
             managed_file: compute_content_hash("managed"),
         }
         report = check_drift(managed, tmp_path)
-        assert report.clean is False
+        assert report.clean is True
         assert report.unmanaged_count == 1
         assert report.items[0].status == DriftStatus.UNMANAGED
+
+    def test_known_config_and_secret_files_ignored(self, tmp_path):
+        managed_file = tmp_path / "managed.txt"
+        managed_file.write_text("managed")
+        for name in ("config.toml", ".env", "devlog.env", ".devlog-manifest.json"):
+            (tmp_path / name).write_text("x")
+        managed = {managed_file: compute_content_hash("managed")}
+        report = check_drift(managed, tmp_path)
+        assert report.clean is True
+        assert report.unmanaged_count == 0
+
+    def test_stale_manifest_entry_produces_stale_status(self, tmp_path):
+        stale_file = tmp_path / "old.conf"
+        stale_file.write_text("old")
+        managed_file = tmp_path / "current.conf"
+        managed_file.write_text("current")
+        managed = {
+            stale_file: compute_content_hash("old"),
+            managed_file: compute_content_hash("current"),
+        }
+        report = check_drift(managed, tmp_path, active_files={managed_file})
+        assert report.clean is False
+        assert report.stale_count == 1
+        assert report.drift_count == 0
+        statuses = {item.path: item.status for item in report.items}
+        assert statuses[stale_file] == DriftStatus.STALE
+        assert managed_file not in statuses
 
     def test_ignores_bak_tmp_files(self, tmp_path):
         managed_file = tmp_path / "managed.txt"
@@ -174,3 +204,29 @@ class TestManagedManifest:
         save_managed_manifest(manifest_path, {})
         loaded = load_managed_manifest(manifest_path)
         assert loaded == {}
+
+    def test_manifest_mode_is_0644(self, tmp_path):
+        manifest_path = tmp_path / ".devlog-manifest.json"
+        save_managed_manifest(manifest_path, {Path("/f.txt"): "hash"})
+        assert os.stat(manifest_path).st_mode & 0o777 == 0o644
+
+    def test_inspect_missing_manifest_reports_error(self, tmp_path):
+        inspection = inspect_managed_manifest(tmp_path / ".devlog-manifest.json")
+        assert inspection.exists is False
+        assert inspection.error is not None
+        assert "not found" in inspection.error
+
+    def test_inspect_corrupt_manifest_reports_error(self, tmp_path):
+        manifest_path = tmp_path / ".devlog-manifest.json"
+        manifest_path.write_text("not json")
+        inspection = inspect_managed_manifest(manifest_path)
+        assert inspection.exists is True
+        assert inspection.error is not None
+        assert "corrupt" in inspection.error
+
+    def test_inspect_empty_manifest_reports_error(self, tmp_path):
+        manifest_path = tmp_path / ".devlog-manifest.json"
+        manifest_path.write_text("{}")
+        inspection = inspect_managed_manifest(manifest_path)
+        assert inspection.error is not None
+        assert "empty" in inspection.error

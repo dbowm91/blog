@@ -92,6 +92,12 @@ class StorageBackend(ABC):
     def load(self, filename: str) -> Optional[bytes]:
         """Load data from storage, return bytes or None."""
 
+    def read_header(self, filename: str, length: int = 32) -> bytes:
+        raise NotImplementedError
+
+    def open_stream(self, filename: str) -> Any | None:
+        raise NotImplementedError
+
     @abstractmethod
     def delete(self, filename: str) -> bool:
         """Delete a file from storage, return True on success."""
@@ -143,6 +149,15 @@ class LocalStorageBackend(StorageBackend):
             return b""
         with open(filepath, "rb") as f:
             return f.read(length)
+
+    def open_stream(self, filename: str) -> Any | None:
+        filepath = self.path(filename)
+        if not os.path.isfile(filepath):
+            return None
+        try:
+            return open(filepath, "rb")
+        except OSError:
+            return None
 
     def delete(self, filename: str) -> bool:
         filepath = os.path.join(self.base_dir, filename)
@@ -272,10 +287,24 @@ class S3StorageBackend(StorageBackend):
             response = self.client.get_object(
                 Bucket=self.bucket, Key=filename, Range=f"bytes=0-{length - 1}"
             )
-            body = response["Body"].read(length)
-            return bytes(body) if body else b""
+            body = response["Body"]
+            try:
+                data = body.read(length)
+                return bytes(data) if data else b""
+            finally:
+                body.close()
         except (ClientError, BotoCoreError):
             return b""
+
+    def open_stream(self, filename: str) -> Any | None:
+        try:
+            response = self.client.get_object(Bucket=self.bucket, Key=filename)
+            return response["Body"]
+        except (ClientError, BotoCoreError) as e:
+            logger.error("S3 stream open failed: %s", e)
+            return None
+        except (KeyboardInterrupt, SystemExit):
+            raise
 
     def load(self, filename: str) -> Optional[bytes]:
         try:
@@ -588,7 +617,7 @@ def upload_with_processing(
 
             generate_image_variants.delay(filename)
         except Exception:
-            logger.debug("Celery unavailable, skipping async variant generation for %s", filename)
+            logger.warning("Celery unavailable, skipping async variant generation for %s", filename)
 
     return filename, None
 

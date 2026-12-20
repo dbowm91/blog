@@ -668,7 +668,7 @@
     font-weight: 500;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.citron-skin .shell-tree-group::after {
@@ -716,7 +716,7 @@
 }
 
 .public-shell.citron-skin .shell-tree-meta {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.citron-skin .shell-tree-item.is-tag {
@@ -848,7 +848,7 @@
 }
 
 .public-shell.citron-skin .shell-property dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--font-mono);
     letter-spacing: 0.04em;
 }
@@ -926,15 +926,15 @@
 }
 
 .public-shell.citron-skin .shell-featured-status {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.citron-skin .contact-detail-key {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.citron-skin .contact-fact dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 /* --- The status bar ----------------------------------------------------- */
@@ -956,7 +956,7 @@
 }
 
 .public-shell.citron-skin .shell-status-item.is-end {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.citron-skin .shell-subscribe-input {
@@ -1340,7 +1340,7 @@
 }
 
 [data-color-scheme="light"] .public-shell.citron-skin .portfolio-bom-chip.is-category {
-    color: color-mix(in srgb, var(--cat, var(--text-caption)) 74%, var(--ct-paper));
+    color: color-mix(in srgb, var(--cat, var(--text-caption)) 40%, var(--text-caption));
 }
 
 .public-shell.citron-skin .portfolio-bom-chip.is-stars {
@@ -1428,7 +1428,7 @@
 }
 
 .public-shell.citron-skin .project-sheet-fact dt {
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--font-mono);
     letter-spacing: 0.06em;
     text-transform: uppercase;

@@ -67,6 +67,7 @@ SECTION_FIELD_TYPES: dict[str, dict[str, type | tuple[type, ...]]] = {
     },
     "admin": {
         "username": str,
+        "email": str,
     },
     "server": {
         "host": str,
@@ -159,6 +160,7 @@ SECTION_FIELD_TYPES: dict[str, dict[str, type | tuple[type, ...]]] = {
     },
     "logging": {
         "level": str,
+        "file_enabled": bool,
     },
     "search": {
         "provider": str,
@@ -543,6 +545,17 @@ def validate_security(config: DevLogConfig) -> list[Finding]:
                 field="admin_password",
                 message="ADMIN_PASSWORD is not set",
                 remediation="Set ADMIN_PASSWORD environment variable to a strong password",
+            )
+        )
+
+    if production and not config.admin.email.strip():
+        findings.append(
+            Finding(
+                severity=Severity.WARNING,
+                code="security.admin_email_missing",
+                field="admin.email",
+                message="No administrator email is configured for password recovery",
+                remediation="Set [admin] email or ADMIN_EMAIL, then repair existing accounts through the admin profile editor or CLI",
             )
         )
 

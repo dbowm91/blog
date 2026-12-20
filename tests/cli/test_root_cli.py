@@ -109,6 +109,9 @@ class TestCommandGroups:
         result = runner.invoke(main, ["backup", "--help"])
         assert result.exit_code == 0
         assert "Backup and restore" in result.output
+        assert "verify-uploads" in result.output
+        assert "list-uploads" in result.output
+        assert "restore-uploads" in result.output
 
     def test_deploy_help(self, runner):
         result = runner.invoke(main, ["deploy", "--help"])
@@ -128,3 +131,61 @@ class TestNoFlaskStartup:
         result = runner.invoke(main, ["--help"])
         assert result.exit_code == 0
         assert "DevLog" in result.output
+
+
+class TestUploadsBackupCLI:
+    def test_archive_can_be_listed_and_verified(self, runner, tmp_path):
+        import tarfile
+
+        source = tmp_path / "fixture.txt"
+        source.write_text("archive data", encoding="utf-8")
+        archive_path = tmp_path / "uploads.tar"
+        with tarfile.open(archive_path, "w") as archive:
+            archive.add(source, arcname="fixture.txt")
+
+        listed = runner.invoke(main, ["--json", "backup", "list-uploads", str(archive_path)])
+        verified = runner.invoke(main, ["backup", "verify-uploads", str(archive_path)])
+
+        assert listed.exit_code == 0
+        assert "fixture.txt" in listed.output
+        assert verified.exit_code == 0
+        assert "valid" in verified.output.lower()
+
+    def test_restore_requires_apply_and_replaces_the_target(
+        self, runner, tmp_path, app, monkeypatch
+    ):
+        import tarfile
+
+        from devlog_cli.context import CliContext
+
+        source = tmp_path / "restored.txt"
+        source.write_text("restored", encoding="utf-8")
+        archive_path = tmp_path / "uploads.tar"
+        with tarfile.open(archive_path, "w") as archive:
+            archive.add(source, arcname="restored.txt")
+        target = tmp_path / "target"
+        target.mkdir()
+        (target / "old.txt").write_text("old", encoding="utf-8")
+        monkeypatch.setattr(CliContext, "ensure_app_context", lambda self: app)
+
+        preview = runner.invoke(
+            main,
+            ["backup", "restore-uploads", str(archive_path), "--uploads-dir", str(target)],
+        )
+        assert preview.exit_code != 0
+        assert (target / "old.txt").is_file()
+
+        applied = runner.invoke(
+            main,
+            [
+                "backup",
+                "restore-uploads",
+                str(archive_path),
+                "--uploads-dir",
+                str(target),
+                "--apply",
+            ],
+        )
+        assert applied.exit_code == 0
+        assert (target / "restored.txt").read_text(encoding="utf-8") == "restored"
+        assert not (target / "old.txt").exists()

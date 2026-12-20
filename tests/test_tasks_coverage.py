@@ -343,16 +343,22 @@ def test_send_password_reset_task_retries_when_sending_fails(db, admin_user):
             send_password_reset_task.apply(args=(user_id, "token"))
 
 
-def test_run_backup_task_creates_a_backup(db, tmp_path):
+def test_run_backup_task_creates_a_backup(db, tmp_path, monkeypatch):
+    from app.backup_encryption import CRYPTOGRAPHY_AVAILABLE
     from app.tasks import run_backup_task
 
+    if not CRYPTOGRAPHY_AVAILABLE:
+        pytest.skip("cryptography is unavailable")
+    monkeypatch.setenv("BACKUP_ENCRYPTION_KEY", "automatic-celery-test-key")
     backup_dir = tmp_path / "backups"
 
     with patch("app.services.backup.resolve_backup_dir", return_value=str(backup_dir)):
         result = run_backup_task.apply(args=())
 
     assert result.get() is True
-    assert list(backup_dir.iterdir())
+    names = [path.name for path in backup_dir.iterdir()]
+    assert any(name.endswith(".db.gz.gpg") for name in names)
+    assert any(name.endswith("_uploads.tar.gz.gpg") for name in names)
 
 
 def test_run_backup_task_returns_false_without_a_database_file(db, tmp_path):

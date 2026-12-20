@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.config.model import (
+    AdminConfig,
     AppConfig,
     DevLogConfig,
     EmailConfig,
@@ -167,6 +168,17 @@ class TestValidateSchema:
         findings = validate_schema(raw)
         enum_findings = [f for f in findings if f.code == "schema.invalid_enum"]
         assert any(f.field == "logging.level" for f in enum_findings)
+
+    def test_logging_file_enabled_requires_boolean(self) -> None:
+        raw = {
+            "config_version": 1,
+            "logging": {"file_enabled": "true"},
+        }
+        findings = validate_schema(raw)
+        assert any(
+            finding.code == "schema.wrong_type" and finding.field == "logging.file_enabled"
+            for finding in findings
+        )
 
     def test_out_of_range_value(self) -> None:
         raw = {
@@ -399,6 +411,21 @@ class TestValidateSecurity:
         findings = validate_security(config)
         codes = [f.code for f in findings]
         assert "security.admin_password_missing" in codes
+
+    def test_missing_admin_email_warns_in_production(self) -> None:
+        config = _make_valid_config(flask_env="production")
+        findings = validate_security(config)
+        missing_email = next(f for f in findings if f.code == "security.admin_email_missing")
+        assert missing_email.severity == Severity.WARNING
+
+    def test_configured_admin_email_suppresses_warning(self) -> None:
+        from dataclasses import replace
+
+        config = replace(
+            _make_valid_config(flask_env="production"), admin=AdminConfig(email="ops@example.com")
+        )
+        findings = validate_security(config)
+        assert all(f.code != "security.admin_email_missing" for f in findings)
 
     def test_debug_in_production(self) -> None:
         config = _make_valid_config(

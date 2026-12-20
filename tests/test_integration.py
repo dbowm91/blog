@@ -322,11 +322,14 @@ class TestMediaManagement:
 
     def test_upload_browse_delete_image(self, authenticated_client, db, admin_user):
         # -- Upload image via post creation --
-        png_header = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+        from PIL import Image
+
+        image_buffer = io.BytesIO()
+        Image.new("RGB", (2, 2), (20, 40, 60)).save(image_buffer, format="PNG")
         data = {
             "title": "Image Post",
             "body": "Has an image.",
-            "image": (io.BytesIO(png_header), "photo.png"),
+            "image": (io.BytesIO(image_buffer.getvalue()), "photo.png"),
         }
         resp = authenticated_client.post(
             "/admin/new", data=data, content_type="multipart/form-data", follow_redirects=True

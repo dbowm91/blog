@@ -30,7 +30,7 @@ export function initEditor() {
             togglePreviewBtn.setAttribute('aria-expanded', String(visible));
         };
 
-        setPreviewVisible(true);
+        setPreviewVisible(Boolean(document.querySelector('.editor-form')?.dataset.postId));
 
         togglePreviewBtn.addEventListener('click', () => {
             setPreviewVisible(editorSplit.classList.contains('preview-hidden'));

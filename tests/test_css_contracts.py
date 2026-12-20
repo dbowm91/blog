@@ -6246,3 +6246,177 @@ class TestBinderySkin:
         ]
         assert phone, "the post breadcrumb still repeats the title on a phone"
         assert phone[0].declarations().get("display") == "none", phone[0].declarations()
+
+class TestThePublicUXReview:
+    """Contracts for the public UX review fixes (PR-01 to PR-05)."""
+
+    def _rule(
+        self,
+        sheet: str,
+        selector: str,
+        media: str | None = None,
+    ) -> StyleRule | None:
+        for rule in _parse_rules(_read(sheet)):
+            if " ".join(rule.selector.split()) != selector:
+                continue
+            if media is None and rule.media_queries:
+                continue
+            if media is not None and not any(media in q for q in rule.media_queries):
+                continue
+            return rule
+        return None
+
+    def test_the_header_github_link_is_gone_below_480(self) -> None:
+        rule = self._rule("shell.css", ".public-shell .shell-github-link", "max-width: 480px")
+        assert rule is not None, "the mobile header still carries the GitHub anchor"
+        assert rule.declarations().get("display") == "none", rule.declarations()
+
+    def test_the_mobile_menu_offers_github_below_480(self) -> None:
+        template = (REPO_ROOT / "app/templates/shell/_tree_nav.html").read_text()
+        assert 'class="shell-tree-github"' in template
+        assert "https://github.com/dbowm91" in template
+        rule = self._rule("shell.css", ".shell-tree-github", "max-width: 480px")
+        assert rule is not None, "the mobile menu has no GitHub link"
+        assert rule.declarations().get("display") == "flex", rule.declarations()
+
+    def test_the_bar_is_one_row_on_a_phone(self) -> None:
+        rule = self._rule("shell.css", ".public-shell .nav-container", "max-width: 480px")
+        assert rule is not None, "the topbar is left free to wrap below 480px"
+        assert rule.declarations().get("flex-wrap") == "nowrap", rule.declarations()
+
+    def test_the_toolbar_gives_the_chips_the_whole_row_below_640(self) -> None:
+        rule = self._rule("shell.css", ".shell-toolbar-right", "max-width: 640px")
+        assert rule is not None, "the toolbar still keeps the count and GitHub beside the chips"
+        assert rule.declarations().get("display") == "none", rule.declarations()
+
+    def test_the_chip_fade_follows_actual_overflow(self) -> None:
+        rule = self._rule("shell.css", ".shell-toolbar-chips.is-overflowing")
+        assert rule is not None, "the chip strip has no overflow fade"
+        assert "linear-gradient" in rule.declarations().get("mask-image", "")
+        for existing in _parse_rules(_read("shell.css")):
+            if " ".join(existing.selector.split()) != ".shell-toolbar-chips":
+                continue
+            assert "mask-image" not in existing.body, (
+                "the chip fade is tied to a viewport width instead of actual overflow"
+            )
+        source = (REPO_ROOT / "app/static/js/public/shell.js").read_text()
+        assert "is-overflowing" in source
+        assert "scrollWidth" in source
+
+    def test_the_shell_controls_are_forty_four_on_a_coarse_pointer(self) -> None:
+        found: dict[str, dict[str, str]] = {}
+        for rule in _parse_rules(_read("shell.css")):
+            if not any("pointer: coarse" in q for q in rule.media_queries):
+                continue
+            for part in rule.selector.split(","):
+                found[" ".join(part.split())] = rule.declarations()
+
+        for selector in (
+            ".public-shell .shell-icon-btn",
+            ".public-shell .theme-toggle",
+            ".public-shell .shell-palette-trigger",
+            ".public-shell .shell-chip",
+            ".public-shell .shell-button.is-compact",
+        ):
+            declarations = found.get(selector)
+            assert declarations, f"{selector} has no coarse-pointer target"
+            assert declarations.get("min-width") == "44px", (selector, declarations)
+            assert declarations.get("min-height") == "44px", (selector, declarations)
+
+    def test_the_project_fact_value_no_longer_clips(self) -> None:
+        rules = [
+            rule
+            for rule in _parse_rules(_read("projects.css"))
+            if " ".join(rule.selector.split()) == ".project-sheet-fact dd"
+        ]
+        assert rules, "the project fact value has no rule"
+        declarations = rules[0].declarations()
+        assert declarations.get("overflow") != "hidden", declarations
+        assert declarations.get("text-overflow") != "ellipsis", declarations
+        assert declarations.get("white-space") == "normal", declarations
+
+        facts = [
+            rule
+            for rule in _parse_rules(_read("projects.css"))
+            if " ".join(rule.selector.split()) == ".project-sheet-facts"
+        ]
+        assert facts, "the project fact strip has no rule"
+        assert "minmax(min-content, 1fr)" in facts[0].declarations().get(
+            "grid-template-columns", ""
+        ), facts[0].declarations()
+
+    def test_the_status_value_keeps_its_dot_beside_the_text(self) -> None:
+        rules = [
+            rule
+            for rule in _parse_rules(_read("projects.css"))
+            if " ".join(rule.selector.split()) == ".project-sheet-fact dd.is-state"
+        ]
+        assert rules, "the status fact has no rule"
+        assert rules[0].declarations().get("flex-wrap") == "nowrap", rules[0].declarations()
+
+    def test_the_bindery_active_chip_mixes_over_the_raised_panel(self) -> None:
+        rules = [
+            rule
+            for rule in _parse_rules(_read("bindery.css"))
+            if " ".join(rule.selector.split())
+            == ".public-shell.bindery-skin .portfolio-chip.is-active"
+        ]
+        assert rules, "the Bindery active chip has no rule"
+        background = rules[0].declarations().get("background", "")
+        assert "var(--bd-panel-raised)" in background, background
+
+
+class TestTheAdminReadableText:
+    """Admin labels a reader must read take the caption role.
+
+    The dim role is decoration: icon strokes, separators and disabled
+    states. On the Lucid dark palette it measures 2.85:1 on a panel and
+    3.02:1 on the page, so a label painted with it cannot be read.
+    """
+
+    READABLE = {
+        ".upload-progress-text",
+        ".media-upload-controls label",
+        ".media-size",
+        ".trending-views",
+        ".bar-chart-label",
+        ".chart-empty",
+        ".top-shares-list .share-count",
+        ".chart-label",
+        ".analytics-table th",
+        ".post-list-header",
+        ".post-list-tags",
+        ".shortcut-keys span",
+        ".admin-footer",
+    }
+
+    DECORATIVE = {
+        ".upload-zone-content svg": "var(--text-dim)",
+        ".md-tool": "var(--text-muted)",
+        ".metric svg": "var(--text-dim)",
+        ".media-file-placeholder": "var(--text-dim)",
+    }
+
+    def _colors(self, sheet: str) -> dict[str, str]:
+        colors: dict[str, str] = {}
+        for rule in _parse_rules(_read(sheet)):
+            selector = " ".join(rule.selector.split())
+            color = rule.declarations().get("color")
+            if color is None:
+                continue
+            colors.setdefault(selector, color)
+        return colors
+
+    def test_the_admin_labels_use_the_caption_role(self) -> None:
+        colors = self._colors("admin.css")
+        for selector in self.READABLE:
+            assert colors.get(selector) == "var(--text-caption)", (selector, colors.get(selector))
+
+    def test_the_decorative_admin_rules_keep_the_dim_or_muted_role(self) -> None:
+        colors = self._colors("admin.css")
+        for selector, expected in self.DECORATIVE.items():
+            assert colors.get(selector) == expected, (selector, colors.get(selector))
+
+    def test_the_form_hint_and_footer_copy_use_the_caption_role(self) -> None:
+        assert self._colors("forms.css").get(".label-hint") == "var(--text-caption)"
+        assert self._colors("layout.css").get(".footer-bottom") == "var(--text-caption)"

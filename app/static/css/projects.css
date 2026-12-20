@@ -580,7 +580,7 @@
 
 .project-sheet {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 2.35fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 2fr);
     gap: 1px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -602,7 +602,7 @@
     font-size: 0.6rem;
     text-transform: uppercase;
     letter-spacing: 0.14em;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .project-sheet-name {
@@ -635,7 +635,7 @@
     font-family: var(--font-mono);
     font-size: 0.66rem;
     letter-spacing: 0.04em;
-    color: var(--text-dim);
+    color: var(--text-caption);
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: 4px;
@@ -671,7 +671,7 @@
 
 .project-sheet-facts {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
     grid-auto-rows: minmax(0, 1fr);
     background: var(--bg-surface);
 }
@@ -701,19 +701,28 @@
     font-size: 0.58rem;
     text-transform: uppercase;
     letter-spacing: 0.13em;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .project-sheet-fact dd {
     margin: 0;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
+    min-width: 0;
     font-size: 0.8rem;
     color: var(--text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+
+/* The status is a dot beside its word. The dot is a flex item of its own, so
+   a wrapping cell would set the dot on a line of its own and leave the word
+   underneath; the status line never wraps between the two. */
+
+.project-sheet-fact dd.is-state {
+    flex-wrap: nowrap;
 }
 
 .project-sheet-fact dd.is-mono {
@@ -803,7 +812,7 @@
 
 .project-repo-text small {
     font-size: 0.72rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -932,7 +941,7 @@
     font-size: 0.58rem;
     text-transform: uppercase;
     letter-spacing: 0.13em;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .project-pager-name {
@@ -941,6 +950,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Between the sheet's single-column breakpoint and 840px the four facts sit
+   in a narrow column beside the title. Trimming the cell padding there is
+   what lets the status dot and its word share one line. */
+
+@media (min-width: 721px) and (max-width: 840px) {
+    .project-sheet-fact {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
 }
 
 @media (max-width: 720px) {
@@ -1025,7 +1045,7 @@
 .project-shell-path {
     font-family: var(--font-mono);
     font-size: 0.68rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1200,7 +1220,7 @@
 .project-shell-prop dt {
     font-family: var(--font-mono);
     font-size: 0.72rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .project-shell-prop dd {
@@ -1250,7 +1270,7 @@
     border-top: 1px solid var(--border);
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .project-shell-status-item {
@@ -1337,6 +1357,44 @@
     color: var(--text-secondary);
     margin: 0;
     max-width: 58ch;
+}
+
+/* The hybrid home ends with the way to the full catalogue. The directory
+   keeps every row; the home keeps the shortlist and points at the rest. */
+.portfolio-home-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 30px 0 0;
+    padding: 16px 18px;
+    background: var(--bg-surface);
+    background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.portfolio-home-note {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: var(--text-caption);
+}
+
+.portfolio-home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--accent-text);
+    text-decoration: none;
+}
+
+.portfolio-home-link:hover {
+    color: var(--text);
 }
 
 /* The project cards */
@@ -1445,7 +1503,7 @@
     font-family: var(--font-mono);
     font-size: 0.62rem;
     letter-spacing: 0.07em;
-    color: var(--text-dim);
+    color: var(--text-caption);
     border: 1px solid var(--border);
     border-radius: 3px;
     padding: 2px 5px;
@@ -1697,8 +1755,11 @@
     white-space: nowrap;
 }
 
+/* A category names the chip in its own hue, but at a weight that keeps
+   the label on the readable side of the floor: the category colour takes
+   forty per cent, and the derived caption carries the rest. */
 .portfolio-bom-chip.is-category {
-    color: var(--cat, var(--text-caption));
+    color: color-mix(in srgb, var(--cat, var(--text-caption)) 40%, var(--text-caption));
     border-color: color-mix(in srgb, var(--cat, var(--border)) 45%, transparent);
 }
 
@@ -1706,7 +1767,7 @@
    link, so it is quieter than the chips around it and it says what the
    number means rather than announcing a bare count. */
 .portfolio-bom-chip.is-more {
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .portfolio-bom-chip.is-stars {

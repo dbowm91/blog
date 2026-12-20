@@ -16,8 +16,37 @@ from app.routes.admin.helpers.images import _save_image
 from app.storage import get_storage
 
 _VIDEO_SIGNATURES = {"mp4": (4, b"ftyp"), "webm": (0, b"\x1aE\xdf\xa3")}
+_AUDIO_SIGNATURES = {
+    "mp3": ((0, b"ID3"),),
+    "m4a": ((4, b"ftyp"),),
+    "ogg": ((0, b"OggS"),),
+    "wav": ((0, b"RIFF"), (8, b"WAVE")),
+    "flac": ((0, b"fLaC"),),
+}
+_AUDIO_MIME_TYPES = {
+    "mp3": "audio/mpeg",
+    "m4a": "audio/mp4",
+    "ogg": "audio/ogg",
+    "wav": "audio/wav",
+    "flac": "audio/flac",
+}
 _ATTACHMENT_RE = re.compile(r"^[0-9a-f]{32}-(.+)\.attachment$")
 _VARIANT_RE = re.compile(r"^(?:400_|800_|1200_)")
+
+
+def _valid_audio_signature(ext: str, header: bytes) -> bool:
+    if ext == "mp3":
+        return header.startswith(b"ID3") or (
+            len(header) >= 2 and header[0] == 0xFF and header[1] & 0xE0 == 0xE0
+        )
+    signatures = _AUDIO_SIGNATURES.get(ext)
+    return bool(
+        signatures
+        and all(
+            header[offset : offset + len(signature)] == signature
+            for offset, signature in signatures
+        )
+    )
 
 
 def classify_media(filename: str, header: bytes = b"") -> str:
@@ -49,6 +78,9 @@ def classify_media(filename: str, header: bytes = b"") -> str:
             return "video"
         return "other"
 
+    if ext in _AUDIO_SIGNATURES:
+        return "audio" if _valid_audio_signature(ext, header) else "other"
+
     return "other"
 
 
@@ -67,7 +99,7 @@ def media_display_name(filename: str) -> str:
 
 
 def upload_media_file(file: FileStorage, category: str) -> tuple[dict[str, str] | None, str | None]:
-    """Validate and store an image, MP4/WebM video, or arbitrary attachment."""
+    """Validate and store images, video, audio, or arbitrary attachments."""
     if not file.filename:
         return None, "Choose a file to upload."
     file.seek(0, 2)
@@ -104,6 +136,14 @@ def upload_media_file(file: FileStorage, category: str) -> tuple[dict[str, str] 
             return None, "The video content does not match its file type."
         stored_name = f"{uuid.uuid4().hex}.{ext}"
         actual_category = "video"
+    elif category == "audio":
+        ext = original_name.rsplit(".", 1)[-1].lower() if "." in original_name else ""
+        if ext not in _AUDIO_SIGNATURES:
+            return None, "Supported audio formats are MP3, M4A, OGG, WAV, and FLAC."
+        if not _valid_audio_signature(ext, header):
+            return None, "The audio content does not match its file type."
+        stored_name = f"{uuid.uuid4().hex}.{ext}"
+        actual_category = "audio"
     elif category == "other":
         stored_name = f"{uuid.uuid4().hex}-{original_name}.attachment"
         actual_category = "other"
@@ -129,7 +169,13 @@ def upload_media_file(file: FileStorage, category: str) -> tuple[dict[str, str] 
         "name": stored_name,
         "display_name": original_name if actual_category == "other" else stored_name,
         "category": actual_category,
-        "mime_type": f"video/{ext}" if actual_category == "video" else "application/octet-stream",
+        "mime_type": (
+            f"video/{ext}"
+            if actual_category == "video"
+            else _AUDIO_MIME_TYPES[ext]
+            if actual_category == "audio"
+            else "application/octet-stream"
+        ),
         "url": url,
     }, None
 
@@ -140,7 +186,7 @@ def classify_file_info(info) -> dict[str, object]:
         if _ATTACHMENT_RE.fullmatch(PurePosixPath(info.name).name)
         else classify_media(info.name, read_media_header(info.name))
     )
-    downloadable = category in {"image", "video"} or bool(
+    downloadable = category in {"image", "video", "audio"} or bool(
         _ATTACHMENT_RE.fullmatch(PurePosixPath(info.name).name)
     )
     return {
@@ -149,10 +195,14 @@ def classify_file_info(info) -> dict[str, object]:
         "category": category,
         "size": info.size,
         "mtime": info.mtime,
-        "url": info.url if category in {"image", "video"} else None,
+        "url": info.url if category in {"image", "video", "audio"} else None,
         "download_url": (
             url_for("public.download_media", filename=info.name) if downloadable else None
         ),
-        "mime_type": mimetypes.guess_type(media_display_name(info.name))[0]
-        or "application/octet-stream",
+        "mime_type": (
+            _AUDIO_MIME_TYPES[PurePosixPath(info.name).suffix[1:].lower()]
+            if category == "audio"
+            else mimetypes.guess_type(media_display_name(info.name))[0]
+            or "application/octet-stream"
+        ),
     }

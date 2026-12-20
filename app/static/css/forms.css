@@ -92,7 +92,7 @@ textarea::placeholder {
 .label-hint {
     font-weight: 400;
     font-size: 0.78rem;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .form-help {

@@ -11,7 +11,7 @@ component internals, see [the architecture index](../architecture/overview.md).
 | [Migration from a repository-local layout](migration-from-checkout.md) | Moving development checkout state to a production layout |
 | [Filesystem layout](filesystem-layout.md) | The four install modes, path resolution, lifecycle policy |
 | [API reference](api/posts.md) | REST API endpoints, authentication and scopes |
-| [OpenAPI specification](openapi.yaml) | Machine-readable spec served at `/api/docs` |
+| [OpenAPI specification](../app/openapi.yaml) | Machine-readable spec served at `/api/docs` |
 | [Theme operator guide](themes/operator-guide.md) | Installing, validating and selecting themes |
 
 ## Themes

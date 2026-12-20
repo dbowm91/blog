@@ -134,6 +134,14 @@ class TestBuildConfigFromInput:
 
         assert config.admin.username == "superadmin"
 
+    def test_admin_email(self):
+        inp = OnboardingInput(
+            mode="native", profile="native-production", admin_email="admin@example.com"
+        )
+        config = build_config_from_input(inp)
+
+        assert config.admin.email == "admin@example.com"
+
     def test_site_title_and_description(self):
         inp = OnboardingInput(
             mode="native",

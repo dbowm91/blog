@@ -139,6 +139,7 @@ def test_admin_preview_numbers_code_lines(browser, app_server, app):
         _login(page, app_server)
         page.goto(f"{app_server}/admin/new")
         page.fill("#body", f"```python\n{CODE_SOURCE}```")
+        page.locator("#toggle-preview-btn").click()
         page.wait_for_selector(".markdown-preview .code-line", timeout=15000)
 
         preview = page.evaluate(

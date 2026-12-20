@@ -44,7 +44,7 @@ admin/
 ### Login
 - **Route**: `GET/POST /admin/login`
 - **Purpose**: Admin authentication
-- **Features**: Account lockout, failed login tracking
+- **Features**: Account lockout shared by password and 2FA attempts, failed login tracking, link to `/admin/forgot-password`
 
 ### Logout
 - **Route**: `POST /admin/logout`
@@ -62,6 +62,7 @@ admin/
 ### Login 2FA
 - **Route**: `GET/POST /admin/login-2fa`
 - **Purpose**: TOTP verification during login flow
+- **Lockout**: Invalid TOTP or backup-code attempts increment the same failure counter as password attempts; reaching `MAX_FAILED_ATTEMPTS` locks the account for `LOCKOUT_DURATION_MINUTES` and clears the pending 2FA session. A locked account cannot complete a pending flow on GET or POST; successful TOTP or backup-code login resets the counter.
 
 ### 2FA Backup Codes
 - **Route**: `GET /admin/2fa/backup-codes`
@@ -74,10 +75,12 @@ admin/
 ### Forgot Password
 - **Route**: `GET/POST /admin/forgot-password`
 - **Purpose**: Request password reset
+- **Behavior**: Accepts a username or a case-insensitive email address and always returns the same generic response with an enumeration delay. An account without a deliverable email (or with ambiguous email matches) logs a warning and does not queue a reset task; a deliverable account queues `send_password_reset_task` only after the reset token is committed.
 
 ### Reset Password
 - **Route**: `GET/POST /admin/reset/<token>`
 - **Purpose**: Reset password with token
+- **Sessions**: Uses the shared password-change service, which clears the reset token and revokes all tracked `AdminSession` rows for the user in the same commit and writes an audit entry. Existing admin session cookies stop passing `admin_required`.
 
 ### Newsletter Reset
 - **Route**: `POST /admin/newsletter-reset/<int:post_id>`
@@ -154,6 +157,8 @@ admin/
 - **Route**: `POST /admin/users/<int:user_id>/make-owner`
 - **Route**: `POST /admin/users/password/<int:user_id>`
 - **Purpose**: Manage admin users
+- **Email**: The create-user form and the user profile editor accept an email address, normalized (trimmed, casefolded) and validated with case-insensitive uniqueness; changes write `user.email_create` or `user.email_update` audit entries.
+- **Password changes**: Password changes and resets go through the shared service that clears reset tokens and revokes the target user's `AdminSession` rows in the same commit. Changing your own password logs you out and forces re-authentication; another user's session is revoked only for the target account.
 
 ## Session Monitoring (`sessions.py`)
 
@@ -208,9 +213,9 @@ If `SESSION_IP_BINDING` is not set or set to any value other than `"enforce"` or
 - **Route**: `POST /admin/media/chunked/<upload_id>/complete` — author/admin-authenticated, CSRF-protected; reassembles the chunks and stores the file
 - **Route**: `DELETE /admin/media/chunked/<upload_id>` — author/admin-authenticated, CSRF-protected; drops an abandoned session
 - **Route**: `POST /admin/media/delete/<filename>`
-- **Purpose**: Manage all uploaded files as Images, Videos, or Other
-- **Features**: PNG/JPEG/GIF/WebP image processing; MP4/WebM signature validation without image processing; arbitrary files in the Other category and safe download-only links. The shared post/page editor uses distinct Media and Attachment pickers over the same categorized catalog; Media inserts inline images or controlled video markup, while Attachment always inserts a forced-download Markdown link.
-- **Download route**: public `GET /media/download/<key>` accepts generated attachment keys or signature-validated supported images/videos; arbitrary unknown storage keys are rejected. Every response uses attachment disposition, octet-stream content type, and `nosniff`.
+- **Purpose**: Manage all uploaded files as Images, Videos, Audio, or Other
+- **Features**: PNG/JPEG/GIF/WebP image processing with Pillow decode, dimension/pixel caps, and EXIF stripping; MP4/WebM and MP3/M4A/OGG/WAV/FLAC signature validation without image processing; arbitrary files in the Other category and safe download-only links. Audio and other large files use the chunked protocol above the 8 MiB threshold. The shared post/page editor uses distinct Media and Attachment pickers over the same categorized catalog; Media inserts inline images, controlled video, or safe `<audio controls>` markup, while Attachment always inserts a forced-download Markdown link.
+- **Download route**: public `GET /media/download/<key>` accepts generated attachment keys or signature-validated supported images/videos/audio; arbitrary unknown storage keys are rejected. Responses stream (local `send_file` with conditional/range support, S3 in 64 KiB chunks), use attachment disposition and octet-stream content type, and set `nosniff` with `private, no-store` caching.
 - **Orphan cleanup**: `cleanup_orphaned_images` delegates to `app.services.operations.media` (Phase C service extraction)
 
 ## Backup Management (`backup.py`)
@@ -222,8 +227,8 @@ If `SESSION_IP_BINDING` is not set or set to any value other than `"enforce"` or
 - **Route**: `POST /admin/backup/delete/<filename>`
 - **Route**: `GET /admin/backup/verify/<filename>`
 - **Route**: `GET /admin/backup/verify-all`
-- **Purpose**: Database backup/restore
-- **Features**: Compression, encryption (AES-256-GCM), integrity verification
+- **Purpose**: Database backup/restore (database only in the admin UI; uploads archives are verified/restored with the CLI)
+- **Features**: Creates timestamp-correlated database + uploads backup sets; lists, verifies, and restores `.db`, `.db.gz`, `.db.gpg`, and `.db.gz.gpg`; restore validates the prepared SQLite database before disposing the engine; deleting a database backup removes its paired uploads archive too
 - **Verify endpoints return**: JSON with `valid` (boolean) and `message` (string) fields
 
 ## Analytics (`analytics.py`)
@@ -343,6 +348,7 @@ If `SESSION_IP_BINDING` is not set or set to any value other than `"enforce"` or
 - **Route**: `POST /admin/comments/<int:comment_id>/approve`
 - **Route**: `POST /admin/comments/<int:comment_id>/delete`
 - **Purpose**: Moderate comments
+- **Navigation and counts**: Comments is a primary admin nav entry with a pending badge; the dashboard surfaces pending comments. The shared pending/awaiting-review count excludes `is_spam` rows; the Pending tab keeps showing spam-marked items so they remain actionable.
 
 ## Helpers (`helpers/`)
 

@@ -10,7 +10,7 @@ Multi-container Docker setup for production deployment.
 | `celery` | Custom | Celery worker |
 | `redis` | `redis:7-alpine` | Cache and message broker |
 | `nginx` | `nginx:alpine` | Reverse proxy (optional, `reverse-proxy` profile) |
-| `backup` | Custom | Scheduled database backups |
+| `backup` | Custom | One-shot database backup runner (scheduled externally or via APScheduler, not both) |
 
 ## Installation
 
@@ -38,7 +38,43 @@ The installer handles code artifacts only (download, checksum verification, virt
 |---------|----------|---------|
 | `production` | `blog`, `celery`, `redis` | Core production stack (app on `127.0.0.1:5000`); does not terminate TLS |
 | `reverse-proxy` | `nginx` | Optional nginx reverse proxy — requires certificate configuration before use |
-| `backup` | `backup` | Scheduled backups |
+| `backup` | `backup` | Manual one-shot backup run; Compose does not schedule it |
+
+## Generated Compose Output
+
+`devlog deploy render --mode docker --target compose` renders a
+repository-compatible `docker-compose.yml` plus its non-secret
+`docker-compose.env` (mode `0600`). The generated stack uses the same services
+(`blog`, `celery`, `redis`, `nginx`, `backup`), profiles (`production`,
+`reverse-proxy`, `backup`), named volumes (`blog_data`, `blog_config`,
+`blog_logs`) and published image (`ghcr.io/dbowm91/blog:latest`) as
+`templates/docker/compose.yaml`. The repository root `docker-compose.yml`
+builds the same stack locally with `build: .`.
+
+APScheduler is embedded in `blog` through `ENABLE_SCHEDULER`; there is no
+separate scheduler service. `blog`, `celery` and `backup` load
+`docker-compose.env` for non-secret settings (including `ADMIN_EMAIL`,
+`RATE_LIMIT_STORAGE_URI`, `LOG_FILE_ENABLED` and SMTP/storage values), while
+secrets stay in the Compose project `.env` or process environment and are
+interpolated with required `${SECRET_KEY:?...}` and `${ADMIN_PASSWORD:?...}`
+references. `blog` and `celery` receive `DEVLOG_CONFIG=/etc/devlog/config.toml`
+and `DEVLOG_ENV_FILE=/etc/devlog/.env` and mount `blog_config` at `/etc/devlog`.
+The generated headers point at `devlog deploy render --mode <mode> --target
+compose`.
+
+Relative host mounts in the generated stack (`./nginx/...`, `./nginx/certs`,
+`./backups`, `./logs/nginx`) resolve from the Compose project directory. When
+the file is installed at `/etc/devlog/docker-compose.yml`, prepare those paths
+there or run Compose from a prepared project directory. The renderer's
+validators check structure; run `docker compose --profile production config`
+with the emitted env file and real secrets before starting the stack.
+`devlog deploy install --mode docker --target compose` uses the atomic
+installer and managed manifest; lifecycle commands map `web` to `blog` and
+`worker` to `celery` (scheduler is unsupported in Docker because APScheduler
+runs inside `blog`). `resolve_compose_dir()` finds the project directory from
+`DEVLOG_COMPOSE_DIR`, installation metadata, `/etc/devlog` or the current
+directory, and lifecycle passes `--project-directory` plus `-f` when a Compose
+file is present.
 
 ## Dockerfile
 
@@ -70,6 +106,7 @@ container entrypoint:
 ```yaml
 backup:
   build: .
+  restart: "no"
   working_dir: /home/blog
   entrypoint: ["python3", "backup.py", "--dir", "/backups"]
   volumes:
@@ -78,17 +115,27 @@ backup:
   environment:
     - PYTHONPATH=/home/blog
     - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
+    - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
 ```
 
 It mounts `blog_data:/data` **read-write**. SQLite needs to read the `-wal` and `-shm`
 sidecar files next to the database to take a consistent snapshot of a WAL database, so a
 read-only mount would produce an incomplete backup. The `./backups` host mount receives
 the output. There is no `BACKUP_DIR` environment variable — the destination comes from the
-`--dir` argument on the entrypoint.
+`--dir` argument on the entrypoint. This is a one-shot command, not a Compose
+scheduler: enable APScheduler on exactly one app container OR schedule
+`docker compose --profile backup run --rm backup` with an external timer, but
+not both.
 
 `backup.py` resolves the database from the effective configuration
 (`load_effective_config().database.uri`), so in the container it is the file the app
-itself uses rather than a hardcoded path.
+itself uses rather than a hardcoded path. It creates a database backup plus a paired
+uploads archive by default, with the uploads directory resolved through the effective
+configuration (`/data/uploads` in the container); pass `--no-uploads` for a
+database-only backup. The deployment template `templates/docker/compose.yaml` mirrors
+the main stack with the `/data` volume, a read-only nginx data mount, environment
+passthrough (including `BASE_URL`, SMTP, storage, proxy, and backup settings), and the
+same backup service.
 
 
 ## Nginx Configuration
@@ -97,12 +144,12 @@ Located in `nginx/` subdirectory:
 - `nginx/nginx.conf` - Main configuration
 - `nginx/conf.d/blog.conf` - Blog-specific settings (vhost, routes, etc.)
 - Gzip compression (optionally Brotli with custom nginx image)
-- Rate limiting (login: 5r/m, admin: 20r/m)
-- Static file caching
-- SSL termination (requires external certificates — not automatic)
+- Rate limiting (login: 5r/m applied to `/login` and `/admin/login`; admin: 20r/m applied to `/admin/` with `burst=10 nodelay`; `/health` exempt)
+- Generic `/static/` proxying to Flask with immutable caching; local `/static/uploads/` files are aliased from the read-only `/data/uploads` volume, and `.attachment` files retain forced-download headers
+- SSL termination using externally provisioned certificates
 - Health check endpoint proxy to `/health`
 
-The nginx service is **optional** and part of the `reverse-proxy` profile. The core production profile does not include nginx. For public deployment, TLS must be handled by an external reverse proxy (Caddy, nginx, Traefik, cloud load balancer) proxying to `http://127.0.0.1:5000`.
+The nginx service is **optional** and part of the `reverse-proxy` profile. The core production profile does not include nginx and keeps the app on `127.0.0.1:5000`. The generic static location proxies to `blog:5000`; Flask owns static paths and application media routes. nginx uses the longest `/static/uploads/` prefix for uploaded files, while the attachment regex remains eligible because the prefix is not marked `^~`. Both Compose files mount `${NGINX_CERT_DIR:-./nginx/certs}` read-only at `/etc/nginx/certs`, with `fullchain.pem` and `privkey.pem` required. For public deployment without the included profile, use an external reverse proxy (Caddy, nginx, Traefik, cloud load balancer) proxying to `http://127.0.0.1:5000`.
 
 ### Brotli Configuration
 
@@ -132,9 +179,9 @@ configuration:
 | Path | Environment variable | Image location |
 |------|----------------------|----------------|
 | Database, uploads, themes, backups, exports | `DEVLOG_DATA_DIR` | `/data` (volume `blog_data`) |
-| Log files | `DEVLOG_LOG_DIR` | `/var/log/devlog` (volume `blog_logs`) |
+| Optional file logs | `DEVLOG_LOG_DIR` | `/var/log/devlog` (volume `blog_logs`, used when `LOG_FILE_ENABLED=true`) |
 | Instance path — scheduler lock files | `DEVLOG_RUNTIME_DIR` | `/run/devlog` |
-| Configuration | `DEVLOG_CONFIG_FILE`, `DEVLOG_ENV_FILE` | `/etc/devlog` (volume `blog_config`) |
+| Configuration | `DEVLOG_CONFIG` (`DEVLOG_CONFIG_FILE` alias), `DEVLOG_ENV_FILE` | `/etc/devlog` (volume `blog_config`) |
 
 `create_app()` derives the Flask instance path, the upload folder and the log
 directory from those values. Without them the application falls back to the
@@ -248,6 +295,15 @@ Multiple skip warnings across different containers indicate no actual job execut
 
 The `celery` service in `docker-compose.yml` runs with `--concurrency=1` and does not run APScheduler. APScheduler runs within the `blog` service (via `app/__init__.py` initialization).
 
+## Logging and Rate-Limit Storage
+
+The application emits structured logs to stdout/stderr by default; Docker captures them
+through its default logging driver and `docker compose logs`. `LOG_FILE_ENABLED=true`
+adds an append-only, externally rotated file at `/var/log/devlog/blog.log`; `blog_logs`
+remains mounted for this optional mode. Production rate limiting uses the configured
+shared Redis URL, and the Compose default is `redis://redis:6379/1` (separate from cache
+and broker database 0). Development retains in-memory rate limiting unless configured.
+
 ## Environment Variables
 
 | Variable | Description |
@@ -261,6 +317,8 @@ The `celery` service in `docker-compose.yml` runs with `--concurrency=1` and doe
 | `SESSION_COOKIE_SECURE` | Set to `true` for HTTPS-only cookies (default: `true`) |
 | `DATABASE_URL` | PostgreSQL connection string (optional, defaults to SQLite `devlog.sqlite3`) |
 | `REDIS_URL` | Redis connection |
+| `RATE_LIMIT_STORAGE_URI` | Shared limiter state; Compose defaults to Redis database 1 |
+| `LOG_FILE_ENABLED` | Enable optional externally rotated file logging (default: false) |
 | `SMTP_HOST` | SMTP server for newsletter/email (optional) |
 | `SMTP_USER` | SMTP username |
 | `SMTP_PASSWORD` | SMTP password |
@@ -404,17 +462,16 @@ The nginx configuration (`nginx/conf.d/blog.conf:25-32`) sets security headers i
 
 ## Backup Service Encryption Key Loading
 
-The backup container runs `backup.py` with `PYTHONPATH=/home/blog` so it can import `app.services.backup`. Encryption keys are not mounted as files — they are loaded via the application's config package (`app/config/`), which reads from `config.toml` and the environment.
+The backup container runs `backup.py` with `PYTHONPATH=/home/blog` so it can import `app.services.backup`. `BACKUP_ENCRYPTION_KEY` is passed through the Compose environment (typically from `.env`) and is resolved dynamically by the backup-encryption module; keep a protected offline copy of the same key for restores.
 
 The backup service mounts:
 - `blog_data:/data` — read-write, so SQLite can read the `-wal`/`-shm` sidecars
 - `./backups:/backups` — writeable backup output directory
 
 The `BACKUP_ENCRYPTION_KEY` can be provided via:
-- Environment variable `BACKUP_ENCRYPTION_KEY` (set in host environment or `.env` file)
-- `config.toml` under `[backup]` section as `encryption_key`
+- Environment variable `BACKUP_ENCRYPTION_KEY` (set in the host environment or `.env` file)
 
-If the key is set in both places, the environment variable takes precedence.
+Automatic APScheduler, Celery, and root-script backups compress by default and encrypt when this key is configured. Manual UI/CLI selections remain explicit. With no key, production logs a warning and keeps a compressed unencrypted backup; a configured invalid key fails closed.
 
 **Failure behavior:** if `BACKUP_ENCRYPTION_KEY` is set but cannot be loaded — the
 `cryptography` library is missing or the key is invalid — `_encrypt_backup_file()` returns
@@ -450,13 +507,13 @@ Before deploying to production, verify all items:
 ### Database & Backups
 - [ ] Database schema applied (`flask db upgrade` — the image does this on start)
 - [ ] `/data/devlog.sqlite3` not in a web-accessible directory
-- [ ] Backup service tested (`docker-compose --profile backup up`)
+- [ ] One-shot backup service tested (`docker compose --profile backup run --rm backup`)
 - [ ] Off-site backup sync configured (see `scripts/sync_backups.sh`)
 
 ### Networking & TLS
 - [ ] HTTPS enforced at reverse proxy (HTTP-to-HTTPS redirect)
 - [ ] HSTS header configured at reverse proxy
-- [ ] Static files served by nginx/Caddy (not proxied to Flask)
+- [ ] Generic `/static/` assets are proxied to Flask; upload and media paths resolve through the configured proxy
 - [ ] `client_max_body_size` set in nginx for file uploads
 
 ### Security

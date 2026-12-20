@@ -7,8 +7,8 @@ cap on the path (reverse proxy, ``MAX_CONTENT_LENGTH``). The server stores
 chunks on disk and streams them back together at completion, so peak RAM
 stays flat no matter how large the file is.
 
-Only ``video`` and ``other`` categories are accepted here. Images go
-through the standard upload because image processing (type detection and
+Only ``video``, ``audio`` and ``other`` categories are accepted here. Images
+go through the standard upload because image processing (type detection and
 variant generation) inherently loads the whole file.
 """
 
@@ -32,7 +32,7 @@ from app.config import CHUNKED_UPLOAD_MAX_SIZE
 CHUNK_SIZE = 4 * 1024 * 1024
 SESSION_DIRNAME = ".chunked"
 SESSION_TTL_SECONDS = 24 * 3600
-CHUNKED_CATEGORIES = ("video", "other")
+CHUNKED_CATEGORIES = ("video", "audio", "other")
 _UPLOAD_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _COPY_BUFFER_SIZE = 1024 * 1024
 
@@ -81,7 +81,7 @@ def _meta_path(session_dir: str) -> str:
 def create_session(filename: str, size: int, category: str) -> tuple[dict | None, str | None]:
     """Validate the upload intent and open a session for it."""
     if category not in CHUNKED_CATEGORIES:
-        return None, "Chunked upload supports video and other files."
+        return None, "Chunked upload supports video, audio, and other files."
     if not isinstance(size, int) or size <= 0:
         return None, "Upload size must be a positive number of bytes."
     if size > CHUNKED_UPLOAD_MAX_SIZE:
@@ -93,6 +93,8 @@ def create_session(filename: str, size: int, category: str) -> tuple[dict | None
     ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
     if category == "video" and ext not in ("mp4", "webm"):
         return None, "Supported video formats are MP4 and WebM."
+    if category == "audio" and ext not in ("mp3", "m4a", "ogg", "wav", "flac"):
+        return None, "Supported audio formats are MP3, M4A, OGG, WAV, and FLAC."
 
     total_chunks = (size + CHUNK_SIZE - 1) // CHUNK_SIZE
     upload_id = secrets.token_urlsafe(32)
@@ -239,6 +241,8 @@ def assemble_session(upload_id: str) -> tuple[str, dict, str | None]:
             pass
         if category == "video":
             return "", {}, "The video content does not match its file type."
+        if category == "audio":
+            return "", {}, "The audio content does not match its file type."
         return "", {}, "The file content does not match its category."
     return tmp_path, meta, None
 
@@ -253,7 +257,7 @@ def finalize_upload(upload_id: str) -> tuple[dict | None, str | None]:
     category = meta["category"]
     original = meta["filename"]
     ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
-    if category == "video":
+    if category in {"video", "audio"}:
         stored_name = f"{uuid.uuid4().hex}.{ext}"
     else:
         stored_name = f"{uuid.uuid4().hex}-{original}.attachment"
@@ -274,7 +278,7 @@ def finalize_upload(upload_id: str) -> tuple[dict | None, str | None]:
             pass
         abort_session(upload_id)
 
-    if category == "video":
+    if category in {"video", "audio"}:
         url = storage.url(stored_name)
     else:
         url = url_for("public.download_media", filename=stored_name)
@@ -282,6 +286,18 @@ def finalize_upload(upload_id: str) -> tuple[dict | None, str | None]:
         "name": stored_name,
         "display_name": original if category == "other" else stored_name,
         "category": category,
-        "mime_type": f"video/{ext}" if category == "video" else "application/octet-stream",
+        "mime_type": (
+            f"video/{ext}"
+            if category == "video"
+            else {
+                "mp3": "audio/mpeg",
+                "m4a": "audio/mp4",
+                "ogg": "audio/ogg",
+                "wav": "audio/wav",
+                "flac": "audio/flac",
+            }[ext]
+            if category == "audio"
+            else "application/octet-stream"
+        ),
         "url": url,
     }, None

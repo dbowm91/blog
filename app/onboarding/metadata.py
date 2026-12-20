@@ -20,6 +20,7 @@ class OnboardingMetadata:
     data_path: str
     managed_paths: list[str]
     admin_username: str
+    admin_email: str = ""
     last_completed_step: int = -1
     stopped_at: str = ""
     stopped_reason: str = ""
@@ -44,6 +45,7 @@ def load_metadata(data_path: Path) -> OnboardingMetadata | None:
             data_path=data.get("data_path", ""),
             managed_paths=data.get("managed_paths", []),
             admin_username=data.get("admin_username", ""),
+            admin_email=data.get("admin_email", ""),
             last_completed_step=data.get("last_completed_step", -1),
             stopped_at=data.get("stopped_at", ""),
             stopped_reason=data.get("stopped_reason", ""),

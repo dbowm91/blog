@@ -108,3 +108,10 @@ def register_filters(app: Flask) -> None:
         from app.services.portfolio import status_color
 
         return status_color(str(key or ""))
+
+    @app.template_filter("project_license")
+    def project_license_filter(value: Any) -> str:
+        """Return a display license, or nothing when GitHub could not identify one."""
+        from app.services.portfolio import license_label
+
+        return license_label(value)

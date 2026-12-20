@@ -11,6 +11,7 @@ max_upload_size = 10485760
 
 [admin]
 username = "admin"
+email = ""
 
 [server]
 host = "0.0.0.0"
@@ -92,6 +93,8 @@ encryption_key = ""
 
 [logging]
 level = "INFO"
+# Console logging is the default; enable only when external rotation is configured.
+file_enabled = false
 
 [search]
 provider = "sqlite"

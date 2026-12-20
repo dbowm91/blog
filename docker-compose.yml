@@ -13,6 +13,10 @@ services:
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      # Config and secret env files inside the mounted blog_config volume.
+      - DEVLOG_CONFIG=/etc/devlog/config.toml
+      - DEVLOG_ENV_FILE=/etc/devlog/.env
       - SQLALCHEMY_DATABASE_URI=${SQLALCHEMY_DATABASE_URI:-}
       # Set to "production" to enable Redis caching (default: development)
       - FLASK_ENV=${FLASK_ENV:-production}
@@ -22,8 +26,11 @@ services:
       - DEBUG=${DEBUG:-false}
       # SMTP configuration (also used by APScheduler for newsletter)
       - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - FROM_ADDRESS=${FROM_ADDRESS:-blog@example.com}
+      - SMTP_TIMEOUT=${SMTP_TIMEOUT:-30}
       - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-true}  # String "true" is truthy in Flask
       # Redis for Celery broker and Flask-Caching
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
@@ -31,8 +38,12 @@ services:
       - CACHE_REDIS_URL=${CACHE_REDIS_URL:-redis://redis:6379/0}
       # Celery configuration (defaults to REDIS_URL, override if needed)
       - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/0}
+      - RATE_LIMIT_STORAGE_URI=${RATE_LIMIT_STORAGE_URI:-redis://redis:6379/1}
+      - LOG_FILE_ENABLED=${LOG_FILE_ENABLED:-}
       # Enable APScheduler in exactly ONE container (default: disabled)
       - ENABLE_SCHEDULER=${ENABLE_SCHEDULER:-false}
+      # Automatic backups compress by default and encrypt when this key is set.
+      - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
       # Health check endpoint secret (optional, for detailed health info)
       - HEALTH_CHECK_SECRET=${HEALTH_CHECK_SECRET:-}
       # Metrics endpoint configuration
@@ -87,10 +98,19 @@ services:
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+      - DEVLOG_CONFIG=/etc/devlog/config.toml
+      - DEVLOG_ENV_FILE=/etc/devlog/.env
       - DEBUG=${DEBUG:-false}
+      - BASE_URL=${BASE_URL:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
-      - SMTP_HOST=${SMTP_HOST:-}
+      - FROM_ADDRESS=${FROM_ADDRESS:-blog@example.com}
+      - SMTP_TIMEOUT=${SMTP_TIMEOUT:-30}
+      - LOG_FILE_ENABLED=${LOG_FILE_ENABLED:-}
+      # run_backup_task uses the same automatic encryption policy as APScheduler.
+      - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
       - PYTHONPATH=/home/blog
     volumes:
       - ${BLOG_DATA_VOLUME:-blog_data}:/data
@@ -134,6 +154,7 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ${NGINX_CERT_DIR:-./nginx/certs}:/etc/nginx/certs:ro
       - ${BLOG_DATA_VOLUME:-blog_data}:/data:ro
       - ./logs/nginx:/var/log/nginx
     depends_on:
@@ -142,9 +163,10 @@ services:
     profiles:
       - reverse-proxy
 
+  # One-shot runner: schedule externally or use APScheduler, never both.
   backup:
     build: .
-    restart: unless-stopped
+    restart: "no"
     labels:
       org.opencontainers.image.title: "DevLog Backup"
       org.opencontainers.image.description: "Database and file backup service"
@@ -160,8 +182,11 @@ services:
       - PYTHONPATH=/home/blog
       # SECRET_KEY needed for Flask app config when importing app modules
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
-      # BACKUP_ENCRYPTION_KEY for encrypted backups (loaded from config.toml in app)
-      # WEBHOOK_ENCRYPTION_KEY for webhook secrets (loaded from config.toml in app)
+      # Automatic backups compress by default and encrypt when this key is set.
+      # A configured but invalid key fails closed; no plaintext backup is retained.
+      - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
+      - DEVLOG_DATA_DIR=/data
+      - FLASK_ENV=${FLASK_ENV:-production}
     profiles:
       - backup
 

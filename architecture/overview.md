@@ -898,5 +898,5 @@ blog/
 - [Operator Guide](../docs/themes/operator-guide.md) — Theme operation
 - [Filesystem Layout](../docs/filesystem-layout.md) — Path layout reference
 - [API docs](../docs/api/posts.md) — API usage
-- [OpenAPI spec](../docs/openapi.yaml) — also served at `/api/docs`
+- [OpenAPI spec](../app/openapi.yaml) — also served at `/api/docs`
 

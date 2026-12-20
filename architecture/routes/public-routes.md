@@ -142,6 +142,14 @@ endpoint.
 - **Purpose**: List every published page, with a summary of the first
   paragraph of each
 
+### Privacy Notice
+- **Route**: `GET /privacy`
+- **Endpoint**: `public.privacy`
+- **Template**: `privacy.html`
+- **Purpose**: Concise privacy notice covering comments, newsletter, contact
+  messages, analytics, cookies, and retention; linked from the comment,
+  subscribe, and contact forms and from the site shell
+
 ## Post Routes (`posts.py`)
 
 ### Published Post
@@ -182,6 +190,7 @@ endpoint.
   - Mostly uppercase content (>70% of alpha chars: +0.2)
   - Score capped at 1.0; threshold 0.7 triggers auto-quarantine (`is_spam=True`)
 - **Honeypot**: Hidden `website_url` field — if filled, comment is silently accepted but not processed
+- **Form guidance**: The comment form states that comments are held for moderation and email is not published, links the privacy notice, and sets `minlength`/`maxlength` from `COMMENT_MIN_LENGTH`/`COMMENT_MAX_LENGTH`. Stored comment bodies render line breaks through shared `white-space: pre-line` styling in every layout.
 
 ## Subscribe Routes (`subscribe.py`)
 
@@ -241,6 +250,18 @@ This route serves the configured upload folder under the same prefix, so the
 URL the storage backend publishes is the URL that resolves. The nginx
 configuration maps the same prefix onto the same directory, so both entry
 points serve identical bytes.
+
+### Media Download
+- **Route**: `GET /media/download/<path:filename>`
+- **Purpose**: Safe public download for generated attachment keys and
+  signature-verified image, video, or audio objects; arbitrary unknown storage
+  keys are rejected
+- **Headers**: `Content-Type: application/octet-stream`,
+  `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and
+  `Cache-Control: private, no-store`
+- **Streaming**: Local storage serves with `send_file(..., conditional=True)`
+  (range-capable); S3 streams `open_stream()` in 64 KiB chunks and closes the
+  body on completion or error, so memory use does not scale with file size
 
 ## Error Handlers (`app/routes/errors.py`)
 

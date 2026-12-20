@@ -25,6 +25,8 @@ class DeployInstallResult(OperationResult):
 class DeployCheckResult(OperationResult):
     clean: bool = True
     drift_count: int = 0
+    stale_count: int = 0
+    unmanaged_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -106,9 +108,9 @@ ALL_TARGETS = ["systemd", "compose", "caddy", "nginx", "logrotate"]
 
 
 def _resolve_targets(targets: list[str] | None) -> list[str]:
-    """Expand the ``all`` alias into the concrete target names.
+    """Expand the all alias into the concrete target names.
 
-    The CLI offers ``--target all`` as the default, so the service has to
+    The CLI offers --target all as the default, so the service has to
     expand it: a renderer is registered per concrete name, and an unknown
     name renders nothing at all.
     """
@@ -135,6 +137,67 @@ def _rendered_to_dict(rendered, target: str) -> dict[str, Any]:
     }
 
 
+def _validate_context(ctx) -> list[str]:
+    from app.deployment.model import validate_deployment_context
+
+    return validate_deployment_context(ctx)
+
+
+def _validate_rendered(target: str, rendered) -> list[str]:
+    if target == "systemd":
+        from app.deployment.systemd import validate_unit
+
+        return validate_unit(rendered.content)
+    if target == "caddy":
+        from app.deployment.proxy import validate_caddyfile
+
+        return validate_caddyfile(rendered.content)
+    if target == "nginx":
+        from app.deployment.proxy import validate_nginx_config
+
+        return validate_nginx_config(rendered.content)
+    if target == "compose":
+        from app.deployment.compose import validate_compose, validate_compose_env
+
+        if rendered.filename == "docker-compose.env" or rendered.filename.endswith(".env"):
+            return validate_compose_env(rendered.content)
+        return validate_compose(rendered.content)
+    if target == "logrotate":
+        content = rendered.content.strip()
+        if not content:
+            return ["Logrotate configuration is empty"]
+        if "{" not in content or "}" not in content:
+            return ["Logrotate configuration has no policy block"]
+    return []
+
+
+def _render_and_validate(ctx, active_targets: list[str]):
+    rendered_items: list = []
+    warnings: list[str] = []
+    errors: list[str] = []
+
+    for target in active_targets:
+        try:
+            items = _render_target(ctx, target)
+        except ImportError as exc:
+            errors.append(f"Deployment module for '{target}' is not available: {exc}")
+            continue
+        except Exception as exc:
+            errors.append(f"Failed to render {target}: {exc}")
+            continue
+
+        for rendered in items:
+            validation_errors = _validate_rendered(target, rendered)
+            if validation_errors:
+                for error in validation_errors:
+                    errors.append(f"{target} ({rendered.filename}): {error}")
+            else:
+                rendered_items.append((target, rendered))
+                warnings.extend(rendered.warnings)
+
+    return rendered_items, warnings, errors
+
+
 def deploy_render(
     mode: str,
     *,
@@ -142,28 +205,37 @@ def deploy_render(
 ) -> DeployRenderResult:
     try:
         ctx = _build_context(mode)
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError) as exc:
         return DeployRenderResult(
             ok=False,
             code="deploy.render.context_error",
-            summary=f"Failed to build deployment context: {e}",
+            summary=f"Failed to build deployment context: {exc}",
             remediation=["Check that the deployment mode is valid and config is accessible."],
         )
 
-    active_targets = _resolve_targets(targets)
-    all_rendered = []
-    all_warnings: list[str] = []
+    context_errors = _validate_context(ctx)
+    if context_errors:
+        return DeployRenderResult(
+            ok=False,
+            code="deploy.render.invalid_context",
+            summary="Deployment context validation failed: " + "; ".join(context_errors),
+            details={"mode": mode, "errors": context_errors},
+            remediation=["Fix the configuration or mode before rendering deployment files."],
+        )
 
-    for target in active_targets:
-        try:
-            rendered_items = _render_target(ctx, target)
-            for r in rendered_items:
-                all_rendered.append(_rendered_to_dict(r, target))
-                all_warnings.extend(r.warnings)
-        except ImportError:
-            all_warnings.append(f"Deployment module for '{target}' is not available")
-        except Exception as e:
-            all_warnings.append(f"Failed to render {target}: {e}")
+    active_targets = _resolve_targets(targets)
+    rendered_pairs, all_warnings, errors = _render_and_validate(ctx, active_targets)
+    if errors:
+        return DeployRenderResult(
+            ok=False,
+            code="deploy.render.validation_failed",
+            summary=f"Deployment rendering failed validation: {len(errors)} error(s).",
+            details={"mode": mode, "targets": active_targets, "errors": errors},
+            warnings=all_warnings,
+            remediation=["Fix the reported validation errors; no deployment files were returned."],
+        )
+
+    all_rendered = [_rendered_to_dict(rendered, target) for target, rendered in rendered_pairs]
 
     return DeployRenderResult(
         ok=True,
@@ -185,27 +257,37 @@ def deploy_install(
 ) -> DeployInstallResult:
     try:
         ctx = _build_context(mode)
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError) as exc:
         return DeployInstallResult(
             ok=False,
             code="deploy.install.context_error",
-            summary=f"Failed to build deployment context: {e}",
+            summary=f"Failed to build deployment context: {exc}",
             remediation=["Check that the deployment mode is valid and config is accessible."],
         )
 
+    context_errors = _validate_context(ctx)
+    if context_errors:
+        return DeployInstallResult(
+            ok=False,
+            code="deploy.install.invalid_context",
+            summary="Deployment context validation failed: " + "; ".join(context_errors),
+            details={"mode": mode, "errors": context_errors},
+            remediation=["Fix the configuration or mode before installing deployment files."],
+        )
+
     active_targets = _resolve_targets(targets)
-    all_rendered = []
-    all_warnings: list[str] = []
+    rendered_pairs, all_warnings, errors = _render_and_validate(ctx, active_targets)
+    if errors:
+        return DeployInstallResult(
+            ok=False,
+            code="deploy.install.validation_failed",
+            summary=f"Deployment install failed validation: {len(errors)} error(s).",
+            details={"mode": mode, "targets": active_targets, "errors": errors},
+            warnings=all_warnings,
+            remediation=["Fix the reported validation errors; no deployment files were installed."],
+        )
 
-    for target in active_targets:
-        try:
-            rendered_items = _render_target(ctx, target)
-            all_rendered.extend(rendered_items)
-        except ImportError:
-            all_warnings.append(f"Deployment module for '{target}' is not available")
-        except Exception as e:
-            all_warnings.append(f"Failed to render {target}: {e}")
-
+    all_rendered = [rendered for _target, rendered in rendered_pairs]
     if not all_rendered:
         return DeployInstallResult(
             ok=False,
@@ -215,15 +297,65 @@ def deploy_install(
             remediation=["Check deployment targets and configuration."],
         )
 
-    from app.deployment.install import plan_installation, execute_installation
+    from app.deployment.drift import (
+        MANIFEST_FILENAME,
+        compute_content_hash,
+        load_managed_manifest,
+        save_managed_manifest,
+    )
+    from app.deployment.install import execute_installation, plan_installation
 
     install_base = Path(base_dir) if base_dir else None
-    plan = plan_installation(all_rendered, force=force, base_dir=install_base)
+    plan = plan_installation(
+        all_rendered,
+        force=force,
+        base_dir=install_base,
+        dry_run=dry_run,
+    )
     all_warnings.extend(plan.warnings)
 
     result = execute_installation(plan, dry_run=dry_run)
 
     installed = [str(p) for p in result.installed_files]
+    manifest_base = install_base if install_base is not None else Path("/etc/devlog")
+    manifest_path = manifest_base / MANIFEST_FILENAME
+
+    manifest_written = False
+    if result.ok and not dry_run:
+        installed_set = {managed.path for managed in plan.files} & set(result.installed_files)
+        manifest_files = load_managed_manifest(manifest_path)
+        for managed in plan.files:
+            if managed.path in installed_set:
+                manifest_files[managed.path] = compute_content_hash(managed.content)
+        if manifest_files:
+            try:
+                save_managed_manifest(manifest_path, manifest_files)
+                manifest_written = True
+            except OSError as exc:
+                return DeployInstallResult(
+                    ok=False,
+                    code="deploy.install.manifest_failed",
+                    summary=f"Installed files but failed to write managed manifest: {exc}",
+                    installed_files=installed,
+                    details={
+                        "mode": mode,
+                        "targets": active_targets,
+                        "force": force,
+                        "dry_run": dry_run,
+                        "base_dir": str(install_base) if install_base else None,
+                        "manifest": str(manifest_path),
+                        "errors": [str(exc)],
+                    },
+                    warnings=all_warnings,
+                    remediation=[
+                        "Verify permissions on the manifest directory and re-run install."
+                    ],
+                )
+        else:
+            all_warnings.append(
+                "No managed manifest was written because no files were installed "
+                "and no existing manifest was found."
+            )
 
     summary = f"{'Dry run: ' if dry_run else ''}Installed {len(installed)} file(s)."
     if result.errors:
@@ -240,6 +372,7 @@ def deploy_install(
             "force": force,
             "dry_run": dry_run,
             "base_dir": str(install_base) if install_base else None,
+            "manifest": str(manifest_path) if manifest_written else None,
             "backed_up": [str(p) for p in result.backed_up_files],
             "errors": result.errors,
         },
@@ -254,59 +387,104 @@ def deploy_check(
 ) -> DeployCheckResult:
     try:
         ctx = _build_context(mode)
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError) as exc:
         return DeployCheckResult(
             ok=False,
             code="deploy.check.context_error",
-            summary=f"Failed to build deployment context: {e}",
+            summary=f"Failed to build deployment context: {exc}",
             remediation=["Check that the deployment mode is valid and config is accessible."],
         )
 
-    from app.deployment.drift import check_drift, load_managed_manifest, compute_content_hash
+    context_errors = _validate_context(ctx)
+    if context_errors:
+        return DeployCheckResult(
+            ok=False,
+            code="deploy.check.invalid_context",
+            summary="Deployment context validation failed: " + "; ".join(context_errors),
+            details={"mode": mode, "errors": context_errors},
+            remediation=["Fix the configuration or mode before checking deployment drift."],
+        )
 
     active_targets = ALL_TARGETS
-    all_rendered = []
-    all_warnings: list[str] = []
+    rendered_pairs, all_warnings, errors = _render_and_validate(ctx, active_targets)
+    if errors:
+        return DeployCheckResult(
+            ok=False,
+            code="deploy.check.validation_failed",
+            summary=f"Deployment check failed validation: {len(errors)} error(s).",
+            details={"mode": mode, "targets": active_targets, "errors": errors},
+            warnings=all_warnings,
+            remediation=["Fix the reported validation errors before checking installed files."],
+        )
 
-    for target in active_targets:
-        try:
-            rendered_items = _render_target(ctx, target)
-            all_rendered.extend(rendered_items)
-        except ImportError:
-            pass
-        except Exception as e:
-            all_warnings.append(f"Failed to render {target}: {e}")
+    from app.deployment.drift import (
+        MANIFEST_FILENAME,
+        check_drift,
+        inspect_managed_manifest,
+    )
+    from app.deployment.install import resolve_target_path
 
     install_base = Path(base_dir) if base_dir else Path("/etc/devlog")
-    managed_manifest_path = install_base / ".devlog-manifest.json"
-    manifest = load_managed_manifest(managed_manifest_path)
+    manifest_path = install_base / MANIFEST_FILENAME
+    inspection = inspect_managed_manifest(manifest_path)
 
-    if not manifest and all_rendered:
-        expected_hashes: dict[Path, str] = {}
-        for rendered in all_rendered:
-            if rendered.filename.startswith("/"):
-                target_path = Path(rendered.filename)
-            else:
-                target_path = install_base / rendered.filename
-            expected_hashes[target_path] = compute_content_hash(rendered.content)
-        manifest = expected_hashes
+    if inspection.error is not None:
+        code = (
+            "deploy.check.manifest_missing"
+            if not inspection.exists
+            else "deploy.check.manifest_corrupt"
+        )
+        return DeployCheckResult(
+            ok=False,
+            code=code,
+            summary=inspection.error,
+            clean=False,
+            details={
+                "mode": mode,
+                "manifest": str(manifest_path),
+                "errors": [inspection.error],
+            },
+            warnings=all_warnings,
+            remediation=[
+                "Run 'devlog deploy install --mode <mode>' to write the managed manifest, "
+                "or verify the base directory is correct."
+            ],
+        )
 
-    report = check_drift(manifest, install_base)
+    active_files = {
+        resolve_target_path(rendered, install_base if base_dir else None)
+        for _target, rendered in rendered_pairs
+    }
+    report = check_drift(inspection.files, install_base, active_files=active_files)
+
+    if report.clean:
+        summary = "No managed drift detected."
+    else:
+        summary = (
+            f"Drift detected: {report.drift_count} file(s) modified or missing, "
+            f"{report.stale_count} stale."
+        )
+
+    warnings = list(all_warnings)
+    if report.unmanaged_count:
+        warnings.append(
+            f"{report.unmanaged_count} unmanaged file(s) found; unmanaged files are informational."
+        )
 
     return DeployCheckResult(
         ok=report.clean,
         code="deploy.check.clean" if report.clean else "deploy.check.drift",
-        summary=(
-            "No drift detected."
-            if report.clean
-            else f"Drift detected: {report.drift_count} file(s) modified or missing."
-        ),
+        summary=summary,
         clean=report.clean,
         drift_count=report.drift_count,
+        stale_count=report.stale_count,
+        unmanaged_count=report.unmanaged_count,
         details={
             "mode": mode,
+            "manifest": str(manifest_path),
             "managed_count": report.managed_count,
             "unmanaged_count": report.unmanaged_count,
+            "stale_count": report.stale_count,
             "items": [
                 {
                     "path": str(item.path),
@@ -316,40 +494,31 @@ def deploy_check(
                 for item in report.items
             ],
         },
-        warnings=all_warnings,
+        warnings=warnings,
     )
 
 
-def _lifecycle_ctx():
-    from app.deployment.lifecycle import detect_backend
-    from app.filesystem.layout import InstallMode, RuntimePaths
+def _lifecycle_ctx(mode: str | None = None):
+    from app.deployment.lifecycle import (
+        detect_backend,
+        resolve_compose_dir,
+        resolve_install_mode,
+        resolve_installation_metadata,
+    )
 
-    config = current_app.config["DEVLOG_CONFIG"]
-    mode_str = config.server.mode if hasattr(config.server, "mode") else "development"
-    try:
-        install_mode = InstallMode(mode_str)
-    except ValueError:
-        install_mode = InstallMode.DEVELOPMENT
-
-    paths = RuntimePaths.for_mode(install_mode)
-    metadata = None
-    meta_path = paths.installation_metadata.path
-    if meta_path.exists():
-        from app.filesystem.layout import InstallationMetadata
-
-        metadata = InstallationMetadata.load(meta_path)
-
+    install_mode = resolve_install_mode(mode)
+    metadata = resolve_installation_metadata(install_mode)
     backend = detect_backend(metadata, install_mode)
     user_unit = backend.value == "systemd_user"
-    compose_dir = None
+    compose_dir = resolve_compose_dir(install_mode, metadata) if backend.value == "docker" else None
     return backend, user_unit, compose_dir
 
 
-def lifecycle_status() -> LifecycleResult:
+def lifecycle_status(mode: str | None = None) -> LifecycleResult:
     try:
         from app.deployment.lifecycle import get_service_status
 
-        backend, user_unit, compose_dir = _lifecycle_ctx()
+        backend, user_unit, compose_dir = _lifecycle_ctx(mode)
         status = get_service_status(backend, user_unit=user_unit, compose_dir=compose_dir)
 
         return LifecycleResult(
@@ -365,19 +534,19 @@ def lifecycle_status() -> LifecycleResult:
                 **status.details,
             },
         )
-    except Exception as e:
+    except Exception as exc:
         return LifecycleResult(
             ok=False,
             code="lifecycle.status.error",
-            summary=f"Failed to get service status: {e}",
+            summary=f"Failed to get service status: {exc}",
         )
 
 
-def lifecycle_start() -> LifecycleResult:
+def lifecycle_start(mode: str | None = None) -> LifecycleResult:
     try:
         from app.deployment.lifecycle import start_service
 
-        backend, user_unit, compose_dir = _lifecycle_ctx()
+        backend, user_unit, compose_dir = _lifecycle_ctx(mode)
         ok, message = start_service(backend, user_unit=user_unit, compose_dir=compose_dir)
 
         return LifecycleResult(
@@ -386,19 +555,19 @@ def lifecycle_start() -> LifecycleResult:
             summary=message or ("Service started." if ok else "Failed to start service."),
             backend=backend.value,
         )
-    except Exception as e:
+    except Exception as exc:
         return LifecycleResult(
             ok=False,
             code="lifecycle.start.error",
-            summary=f"Failed to start service: {e}",
+            summary=f"Failed to start service: {exc}",
         )
 
 
-def lifecycle_stop() -> LifecycleResult:
+def lifecycle_stop(mode: str | None = None) -> LifecycleResult:
     try:
         from app.deployment.lifecycle import stop_service
 
-        backend, user_unit, compose_dir = _lifecycle_ctx()
+        backend, user_unit, compose_dir = _lifecycle_ctx(mode)
         ok, message = stop_service(backend, user_unit=user_unit, compose_dir=compose_dir)
 
         return LifecycleResult(
@@ -407,19 +576,19 @@ def lifecycle_stop() -> LifecycleResult:
             summary=message or ("Service stopped." if ok else "Failed to stop service."),
             backend=backend.value,
         )
-    except Exception as e:
+    except Exception as exc:
         return LifecycleResult(
             ok=False,
             code="lifecycle.stop.error",
-            summary=f"Failed to stop service: {e}",
+            summary=f"Failed to stop service: {exc}",
         )
 
 
-def lifecycle_restart() -> LifecycleResult:
+def lifecycle_restart(mode: str | None = None) -> LifecycleResult:
     try:
         from app.deployment.lifecycle import restart_service
 
-        backend, user_unit, compose_dir = _lifecycle_ctx()
+        backend, user_unit, compose_dir = _lifecycle_ctx(mode)
         ok, message = restart_service(backend, user_unit=user_unit, compose_dir=compose_dir)
 
         return LifecycleResult(
@@ -428,11 +597,11 @@ def lifecycle_restart() -> LifecycleResult:
             summary=message or ("Service restarted." if ok else "Failed to restart service."),
             backend=backend.value,
         )
-    except Exception as e:
+    except Exception as exc:
         return LifecycleResult(
             ok=False,
             code="lifecycle.restart.error",
-            summary=f"Failed to restart service: {e}",
+            summary=f"Failed to restart service: {exc}",
         )
 
 
@@ -441,11 +610,12 @@ def lifecycle_logs(
     follow: bool = False,
     tail: int = 50,
     component: str = "web",
+    mode: str | None = None,
 ) -> LifecycleResult:
     try:
         from app.deployment.lifecycle import get_logs
 
-        backend, user_unit, compose_dir = _lifecycle_ctx()
+        backend, user_unit, compose_dir = _lifecycle_ctx(mode)
         ok, output = get_logs(
             backend,
             follow=follow,
@@ -462,9 +632,9 @@ def lifecycle_logs(
             backend=backend.value,
             details={"component": component, "output": output},
         )
-    except Exception as e:
+    except Exception as exc:
         return LifecycleResult(
             ok=False,
             code="lifecycle.logs.error",
-            summary=f"Failed to get logs: {e}",
+            summary=f"Failed to get logs: {exc}",
         )

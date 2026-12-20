@@ -57,3 +57,22 @@ def test_other_static_files_keep_working(app, client, upload_folder):
     response = client.get("/static/css/base.css")
 
     assert response.status_code == 200
+
+
+def test_download_route_serves_attachment_from_the_configured_upload_folder(
+    app, client, upload_folder, monkeypatch
+):
+    from app.routes.public import media as media_route
+    from app.storage import LocalStorageBackend
+
+    filename = "0123456789abcdef0123456789abcdef-report.pdf.attachment"
+    backend = LocalStorageBackend(str(upload_folder))
+    backend.save(filename, b"private attachment")
+    monkeypatch.setattr(media_route, "get_storage", lambda: backend)
+
+    response = client.get(f"/media/download/{filename}")
+
+    assert response.status_code == 200
+    assert response.data == b"private attachment"
+    assert response.headers["Content-Type"] == "application/octet-stream"
+    assert "attachment" in response.headers["Content-Disposition"]

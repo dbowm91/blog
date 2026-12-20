@@ -125,7 +125,7 @@ SESSION_COOKIE_SECURE=true
 - [ ] `PROXY_COUNT` set correctly for proxy setup
 - [ ] `HEALTH_CHECK_SECRET` set to gate detailed health endpoint
 - [ ] `METRICS_SECRET` set and `ENABLE_METRICS=true` to gate `/metrics` endpoint
-- [ ] Static files served by nginx/Caddy, not proxied
+- [ ] `/static/` and upload/media paths reach Flask through the configured reverse proxy; local Compose uploads use the read-only `/data/uploads` aliases
 - [ ] Rate limiting configured for `/admin/login` (5 req/min)
 - [ ] `data/devlog.sqlite3` not in a web-accessible directory
 - [ ] `app/static/uploads/` permissions restricted

@@ -90,16 +90,49 @@ def test_the_storage_backend_follows_the_data_directory(runtime_dirs):
         storage_module._storage = original_storage
 
 
-def test_log_directory_follows_the_configured_directory(runtime_dirs):
-    """The log file is written to the configured log directory."""
+def test_log_directory_follows_the_configured_directory(runtime_dirs, monkeypatch):
+    """Opt-in file logs are written to the configured log directory."""
     from app import configure_logging, create_app
 
     _, logs, _ = runtime_dirs
+    monkeypatch.setenv("LOG_FILE_ENABLED", "true")
     app = create_app()
 
     configure_logging(app)
 
     assert (logs / "blog.log").exists()
+
+
+def test_explicit_config_and_env_file_arguments_are_used(runtime_dirs, monkeypatch):
+    from app import create_app
+
+    data, _, _ = runtime_dirs
+    config_file = data.parent / "alternate.toml"
+    config_file.write_text(
+        "[app]\ntitle = 'Explicit Config'\n[site]\nbase_url = 'https://config.example.com'\n"
+    )
+    env_file = data.parent / "alternate.env"
+    env_file.write_text("BASE_URL=https://env-file.example.com\n")
+    monkeypatch.setenv("BASE_URL", "")
+
+    app = create_app(config_path=str(config_file), env_file=env_file)
+
+    assert app.devlog_config.app.title == "Explicit Config"
+    assert app.devlog_config.site.base_url == "https://env-file.example.com"
+
+
+def test_repeated_app_factory_calls_do_not_duplicate_managed_handlers(runtime_dirs):
+    from app import create_app
+
+    create_app()
+    app = create_app()
+    console_handlers = [
+        handler
+        for handler in app.logger.handlers
+        if getattr(handler, "_devlog_managed", False) and handler.get_name() == "devlog-console"
+    ]
+
+    assert len(console_handlers) == 1
 
 
 def test_no_directory_is_created_inside_the_source_tree(runtime_dirs):
@@ -134,3 +167,25 @@ def test_defaults_are_unchanged_without_configuration(monkeypatch):
 
     assert Path(app.instance_path) == Path(Flask("app").instance_path)
     assert app.config["UPLOAD_FOLDER"].endswith(os.path.join("app", "static", "uploads"))
+
+
+def test_bootstrap_admin_email_is_applied_without_overwriting(runtime_dirs, monkeypatch):
+    from app import create_app
+    from app.extensions import db
+    from app.models import User
+
+    monkeypatch.setenv("ADMIN_EMAIL", " FirstAdmin@Example.com ")
+    first = create_app()
+    with first.app_context():
+        db.create_all()
+
+    second = create_app()
+    with second.app_context():
+        admin = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
+        assert admin.email == "firstadmin@example.com"
+
+    monkeypatch.setenv("ADMIN_EMAIL", "changed@example.com")
+    third = create_app()
+    with third.app_context():
+        admin = db.session.execute(db.select(User).filter_by(username="admin")).scalar_one()
+        assert admin.email == "firstadmin@example.com"

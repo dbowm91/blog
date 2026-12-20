@@ -168,6 +168,6 @@ Returns `404` when the post does not exist.
 
 ## See Also
 
-- [OpenAPI specification](../openapi.yaml) — the full machine-readable spec
+- [OpenAPI specification](../../app/openapi.yaml) — the full machine-readable spec
 - [API routes](../../architecture/routes/api-routes.md) — scope matching and the
   `require_api_key` decorator

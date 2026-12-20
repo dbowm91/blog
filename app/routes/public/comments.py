@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+from typing import cast
+
 from flask import request, redirect, url_for, flash, abort, has_request_context
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -90,7 +92,7 @@ def resolve_reply_parent(post: Post, comment_id: int | None) -> Comment | None:
     depth = parent.depth
     target_depth = min(depth, MAX_COMMENT_DEPTH - 2)
     while depth > target_depth and parent.parent is not None:
-        parent = parent.parent
+        parent = cast(Comment, parent.parent)
         depth -= 1
     if parent.post_id != post.id or not parent.approved:
         return None

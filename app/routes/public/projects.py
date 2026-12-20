@@ -38,11 +38,14 @@ def render_project(
     )
 
 
-def render_portfolio_index() -> ResponseReturnValue:
+def render_portfolio_index(is_homepage: bool = False) -> ResponseReturnValue:
     """Render the portfolio landing page.
 
     The renderer is shared by the project directory and the homepage
-    dispatcher, so the portfolio is built and painted in one place.
+    dispatcher, so the portfolio is built and painted in one place. The
+    directory carries the full inventory; the homepage is the hybrid view,
+    with its own headline, the featured shortlist and a link to the full
+    catalogue rather than a second copy of every row.
     """
     from app.config import APP_DESCRIPTION
 
@@ -52,8 +55,13 @@ def render_portfolio_index() -> ResponseReturnValue:
     portfolio = build_portfolio_model(
         projects,
         site_description=APP_DESCRIPTION,
+        is_homepage=is_homepage,
     )
-    return render_template("projects/portfolio.html", portfolio=portfolio)
+    return render_template(
+        "projects/portfolio.html",
+        portfolio=portfolio,
+        is_homepage=is_homepage,
+    )
 
 
 def register_project_routes(public: Any) -> None:

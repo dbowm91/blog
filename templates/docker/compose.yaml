@@ -11,20 +11,33 @@ services:
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
-      - FLASK_ENV=production
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
-      - CACHE_REDIS_URL=${CACHE_REDIS_URL:-${REDIS_URL:-redis://redis:6379/0}}
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-${REDIS_URL:-redis://redis:6379/0}}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      # Config and secret env files inside the mounted blog_config volume.
+      - DEVLOG_CONFIG=/etc/devlog/config.toml
+      - DEVLOG_ENV_FILE=/etc/devlog/.env
+      - SQLALCHEMY_DATABASE_URI=${SQLALCHEMY_DATABASE_URI:-}
+      - FLASK_ENV=${FLASK_ENV:-production}
+      - DEBUG=${DEBUG:-false}
+      - BASE_URL=${BASE_URL:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - FROM_ADDRESS=${FROM_ADDRESS:-blog@example.com}
+      - SMTP_TIMEOUT=${SMTP_TIMEOUT:-30}
       - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-true}
-      - PROXY_COUNT=${PROXY_COUNT:-1}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CACHE_REDIS_URL=${CACHE_REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/0}
+      - RATE_LIMIT_STORAGE_URI=${RATE_LIMIT_STORAGE_URI:-redis://redis:6379/1}
+      - LOG_FILE_ENABLED=${LOG_FILE_ENABLED:-}
       - ENABLE_SCHEDULER=${ENABLE_SCHEDULER:-false}
+      - PROXY_COUNT=${PROXY_COUNT:-1}
       - HEALTH_CHECK_SECRET=${HEALTH_CHECK_SECRET:-}
       - METRICS_SECRET=${METRICS_SECRET:-}
       - ENABLE_METRICS=${ENABLE_METRICS:-false}
       - API_KEY=${API_KEY:-}
-      - SMTP_HOST=${SMTP_HOST:-}
-      - SMTP_USER=${SMTP_USER:-}
-      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - CDN_URL=${CDN_URL:-}
       - STORAGE_BACKEND=${STORAGE_BACKEND:-local}
       - S3_BUCKET=${S3_BUCKET:-}
       - S3_REGION=${S3_REGION:-}
@@ -33,12 +46,12 @@ services:
       - S3_ENDPOINT=${S3_ENDPOINT:-}
       - S3_PUBLIC_URL=${S3_PUBLIC_URL:-}
       - WEBHOOK_ENCRYPTION_KEY=${WEBHOOK_ENCRYPTION_KEY:-}
+      # Automatic backups compress by default and encrypt when this key is set.
       - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
-      - SQLALCHEMY_DATABASE_URI=${SQLALCHEMY_DATABASE_URI:-}
     volumes:
-      - blog_data:/home/blog/instance
-      - blog_logs:/home/blog/logs
-      - blog_uploads:/home/blog/app/static/uploads
+      - ${BLOG_DATA_VOLUME:-blog_data}:/data
+      - blog_config:/etc/devlog
+      - blog_logs:/var/log/devlog
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s
@@ -69,17 +82,37 @@ services:
     environment:
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
-      - CACHE_REDIS_URL=${CACHE_REDIS_URL:-${REDIS_URL:-redis://redis:6379/0}}
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-${REDIS_URL:-redis://redis:6379/0}}
+      - DEVLOG_CONFIG=/etc/devlog/config.toml
+      - DEVLOG_ENV_FILE=/etc/devlog/.env
+      - FLASK_ENV=${FLASK_ENV:-production}
+      - DEBUG=${DEBUG:-false}
+      - BASE_URL=${BASE_URL:-}
       - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - FROM_ADDRESS=${FROM_ADDRESS:-blog@example.com}
+      - SMTP_TIMEOUT=${SMTP_TIMEOUT:-30}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CACHE_REDIS_URL=${CACHE_REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/0}
+      - CDN_URL=${CDN_URL:-}
+      - STORAGE_BACKEND=${STORAGE_BACKEND:-local}
+      - S3_BUCKET=${S3_BUCKET:-}
+      - S3_REGION=${S3_REGION:-}
+      - S3_ACCESS_KEY=${S3_ACCESS_KEY:-}
+      - S3_SECRET_KEY=${S3_SECRET_KEY:-}
+      - S3_ENDPOINT=${S3_ENDPOINT:-}
+      - S3_PUBLIC_URL=${S3_PUBLIC_URL:-}
+      - WEBHOOK_ENCRYPTION_KEY=${WEBHOOK_ENCRYPTION_KEY:-}
+      - LOG_FILE_ENABLED=${LOG_FILE_ENABLED:-}
+      # run_backup_task uses the same automatic encryption policy as APScheduler.
+      - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
       - PYTHONPATH=/home/blog
     volumes:
-      - blog_data:/home/blog/instance
-      - blog_logs:/home/blog/logs
-      - blog_uploads:/home/blog/app/static/uploads
+      - ${BLOG_DATA_VOLUME:-blog_data}:/data
+      - blog_config:/etc/devlog
+      - blog_logs:/var/log/devlog
     healthcheck:
       test: ["CMD", "celery", "-A", "app.celery_app", "inspect", "ping", "--timeout", "5"]
       interval: 60s
@@ -94,6 +127,8 @@ services:
       - internal
     depends_on:
       redis:
+        condition: service_healthy
+      blog:
         condition: service_healthy
     profiles:
       - production
@@ -111,8 +146,6 @@ services:
       resources:
         limits:
           memory: 128M
-    volumes:
-      - redis_data:/data
     networks:
       - internal
     profiles:
@@ -127,7 +160,8 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      - blog_uploads:/home/blog/app/static/uploads:ro
+      - ${NGINX_CERT_DIR:-./nginx/certs}:/etc/nginx/certs:ro
+      - ${BLOG_DATA_VOLUME:-blog_data}:/data:ro
       - ./logs/nginx:/var/log/nginx
     depends_on:
       blog:
@@ -137,15 +171,36 @@ services:
     profiles:
       - reverse-proxy
 
+  # One-shot runner: schedule externally or use APScheduler, never both.
+  backup:
+    image: ghcr.io/dbowm91/blog:latest
+    restart: "no"
+    labels:
+      org.opencontainers.image.title: "DevLog Backup"
+      org.opencontainers.image.description: "Database and file backup service"
+    volumes:
+      - ${BLOG_DATA_VOLUME:-blog_data}:/data
+      - ./backups:/backups
+    working_dir: /home/blog
+    entrypoint: ["python3", "backup.py", "--dir", "/backups"]
+    environment:
+      - PYTHONPATH=/home/blog
+      - DEVLOG_DATA_DIR=/data
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
+      # Automatic backups compress by default and encrypt when this key is set.
+      # A configured but invalid key fails closed; no plaintext backup is retained.
+      - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
+      - FLASK_ENV=${FLASK_ENV:-production}
+    profiles:
+      - backup
+
 volumes:
   blog_data:
-    name: devlog_data
+    name: blog_data
+  blog_config:
+    name: blog_config
   blog_logs:
-    name: devlog_logs
-  blog_uploads:
-    name: devlog_uploads
-  redis_data:
-    name: devlog_redis
+    name: blog_logs
 
 networks:
   internal:

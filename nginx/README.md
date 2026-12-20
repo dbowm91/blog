@@ -1,48 +1,49 @@
 # Nginx Configuration (Optional)
 
-This directory contains an **optional** nginx reverse proxy configuration for DevLog. It is part of the `reverse-proxy` Compose profile and is **not** part of the core production stack.
+This directory contains the optional nginx reverse proxy for DevLog. It is enabled only by the Compose `reverse-proxy` profile; the default production profile remains available on `127.0.0.1:5000`. A host-level reverse proxy is also supported. See [DEPLOY.md § Reverse Proxy Setup](../DEPLOY.md#9-reverse-proxy-setup).
 
-## When to Use
+## Certificates
 
-- You want to manage nginx inside Docker Compose instead of on the host
-- You have a valid TLS certificate ready to mount
+The bundled nginx config expects these files inside the nginx container:
 
-For most single-host deployments, a host-level reverse proxy (Caddy, nginx, Traefik) is simpler and recommended. See [DEPLOY.md § Reverse Proxy Setup](../DEPLOY.md#9-reverse-proxy-setup).
-
-## Certificate Requirements
-
-The nginx configuration expects TLS certificates at:
-
-```
-/etc/letsencrypt/live/blog.example.com/fullchain.pem
-/etc/letsencrypt/live/blog.example.com/privkey.pem
+```text
+/etc/nginx/certs/fullchain.pem
+/etc/nginx/certs/privkey.pem
 ```
 
-You must mount valid certificates before starting the nginx service. The configuration will fail without them.
+Both Compose files mount `${NGINX_CERT_DIR:-./nginx/certs}:/etc/nginx/certs:ro`. `NGINX_CERT_DIR` defaults to the repository-local `./nginx/certs` directory, relative to the Compose project directory. Put the certificate chain at `fullchain.pem` and the private key at `privkey.pem`. No certificate files are committed; `nginx/certs/.gitkeep` is only a placeholder, and the reverse-proxy service will not start until both files exist.
 
-## Usage
+For a syntax check, create a temporary self-signed test certificate, then run `nginx -t` in the nginx image:
 
 ```bash
-# Start with both production and reverse-proxy profiles
-docker compose --profile production --profile reverse-proxy up -d --build
-
-# Validate nginx config syntax (without starting)
-docker run --rm -v $(pwd)/nginx/nginx.conf:/etc/nginx/nginx.conf:ro \
-  -v $(pwd)/nginx/conf.d:/etc/nginx/conf.d:ro \
+export NGINX_CERT_DIR="${NGINX_CERT_DIR:-./nginx/certs}"
+mkdir -p "$NGINX_CERT_DIR"
+openssl req -x509 -nodes -days 1 -newkey rsa:2048 -keyout "$NGINX_CERT_DIR/privkey.pem" -out "$NGINX_CERT_DIR/fullchain.pem" -subj "/CN=localhost"
+docker run --rm \
+  -v "$(pwd)/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+  -v "$(pwd)/nginx/conf.d:/etc/nginx/conf.d:ro" \
+  -v "$NGINX_CERT_DIR:/etc/nginx/certs:ro" \
   nginx:alpine nginx -t
 ```
 
+The test certificate is not suitable for public traffic. Replace it with a valid certificate before enabling the profile on a public deployment.
+
+## Static and Upload Requests
+
+The generic `/static/` location proxies to `http://blog:5000` with one-year immutable cache headers. Flask serves the static asset paths and owns the application upload/media routes. In the bundled Compose profile, the more specific `/static/uploads/` location aliases local files from the read-only `/data/uploads/` volume, while the attachment regex serves generated `.attachment` files with `Content-Disposition: attachment` and `nosniff`. Other media routes, including download handlers, are proxied to Flask.
+
+nginx chooses an exact location first, then the longest matching prefix; regex locations are checked unless the selected prefix uses `^~`. The upload prefix is longer than the generic static prefix, and the attachment regex remains eligible because the upload prefix is not marked `^~`. These specific upload handlers precede the generic static proxy in `blog.conf`.
+
 ## What It Provides
 
-- TLS termination (requires certificates)
+- TLS termination with externally provisioned certificates
 - HTTP-to-HTTPS redirect
 - Rate limiting (login: 5 req/min, admin: 20 req/min)
 - Security headers (HSTS, CSP, X-Frame-Options, etc.)
-- Static file serving
+- Proxying of Flask static and application routes, with direct aliases for local upload files
 - Gzip compression
 
 ## What It Does NOT Provide
 
-- Automatic certificate management (use Certbot or similar)
-- HTTP-to-HTTPS redirect without valid certificates
-- Any security benefit without proper certificate configuration
+- Automatic certificate management or renewal
+- A valid public certificate when using the temporary test certificate above
