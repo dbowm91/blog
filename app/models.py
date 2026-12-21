@@ -1,3 +1,4 @@
+import hmac
 import uuid
 from datetime import timedelta
 
@@ -115,10 +116,12 @@ class User(UserMixin, db.Model):  # type: ignore[name-defined]
         if not self.backup_codes_hashed:
             return False
         hashed = hashlib.sha256(code.encode()).hexdigest()
-        if hashed in self.backup_codes_hashed:
-            self.backup_codes_hashed.remove(hashed)
-            return True
-        return False
+        if not any(hmac.compare_digest(stored, hashed) for stored in self.backup_codes_hashed):
+            return False
+        self.backup_codes_hashed = [
+            stored for stored in self.backup_codes_hashed if not hmac.compare_digest(stored, hashed)
+        ]
+        return True
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
@@ -941,25 +944,6 @@ class ApiToken(db.Model):  # type: ignore[name-defined]
         if self.expires_at is not None and utc_now() > self.expires_at:
             return False
         return True
-
-    def has_scope(self, scope: str) -> bool:
-        """Check if token has the given scope.
-
-        Supports exact match, ``admin:*`` global wildcard, and category
-        wildcards (e.g. ``posts:*`` grants ``posts:read``).
-        """
-        from app.routes.api.auth import VALID_WILDCARD_SCOPES
-
-        if "admin:*" in self.scopes:
-            return True
-        if scope in self.scopes:
-            return True
-        if ":" in scope:
-            category = scope.split(":", 1)[0]
-            wildcard = f"{category}:*"
-            if wildcard in self.scopes and wildcard in VALID_WILDCARD_SCOPES:
-                return True
-        return False
 
     def __repr__(self) -> str:
         return f"<ApiToken id={self.id} name={self.name!r}>"

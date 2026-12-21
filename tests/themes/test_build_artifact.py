@@ -5,6 +5,7 @@ import subprocess
 import sys
 import venv
 from importlib.resources import files
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
@@ -88,7 +89,7 @@ class TestPackagingConfig:
         assert len(manifest["themes"]) == 56
 
 
-def _build_wheel(tmpdir: Path) -> Path | None:
+def _build_wheel(tmpdir: Path) -> Path:
     project_root = Path(__file__).resolve().parent.parent.parent
     dist_dir = tmpdir / "dist"
     dist_dir.mkdir()
@@ -99,10 +100,13 @@ def _build_wheel(tmpdir: Path) -> Path | None:
         timeout=300,
         cwd=str(project_root),
     )
-    if result.returncode != 0:
-        return None
+    assert result.returncode == 0, (
+        f"Wheel build failed (exit code {result.returncode}):\n"
+        f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    )
     wheels = list(dist_dir.glob("*.whl"))
-    return wheels[0] if wheels else None
+    assert wheels, f"Wheel build succeeded but produced no wheel in {dist_dir}"
+    return wheels[0]
 
 
 def _install_wheel_in_venv(wheel_path: Path, venv_dir: Path) -> Path:
@@ -118,6 +122,7 @@ def _install_wheel_in_venv(wheel_path: Path, venv_dir: Path) -> Path:
 
 
 @pytest.mark.slow
+@pytest.mark.skipif(find_spec("build") is None, reason="optional 'build' package is not installed")
 class TestWheelBuildAndInstall:
     def test_wheel_builds_and_theme_resources_accessible(self, tmp_path: Path) -> None:
         wheel_path = _build_wheel(tmp_path)
@@ -270,7 +275,7 @@ class TestWheelBuildAndInstall:
         assert "OK: external theme override works from wheel" in result.stdout
 
 
-def _build_sdist(tmpdir: Path) -> Path | None:
+def _build_sdist(tmpdir: Path) -> Path:
     project_root = Path(__file__).resolve().parent.parent.parent
     dist_dir = tmpdir / "dist"
     dist_dir.mkdir()
@@ -281,10 +286,13 @@ def _build_sdist(tmpdir: Path) -> Path | None:
         timeout=300,
         cwd=str(project_root),
     )
-    if result.returncode != 0:
-        return None
+    assert result.returncode == 0, (
+        f"Source distribution build failed (exit code {result.returncode}):\n"
+        f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    )
     sdists = list(dist_dir.glob("*.tar.gz"))
-    return sdists[0] if sdists else None
+    assert sdists, f"Source distribution build succeeded but produced no archive in {dist_dir}"
+    return sdists[0]
 
 
 def _list_wheel_theme_names(wheel_path: Path) -> list[str]:
@@ -314,6 +322,7 @@ def _list_sdist_theme_names(sdist_path: Path) -> list[str]:
 
 
 @pytest.mark.slow
+@pytest.mark.skipif(find_spec("build") is None, reason="optional 'build' package is not installed")
 class TestWheelAndSdistCatalogContents:
     def test_wheel_contains_all_56_themes(self, tmp_path: Path) -> None:
         wheel_path = _build_wheel(tmp_path)

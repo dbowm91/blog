@@ -16,9 +16,15 @@ Removal condition: When all legacy global imports are migrated to typed config,
 this module can be deleted. Target: Release 2.
 """
 
-from dotenv import load_dotenv
 
-load_dotenv()
+def _load_environment() -> None:
+    """Populate the process environment from the resolved env file."""
+    from app.config.paths import load_env_file_into_environment
+
+    load_env_file_into_environment()
+
+
+_load_environment()
 
 import os  # noqa: E402
 import warnings  # noqa: E402
@@ -304,11 +310,3 @@ else:
     THEME_DEFAULT_SCHEME = _env("THEME_DEFAULT_SCHEME", "system")
     MAX_FAILED_ATTEMPTS = int(_env("MAX_FAILED_ATTEMPTS", "5"))
     LOCKOUT_DURATION_MINUTES = int(_env("LOCKOUT_DURATION_MINUTES", "15"))
-
-ADMIN_RATE_LIMITS = {
-    "api_write": (100, 60),
-    "api_read": (500, 60),
-    "settings": (50, 60),
-    "post_create": (100, 60),
-    "post_update": (100, 60),
-}

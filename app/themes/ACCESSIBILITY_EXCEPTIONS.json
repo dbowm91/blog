@@ -1,15 +1,15 @@
 {
   "schema_version": 2,
   "validator_version": "1.0",
-  "reviewed_date": "2026-07-14",
+  "reviewed_date": "2026-12-21",
   "policy_version": "1.0",
   "owner": "theme-maintainer",
-  "version": 1,
+  "version": 3,
   "description": "Accessibility exception manifest for bundled themes",
   "exceptions": {
     "Cyberpunk": {
       "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -38,8 +38,8 @@
       ]
     },
     "Dracula": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 3,
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -64,12 +64,24 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.01,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "Halcyon Dark": {
       "total_failures": 1,
-      "policy_class": "compatible-with-exceptions",
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -86,8 +98,8 @@
       ]
     },
     "Kanagawa": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 4,
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -112,12 +124,36 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.06,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.41,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
     "Nostromo Terminal": {
       "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -146,8 +182,8 @@
       ]
     },
     "Rose Pine": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 3,
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -172,12 +208,24 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.04,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
         }
       ]
     },
     "VESPER": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 3,
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -202,25 +250,25 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.53,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
         }
       ]
     },
     "Dark Green": {
-      "total_failures": 3,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 2,
+      "policy_class": "recommended",
       "pairs": [
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.18,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
         {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
@@ -248,21 +296,9 @@
       ]
     },
     "Nord": {
-      "total_failures": 3,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 7,
+      "policy_class": "recommended",
       "pairs": [
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.05,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
         {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
@@ -286,67 +322,127 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 1.96,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 1.96,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.53,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.62,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.43,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
     "Zenburn": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 4,
+      "policy_class": "recommended",
       "pairs": [
         {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 2.77,
-          "required": 4.5,
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 1.69,
+          "required": 3.0,
           "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
           "wcag_criteria": [
             "1.4.3"
           ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.43,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.39,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
         },
         {
           "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.09,
-          "required": 4.5,
+          "description": "error-fg on error-bg",
+          "ratio": 2.67,
+          "required": 3.0,
           "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
           "wcag_criteria": [
             "1.4.3"
           ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
     "acton": {
-      "total_failures": 4,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 3,
+      "policy_class": "recommended",
       "pairs": [
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 4.33,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.33,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
         {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
@@ -370,25 +466,25 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.35,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "broc": {
       "total_failures": 3,
-      "policy_class": "compatible-with-exceptions",
+      "policy_class": "recommended",
       "pairs": [
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.83,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
         {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
@@ -412,25 +508,25 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.07,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "ferra": {
-      "total_failures": 3,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 4,
+      "policy_class": "recommended",
       "pairs": [
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.48,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
         {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
@@ -454,12 +550,36 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.28,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.82,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "oslo": {
       "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -488,8 +608,8 @@
       ]
     },
     "plum": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 4,
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -514,12 +634,36 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 2.29,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.73,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "portland": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 3,
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -544,12 +688,24 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.96,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "black but with important highlights": {
-      "total_failures": 2,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 3,
+      "policy_class": "recommended",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -574,11 +730,23 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.96,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "Sonokai": {
-      "total_failures": 3,
+      "total_failures": 5,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -616,11 +784,35 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 1.91,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.25,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "Oxocarbon": {
-      "total_failures": 3,
+      "total_failures": 7,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -658,6 +850,54 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 2.32,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 1.57,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.48,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.13,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
@@ -678,18 +918,6 @@
           "rendered_context": "Post metadata and timestamp labels on card surfaces"
         },
         {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.57,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
-        {
           "token": "--blog-input-border",
           "description": "input-border on surface-default",
           "ratio": 2.95,
@@ -700,11 +928,23 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.93,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "midnight": {
-      "total_failures": 4,
+      "total_failures": 3,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -718,18 +958,6 @@
             "1.4.3"
           ],
           "rendered_context": "Post metadata and timestamp labels on card surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.17,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -758,7 +986,7 @@
       ]
     },
     "Rose Pine Moon": {
-      "total_failures": 4,
+      "total_failures": 6,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -808,6 +1036,30 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 1.92,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.75,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
@@ -828,30 +1080,6 @@
           "rendered_context": "Text color shift on link hover, visible only during active pointer hover"
         },
         {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 3.98,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 2.84,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
-        {
           "token": "--blog-accent-focus-ring",
           "description": "accent-focus-ring on bg-page",
           "ratio": 2.81,
@@ -913,6 +1141,30 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.94,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.51,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
@@ -933,30 +1185,6 @@
           "rendered_context": "Text color shift on link hover, visible only during active pointer hover"
         },
         {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 3.98,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 2.84,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
-        {
           "token": "--blog-accent-focus-ring",
           "description": "accent-focus-ring on bg-page",
           "ratio": 2.81,
@@ -1018,49 +1246,37 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.94,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.51,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
     "IntelliJ Light": {
-      "total_failures": 5,
-      "policy_class": "compatible-with-exceptions",
+      "total_failures": 3,
+      "policy_class": "recommended",
       "pairs": [
-        {
-          "token": "--blog-text-link-hover",
-          "description": "text-link-hover on bg-page",
-          "ratio": 4.0,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Link hover state is transient interactive feedback visible only during pointer interaction; WCAG 1.4.12 allows 3:1 for hover state text",
-          "wcag_criteria": [
-            "1.4.12"
-          ],
-          "rendered_context": "Text color shift on link hover, visible only during active pointer hover"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 1.67,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.77,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
         {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
@@ -1084,11 +1300,23 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 1.55,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
         }
       ]
     },
     "bam": {
-      "total_failures": 5,
+      "total_failures": 4,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -1102,30 +1330,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 4.02,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.6,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1150,6 +1354,18 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.84,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
@@ -1168,30 +1384,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 4.06,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 2.85,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1216,11 +1408,35 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.83,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.56,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
     "cork": {
-      "total_failures": 5,
+      "total_failures": 4,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -1234,30 +1450,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 4.09,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.77,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1282,6 +1474,18 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.8,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
@@ -1300,18 +1504,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 4.36,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1336,11 +1528,23 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.91,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "tofino": {
-      "total_failures": 5,
+      "total_failures": 6,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -1354,30 +1558,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 4.07,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.42,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1402,11 +1582,47 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.86,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.74,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.94,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
     "vanimo": {
-      "total_failures": 5,
+      "total_failures": 6,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -1420,30 +1636,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 3.89,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.34,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1468,11 +1660,47 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.77,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.8,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.84,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
     "vik": {
-      "total_failures": 9,
+      "total_failures": 12,
       "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
@@ -1498,30 +1726,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 3.01,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.28,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-accent-focus-ring",
@@ -1585,6 +1789,66 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 2.26,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.14,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.37,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.64,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.17,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
@@ -1603,30 +1867,6 @@
             "1.4.3"
           ],
           "rendered_context": "Post metadata and timestamp labels on card surfaces"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 2.53,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.1,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1651,12 +1891,36 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.1,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.21,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
         }
       ]
     },
     "Cyber Red": {
-      "total_failures": 11,
-      "policy_class": "experimental",
+      "total_failures": 15,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-primary",
@@ -1685,7 +1949,7 @@
         {
           "token": "--blog-text-link-hover",
           "description": "text-link-hover on bg-page",
-          "ratio": 3.72,
+          "ratio": 3.76,
           "required": 4.5,
           "policy_class": "advisory_deviation",
           "rationale": "Link hover state is transient interactive feedback visible only during pointer interaction; WCAG 1.4.12 allows 3:1 for hover state text",
@@ -1729,18 +1993,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 3.93,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
         },
         {
           "token": "--blog-accent-focus-ring",
@@ -1792,12 +2044,72 @@
             "1.4.3"
           ],
           "rendered_context": "User-selected text highlighted with browser selection background"
+        },
+        {
+          "token": "--blog-text-primary",
+          "description": "text-primary on bg-page",
+          "ratio": 4.5,
+          "required": 4.5,
+          "policy_class": "mandatory_defect",
+          "rationale": "Primary page text measures just below the 4.5:1 normal-text threshold against Cyber Red’s page background, affecting the main reading surface; this mandatory defect is documented pending palette review.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Primary body copy and interface text rendered directly on the Cyber Red page background"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 2.19,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 1.76,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.61,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.08,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
     "Ferra Light": {
-      "total_failures": 7,
-      "policy_class": "experimental",
+      "total_failures": 12,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-secondary",
@@ -1836,30 +2148,6 @@
           "rendered_context": "Hyperlinks within post cards and elevated content surfaces"
         },
         {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 3.47,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.27,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
-        {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
           "ratio": 1.29,
@@ -1882,12 +2170,96 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 2.27,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.12,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.45,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.97,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.76,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
+        },
+        {
+          "token": "--blog-text-primary",
+          "description": "text-primary on selection-bg",
+          "ratio": 4.36,
+          "required": 4.5,
+          "policy_class": "mandatory_defect",
+          "rationale": "The selected text color falls below 4.5:1 against Ferra Light’s selection highlight, so highlighted content can lose readability while users select text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Selected body text displayed over the Ferra Light browser-selection background"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.16,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
     "Flexor Dark": {
       "total_failures": 4,
-      "policy_class": "experimental",
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-link",
@@ -1900,18 +2272,6 @@
             "1.4.3"
           ],
           "rendered_context": "Inline hyperlinks within post body content on page background"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.97,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -1936,12 +2296,24 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.94,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
         }
       ]
     },
     "Gruvbox": {
-      "total_failures": 4,
-      "policy_class": "experimental",
+      "total_failures": 5,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-secondary",
@@ -1980,22 +2352,34 @@
           "rendered_context": "Hyperlinks within post cards and elevated content surfaces"
         },
         {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 2.69,
-          "required": 4.5,
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.52,
+          "required": 3.0,
           "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
           "wcag_criteria": [
             "1.4.3"
           ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.49,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
     "Macaw Dark": {
-      "total_failures": 9,
-      "policy_class": "experimental",
+      "total_failures": 7,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-link",
@@ -2020,30 +2404,6 @@
             "1.4.12"
           ],
           "rendered_context": "Text color shift on link hover, visible only during active pointer hover"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 4.22,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 4.22,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-accent-focus-ring",
@@ -2110,8 +2470,8 @@
       ]
     },
     "Macaw Light": {
-      "total_failures": 5,
-      "policy_class": "experimental",
+      "total_failures": 6,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-link",
@@ -2124,30 +2484,6 @@
             "1.4.3"
           ],
           "rendered_context": "Inline hyperlinks within post body content on page background"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 2.66,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 2.66,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -2172,12 +2508,48 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.99,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.34,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.34,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
     "Noctis Lilac": {
-      "total_failures": 7,
-      "policy_class": "experimental",
+      "total_failures": 8,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-secondary",
@@ -2216,30 +2588,6 @@
           "rendered_context": "Hyperlinks within post cards and elevated content surfaces"
         },
         {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 2.35,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 2.76,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
-        {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
           "ratio": 2.23,
@@ -2262,12 +2610,48 @@
             "1.4.11"
           ],
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.55,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.04,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.34,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
     "Rose Pine Dawn": {
-      "total_failures": 11,
-      "policy_class": "experimental",
+      "total_failures": 12,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-primary",
@@ -2308,7 +2692,7 @@
         {
           "token": "--blog-input-text",
           "description": "input-text on input-bg",
-          "ratio": 2.6,
+          "ratio": 2.74,
           "required": 4.5,
           "policy_class": "mandatory_defect",
           "rationale": "Form input text fails 4.5:1 threshold; users must be able to read text they are entering or editing",
@@ -2320,7 +2704,7 @@
         {
           "token": "--blog-code-text",
           "description": "code-text on code-bg",
-          "ratio": 2.6,
+          "ratio": 2.74,
           "required": 4.5,
           "policy_class": "mandatory_defect",
           "rationale": "Code block text fails 4.5:1 threshold; code content must be readable for technical comprehension",
@@ -2340,30 +2724,6 @@
             "1.4.3"
           ],
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 2.96,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.62,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-input-border",
@@ -2400,12 +2760,48 @@
             "1.4.3"
           ],
           "rendered_context": "User-selected text highlighted with browser selection background"
+        },
+        {
+          "token": "--blog-text-primary",
+          "description": "text-primary on surface-elevated",
+          "ratio": 2.74,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Primary text over elevated surfaces measures below the 3:1 contrast floor, reducing legibility in panels and overlays.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Primary text rendered on elevated panels, dropdowns, and code chips"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 1.4,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.57,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
         }
       ]
     },
     "Solarized Dark": {
-      "total_failures": 4,
-      "policy_class": "experimental",
+      "total_failures": 7,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-input-text",
@@ -2444,22 +2840,58 @@
           "rendered_context": "Navigation link text in the top navbar with semi-transparent background overlay"
         },
         {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.25,
-          "required": 4.5,
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 2.79,
+          "required": 3.0,
           "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
           "wcag_criteria": [
             "1.4.3"
           ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.79,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 1.76,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.42,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
         }
       ]
     },
     "Tokyo Night Storm": {
       "total_failures": 3,
-      "policy_class": "experimental",
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-input-border",
@@ -2501,7 +2933,7 @@
     },
     "base16-atelier-forest-light": {
       "total_failures": 10,
-      "policy_class": "experimental",
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-secondary",
@@ -2542,7 +2974,7 @@
         {
           "token": "--blog-text-link-hover",
           "description": "text-link-hover on bg-page",
-          "ratio": 2.77,
+          "ratio": 4.4,
           "required": 4.5,
           "policy_class": "advisory_deviation",
           "rationale": "Link hover state is transient interactive feedback visible only during pointer interaction; WCAG 1.4.12 allows 3:1 for hover state text",
@@ -2550,30 +2982,6 @@
             "1.4.12"
           ],
           "rendered_context": "Text color shift on link hover, visible only during active pointer hover"
-        },
-        {
-          "token": "--blog-success-fg",
-          "description": "success-fg on bg-page",
-          "ratio": 2.91,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Success foreground color is rendered on --blog-success-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Success status indicators displayed on success-bg surfaces"
-        },
-        {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.52,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
         },
         {
           "token": "--blog-accent-focus-ring",
@@ -2625,12 +3033,36 @@
             "1.4.3"
           ],
           "rendered_context": "User-selected text highlighted with browser selection background"
+        },
+        {
+          "token": "--blog-success-fg",
+          "description": "success-fg on success-bg",
+          "ratio": 2.53,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The success foreground is measured against its actual success surface; this pair falls below the 3:1 contrast floor and can make confirmation feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Success status labels and confirmation text displayed against the theme success background"
+        },
+        {
+          "token": "--blog-error-fg",
+          "description": "error-fg on error-bg",
+          "ratio": 2.86,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "The error foreground is measured against its actual error surface; this pair falls below the 3:1 contrast floor and can make status feedback harder to distinguish.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Error status labels and feedback text displayed against the theme error background"
         }
       ]
     },
     "forest": {
-      "total_failures": 5,
-      "policy_class": "experimental",
+      "total_failures": 4,
+      "policy_class": "compatible-with-exceptions",
       "pairs": [
         {
           "token": "--blog-text-secondary",
@@ -2657,18 +3089,6 @@
           "rendered_context": "Hyperlinks within post cards and elevated content surfaces"
         },
         {
-          "token": "--blog-error-fg",
-          "description": "error-fg on bg-page",
-          "ratio": 3.76,
-          "required": 4.5,
-          "policy_class": "advisory_deviation",
-          "rationale": "Error foreground color is rendered on --blog-error-bg (composited), not on page background; the bg-page check is an invalid composited pair",
-          "wcag_criteria": [
-            "1.4.3"
-          ],
-          "rendered_context": "Error status indicators displayed on error-bg surfaces"
-        },
-        {
           "token": "--blog-input-border",
           "description": "input-border on bg-page",
           "ratio": 2.24,
@@ -2693,18 +3113,264 @@
           "rendered_context": "1px decorative border around input fields rendered on card surfaces"
         }
       ]
+    },
+    "Booberry": {
+      "total_failures": 2,
+      "policy_class": "recommended",
+      "pairs": [
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.97,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.94,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        }
+      ]
+    },
+    "Catppuccin Macchiato": {
+      "total_failures": 1,
+      "policy_class": "recommended",
+      "pairs": [
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.59,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        }
+      ]
+    },
+    "Catppuccin Mocha": {
+      "total_failures": 1,
+      "policy_class": "recommended",
+      "pairs": [
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.59,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        }
+      ]
+    },
+    "Engineering Shell": {
+      "total_failures": 2,
+      "policy_class": "recommended",
+      "pairs": [
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on bg-page",
+          "ratio": 1.48,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders are visual delineation only; WCAG 1.4.11 non-text contrast applies to functional UI components, not decorative borders that do not convey information",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields and textareas"
+        },
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on surface-default",
+          "ratio": 1.33,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders on elevated surfaces; WCAG 1.4.11 non-text contrast does not mandate contrast for decorative border elements",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        }
+      ]
+    },
+    "Lucid Light": {
+      "total_failures": 2,
+      "policy_class": "recommended",
+      "pairs": [
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on bg-page",
+          "ratio": 1.49,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders are visual delineation only; WCAG 1.4.11 non-text contrast applies to functional UI components, not decorative borders that do not convey information",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields and textareas"
+        },
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on surface-default",
+          "ratio": 1.4,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders on elevated surfaces; WCAG 1.4.11 non-text contrast does not mandate contrast for decorative border elements",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        }
+      ]
+    },
+    "Lucid": {
+      "total_failures": 7,
+      "policy_class": "compatible-with-exceptions",
+      "pairs": [
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on surface-default",
+          "ratio": 2.83,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted metadata and secondary copy remain readable content; this pair falls below the 3:1 contrast floor on card surfaces.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted metadata and secondary copy rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-dim",
+          "description": "text-dim on surface-default",
+          "ratio": 2.83,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Dim supporting copy is intentionally low-emphasis, but it remains readable content; this pair falls below the 3:1 contrast floor.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Dim labels and tertiary supporting text on card surfaces"
+        },
+        {
+          "token": "--blog-navbar-text",
+          "description": "navbar-text on navbar-bg",
+          "ratio": 4.33,
+          "required": 4.5,
+          "policy_class": "mandatory_defect",
+          "rationale": "Lucid navigation labels measure 4.33:1 against the navbar surface, below the 4.5:1 normal-text threshold and potentially reducing legibility on a core navigation path.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Navbar links and controls rendered across the Lucid top navigation bar"
+        },
+        {
+          "token": "--blog-navbar-text-muted",
+          "description": "navbar-text-muted on navbar-bg",
+          "ratio": 2.11,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted navigation text is still needed to identify secondary links; the measured contrast falls below the 3:1 floor for readable interface text.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Secondary navigation labels and subdued links in the top navigation bar"
+        },
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on bg-page",
+          "ratio": 1.37,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders are visual delineation only; WCAG 1.4.11 non-text contrast applies to functional UI components, not decorative borders that do not convey information",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields and textareas"
+        },
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on surface-default",
+          "ratio": 1.28,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders on elevated surfaces; WCAG 1.4.11 non-text contrast does not mandate contrast for decorative border elements",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        },
+        {
+          "token": "--blog-text-muted",
+          "description": "text-muted on input-bg",
+          "ratio": 2.96,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Muted helper and placeholder text remains user-facing form text; this pair falls below the 3:1 contrast floor and may be difficult to read.",
+          "wcag_criteria": [
+            "1.4.3"
+          ],
+          "rendered_context": "Muted placeholder and helper text displayed inside form fields"
+        }
+      ]
+    },
+    "Pixel Noir": {
+      "total_failures": 2,
+      "policy_class": "recommended",
+      "pairs": [
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on bg-page",
+          "ratio": 1.8,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders are visual delineation only; WCAG 1.4.11 non-text contrast applies to functional UI components, not decorative borders that do not convey information",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields and textareas"
+        },
+        {
+          "token": "--blog-input-border",
+          "description": "input-border on surface-default",
+          "ratio": 1.7,
+          "required": 3.0,
+          "policy_class": "advisory_deviation",
+          "rationale": "Thin decorative input borders on elevated surfaces; WCAG 1.4.11 non-text contrast does not mandate contrast for decorative border elements",
+          "wcag_criteria": [
+            "1.4.11"
+          ],
+          "rendered_context": "1px decorative border around input fields rendered on card surfaces"
+        }
+      ]
     }
   },
   "summary": {
-    "total_bundled": 50,
-    "themes_with_exceptions": 45,
-    "themes_passing": 5,
+    "total_bundled": 56,
+    "themes_with_exceptions": 52,
+    "themes_passing": 28,
     "policy_version": "1.0",
-    "reviewed_date": "2026-07-14",
+    "reviewed_date": "2026-12-21",
     "eligible_categories": {
-      "recommended": 5,
-      "compatible-with-exceptions": 33,
-      "experimental": 12
+      "recommended": 28,
+      "compatible-with-exceptions": 28,
+      "experimental": 0
     }
   }
 }

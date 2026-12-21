@@ -4,7 +4,14 @@ Configuration is centralized in `config.toml` with environment variable override
 
 ## Typed Configuration System
 
-The codebase has a typed configuration system at `app/config/` that provides structured, validated configuration management. There is no `app/config.py` — the legacy globals live in `app/config_legacy.py` and are re-exported via `app/config/__init__.py` for backward compatibility.
+The codebase has a typed configuration system at `app/config/` that provides
+structured, validated configuration management. There is no `app/config.py` —
+the legacy globals live in `app/config_legacy.py` and are re-exported via
+`app/config/__init__.py` for backward compatibility.
+
+Legacy names are resolved through the package-level `__getattr__` and cached in
+`app.config`'s module globals; patching `app.config_legacy` after a name's first
+read does not change what `app.config` exposes.
 
 ### Package Structure
 
@@ -117,6 +124,10 @@ does beat the value in `config.toml`. Blank process-environment and env-file val
 not overrides: they fall through before type coercion. Required blank secrets remain unset
 and still fail the app factory checks. To clear a configured value, edit `config.toml` or
 use an explicit CLI override rather than relying on an empty environment value.
+
+Malformed integer values for `database_pool_size`, `database_max_overflow`,
+`database_pool_recycle` and `proxy_count` log a warning and fall back to their
+dataclass defaults instead of aborting startup.
 
 `DEVLOG_CONFIG` is the canonical config-file path variable; `DEVLOG_CONFIG_FILE` remains
 a compatibility alias. An explicit `create_app(config_path=..., env_file=...)` call takes
@@ -278,22 +289,14 @@ external rotator because the application does not rotate files itself.
 | `LOGIN_FAILURE_DELAY` | `LOGIN_FAILURE_DELAY` | `0.05` | Delay on failed login (seconds; `app/config_legacy.py` enforces a 0.1s minimum via `max(LOGIN_FAILURE_DELAY, 0.1)`) |
 | `TOKEN_ENUMERATION_DELAY` | - | `0.1` | Delay to prevent token enumeration |
 
-### Admin Rate Limits
+### Rate Limits
 
-The `ADMIN_RATE_LIMITS` dict in `app/config_legacy.py` defines per-endpoint rate limits as `(requests, seconds)` tuples:
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `api_write` | `(100, 60)` | Write API calls per minute |
-| `api_read` | `(500, 60)` | Read API calls per minute |
-| `settings` | `(50, 60)` | Settings updates per minute |
-| `post_create` | `(100, 60)` | Post creation per minute |
-| `post_update` | `(100, 60)` | Post updates per minute |
-
-There is deliberately **no** `login` key. The login routes are not rate limited
-by the application — the deployment is expected to sit behind a reverse proxy
-or WAF that limits them. The per-account lockout (`MAX_FAILED_ATTEMPTS`,
-`LOCKOUT_DURATION_MINUTES`) is the control the application keeps.
+Rate limits are applied with Flask-Limiter. Public read routes use
+`PUBLIC_READ_LIMIT` from `app/middleware/rate_limit.py`; API route modules
+define `DEFAULT_LIMIT` and `WRITE_LIMIT` locally (for example,
+`app/routes/api/posts.py`). Login routes have no application request limit;
+deployments rely on reverse-proxy or WAF limits, while per-account lockout
+remains controlled by `MAX_FAILED_ATTEMPTS` and `LOCKOUT_DURATION_MINUTES`.
 
 ### Comment Settings
 
@@ -378,6 +381,10 @@ The `PathsConfig` section in `app/config/model.py` allows overriding derived fil
 | Exports | `paths.exports_dir` | `DEVLOG_EXPORTS_DIR` | Export output directory |
 
 There is no `paths.data_root` and no `paths.config_dir`; the config file and env file
-locations are resolved by `app/config/paths.py`, not by the `[paths]` section.
+locations are resolved by `app/config/paths.py`, not by the `[paths]` section. That module
+owns both env-file resolution via `resolve_env_file_path()` and loading into the process
+environment via `load_env_file_into_environment()`. `run.py` and `app/config_legacy.py`
+both use this shared loader, so every entry point starts from the same environment; a
+variable already exported in the process environment takes precedence over the file.
 
 See `app/filesystem/layout.py` for the `RuntimePaths` dataclass and `InstallMode` enum. CLI commands: `devlog paths status`, `devlog paths discover-legacy`, `devlog paths migrate`, `devlog paths check`.

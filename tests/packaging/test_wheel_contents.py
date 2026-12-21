@@ -221,6 +221,17 @@ class TestWheelContents:
         manifest_files = [f for f in wheel_contents if "catalog_manifest.json" in f]
         assert manifest_files, "Wheel missing catalog_manifest.json"
 
+    def test_theme_count_matches_catalog_manifest(self, wheel_path, wheel_contents):
+        manifest_path = next(f for f in wheel_contents if f.endswith("catalog_manifest.json"))
+        with zipfile.ZipFile(wheel_path, "r") as zf:
+            manifest = json.loads(zf.read(manifest_path))
+
+        theme_files = [
+            f for f in wheel_contents if f.startswith("app/themes/bundled/") and f.endswith(".toml")
+        ]
+        assert len(manifest["themes"]) == manifest["theme_count"]
+        assert len(theme_files) == manifest["theme_count"]
+
 
 class TestSensitiveFilesExcluded:
     """Wheel must not contain sensitive or repository-only files."""

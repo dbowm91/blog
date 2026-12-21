@@ -66,7 +66,7 @@ class SearchRebuildResult(OperationResult):
 @dataclass(frozen=True)
 class MigrationStatusResult(OperationResult):
     current_head: str = ""
-    pending_count: int = 0
+    pending_count: int | None = None
 
 
 @dataclass(frozen=True)

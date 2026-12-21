@@ -378,13 +378,21 @@ def _coerce_value(value: str, target_type: type) -> Any:
         try:
             return int(value)
         except (ValueError, TypeError):
-            return value
+            raise ValueError(f"{value!r} is not a valid integer")
     if target_type is float:
         try:
             return float(value)
         except (ValueError, TypeError):
-            return value
+            raise ValueError(f"{value!r} is not a valid number")
     return value
+
+
+def _coerce_int_or_default(value: str, default: int, field_name: str) -> int:
+    try:
+        return _coerce_value(value, int)
+    except ValueError:
+        logger.warning("Invalid value for %s: %r. Using the default.", field_name, value)
+        return default
 
 
 def _resolve_database_uri(raw: dict) -> str:
@@ -395,9 +403,12 @@ def _resolve_database_uri(raw: dict) -> str:
     explicit_db = os.environ.get("DEVLOG_DATABASE_PATH", "")
     if explicit_db:
         return f"sqlite:///{Path(explicit_db).resolve()}"
-    data_dir = os.environ.get("DEVLOG_DATA_DIR", "")
+    configured_db = raw.get("paths_database_path")
+    if configured_db:
+        return f"sqlite:///{Path(str(configured_db)).resolve()}"
+    data_dir = os.environ.get("DEVLOG_DATA_DIR", "") or raw.get("paths_data_dir") or ""
     if data_dir:
-        db_path = Path(data_dir).resolve() / "devlog.sqlite3"
+        db_path = Path(str(data_dir)).resolve() / "devlog.sqlite3"
     else:
         db_path = Path.cwd() / "data" / "devlog.sqlite3"
     return f"sqlite:///{db_path}"
@@ -478,10 +489,6 @@ def _build_section(
     for toml_key, dc_field_name in field_map.items():
         if dc_field_name not in dc_fields:
             continue
-        # The section-prefixed key is authoritative: it is what environment
-        # and CLI overrides write, so preferring it keeps the documented
-        # precedence (env > config file > defaults). The bare key is the
-        # fallback for callers that only populate flat keys.
         value = None
         found = False
         for candidate in (f"{prefix}_{toml_key}" if prefix else None, toml_key):
@@ -493,24 +500,31 @@ def _build_section(
             continue
 
         target_type = _resolve_field_type(dc_fields[dc_field_name].type)
-        if target_type is bool:
-            kwargs[dc_field_name] = (
-                value if isinstance(value, bool) else _coerce_value(str(value), bool)
+        try:
+            if target_type is bool:
+                kwargs[dc_field_name] = (
+                    value if isinstance(value, bool) else _coerce_value(str(value), bool)
+                )
+            elif target_type is int:
+                kwargs[dc_field_name] = (
+                    value
+                    if isinstance(value, int) and not isinstance(value, bool)
+                    else _coerce_value(str(value), int)
+                )
+            elif target_type is float:
+                kwargs[dc_field_name] = (
+                    value if isinstance(value, float) else _coerce_value(str(value), float)
+                )
+            elif target_type in (dict, list):
+                kwargs[dc_field_name] = value
+            else:
+                kwargs[dc_field_name] = value if isinstance(value, str) else str(value)
+        except ValueError:
+            logger.warning(
+                "Invalid value for %s: %r. Using the default.",
+                dc_field_name,
+                value,
             )
-        elif target_type is int:
-            kwargs[dc_field_name] = (
-                value
-                if isinstance(value, int) and not isinstance(value, bool)
-                else _coerce_value(str(value), int)
-            )
-        elif target_type is float:
-            kwargs[dc_field_name] = (
-                value if isinstance(value, float) else _coerce_value(str(value), float)
-            )
-        elif target_type in (dict, list):
-            kwargs[dc_field_name] = value
-        else:
-            kwargs[dc_field_name] = value if isinstance(value, str) else str(value)
     return dataclass_type(**kwargs)
 
 
@@ -561,9 +575,21 @@ def _build_config(raw: dict, secrets: dict) -> DevLogConfig:
 
     database_section = DatabaseConfig(
         uri=db_uri,
-        pool_size=_coerce_value(str(raw.get("database_pool_size", 10)), int),
-        max_overflow=_coerce_value(str(raw.get("database_max_overflow", 20)), int),
-        pool_recycle=_coerce_value(str(raw.get("database_pool_recycle", 3600)), int),
+        pool_size=_coerce_int_or_default(
+            str(raw.get("database_pool_size", DatabaseConfig.pool_size)),
+            DatabaseConfig.pool_size,
+            "database_pool_size",
+        ),
+        max_overflow=_coerce_int_or_default(
+            str(raw.get("database_max_overflow", DatabaseConfig.max_overflow)),
+            DatabaseConfig.max_overflow,
+            "database_max_overflow",
+        ),
+        pool_recycle=_coerce_int_or_default(
+            str(raw.get("database_pool_recycle", DatabaseConfig.pool_recycle)),
+            DatabaseConfig.pool_recycle,
+            "database_pool_recycle",
+        ),
     )
 
     redis_section = RedisConfig(
@@ -587,11 +613,11 @@ def _build_config(raw: dict, secrets: dict) -> DevLogConfig:
     elif "SESSION_COOKIE_SECURE" in raw:
         session_cookie_secure = _coerce_value(str(raw["SESSION_COOKIE_SECURE"]), bool)
 
-    proxy_count = 1
+    proxy_count = DevLogConfig.proxy_count
     if "proxy_count" in raw:
-        proxy_count = _coerce_value(str(raw["proxy_count"]), int)
+        proxy_count = _coerce_int_or_default(str(raw["proxy_count"]), proxy_count, "proxy_count")
     elif "PROXY_COUNT" in raw:
-        proxy_count = _coerce_value(str(raw["PROXY_COUNT"]), int)
+        proxy_count = _coerce_int_or_default(str(raw["PROXY_COUNT"]), proxy_count, "proxy_count")
 
     testing = False
     if "testing" in raw:

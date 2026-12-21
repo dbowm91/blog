@@ -43,11 +43,6 @@ def generate_image_variants(self: Any, filename: str) -> bool:
     storage = get_storage()
     try:
         if isinstance(storage, LocalStorageBackend):
-            # The variants are written beside the original. The folder is the
-            # application's own upload folder, which is not always the folder
-            # in the source tree: a deployment that keeps its media in a data
-            # directory had its variants written to the wrong place, and the
-            # image that was served was never the one that was resized.
             upload_folder = storage.base_dir
             filepath = os.path.join(upload_folder, filename)
             if not os.path.exists(filepath):
@@ -234,11 +229,9 @@ def deliver_webhook_task(self: Any, webhook_event_id: int) -> bool:
             db.session.commit()
             return True
 
-        # Collect IDs before dispatch to avoid DetachedInstanceError under
-        # eager Celery execution where child task may close the session.
+        # Snapshot IDs before dispatch because eager execution may close the session.
         webhook_ids = [w.id for w in webhooks]
 
-        # Dispatch individual webhook deliveries for per-webhook retry
         for webhook_id in webhook_ids:
             deliver_single_webhook_task.delay(webhook_event_id, webhook_id)
 
@@ -269,7 +262,6 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
         if not event or not webhook:
             return False
 
-        # SSRF Protection: validate URL before making request
         is_safe, reason = is_safe_webhook_url(webhook.url)
         if not is_safe:
             from urllib.parse import urlparse
@@ -284,18 +276,18 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
             event.delivery_attempts += 1
             event.failed_deliveries += 1
             db.session.commit()
+            _update_delivery_status(event, db)
             return False
 
-        # Get the webhook secret (already decrypted via property)
         secret = webhook.secret
         if not secret:
             logger.warning("No secret configured for webhook %s, skipping", webhook.name)
             event.delivery_attempts += 1
             event.failed_deliveries += 1
             db.session.commit()
+            _update_delivery_status(event, db)
             return False
 
-        # Prepare headers with HMAC signature
         payload = event.payload
         headers = {
             "Content-Type": "application/json",
@@ -309,7 +301,7 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
                 json=payload,
                 headers=headers,
                 timeout=WEBHOOK_TIMEOUT,
-                allow_redirects=False,  # Prevent redirect-based SSRF
+                allow_redirects=False,
             )
             try:
                 event.delivery_attempts += 1
@@ -333,6 +325,7 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
         event_obj = db.session.get(WebhookEvent, webhook_event_id) if webhook_event_id else None
         if event_obj is not None:
             event_obj.failed_deliveries += 1
+            db.session.commit()
             _update_delivery_status(event_obj, db)
         logger.error("Webhook delivery to %s failed after max retries", webhook_name)
         return False
@@ -343,6 +336,7 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
         event_obj = db.session.get(WebhookEvent, webhook_event_id) if webhook_event_id else None
         if event_obj is not None:
             event_obj.failed_deliveries += 1
+            db.session.commit()
             _update_delivery_status(event_obj, db)
         logger.error("Unexpected error delivering webhook to %s: %s", webhook_name, e)
         return False
@@ -377,6 +371,7 @@ def _update_delivery_status(event: Any, db: Any) -> None:
     total_count = len(webhooks)
     if total_count == 0:
         event.delivery_status = None
+        db.session.commit()
         return
 
     completed_count = event.successful_deliveries + event.failed_deliveries

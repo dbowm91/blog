@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 import secrets
-import stat
 from pathlib import Path
 
 
@@ -50,37 +49,55 @@ def resolve_secrets(inp: object, existing: dict[str, str] | None = None) -> dict
     return result
 
 
+def _create_temp_file(path: Path) -> tuple[int, Path]:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    for _ in range(10):
+        tmp = path.with_name(f".{path.name}.{secrets.token_hex(16)}.tmp")
+        try:
+            return os.open(tmp, flags, 0o600), tmp
+        except FileExistsError:
+            continue
+    raise FileExistsError(f"Unable to create a unique temporary file for {path}")
+
+
 def write_env_file(path: Path, secrets_dict: dict[str, str]) -> None:
+    if path.is_symlink():
+        raise OSError(f"Refusing to replace symlink at {path}")
+
     path.parent.mkdir(parents=True, exist_ok=True)
+    updates = {key: str(value) for key, value in secrets_dict.items()}
+    existing_lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    lines: list[str] = []
+    written: set[str] = set()
 
-    lines = [
-        f"SECRET_KEY={secrets_dict.get('SECRET_KEY', '')}",
-        f"ADMIN_PASSWORD={secrets_dict.get('ADMIN_PASSWORD', '')}",
-    ]
-    if secrets_dict.get("ADMIN_EMAIL"):
-        lines.append(f"ADMIN_EMAIL={secrets_dict['ADMIN_EMAIL']}")
+    for line in existing_lines:
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#") and "=" in line:
+            key = line.partition("=")[0].strip()
+            if key in updates:
+                if key not in written:
+                    lines.append(f"{key}={updates[key]}")
+                    written.add(key)
+                continue
+        lines.append(line)
 
-    if secrets_dict.get("HEALTH_CHECK_SECRET"):
-        lines.append(f"HEALTH_CHECK_SECRET={secrets_dict['HEALTH_CHECK_SECRET']}")
-    if secrets_dict.get("METRICS_SECRET"):
-        lines.append(f"METRICS_SECRET={secrets_dict['METRICS_SECRET']}")
-    if secrets_dict.get("SMTP_PASSWORD"):
-        lines.append(f"SMTP_PASSWORD={secrets_dict['SMTP_PASSWORD']}")
-    if secrets_dict.get("BACKUP_ENCRYPTION_KEY"):
-        lines.append(f"BACKUP_ENCRYPTION_KEY={secrets_dict['BACKUP_ENCRYPTION_KEY']}")
-    if secrets_dict.get("S3_ACCESS_KEY"):
-        lines.append(f"S3_ACCESS_KEY={secrets_dict['S3_ACCESS_KEY']}")
-    if secrets_dict.get("S3_SECRET_KEY"):
-        lines.append(f"S3_SECRET_KEY={secrets_dict['S3_SECRET_KEY']}")
+    for key, value in updates.items():
+        if key not in written:
+            lines.append(f"{key}={value}")
 
-    content = "\n".join(lines) + "\n"
-    tmp = path.with_suffix(".tmp")
+    content = "\n".join(lines) + ("\n" if lines else "")
+    fd, tmp = _create_temp_file(path)
     try:
-        with open(tmp, "w") as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(content)
-        os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, path)
     except BaseException:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
         try:
             tmp.unlink(missing_ok=True)
         except OSError:

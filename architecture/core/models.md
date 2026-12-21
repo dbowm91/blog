@@ -1,6 +1,6 @@
 # Database Models (`app/models.py`)
 
-The application uses 23 SQLAlchemy ORM models:
+The application uses 25 SQLAlchemy ORM models:
 
 ## Model Overview
 
@@ -29,6 +29,7 @@ The application uses 23 SQLAlchemy ORM models:
 | `Series` | Post series | name, slug, description |
 | `PostSeries` | Series-post mapping | series_id, post_id, order_index |
 | `Comment` | Post comments | post_id, parent_id, author_name, content |
+| `CommentRule` | Comment moderation rules | pattern, action, enabled, note |
 | `ApiToken` | API authentication tokens | name, token_hash, scopes, expires_at, revoked_at |
 
 ## Relationships
@@ -550,8 +551,6 @@ class ApiToken(db.Model):
 
     def is_valid(self) -> bool:
         """Check if token is valid (not expired and not revoked)."""
-    def has_scope(self, scope: str) -> bool:
-        """Check if token has the given scope. 'admin:*' matches all scopes."""
 
     __repr__()  # Returns <ApiToken id={self.id} name={self.name!r}>
 ```

@@ -64,7 +64,7 @@ _DOCKER_SERVICES = {
 }
 
 
-def run_command(cmd: list[str], *, timeout: int = 30) -> tuple[int, str, str]:
+def run_command(cmd: list[str], *, timeout: int | None = 30) -> tuple[int, str, str]:
     try:
         result = subprocess.run(
             cmd,
@@ -78,6 +78,24 @@ def run_command(cmd: list[str], *, timeout: int = 30) -> tuple[int, str, str]:
         return -1, "", f"Command not found: {cmd[0]}"
     except subprocess.TimeoutExpired:
         return -2, "", f"Command timed out after {timeout}s"
+
+
+def follow_command(cmd: list[str]) -> tuple[int, str]:
+    """Run a command with the terminal attached until the operator interrupts it."""
+    try:
+        process = subprocess.Popen(cmd)
+    except FileNotFoundError:
+        return -1, f"Command not found: {cmd[0]}"
+    try:
+        return process.wait(), ""
+    except KeyboardInterrupt:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        return 0, ""
 
 
 def detect_backend(
@@ -426,7 +444,9 @@ def get_logs(
         cmd.extend(["-u", unit_name, "--no-pager", "-n", str(tail)])
         if follow:
             cmd.append("-f")
-        rc, stdout, stderr = run_command(cmd, timeout=10 if follow else 30)
+            rc, message = follow_command(cmd)
+            return rc == 0, message
+        rc, stdout, stderr = run_command(cmd, timeout=30)
         return rc == 0, stdout or stderr
 
     if backend == ServiceBackend.DOCKER:
@@ -437,7 +457,9 @@ def get_logs(
         cmd = [*base, "logs", f"--tail={tail}", service_name]
         if follow:
             cmd.append("--follow")
-        rc, stdout, stderr = run_command(cmd, timeout=10 if follow else 30)
+            rc, message = follow_command(cmd)
+            return rc == 0, message
+        rc, stdout, stderr = run_command(cmd, timeout=30)
         return rc == 0, stdout or stderr
 
     if backend == ServiceBackend.FOREGROUND:

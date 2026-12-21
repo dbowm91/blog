@@ -1,28 +1,8 @@
-# Lucid Light — the light palette of the Lucid skin.
-#
-# The dark counterpart of `Lucid.toml`, and the same palette read on
-# paper. Every value is a published value of the cybrcore palette
-# (https://github.com/cybrcore/cybrcolors), and the comment on each
-# line names the palette's own code for it.
-#
-# The inks are the palette's black and the metal's greys: on paper the
-# text is the ground's own ink and the metadata is the metal.
-#
-# The accents deepen to the palette's middle tier. That tier is the
-# base colour at forty per cent over the black, which is exactly what
-# the palette publishes for each hue — re1 for red, cy1 for cyan and so
-# on — and it is the tier that carries ink on a ground this light. The
-# base tier is kept for the blocks that carry the colour, because a
-# block carries the ground's ink on it and carries its own contrast
-# with it.
-#
-# The ground is the one surface the palette does not name. The
-# palette's own white is #898D99, a mid grey, and a reading surface
-# has to be paper; so the paper is the wallpaper seen through a sheet,
-# and everything written on it is the palette's.
-#
-# The skin brings the geometry and the type; this theme brings the
-# surfaces and the ink. They are separate settings.
+# Lucid Light uses cybrcore's published palette (https://github.com/cybrcore/cybrcolors); inline codes map values to the source.
+# Its inks are the palette's black and metal greys; middle-tier accents carry text on the light ground.
+# Accent blocks use base-tier colours because they carry the ground's contrasting ink.
+# Paper is an unnamed ground (the palette's "white" is mid-grey #898D99), with wallpaper visible through it.
+# The Lucid skin owns geometry and type; this theme owns surfaces and ink.
 
 [general]
 background = "#EDEEF3"          # the paper

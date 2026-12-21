@@ -52,6 +52,9 @@ Extracted from CLI handlers into reusable, testable services at `app/services/op
 | `transfer.py` | Site data export/import with atomic writes |
 | `themes.py` | Theme list/validate/inspect/refresh/paths/accessibility facade |
 | `backup.py` | Backup creation and verification with structured results |
+| `deploy.py` | Deployment render/install/check and the service lifecycle operations |
+| `onboard.py` | Installation detection, onboarding plan generation, apply and resume |
+| `doctor.py` | Diagnostic check registry, execution engine, safe fixes and detail redaction |
 
 Service functions never depend on Click, terminal output, or process exit. They require Flask application context, return typed `OperationResult` subclasses, and use `commit_with_rollback()` for transaction boundaries.
 

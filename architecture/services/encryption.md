@@ -4,7 +4,7 @@ Exception classes and encryption modules used across the codebase.
 
 ## Exception Classes
 
-### `EncryptionError` (`app/services/encryption.py:16-19`)
+### `EncryptionError` (`app/services/encryption.py`)
 
 Raised when AES-256-GCM encryption or decryption fails for TOTP secret protection.
 
@@ -16,7 +16,7 @@ class EncryptionError(Exception):
 
 **Used by:** `app/services/encryption.py` functions (`encrypt()`, `decrypt()`) when the encryption key cannot be loaded from `SECRET_KEY` config or crypto operations fail.
 
-### `WebhookEncryptionError` (`app/webhook_encryption.py:16-19`)
+### `WebhookEncryptionError` (`app/webhook_encryption.py`)
 
 Raised when AES-256-GCM encryption or decryption fails for webhook secret protection.
 
@@ -28,7 +28,7 @@ class WebhookEncryptionError(Exception):
 
 **Used by:** `app/webhook_encryption.py` functions (`encrypt_webhook_secret()`, `decrypt_webhook_secret()`) when `WEBHOOK_ENCRYPTION_KEY` is not configured, is invalid length, or crypto operations fail.
 
-### `ConfigurationError` (`app/services/search/__init__.py:7-10`)
+### `ConfigurationError` (`app/services/search/__init__.py`)
 
 Raised when the search provider is misconfigured.
 

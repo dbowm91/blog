@@ -152,3 +152,21 @@ class TestOutput:
         buf = io.StringIO()
         render(r, json_mode=False, file=buf)
         assert "OK" in buf.getvalue()
+
+    def test_render_human_quiet_suppresses_success(self):
+        r = Result.success(code="x", summary="OK")
+        buf = io.StringIO()
+        render_human(r, file=buf, quiet=True)
+        assert buf.getvalue() == ""
+
+    def test_render_human_quiet_keeps_failure(self):
+        r = Result.failure(code="x", summary="Failed")
+        buf = io.StringIO()
+        render_human(r, file=buf, quiet=True)
+        assert "Error: Failed" in buf.getvalue()
+
+    def test_render_json_ignores_quiet(self):
+        r = Result.success(code="x", summary="OK")
+        buf = io.StringIO()
+        render(r, json_mode=True, file=buf, quiet=True)
+        assert json.loads(buf.getvalue())["ok"] is True

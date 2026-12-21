@@ -1,10 +1,6 @@
 export function initMobileMenu() {
-    // The classic menu is the classic layout's. The shell has its own way
-    // into the navigator — a drawer, with its own scrim — and the shell's
-    // stylesheet does not draw the classic button at all. Building the
-    // classic menu here would leave a hidden button and a full-viewport
-    // scrim in the document, and two document-level listeners answering for
-    // a menu that can never be opened.
+    // The shell has its own drawer; the classic menu button is absent there.
+    // Avoid an unreachable button, scrim and duplicate document listeners.
     if (document.body.classList.contains('public-shell')) return;
 
     const mobileMenuToggle = document.createElement('button');
@@ -24,11 +20,8 @@ export function initMobileMenu() {
         mobileMenuToggle.setAttribute('aria-controls', navLinks.id);
         navContainer.appendChild(mobileMenuToggle);
 
-        // The scrim that dims the page behind the open menu. It is a
-        // body-level element rather than a pseudo-element of the menu: the
-        // panel sits inside the navbar stacking context, so a scrim declared
-        // on the panel would paint over the menu links, and a tap on it
-        // would count as a click inside the menu.
+        // Keep the scrim at body level, below the navbar stacking context, so
+        // links stay clickable and backdrop taps count as outside clicks.
         const backdrop = document.createElement('div');
         backdrop.className = 'mobile-menu-backdrop';
         document.body.appendChild(backdrop);

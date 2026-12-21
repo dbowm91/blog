@@ -98,8 +98,10 @@ Browser-level tests belong under `tests/e2e/` on the e2e app's own
 pytest run can fail on a full disk, which looks like an unrelated error.
 
 **`.env` is required and gitignored.** `config.toml` is gitignored too; only
-`config.toml.example` is committed. `python-dotenv` auto-loads `.env`, so
-exporting the variables manually is optional but harmless.
+`config.toml.example` is committed. The app resolves and loads the env file
+automatically (`DEVLOG_ENV_FILE`, then the system, XDG and home paths, then the
+working-directory `.env`), so exporting the variables manually is optional but
+harmless.
 
 **Test credentials.** Every test reads `os.environ["ADMIN_PASSWORD"]`. The
 standard values are `test-password-123` and

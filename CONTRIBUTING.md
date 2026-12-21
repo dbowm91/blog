@@ -46,8 +46,10 @@ export SECRET_KEY=test-secret-key-test-secret-key-1234
 python run.py
 ```
 
-`python-dotenv` loads `.env` automatically, so `SECRET_KEY` and
-`ADMIN_PASSWORD` only need to be exported when `.env` is absent.
+`.env` is loaded automatically — `app/config_legacy.py` resolves it through
+`resolve_env_file_path()` (`DEVLOG_ENV_FILE`, then the system, XDG and home
+paths, then the working-directory `.env`) — so `SECRET_KEY` and
+`ADMIN_PASSWORD` only need to be exported when no env file supplies them.
 
 ## Running Tests
 
@@ -59,11 +61,15 @@ ADMIN_PASSWORD=test-password-123 SECRET_KEY=test-secret-key-test-secret-key-1234
 ADMIN_PASSWORD=test-password-123 SECRET_KEY=test-secret-key-test-secret-key-1234 .venv/bin/python -m pytest tests/ --ignore=tests/e2e -v
 
 # With coverage
-ADMIN_PASSWORD=test-password-123 SECRET_KEY=test-secret-key-test-secret-key-1234 .venv/bin/python -m pytest tests/ --cov=app --cov-report=term-missing
+ADMIN_PASSWORD=test-password-123 SECRET_KEY=test-secret-key-test-secret-key-1234 .venv/bin/python -m pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=80
 
 # Parallel execution
 ADMIN_PASSWORD=test-password-123 SECRET_KEY=test-secret-key-test-secret-key-1234 .venv/bin/python -m pytest tests/ -n auto
 ```
+
+The 80% coverage gate is enforced by `scripts/release_check.sh` and by CI,
+which pass `--cov-fail-under=80`. A bare local `pytest` run does not enforce
+the threshold; the coverage command above does.
 
 `ADMIN_PASSWORD` must be set for every run — the tests read it from the
 environment so they stay in sync with the configured value.

@@ -1,8 +1,9 @@
 import signal
 import threading
-from dotenv import load_dotenv
 
-load_dotenv()
+from app.config.paths import load_env_file_into_environment
+
+load_env_file_into_environment()
 
 from asgiref.wsgi import WsgiToAsgi  # noqa: E402
 from app import create_app  # noqa: E402

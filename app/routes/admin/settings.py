@@ -388,8 +388,7 @@ def settings_skin_preview() -> ResponseReturnValue:
     expires = int(time.time()) + PREVIEW_TTL_SECONDS
     token = generate_token(skin, expires, current_app.config["SECRET_KEY"])
 
-    # The operator wears the skin at once, so the link they open is the
-    # link they are already in.
+    # The preview applies to the current session immediately.
     session[SESSION_KEY] = {"skin": skin, "expires": expires}
 
     return jsonify(

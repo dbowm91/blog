@@ -5,7 +5,6 @@ export function initShare() {
     if (shareBar) {
         const postId = shareBar.dataset.postId;
 
-        // Keyboard shortcut: 'c' to copy link (only on post pages, not in inputs)
         document.addEventListener('keydown', (e) => {
             if (e.key === 'c' || e.key === 'C') {
                 const target = e.target;

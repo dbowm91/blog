@@ -31,9 +31,9 @@ class TestEnvStr:
 
 
 class TestDatabaseUriResolution:
-    def test_empty_sqlalchemy_database_uri_treated_as_unset(self):
-        val = _env_str("SQLALCHEMY_DATABASE_URI")
-        assert val == "" or val != ""
+    def test_empty_sqlalchemy_database_uri_treated_as_unset(self, monkeypatch):
+        monkeypatch.setenv("SQLALCHEMY_DATABASE_URI", "")
+        assert _env_str("SQLALCHEMY_DATABASE_URI", "sqlite:///default.db") == "sqlite:///default.db"
 
     def test_env_str_forces_string_type(self, monkeypatch):
         monkeypatch.setenv("TEST_STRING_TYPE", "some-value")
@@ -48,7 +48,7 @@ class TestStartupConfigValidation:
         monkeypatch.setenv("SECRET_KEY", "a" * 32)
         monkeypatch.setenv("ADMIN_PASSWORD", "test-password-123")
         application = create_app()
-        assert application is not None
+        assert application.name == "app"
         assert application.config["SECRET_KEY"] == "a" * 32
 
     def test_create_app_fails_with_short_secret_key(self, monkeypatch):

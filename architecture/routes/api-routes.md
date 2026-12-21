@@ -416,7 +416,7 @@ All API endpoints return consistent JSON error responses. Error responses includ
 
 ## Scoped API Tokens (`ApiToken` model)
 
-ApiToken (`app/models.py:625-657`) provides scoped API authentication. Tokens are SHA-256 hashed before storage.
+ApiToken (`app/models.py`) provides scoped API authentication. Tokens are SHA-256 hashed before storage.
 
 ### Scopes
 

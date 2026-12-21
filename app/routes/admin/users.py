@@ -104,6 +104,12 @@ def create_user() -> ResponseReturnValue:
     return redirect(url_for("admin.users_list"))
 
 
+def _admin_count() -> int:
+    """Return the number of administrator accounts."""
+    count = db.session.execute(select(func.count(User.id)).filter(User.is_admin)).scalar()
+    return int(count or 0)
+
+
 @admin.route("/users/delete/<int:user_id>", methods=["POST"])
 @admin_required
 def delete_user(user_id: int) -> ResponseReturnValue:
@@ -122,6 +128,9 @@ def delete_user(user_id: int) -> ResponseReturnValue:
     if user.id == current_user.id:
         flash("Cannot delete your own account.", "error")
         return redirect(url_for("admin.users_list"))
+    if user.is_admin and _admin_count() <= 1:
+        flash("Cannot delete the last admin user.", "error")
+        return redirect(url_for("admin.users_list"))
     username = user.username
     is_admin = user.is_admin
     db.session.execute(update(Post).where(Post.author_id == user_id).values(author_id=None))
@@ -130,7 +139,7 @@ def delete_user(user_id: int) -> ResponseReturnValue:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        flash("Cannot delete the last admin user.", "error")
+        flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.users_list"))
     logger.info("User deleted: id=%d is_admin=%s", user_id, is_admin)
     flash(f"User '{username}' deleted.", "success")
@@ -266,8 +275,7 @@ def demote_user(user_id: int) -> ResponseReturnValue:
     if user.id == current_user.id:
         flash("Cannot demote your own account.", "error")
         return redirect(url_for("admin.users_list"))
-    admin_count = db.session.execute(select(func.count(User.id)).filter(User.is_admin)).scalar()
-    if (admin_count or 0) <= 1:
+    if _admin_count() <= 1:
         flash("Cannot demote the last admin user.", "error")
         return redirect(url_for("admin.users_list"))
     user.is_admin = False

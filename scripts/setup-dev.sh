@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 set -e
 
-# Every path below is relative to the repository root, not to the caller's
-# working directory, so the script works from anywhere.
+# Paths are rooted at the repository, independent of the caller's working directory.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-# Parse arguments
 DEV=false
 for arg in "$@"; do
     case "$arg" in
@@ -17,7 +15,6 @@ done
 
 echo "=== DevLog Setup ==="
 
-# Check Python version
 PYTHON_VERSION=$(python3 --version 2>&1 | cut -d' ' -f2 | cut -d'.' -f1,2)
 PYTHON_MAJOR=$(echo "$PYTHON_VERSION" | cut -d'.' -f1)
 PYTHON_MINOR=$(echo "$PYTHON_VERSION" | cut -d'.' -f2)
@@ -29,7 +26,6 @@ fi
 
 echo "Python version: $PYTHON_VERSION ✓"
 
-# Create virtual environment if it doesn't exist
 if [ ! -d "venv" ]; then
     echo "Creating virtual environment..."
     python3 -m venv venv
@@ -37,15 +33,12 @@ else
     echo "Virtual environment already exists."
 fi
 
-# Activate virtual environment
 echo "Activating virtual environment..."
 source venv/bin/activate
 
-# Upgrade pip
 echo "Upgrading pip..."
 pip install --upgrade pip
 
-# Install requirements
 if [ "$DEV" = true ]; then
     echo "Installing dependencies (dev)..."
     pip install -r requirements-dev.txt
@@ -54,7 +47,6 @@ else
     pip install -r requirements.txt
 fi
 
-# Generate .env if it doesn't exist
 if [ ! -f ".env" ]; then
     echo "Generating .env file..."
     SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
@@ -76,18 +68,15 @@ else
     echo ".env file already exists. Skipping."
 fi
 
-# Create required directories. The database lives in data/devlog.sqlite3 and
-# uploads in app/static/uploads; instance/ is created by the app factory.
+# The database uses data/devlog.sqlite3, uploads use app/static/uploads, and the factory creates instance/.
 mkdir -p data app/static/uploads
 
-# Create config.toml from example if it doesn't exist
 if [ ! -f "config.toml" ] && [ -f "config.toml.example" ]; then
     cp config.toml.example config.toml
     echo "Created config.toml from config.toml.example."
     echo "Review config.toml and adjust settings as needed."
 fi
 
-# Source .env so variables are available in the current shell
 if [ -f ".env" ]; then
     set -a
     # shellcheck source=/dev/null
@@ -96,7 +85,6 @@ if [ -f ".env" ]; then
     echo "Environment variables loaded from .env."
 fi
 
-# Run database migrations
 echo "Running database migrations..."
 if ! FLASK_APP=run:app venv/bin/python -m flask db upgrade; then
     echo "Error: Database migrations failed."
@@ -104,7 +92,6 @@ if ! FLASK_APP=run:app venv/bin/python -m flask db upgrade; then
     exit 1
 fi
 
-# Build frontend assets
 echo "Building frontend assets..."
 if command -v npm &> /dev/null; then
     if ! ( npm ci && npm run build ); then

@@ -61,7 +61,6 @@ def test_record_page_view_buffered(db):
         # Flush buffer
         flushed = buffer.flush()
         assert flushed == 1
-        # Now should be in DB
         pv = db.session.execute(db.select(PageView).filter_by(post_id=1)).scalar_one_or_none()
         assert pv is not None
         shutdown_page_view_buffer()

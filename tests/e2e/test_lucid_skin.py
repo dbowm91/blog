@@ -344,10 +344,10 @@ def _oklab_to_rgb(lab: tuple[float, float, float]) -> tuple[int, int, int]:
     l_ = lightness + 0.3963377774 * a + 0.2158037573 * b
     m_ = lightness - 0.1055613458 * a - 0.0638541728 * b
     s_ = lightness - 0.0894841775 * a - 1.2914855480 * b
-    l, m, s = l_**3, m_**3, s_**3
-    red = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
-    green = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
-    blue = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+    l_, m_, s_ = l_**3, m_**3, s_**3
+    red = 4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_
+    green = -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_
+    blue = -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_
 
     def gamma(channel: float) -> float:
         channel = max(0.0, min(1.0, channel))
@@ -355,9 +355,7 @@ def _oklab_to_rgb(lab: tuple[float, float, float]) -> tuple[int, int, int]:
             return 12.92 * channel
         return 1.055 * (channel ** (1 / 2.4)) - 0.055
 
-    return tuple(
-        int(round(gamma(channel) * 255)) for channel in (red, green, blue)
-    )
+    return tuple(int(round(gamma(channel) * 255)) for channel in (red, green, blue))
 
 
 def _rgb(colour: str) -> tuple[int, int, int]:
@@ -419,9 +417,7 @@ def _hex_rgb(value: str) -> tuple[int, int, int]:
 def _mix(first, second, weight):
     """A colour laid over another, at a weight, the way the palette's own
     tiers are made."""
-    return tuple(
-        weight * a + (1 - weight) * b for a, b in zip(first, second)
-    )
+    return tuple(weight * a + (1 - weight) * b for a, b in zip(first, second))
 
 
 def _palette_values() -> set[tuple[float, ...]]:
@@ -450,9 +446,7 @@ def _on_palette(colour: str) -> bool:
     """True when a painted colour is a published value, or a documented mix
     of published values."""
     rgb = _rgb(colour)
-    return any(
-        all(abs(a - b) <= 1.0 for a, b in zip(rgb, value)) for value in ON_PALETTE
-    )
+    return any(all(abs(a - b) <= 1.0 for a, b in zip(rgb, value)) for value in ON_PALETTE)
 
 
 def _alpha(colour: str) -> float | None:
@@ -642,9 +636,7 @@ def test_the_chrome_is_inked_with_the_palette(lucid):
         ("red", ink["red"]),
         ("cyan", ink["cyan"]),
     ):
-        assert _rgb(value) == _hex_rgb(PUBLISHED[name]), (
-            f"the palette's {name} has moved: {value}"
-        )
+        assert _rgb(value) == _hex_rgb(PUBLISHED[name]), f"the palette's {name} has moved: {value}"
 
     off_palette = []
     for name, value in ink["painted"].items():

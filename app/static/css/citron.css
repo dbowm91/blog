@@ -73,7 +73,6 @@
    carries both schemes, so the skin is a complete design system in two
    grounds rather than a recolouring of someone else's. */
 
-/* --- The palette -------------------------------------------------------- */
 
 /* The dark ground. A warm ink-black rather than a true black: the
    washes are laid over it, and a wash over a flat black reads as a
@@ -119,7 +118,6 @@
     /* The cut edge of the stock: a hairline of the paper's own light. */
     --ct-edge: color-mix(in srgb, var(--ct-paper) 13%, transparent);
 
-    /* The ground's ink. */
     --bg: var(--ct-stock);
     --bg-surface: var(--ct-card);
     --bg-elevated: var(--ct-card-raised);
@@ -245,7 +243,6 @@
     --ct-on-cat: #FBF7EA;
 }
 
-/* --- The ground --------------------------------------------------------- */
 
 /* The dark ground: one wash of citron from the corner, the second ink
    at the far side, a low band of light under it, and the grain over the
@@ -279,7 +276,6 @@
     background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
 }
 
-/* --- The card ----------------------------------------------------------- */
 
 /* The chrome is a sheet of stock, not a pane of glass: it is opaque, it
    does not blur what is behind it, and the light along its top edge is
@@ -306,7 +302,6 @@
     --glass-tile: var(--ct-card-raised);
 }
 
-/* --- The type ----------------------------------------------------------- */
 
 /* Three voices: the interface, the display headings and the code. The
    interface is a humanist sans, the headings are a monospaced face with
@@ -318,7 +313,6 @@
     --ct-display: 'MesloLGS Nerd Font', 'IBM Plex Mono', ui-monospace, monospace;
 }
 
-/* --- The scrollbar ------------------------------------------------------ */
 
 /* Thin, and coloured to the second ink. The colour has to be set on the
    elements rather than on the shell: the base sheet hands every element
@@ -351,7 +345,6 @@
     background-clip: padding-box;
 }
 
-/* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is a card, and the hairline under it is the cut edge of
    the sheet. */
@@ -457,7 +450,6 @@
     color: var(--text);
 }
 
-/* --- The toolbar -------------------------------------------------------- */
 
 /* The toolbar is a card, and the label at its head is a small uppercase
    word with a rule beside it. */
@@ -611,7 +603,6 @@
     transform: translateY(-1px);
 }
 
-/* --- The navigator ------------------------------------------------------ */
 
 .public-shell.citron-skin .shell-tree {
     border-right: 1px solid var(--glass-edge);
@@ -763,7 +754,6 @@
     color: var(--text-dim);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 .public-shell.citron-skin .shell-properties {
     border-left: 1px solid var(--glass-edge);
@@ -937,7 +927,6 @@
     color: var(--text-caption);
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 .public-shell.citron-skin .shell-statusbar {
     border-top: 1px solid var(--glass-edge);
@@ -1003,7 +992,6 @@
     color: var(--text);
 }
 
-/* --- The overlays ------------------------------------------------------- */
 
 /* The scrim over the page when the navigator is out on a narrow window. */
 .public-shell.citron-skin .shell-drawer-scrim {
@@ -1069,7 +1057,6 @@
     color: var(--text-dim);
 }
 
-/* --- The page ----------------------------------------------------------- */
 
 .public-shell.citron-skin .shell-main {
     background: transparent;
@@ -1328,7 +1315,6 @@
     color: var(--text-caption);
 }
 
-/* --- The inventory ------------------------------------------------------ */
 
 /* A category chip wears its own colour as a block, with the ground's ink
    on it. */
@@ -1401,7 +1387,6 @@
     color: var(--text-on-accent);
 }
 
-/* --- The project page --------------------------------------------------- */
 
 .public-shell.citron-skin .project-sheet {
     background: var(--bg-surface);
@@ -1479,7 +1464,6 @@
     color: var(--text);
 }
 
-/* --- The icons ---------------------------------------------------------- */
 
 /* The glyph is never larger than the row that holds it, and it is never
    larger than a finger's width of ink either.
@@ -1509,7 +1493,6 @@
     color: var(--text-dim);
 }
 
-/* --- The motion --------------------------------------------------------- */
 
 /* Small, eased, and never on anything that moves the layout. */
 .public-shell.citron-skin .shell-tree-item,

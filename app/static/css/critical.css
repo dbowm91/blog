@@ -222,7 +222,7 @@ body {
     .mobile-menu-toggle { display: block; }
 }
 
-/* --- The arrival ---------------------------------------------------- */
+/* The arrival */
 
 /* The arrival is the fade and lift an element makes as it comes into place.
    It is declared here, in the sheet that paints the first frame, and nowhere

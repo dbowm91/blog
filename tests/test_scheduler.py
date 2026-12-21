@@ -275,6 +275,32 @@ def test_scheduler_sends_newsletter_to_subscribers(db, sample_post, sample_subsc
     db.session.remove()
 
 
+def test_send_daily_newsletter_materialises_the_subscribers(db, sample_post, sample_subscriber):
+    """The subscriber query is materialised before the newsletter is sent.
+
+    A lazy result keeps its cursor open on the connection. Left unconsumed it
+    holds the schema, and the next statement that changes the schema fails
+    with "database table is locked".
+    """
+    from app.scheduler import send_daily_newsletter
+    from contextlib import nullcontext
+
+    sample_post.newsletter_sent_at = None
+    sample_post.published = True
+    sample_post.scheduled_publish_at = None
+    db.session.commit()
+
+    app = MagicMock()
+    app.app_context.return_value = nullcontext()
+    with patch("app.scheduler.FileLock") as mock_lock:
+        mock_lock.return_value.acquire.return_value = True
+        with patch("app.email.send_newsletter") as mock_send:
+            mock_send.return_value = True
+            send_daily_newsletter(app)
+            assert isinstance(mock_send.call_args.args[1], list)
+    db.session.remove()
+
+
 def test_init_scheduler_idempotent():
     """Test calling init_scheduler twice doesn't create duplicate scheduler."""
     from app.scheduler import init_scheduler, _scheduler_running
@@ -341,14 +367,16 @@ def test_init_scheduler_respects_enable_flag():
     """Test that ENABLE_SCHEDULER=False prevents scheduler init via create_app."""
     import importlib
     from app import config
+    import app as app_module
 
     original = config.ENABLE_SCHEDULER
+    original_module_state = app_module.__dict__.copy()
     try:
         config.ENABLE_SCHEDULER = False
         with patch("app.scheduler.init_scheduler") as mock_init:
-            import app as app_module
-
             importlib.reload(app_module)
             mock_init.assert_not_called()
     finally:
+        app_module.__dict__.clear()
+        app_module.__dict__.update(original_module_state)
         config.ENABLE_SCHEDULER = original

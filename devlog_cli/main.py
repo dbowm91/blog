@@ -51,6 +51,8 @@ def main(
         verbose=verbose,
         no_color=no_color,
     )
+    if ctx.obj.no_color:
+        ctx.color = False
 
     if ctx.invoked_subcommand is None:
         cli_ctx: CliContext = ctx.obj

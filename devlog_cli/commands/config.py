@@ -4,7 +4,6 @@ import json
 import os
 import tempfile
 import tomllib
-from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
@@ -24,9 +23,7 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "SESSION_COOKIE_SECURE": "session_cookie_secure",
     "PROXY_COUNT": "proxy_count",
     "FLASK_ENV": "flask_env",
-    # FLASK_DEBUG is deliberately absent: the loader never read it,
-    # and a variable that could switch the debugger on is not one to
-    # invent. DEBUG is the variable that writes server.debug.
+    # Leave FLASK_DEBUG unmapped: it could enable the debugger; DEBUG writes server.debug.
     "TESTING": "testing",
     "APP_TITLE": "app.title",
     "APP_DESCRIPTION": "app.description",
@@ -105,8 +102,6 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "S3_ENDPOINT": "storage.s3_endpoint",
     "S3_PUBLIC_URL": "storage.s3_public_url",
     "STORAGE_BACKEND": "storage.backend",
-    # The paths section is read from these variables as well as from the
-    # configuration file, and they take precedence over it.
     "DEVLOG_DATA_DIR": "paths.data_dir",
     "DEVLOG_LOG_DIR": "paths.log_dir",
     "DEVLOG_RUNTIME_DIR": "paths.runtime_dir",
@@ -121,17 +116,13 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "AI_TIMEOUT_SECONDS": "ai.timeout_seconds",
     "AI_RATE_LIMIT_PER_USER": "ai.rate_limit_per_user",
     "AI_API_KEY": "ai.api_key",
-    # The loader folds this one into ai.api_key when the provider is
-    # opencode_go. It is not a field of its own, so it keeps the name the
-    # loader gives it.
+    # OPENCODE_GO_API_KEY is folded into ai.api_key for opencode_go.
     "OPENCODE_GO_API_KEY": "ai.opencode_go_api_key",
 }
 
 _ENV_BY_FIELD: dict[str, str] = {v: k for k, v in _ENV_OVERRIDE_MAP.items()}
 
-# Every variable that can write a field, in the order the loader applies
-# them. When two variables write the same field the loader keeps the last
-# one in its own map, and so does this list.
+# Preserve loader order so the last variable mapped to a field wins.
 _ENV_VARS_BY_FIELD: dict[str, list[str]] = {}
 for _env_var, _field_path in _ENV_OVERRIDE_MAP.items():
     _ENV_VARS_BY_FIELD.setdefault(_field_path, []).append(_env_var)
@@ -246,8 +237,7 @@ _SECRET_FIELDS = frozenset(
         "storage.s3_access_key",
         "storage.s3_secret_key",
         "ai.api_key",
-        # The loader's own name for the key it hands to the opencode_go
-        # provider. It never reaches a field of its own.
+        # This alias maps to ai.api_key; it is not an independent config field.
         "ai.opencode_go_api_key",
     }
 )
@@ -294,59 +284,9 @@ def _get_field_meta(field_path: str) -> dict[str, Any] | None:
 
 
 def _serialize_config_to_toml(config: Any) -> str:
-    lines = [f"config_version = {config.version}"]
+    from app.config.serialization import config_to_toml
 
-    sections = [
-        ("app", config.app),
-        ("admin", config.admin),
-        ("server", config.server),
-        ("author", config.author),
-        ("site", config.site),
-        ("email", config.email),
-        ("newsletter", config.newsletter),
-        ("comments", config.comments),
-        ("themes", config.themes),
-        ("database", config.database),
-        ("redis", config.redis),
-        ("celery", config.celery),
-        ("scheduler", config.scheduler),
-        ("storage", config.storage),
-        ("health", config.health),
-        ("metrics", config.metrics),
-        ("backup", config.backup),
-        ("security", config.security),
-        ("webhook", config.webhook),
-        ("logging", config.logging),
-        ("search", config.search),
-    ]
-
-    for section_name, section_obj in sections:
-        lines.append("")
-        lines.append(f"[{section_name}]")
-        d: dict[str, Any] = {}
-        for f in fields(section_obj):
-            if f.name.startswith("_"):
-                continue
-            value = getattr(section_obj, f.name)
-            if hasattr(value, "__dataclass_fields__"):
-                d[f.name] = {}
-            elif isinstance(value, dict):
-                d[f.name] = value
-            else:
-                d[f.name] = value
-        for key, value in d.items():
-            if isinstance(value, str):
-                escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-                lines.append(f'{key} = "{escaped}"')
-            elif isinstance(value, bool):
-                lines.append(f"{key} = {'true' if value else 'false'}")
-            elif isinstance(value, dict):
-                for k, v in value.items():
-                    lines.append(f"{k} = {v!r}")
-            else:
-                lines.append(f"{key} = {value}")
-
-    return "\n".join(lines) + "\n"
+    return config_to_toml(config)
 
 
 def _write_config_atomic(path: Path, content: str) -> None:
@@ -480,8 +420,7 @@ def _build_provenance(
                 if env_var:
                     source = "env"
                 elif provider == "opencode_go":
-                    # The variable that would supply the key under this
-                    # provider, even though it is not set.
+                    # Report OPENCODE_GO_API_KEY even when it is unset.
                     env_var = "OPENCODE_GO_API_KEY"
             else:
                 for layer_name, layer_vars in (
@@ -555,6 +494,12 @@ def config() -> None:
     default=False,
     help="Skip filesystem checks.",
 )
+@click.option(
+    "--allow-warnings",
+    is_flag=True,
+    default=False,
+    help="Exit successfully when the configuration has warnings but no errors.",
+)
 @click.pass_context
 def config_check(
     ctx: click.Context,
@@ -563,17 +508,14 @@ def config_check(
     config_path: Path | None,
     env_file: Path | None,
     no_filesystem: bool,
+    allow_warnings: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
     json_mode = json_mode or cli_ctx.json_mode
 
-    # The group and this command both offer --config and --env-file. The
-    # command's own value wins; without one, the group-level value applies,
-    # the way `config migrate` already reads it. Without this, a group-level
-    # --config was silently ignored and the check fell back on whatever
-    # configuration the working directory happened to hold.
-    config_path = config_path or cli_ctx.config_path
-    env_file = env_file or cli_ctx.env_file
+    resolved_config_path, resolved_env_file = cli_ctx.selected_paths()
+    config_path = config_path or resolved_config_path
+    env_file = env_file or resolved_env_file
 
     from app.config.loader import load_effective_config
     from app.config.paths import resolve_config_path
@@ -636,13 +578,22 @@ def config_check(
             remediation=remediation_msgs,
         )
     elif warnings or infos:
-        r = Result.degraded(
-            code="config.check.warnings",
-            summary=summary,
-            details={"findings": findings_dicts},
-            warnings=warning_msgs,
-            remediation=remediation_msgs,
-        )
+        if allow_warnings:
+            r = Result.success(
+                code="config.check.warnings",
+                summary=summary,
+                details={"findings": findings_dicts},
+                warnings=warning_msgs,
+                remediation=remediation_msgs,
+            )
+        else:
+            r = Result.degraded(
+                code="config.check.warnings",
+                summary=summary,
+                details={"findings": findings_dicts},
+                warnings=warning_msgs,
+                remediation=remediation_msgs,
+            )
     else:
         r = Result.success(
             code="config.check.ok",
@@ -665,8 +616,7 @@ def config_show(ctx: click.Context, effective: bool, json_mode: bool) -> None:
     from app.config.loader import load_effective_config
     from app.config.serialization import config_to_dict
 
-    config_path = cli_ctx.config_path
-    env_file = cli_ctx.env_file
+    config_path, env_file = cli_ctx.selected_paths()
     cfg = load_effective_config(config_path=config_path, env_file=env_file)
 
     if effective:
@@ -735,14 +685,15 @@ def config_explain(ctx: click.Context, field: str) -> None:
         render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
         raise SystemExit(r.exit_code)
 
-    cfg = load_effective_config(config_path=cli_ctx.config_path, env_file=cli_ctx.env_file)
+    resolved_config_path, resolved_env_file = cli_ctx.selected_paths()
+    cfg = load_effective_config(config_path=resolved_config_path, env_file=resolved_env_file)
     config_dict = config_to_dict(cfg, redact_secrets=True)
 
     section_name, field_name = parts
     section_data = config_dict.get(section_name, {})
     effective_value = section_data.get(field_name) if isinstance(section_data, dict) else None
 
-    provenance = _build_provenance(cli_ctx.config_path, cli_ctx.env_file)
+    provenance = _build_provenance(resolved_config_path, resolved_env_file)
     prov = provenance.get(field, {})
 
     details: dict[str, Any] = {
@@ -776,10 +727,7 @@ def config_paths(ctx: click.Context, json_mode: bool) -> None:
     cli_ctx: CliContext = ctx.obj
     json_mode = json_mode or cli_ctx.json_mode
 
-    from app.config.paths import resolve_config_path, resolve_env_file_path
-
-    config_res = resolve_config_path(cli_ctx.config_path)
-    env_res = resolve_env_file_path(cli_ctx.env_file)
+    config_res, env_res = cli_ctx.path_resolutions()
 
     def _format_candidate(c: Any) -> dict[str, Any]:
         return {

@@ -433,7 +433,7 @@ def register_browse_routes(public):
         series_posts = (
             db.session.execute(
                 select(PostSeries)
-                .options(joinedload(PostSeries.post))  # type: ignore[arg-type]  # type cast not needed for PostSeries
+                .options(joinedload(PostSeries.post))  # type: ignore[arg-type]
                 .filter_by(series_id=series.id)
                 .order_by(PostSeries.order_index)
             )

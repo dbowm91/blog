@@ -97,7 +97,6 @@ def _get_dashboard_metrics_cached() -> dict[str, Any]:
     new_this_month = counts[4] or 0
     views_last_period = counts[5] or 0
 
-    # Get scheduled posts count (scheduled but not yet published)
     scheduled_count = (
         db.session.execute(
             select(func.count(Post.id)).filter(

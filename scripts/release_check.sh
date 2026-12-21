@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Release validation script for DevLog.
-# Runs lint, type check, tests, frontend build, Docker build, and Compose config validation.
+# Run release lint, type, test, frontend, Docker, and Compose validation.
 
 echo "=== DevLog Release Check ==="
 

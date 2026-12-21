@@ -109,8 +109,7 @@ def test_the_panes_are_matte(ember):
 
 
 def test_the_chrome_draws_the_skin_s_own_glyphs(ember):
-    """The navigator's marks are Ember's, and they are the straight ones.
-    """
+    """The navigator's marks are Ember's, and they are the straight ones."""
     marks = ember.evaluate(
         """() => {
       const uses = Array.from(document.querySelectorAll('.shell-tree-icon use'))
@@ -133,6 +132,7 @@ def test_the_two_grounds_are_two_grounds(ember):
     """The skin carries both schemes, so the light ground is Ember's
     paper and not the theme's.
     """
+
     def read():
         return ember.evaluate(
             """() => {

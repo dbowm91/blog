@@ -1941,6 +1941,7 @@ class TestTheEmberSkin:
         assert "ember.css" not in html, "the skin's sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"
 
+
 class TestTheCobaltSkin:
     """Glass remains the default; Cobalt is the instrumentation panel,
     opt-in.
@@ -2007,7 +2008,8 @@ class TestTheCobaltSkin:
         skins = [
             sheet
             for sheet in sheets
-            if sheet in (
+            if sheet
+            in (
                 "pixel.css",
                 "pixel-horizon.css",
                 "lucid.css",
@@ -2069,6 +2071,7 @@ class TestTheCobaltSkin:
         assert "cobalt-skin" not in html, "the Cobalt skin reached the classic layout"
         assert "cobalt.css" not in html, "the skin's sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"
+
 
 class TestTheBasaltSkin:
     """Glass remains the default; Basalt is the carbon panel, opt-in.
@@ -2135,7 +2138,8 @@ class TestTheBasaltSkin:
         skins = [
             sheet
             for sheet in sheets
-            if sheet in (
+            if sheet
+            in (
                 "pixel.css",
                 "pixel-horizon.css",
                 "lucid.css",
@@ -2268,7 +2272,9 @@ class TestMeridianSkin:
     def test_the_skin_is_worn_when_it_is_asked_for(self, meridian):
         html = meridian.get("/").get_data(as_text=True)
 
-        assert "meridian-skin" in html, "the site was asked for the Meridian skin and did not wear it"
+        assert "meridian-skin" in html, (
+            "the site was asked for the Meridian skin and did not wear it"
+        )
         assert "css/meridian.css" in html, "the skin's sheet is not loaded"
 
     def test_the_skin_is_the_last_skin_sheet_in_the_document(self, meridian):
@@ -2279,7 +2285,8 @@ class TestMeridianSkin:
         skins = [
             sheet
             for sheet in sheets
-            if sheet in (
+            if sheet
+            in (
                 "pixel.css",
                 "pixel-horizon.css",
                 "lucid.css",
@@ -2436,7 +2443,8 @@ class TestGlacierSkin:
         skins = [
             sheet
             for sheet in sheets
-            if sheet in (
+            if sheet
+            in (
                 "pixel.css",
                 "pixel-horizon.css",
                 "lucid.css",
@@ -2527,10 +2535,6 @@ class TestGlacierSkin:
         assert "public-shell" not in html, "the classic layout is not the classic layout"
 
 
-
-
-
-
 class TestCardinalSkin:
     """The Cardinal skin is the eleventh: one hot wash of cardinal red
     over a blackened oxblood ground, glass with a hot seam, and marks
@@ -2589,7 +2593,9 @@ class TestCardinalSkin:
     def test_the_skin_is_worn_when_it_is_asked_for(self, cardinal):
         html = cardinal.get("/").get_data(as_text=True)
 
-        assert "cardinal-skin" in html, "the site was asked for the Cardinal skin and did not wear it"
+        assert "cardinal-skin" in html, (
+            "the site was asked for the Cardinal skin and did not wear it"
+        )
         assert "css/cardinal.css" in html, "the skin's sheet is not loaded"
 
     def test_the_skin_is_the_last_skin_sheet_in_the_document(self, cardinal):
@@ -2600,7 +2606,8 @@ class TestCardinalSkin:
         skins = [
             sheet
             for sheet in sheets
-            if sheet in (
+            if sheet
+            in (
                 "pixel.css",
                 "pixel-horizon.css",
                 "lucid.css",
@@ -2764,7 +2771,8 @@ class TestVerdantSkin:
         skins = [
             sheet
             for sheet in sheets
-            if sheet in (
+            if sheet
+            in (
                 "pixel.css",
                 "pixel-horizon.css",
                 "lucid.css",
@@ -2861,6 +2869,7 @@ class TestVerdantSkin:
         assert "verdant.css" not in html, "the skin's sheet reached the classic layout"
         assert "public-shell" not in html, "the classic layout is not the classic layout"
 
+
 class TestCitronSkin:
     """Citron is selected deliberately, gets the last blocking skin sheet,
     and keeps its own sprite and glyphs out of the classic layout.
@@ -2932,22 +2941,27 @@ class TestCitronSkin:
         html = citron.get("/").get_data(as_text=True)
         head = html.split("</head>", 1)[0]
         links = re.findall(r"<link\b[^>]*>", head)
-        blocking = [
-            link for link in links
-            if "citron.css" in link and 'media="screen"' in link
-        ]
+        blocking = [link for link in links if "citron.css" in link and 'media="screen"' in link]
         assert len(blocking) == 1, f"Citron is not a single render-blocking head link: {blocking}"
 
         skin_names = {
-            "pixel.css", "pixel-horizon.css", "lucid.css", "aurora.css", "ember.css",
-            "cobalt.css", "basalt.css", "meridian.css", "glacier.css", "cardinal.css",
-            "verdant.css", "citron.css",
+            "pixel.css",
+            "pixel-horizon.css",
+            "lucid.css",
+            "aurora.css",
+            "ember.css",
+            "cobalt.css",
+            "basalt.css",
+            "meridian.css",
+            "glacier.css",
+            "cardinal.css",
+            "verdant.css",
+            "citron.css",
         }
         sheets = [
             match.group(1)
             for link in links
-            if (match := re.search(r"css/([a-z-]+\.css)", link))
-            and match.group(1) in skin_names
+            if (match := re.search(r"css/([a-z-]+\.css)", link)) and match.group(1) in skin_names
         ]
         assert sheets and sheets[-1] == "citron.css", f"Citron is not the last skin sheet: {sheets}"
         assert set(sheets) == {"citron.css"}, f"another skin sheet is loaded: {sheets}"
@@ -2962,10 +2976,13 @@ class TestCitronSkin:
         assert any("shell/_citron_icons.html" in body for body in citron_bodies)
         for skin, body in branches:
             if skin != "citron":
-                assert "_citron_icons.html" not in body, f"the {skin} branch includes Citron's sprite"
+                assert "_citron_icons.html" not in body, (
+                    f"the {skin} branch includes Citron's sprite"
+                )
 
         references = [
-            path for path in TEMPLATE_DIR.rglob("*.html")
+            path
+            for path in TEMPLATE_DIR.rglob("*.html")
             if "shell/_citron_icons.html" in path.read_text(encoding="utf-8")
         ]
         assert references == [TEMPLATE_DIR / "base.html"], references
@@ -3007,7 +3024,6 @@ class TestCitronSkin:
         assert body and "citron-skin" not in body.group(0)
         assert "citron.css" not in html
         assert "public-shell" not in html
-
 
 
 class TestTidemarkSkin:
@@ -3081,24 +3097,32 @@ class TestTidemarkSkin:
         html = tidemark.get("/").get_data(as_text=True)
         head = html.split("</head>", 1)[0]
         links = re.findall(r"<link\b[^>]*>", head)
-        blocking = [
-            link for link in links
-            if "tidemark.css" in link and 'media="screen"' in link
-        ]
+        blocking = [link for link in links if "tidemark.css" in link and 'media="screen"' in link]
         assert len(blocking) == 1, f"Tidemark is not a single render-blocking head link: {blocking}"
 
         skin_names = {
-            "pixel.css", "pixel-horizon.css", "lucid.css", "aurora.css", "ember.css",
-            "cobalt.css", "basalt.css", "meridian.css", "glacier.css", "cardinal.css",
-            "verdant.css", "citron.css", "tidemark.css",
+            "pixel.css",
+            "pixel-horizon.css",
+            "lucid.css",
+            "aurora.css",
+            "ember.css",
+            "cobalt.css",
+            "basalt.css",
+            "meridian.css",
+            "glacier.css",
+            "cardinal.css",
+            "verdant.css",
+            "citron.css",
+            "tidemark.css",
         }
         sheets = [
             match.group(1)
             for link in links
-            if (match := re.search(r"css/([a-z-]+\.css)", link))
-            and match.group(1) in skin_names
+            if (match := re.search(r"css/([a-z-]+\.css)", link)) and match.group(1) in skin_names
         ]
-        assert sheets and sheets[-1] == "tidemark.css", f"Tidemark is not the last skin sheet: {sheets}"
+        assert sheets and sheets[-1] == "tidemark.css", (
+            f"Tidemark is not the last skin sheet: {sheets}"
+        )
         assert set(sheets) == {"tidemark.css"}, f"another skin sheet is loaded: {sheets}"
 
         noscript = html.split("<noscript>", 1)[1].split("</noscript>", 1)[0]
@@ -3111,10 +3135,13 @@ class TestTidemarkSkin:
         assert any("shell/_tidemark_icons.html" in body for body in tidemark_bodies)
         for skin, body in branches:
             if skin != "tidemark":
-                assert "_tidemark_icons.html" not in body, f"the {skin} branch includes Tidemark's sprite"
+                assert "_tidemark_icons.html" not in body, (
+                    f"the {skin} branch includes Tidemark's sprite"
+                )
 
         references = [
-            path for path in TEMPLATE_DIR.rglob("*.html")
+            path
+            for path in TEMPLATE_DIR.rglob("*.html")
             if "shell/_tidemark_icons.html" in path.read_text(encoding="utf-8")
         ]
         assert references == [TEMPLATE_DIR / "base.html"], references
@@ -3229,24 +3256,33 @@ class TestBinderySkin:
         html = bindery.get("/").get_data(as_text=True)
         head = html.split("</head>", 1)[0]
         links = re.findall(r"<link\b[^>]*>", head)
-        blocking = [
-            link for link in links
-            if "bindery.css" in link and 'media="screen"' in link
-        ]
+        blocking = [link for link in links if "bindery.css" in link and 'media="screen"' in link]
         assert len(blocking) == 1, f"Bindery is not a single render-blocking head link: {blocking}"
 
         skin_names = {
-            "pixel.css", "pixel-horizon.css", "lucid.css", "aurora.css", "ember.css",
-            "cobalt.css", "basalt.css", "meridian.css", "glacier.css", "cardinal.css",
-            "verdant.css", "citron.css", "tidemark.css", "bindery.css",
+            "pixel.css",
+            "pixel-horizon.css",
+            "lucid.css",
+            "aurora.css",
+            "ember.css",
+            "cobalt.css",
+            "basalt.css",
+            "meridian.css",
+            "glacier.css",
+            "cardinal.css",
+            "verdant.css",
+            "citron.css",
+            "tidemark.css",
+            "bindery.css",
         }
         sheets = [
             match.group(1)
             for link in links
-            if (match := re.search(r"css/([a-z-]+\.css)", link))
-            and match.group(1) in skin_names
+            if (match := re.search(r"css/([a-z-]+\.css)", link)) and match.group(1) in skin_names
         ]
-        assert sheets and sheets[-1] == "bindery.css", f"Bindery is not the last skin sheet: {sheets}"
+        assert sheets and sheets[-1] == "bindery.css", (
+            f"Bindery is not the last skin sheet: {sheets}"
+        )
         assert set(sheets) == {"bindery.css"}, f"another skin sheet is loaded: {sheets}"
 
         noscript = html.split("<noscript>", 1)[1].split("</noscript>", 1)[0]
@@ -3259,10 +3295,13 @@ class TestBinderySkin:
         assert any("shell/_bindery_icons.html" in body for body in bindery_bodies)
         for skin, body in branches:
             if skin != "bindery":
-                assert "_bindery_icons.html" not in body, f"the {skin} branch includes Bindery's sprite"
+                assert "_bindery_icons.html" not in body, (
+                    f"the {skin} branch includes Bindery's sprite"
+                )
 
         references = [
-            path for path in TEMPLATE_DIR.rglob("*.html")
+            path
+            for path in TEMPLATE_DIR.rglob("*.html")
             if "shell/_bindery_icons.html" in path.read_text(encoding="utf-8")
         ]
         assert references == [TEMPLATE_DIR / "base.html"], references
@@ -3304,6 +3343,7 @@ class TestBinderySkin:
         assert body and "bindery-skin" not in body.group(0)
         assert "bindery.css" not in html
         assert "public-shell" not in html
+
 
 def test_the_mobile_header_github_link_moves_to_the_menu():
     """Below 480px the topbar drops the mark and the menu carries it."""

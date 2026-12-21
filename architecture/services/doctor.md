@@ -9,7 +9,7 @@ The `devlog doctor` command provides a single-command assessment of DevLog insta
 - **CheckRegistry** (`app/services/operations/doctor.py`) — Central registry of typed diagnostic checks. Each check has a stable ID, category, severity, timeout, and optional safe-fix capability.
 - **DoctorContext** — Pre-loads config, paths, mode, and version once per doctor run. Shared across all checks via thread-local storage.
 - **Execution Engine** — Runs checks sequentially with per-check timeouts (via threading) and a total timeout. Continues after individual failures. Enforces production-required check failures as nonzero exit.
-- **Safe Fix System** — Allowlisted, idempotent, reversible corrections (e.g., create missing directories, remove stale PID files, rebuild FTS index).
+- **Safe Fix System** — Allowlisted, idempotent corrections (e.g., create missing directories, remove stale PID files, rebuild FTS index).
 - **Output Contract** — Human-readable (grouped by category, failures first) and JSON (structured envelope with checks, warnings, remediation).
 
 ### CLI Command
@@ -20,6 +20,7 @@ devlog doctor [OPTIONS]
   --check CHECK_ID    Run a specific check by ID
   --category CAT      Filter checks by category
   --fix-safe          Apply safe fixes after checks
+  --dry-run           With --fix-safe, print the plan without applying it
   --deep              Include expensive checks (SQLite integrity, WAL checkpoint)
   --no-parallel       Disable parallel check execution
   --list-checks       List all available checks and exit
@@ -28,31 +29,31 @@ devlog doctor [OPTIONS]
 
 ## Check Categories
 
-The registry holds **76 checks across 20 categories**. The counts below are the
+The registry holds **78 checks across 20 categories**. The counts below are the
 measured values from `app/services/operations/doctor.py`.
 
 | Category | Checks | Description |
 |----------|--------|-------------|
-| installation | 5 | Package version, metadata, release symlink, config path, deprecated keys, secret permissions, stale metadata |
-| configuration | 3 | Config load, validation, deprecated keys |
-| secrets | 3 | SECRET_KEY, ADMIN_PASSWORD, secret-file permissions |
-| filesystem | 8 | Required dirs, ownership, writability, symlinks, inodes, FS type, Docker UID, stale files, legacy remnants |
-| database | 8 | Connectivity, migration, integrity, FTS5, path match, WAL, ownership, orphaned migration, backend features |
-| search | 2 | FTS5 availability, FTS schema health |
-| assets | 3 | Vite manifest, referenced assets, upload serving |
-| themes | 5 | Bundled catalog, selected resolution, accessibility, attribution, external dir |
-| redis | 3 | Connectivity, authentication, database index |
-| celery | 4 | Broker config, worker accessibility, routing config, version compatibility |
-| scheduler | 4 | Running state, lock staleness, job execution, owner match |
-| email | 2 | SMTP config, SMTP reachability |
-| storage | 3 | Backend config, writability, S3 probe |
-| deployment | 8 | Mode, drift, managed files, health endpoint, proxy, bind address, PID, restart loop, systemd syntax, process version, image match |
-| service | 2 | Service state, restart loop |
-| backup | 6 | Directory readiness, manifest, encryption, retention, verification, path nesting |
-| security | 3 | Session config, secret validation, cookie security |
+| installation | 5 | Package version, installation metadata, stale metadata, release symlink, config and env-file path selection |
+| configuration | 3 | Config load, config validation, unknown or deprecated keys |
+| secrets | 3 | SECRET_KEY validity, ADMIN_PASSWORD presence, secret-file permissions |
+| filesystem | 9 | Required directories, writability, ownership, symlink safety, filesystem type, Docker UID/GID mapping, service account, stale files, legacy remnants |
+| database | 8 | Connectivity, migration head, orphaned migration state, path match, ownership, backend features, SQLite integrity, WAL checkpoint |
+| search | 2 | FTS5 index presence, FTS schema and index health |
+| assets | 3 | Frontend manifest, referenced static assets, upload and static serving |
+| themes | 5 | Bundled catalog, selected theme resolution, accessibility, attribution, external theme directory |
+| redis | 3 | Connectivity, authentication, selected database |
+| celery | 4 | Broker configured, broker accessible, queue routing consistency, version compatibility |
+| scheduler | 4 | Running state, lock staleness, next and last run status, single-owner verification |
+| email | 3 | SMTP configuration, SMTP reachability, administrator recovery email |
+| storage | 3 | Backend configured, writability, non-destructive S3 probe |
+| deployment | 8 | Mode detection, drift, managed files, systemd and Compose syntax, bind address, stale PID files, process version match, image match |
+| service | 2 | Service enabled and running, restart-loop detection |
+| backup | 6 | Directory readiness, manifest parseable, encryption dependency, retention policy, verification state, path nesting risk |
+| security | 3 | Session configuration, secret validation, cookie security |
 | health | 1 | Health endpoint reachable |
 | capacity | 2 | Disk space, inodes |
-| proxy | 1 | Reverse proxy config |
+| proxy | 1 | Reverse proxy configuration |
 
 ## Result States
 
@@ -82,19 +83,22 @@ measured values from `app/services/operations/doctor.py`.
 
 ## Safe Fixes
 
-| Fix ID | Description | Applies To |
-|--------|-------------|------------|
-| create_missing_dirs | Create missing runtime directories | fs.required_dirs, backup.readiness |
-| cleanup_stale_pid | Remove PID files for dead processes | deploy.pid |
-| rebuild_fts | Rebuild FTS search index | db.fts5 |
-| correct_permissions | Set .env file to mode 600 | install.secret_permissions |
+| Fix ID | Description | Triggering check |
+|--------|-------------|------------------|
+| create_missing_dirs | Create missing runtime directories | `fs.required_dirs` |
+| cleanup_stale_pid | Remove PID files for dead processes | `deploy.pid` |
+| rebuild_fts | Rebuild FTS search index | `db.fts5` |
+| correct_permissions | Set .env file to mode 600 | No check emits this fix |
 
 Every safe fix:
-- Shows a plan before execution
-- Supports dry run
-- Creates an audit record
 - Is idempotent
 - Avoids changing user-authored configuration
+- Reports its outcome — `ok` and a detail string — in `applied_fixes`
+
+`run_doctor(fix_safe=True, dry_run=True)` returns the applicable plan in
+`safe_fix_plan` and applies nothing. Without `dry_run` the fixes run and their
+outcomes come back in `applied_fixes`. `devlog doctor --fix-safe --dry-run`
+previews the plan; `devlog doctor --fix-safe` applies it.
 
 ## Deep Checks
 
@@ -112,6 +116,11 @@ Deep checks are expensive (e.g., SQLite integrity scan, WAL checkpoint) and excl
     "mode": "system",
     "version": "1.0.0",
     "duration_ms": 1234.56,
+    "paths": {
+      "data_dir": "/var/lib/devlog",
+      "database": "/var/lib/devlog/devlog.sqlite3",
+      "config_file": "/etc/devlog/config.toml"
+    },
     "checks": [
       {
         "check_id": "db.connectivity",
@@ -122,23 +131,20 @@ Deep checks are expensive (e.g., SQLite integrity scan, WAL checkpoint) and excl
         "duration_ms": 1.2,
         "details": {},
         "remediation": [],
-        "safe_fix_id": null,
-        "paths": ["app/services/operations/doctor.py:342"]
-      }
-    ],
-    "safe_fix_plan": [
-      {
-        "fix_id": "create_missing_dirs",
-        "description": "Create missing runtime directories",
-        "targets": ["fs.required_dirs"],
-        "actions": ["mkdir -p /var/lib/devlog/cache"]
+        "safe_fix_id": null
       }
     ]
   },
   "warnings": ["..."],
-  "remediation": ["..."]
+  "remediation": ["..."],
+  "safe_fix_plan": [],
+  "applied_fixes": []
 }
 ```
+
+`safe_fix_plan` holds the plan when the run was a dry run. `applied_fixes`
+holds one entry per fix that actually ran, each with `fix_id`, `check_id`, `ok`
+and `detail`.
 
 ## Secret Redaction
 
@@ -150,7 +156,7 @@ All check details are redacted before output. Keys containing "secret", "passwor
 - **Parallel execution**: Checks are grouped into batches by dependency level. Checks within a batch run concurrently via threads. Between batches, the engine waits for all checks in the current batch to complete before starting the next. Controlled by `parallel=True` parameter (default: True). Use `--no-parallel` CLI flag to disable.
 - **Automatic secret redaction**: The engine redacts values in check details before output. Keys containing "secret", "password", "token", "key", or "credential" have values masked (first 2 chars + asterisks + last 2 chars).
 - **Dry-run mode**: Safe fixes support dry-run execution. The engine reports what would change without applying mutations, allowing operators to review before committing.
-- **Paths in output**: Check results include source file paths and line numbers for diagnostics, enabling editors and IDEs to navigate directly to relevant code.
+- **Paths in output**: The envelope's `details.paths` carries the resolved runtime paths (`data_dir`, `database`, `config_file`). Individual check results do not carry source locations.
 - **Operational error handling**: Checks that raise unexpected exceptions return an ERROR result with the traceback captured. The engine continues executing remaining checks and reports the error in the output without halting the run.
 - **Config loading**: Loaded once via `DoctorContext.config` (lazy, cached)
 - **Path resolution**: Loaded once via `DoctorContext.paths` (lazy, cached)

@@ -67,7 +67,7 @@ tests/
 
 ### FakeSubscriber
 
-`FakeSubscriber` is a dataclass (`tests/conftest.py:60-69`) for newsletter testing without real subscriber database records:
+`FakeSubscriber` is a dataclass (`tests/conftest.py`) for newsletter testing without real subscriber database records:
 
 ```python
 @dataclass
@@ -103,20 +103,23 @@ From `pyproject.toml`:
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=app --cov-report=term-missing"
+markers = [
+    "e2e: end-to-end browser tests",
+]
 ```
 
 Coverage settings in `pyproject.toml`:
 ```toml
 [tool.coverage.report]
-fail_under = 80
+precision = 2
+show_missing = true
+skip_covered = false
 ```
 
-Additional markers are defined in `pytest.ini`:
-```ini
-[pytest]
-markers =
-    e2e: end-to-end browser tests
-```
+There is no `pytest.ini`; every pytest setting lives in `pyproject.toml`. The
+80% coverage gate is not part of the coverage configuration — CI passes
+`--cov-fail-under=80` explicitly on the pytest command line (see
+`.github/workflows/ci.yml` and `.github/workflows/test.yml`).
 
 A `slow` marker is registered in `conftest.py` via `pytest_configure`:
 ```python
@@ -132,7 +135,7 @@ Skip slow tests with: `pytest -m "not slow"`
 
 ### Setup
 
-E2E tests require `pytest-playwright`, which **is** in `requirements.txt` (lines 18-19):
+E2E tests require `pytest-playwright`, which **is** in `requirements.txt`:
 ```bash
 pip install -r requirements.txt
 playwright install chromium

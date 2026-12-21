@@ -17,6 +17,7 @@ from app.themes.diagnostics import (
     check_contrast,
     classify_catalog_eligibility,
     classify_theme_eligibility,
+    is_expected_exception,
     validate_catalog_accessibility,
     validate_theme_accessibility,
 )
@@ -590,6 +591,40 @@ class TestExceptionManifest:
         assert "summary" in manifest
         assert "total_bundled" in manifest["summary"]
 
+    def test_expected_exception_uses_pair_rationale(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import json
+
+        manifest_path = (
+            Path(__file__).resolve().parent.parent.parent
+            / "app"
+            / "themes"
+            / "ACCESSIBILITY_EXCEPTIONS.json"
+        )
+        manifest = json.loads(manifest_path.read_text())
+        pair = next(
+            pair
+            for pair in manifest["exceptions"]["Cyber Red"]["pairs"]
+            if pair["description"] == "text-link-hover on bg-page"
+        )
+        assert is_expected_exception("Cyber Red", pair["description"]) == pair["rationale"]
+
+        monkeypatch.setattr(
+            "app.themes.diagnostics._load_exception_manifest",
+            lambda: {
+                "exceptions": {
+                    "test": {
+                        "pairs": [
+                            {"token": "ignored", "description": "match", "rationale": "Reason"},
+                            {"description": "fallback"},
+                        ]
+                    }
+                }
+            },
+        )
+        assert is_expected_exception("test", "match") == "Reason"
+        assert is_expected_exception("test", "fallback") == "Documented exception"
+        assert is_expected_exception("test", "missing") is None
+
     def test_finding_exception_reason(self) -> None:
         from app.themes.diagnostics import AccessibilityFinding, Severity
 
@@ -997,6 +1032,68 @@ class TestExceptionIntegrity:
             assert theme_name in catalog_names, (
                 f"Exception entry '{theme_name}' does not correspond to any catalog theme"
             )
+
+    def test_manifest_matches_live_measurement(self) -> None:
+        import json
+
+        manifest_path = (
+            Path(__file__).resolve().parent.parent.parent
+            / "app"
+            / "themes"
+            / "ACCESSIBILITY_EXCEPTIONS.json"
+        )
+        manifest = json.loads(manifest_path.read_text())
+        exceptions = manifest["exceptions"]
+        toml_files = [p for p in sorted(CATALOG.glob("*.toml")) if not p.name.startswith("._")]
+        catalog_names = {path.stem for path in toml_files}
+        assert set(exceptions).issubset(catalog_names)
+
+        reports = []
+        for path in toml_files:
+            theme = parse_halloy_theme(path)
+            result = translate_halloy_theme(theme)
+            report = validate_theme_accessibility(
+                result.theme,
+                theme_name=path.stem,
+                filename_dark=result.is_dark,
+            )
+            reports.append(report)
+            pairs = exceptions.get(path.stem, {}).get("pairs", [])
+            recorded = {(pair["token"], pair["description"]) for pair in pairs}
+            findings = {(finding.token, finding.description) for finding in report.findings}
+            assert recorded == findings, (
+                f"Manifest pairs for {path.stem} differ from live findings: "
+                f"missing={findings - recorded}, extra={recorded - findings}"
+            )
+            assert len(recorded) == len(pairs), f"Duplicate manifest pair for {path.stem}"
+            ratios = {
+                (pair["token"], pair["description"]): (pair["ratio"], pair["required"])
+                for pair in pairs
+            }
+            measured = {
+                (finding.token, finding.description): (finding.ratio, finding.required)
+                for finding in report.findings
+            }
+            assert ratios == measured, f"Manifest ratios for {path.stem} differ from live findings"
+            if path.stem in exceptions:
+                assert exceptions[path.stem]["total_failures"] == len(pairs)
+
+        catalog = CatalogAccessibilityReport(reports=reports)
+        eligibility = classify_catalog_eligibility(catalog)
+        themes_with_findings = {report.theme_name for report in reports if report.findings}
+        assert set(exceptions) == themes_with_findings
+        for name, entry in exceptions.items():
+            assert entry["policy_class"] == eligibility.theme_eligibilities[name]
+
+        summary = manifest["summary"]
+        assert summary["total_bundled"] == catalog.total_themes
+        assert summary["themes_with_exceptions"] == len(exceptions)
+        assert summary["themes_passing"] == catalog.passed_count
+        assert summary["eligible_categories"] == {
+            "recommended": eligibility.recommended_count,
+            "compatible-with-exceptions": eligibility.compatible_count,
+            "experimental": eligibility.experimental_count,
+        }
 
     def test_no_token_name_only_exceptions(self) -> None:
         import json

@@ -26,10 +26,6 @@ from flask import session, request, abort, current_app
 
 CSRF_TOKEN_WINDOW_SIZE = 5
 
-#: Single source of truth for the HTTP header that carries the CSRF token.
-#: Client-side code must not hard-code the name; it is published to templates
-#: as ``csrf_header_name`` and reaches the browser via the ``data-csrf-header``
-#: attribute on the root element.
 CSRF_HEADER_NAME = "X-CSRF-Token"
 
 

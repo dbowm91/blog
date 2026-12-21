@@ -53,7 +53,6 @@
    carries both schemes, so the skin is a complete design system in two
    grounds rather than a recolouring of someone else's. */
 
-/* --- The palette -------------------------------------------------------- */
 
 /* The dark ground. A deep espresso rather than a black: the glow is laid
    over it, and a glow over a black reads as a stain while the same glow
@@ -97,7 +96,6 @@
     /* The brand mark is cut at one corner, the way a plate is cut. */
     --em-chamfer: polygon(0 5px, 5px 0, 100% 0, 100% 100%, 0 100%);
 
-    /* The ground's ink. */
     --bg: var(--em-ground);
     --bg-surface: var(--em-panel);
     --bg-elevated: var(--em-panel-raised);
@@ -213,7 +211,6 @@
     --em-star: var(--em-gold-deep);
 }
 
-/* --- The ground --------------------------------------------------------- */
 
 /* The dark ground: one ember glow at the top right, a low brass
    counter-glow to the left, and the grain over the top of them. There is
@@ -241,7 +238,7 @@
     background-position: 0 0, 0 0, 0 0;
 }
 
-/* --- The plates --------------------------------------------------------- */
+/* The plates */
 
 /* A plate is a plate. There is no film over it and nothing behind it to
    blur, so the pane is solid and the seam between two panes is a
@@ -267,7 +264,6 @@
     --glass-tile: var(--em-paper-raised);
 }
 
-/* --- The type ----------------------------------------------------------- */
 
 /* Three voices: the interface, the display headings and the code. */
 .public-shell.ember-skin {
@@ -276,7 +272,6 @@
     --em-display: 'Spline Sans Mono', 'IBM Plex Sans', ui-monospace, monospace;
 }
 
-/* --- The scrollbar ------------------------------------------------------ */
 
 /* Thin, and coloured to the accent. The colour has to be set on the
    elements rather than on the shell: the base sheet hands every element
@@ -309,7 +304,6 @@
     background-clip: padding-box;
 }
 
-/* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is a plate, and the hairline under it is the one bright
    line in the chrome. */
@@ -414,7 +408,6 @@
     color: var(--text);
 }
 
-/* --- The toolbar -------------------------------------------------------- */
 
 /* The toolbar is a plate, and the label at its head is a small uppercase
    word with a copper dash in front of it. */
@@ -569,7 +562,6 @@
     transform: translateY(-1px);
 }
 
-/* --- The navigator ------------------------------------------------------ */
 
 .public-shell.ember-skin .shell-tree {
     border-right: 1px solid var(--glass-edge);
@@ -695,7 +687,6 @@
     color: var(--text-dim);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 .public-shell.ember-skin .shell-properties {
     border-left: 1px solid var(--glass-edge);
@@ -837,7 +828,6 @@
     color: var(--text-caption);
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 .public-shell.ember-skin .shell-statusbar {
     border-top: 1px solid var(--glass-edge);
@@ -903,7 +893,6 @@
     color: var(--text);
 }
 
-/* --- The overlays ------------------------------------------------------- */
 
 /* The scrim over the page when the navigator is out on a narrow window. */
 .public-shell.ember-skin .shell-drawer-scrim {
@@ -969,7 +958,6 @@
     color: var(--text-dim);
 }
 
-/* --- The page ----------------------------------------------------------- */
 
 .public-shell.ember-skin .shell-main {
     background: transparent;
@@ -1222,7 +1210,6 @@
     color: var(--text-caption);
 }
 
-/* --- The inventory ------------------------------------------------------ */
 
 /* A category chip wears its own colour as a block, with the ground's ink
    on it. */
@@ -1296,7 +1283,6 @@
     color: var(--em-ground);
 }
 
-/* --- The project page --------------------------------------------------- */
 
 .public-shell.ember-skin .project-sheet {
     background: var(--bg-surface);
@@ -1372,7 +1358,6 @@
     color: var(--text);
 }
 
-/* --- The icons ---------------------------------------------------------- */
 
 /* The glyph takes the colour of the thing it belongs to, and it is never
    larger than the row that holds it. */
@@ -1384,7 +1369,6 @@
     overflow: visible;
 }
 
-/* --- The motion --------------------------------------------------------- */
 
 /* Small, eased, and never on anything that moves the layout. */
 .public-shell.ember-skin .shell-tree-item,

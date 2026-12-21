@@ -51,9 +51,9 @@ application is constructed for `--help` or `--version`.
 | `--config PATH` | `config_path` | Path to the config file (must exist) |
 | `--env-file PATH` | `env_file` | Path to the `.env` file (must exist) |
 | `--json` | `json_mode` | Emit the JSON result envelope instead of human output |
-| `-q`, `--quiet` | `quiet` | Intended to suppress non-error output |
+| `-q`, `--quiet` | `quiet` | Suppress successful human-rendered result output; errors and JSON output remain visible |
 | `-v`, `--verbose` | `verbose` | Include warnings, remediation hints and details in human output |
-| `--no-color` | `no_color` | Intended to disable coloured output |
+| `--no-color` | `no_color` | Disable Click colour output by setting `ctx.color` to `False` |
 
 Because these are options of the root group, they must appear **before** the subcommand:
 `devlog --json admin list`, not `devlog admin list --json`. Most groups additionally define their
@@ -63,6 +63,11 @@ A command that defines its own `--config` or `--env-file` uses its own value whe
 falls back to the global one otherwise. `config check` follows this rule, as `config migrate`
 already did, so `devlog --config PATH config check` checks `PATH` rather than falling back on
 whatever configuration the working directory holds.
+
+The command line resolves the configuration and the env file in system scope when the host carries
+a system installation, so `/etc/devlog/config.toml` and `/etc/devlog/.env` are found without the
+operator naming them. The detection uses `detect_mode()` from `app/filesystem/layout.py`; a host
+without a system installation resolves exactly as before.
 
 ### Top-level surface
 
@@ -115,8 +120,9 @@ command via `ctx.obj`.
 | `verbose` | `bool` | `False` | Verbose output requested |
 | `no_color` | `bool` | `False` | Colour suppression requested |
 
-`CliContext.from_env()` is a classmethod that returns a context with `no_color` set to
-`not sys.stdout.isatty()`. It is never called anywhere in the codebase.
+The global Click callback builds `CliContext` from parsed options. The context
+provides `selected_paths()`, `child_env()` and `ensure_app_context()`; `main()`
+applies `no_color` directly to Click's context.
 
 `ensure_app_context()` imports `create_app` from `app` lazily — the deferred import keeps
 `--help` and `--version` from building an application — and returns the app object. Callers push
@@ -209,6 +215,7 @@ per-command, not centralised:
 |---------|-----------|-----------|
 | `config check` | Validation produced errors | `INVALID_CONFIG` (3) |
 | `config check` | Validation produced warnings or infos only | `DEGRADED` (8) |
+| `config check --allow-warnings` | Validation produced warnings or infos only | `SUCCESS` (0) |
 | `backup create` | `backup.create.db_not_found` | `DATABASE_ERROR` (5) |
 | `backup create` | `backup.create.encryption_unavailable` | `MISSING_DEPENDENCY` (4) |
 | `backup create` | Any other failure | `BACKUP_ERROR` (7) |
@@ -221,6 +228,12 @@ per-command, not centralised:
 | `doctor` | Service status `"failure"` | `GENERAL_FAILURE` (1) |
 | `doctor` | Service status `"degraded"` | `DEGRADED` (8) |
 | `doctor` | Any other status | `SUCCESS` (0) |
+
+`config check --allow-warnings` reports the same findings but exits `0` when the
+configuration has warnings and no errors. The systemd unit uses it for its
+pre-start check: a configuration advisory is not a reason to refuse to start,
+while a configuration error still is. Without the flag the degraded exit code
+is the default, so a pipeline that wants a warning to fail the step keeps it.
 
 `doctor` is the one command that maps a service status directly onto an exit code without
 building a `Result`.
@@ -354,7 +367,7 @@ before returning or writing.
 
 | Command | Purpose | Calls |
 |---------|---------|-------|
-| `doctor` | Run the diagnostic check registry; `--production` applies production-mode checks, `--check` runs one check, `--category` filters by category, `--fix-safe` applies registered safe fixes, `--list-checks` enumerates the registry, `--deep` enables slow checks, `--no-parallel` runs serially | `app.services.operations.doctor.run_doctor()`, `get_registry()`, `get_safe_fix_plan()` |
+| `doctor` | Run the diagnostic check registry; `--production` applies production-mode checks, `--check` runs one check, `--category` filters by category, `--fix-safe` applies registered safe fixes (with `--dry-run` it previews the plan instead), `--list-checks` enumerates the registry, `--deep` enables slow checks, `--no-parallel` runs serially | `app.services.operations.doctor.run_doctor()`, `get_registry()`, `get_safe_fix_plan()` |
 
 See [Doctor Service](../services/doctor.md) for the check registry and severity model.
 
@@ -415,10 +428,9 @@ subscribers and pages inline in `app/cli.py`, and it has no `devlog` equivalent.
 
 ## Notes and Gotchas
 
-1. **`--quiet` and `--no-color` are inert.** Both are parsed into `CliContext`, but no command
-   reads `cli_ctx.quiet` or `cli_ctx.no_color`, and `output.py` never emits ANSI colour.
-   `CliContext.from_env()` — the only code that would auto-disable colour for non-TTY output — is
-   never called.
+1. **`--quiet` and `--no-color` are active global options.** `render()` resolves the quiet
+   setting through `_resolve_quiet()` and suppresses successful human-rendered results; the
+   root callback sets `ctx.color = False` when `no_color` is selected.
 
 2. **`devlog_cli/errors.py` is dead code.** No command raises or catches `DevlogError` or a
    subclass; commands catch raw exception types instead. Adding a new error class will not change

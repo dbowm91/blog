@@ -27,15 +27,13 @@ from app.utils import is_valid_email
 
 logger = logging.getLogger(__name__)
 
-# The maximum length of each field. A contact form that accepts a megabyte of
-# message is a place to put something other than a message.
+# Bound field lengths so public submissions stay manageable.
 NAME_MAX_LENGTH = 120
 EMAIL_MAX_LENGTH = 320
 TOPIC_MAX_LENGTH = 80
 MESSAGE_MAX_LENGTH = 8000
 
-# The topics the form offers. They are the kinds of thing a reader of a
-# systems engineer's portfolio actually writes about.
+# Contact topics reflect the work shown in the portfolio.
 CONTACT_TOPICS: tuple[str, ...] = (
     "Collaboration on a project",
     "Consulting / review",
@@ -44,7 +42,6 @@ CONTACT_TOPICS: tuple[str, ...] = (
     "Something else",
 )
 
-# The default topic when a client sends one the form does not offer.
 DEFAULT_TOPIC = "Something else"
 
 
@@ -116,8 +113,7 @@ def parse_contact_form(form: Any) -> tuple[ContactSubmission | None, list[str]]:
     elif len(message) > MESSAGE_MAX_LENGTH:
         errors.append("That message is too long.")
 
-    # A topic the form does not offer is not an error — the reader may have
-    # come from an older page, or a client may have added one.
+    # Unknown topics fall back for older pages and customized clients.
     if topic and topic not in CONTACT_TOPICS:
         topic = DEFAULT_TOPIC
     if not topic:

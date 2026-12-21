@@ -249,7 +249,7 @@
     color: var(--accent-text);
 }
 
-/* --- The pages the skin dresses ------------------------------------------
+/* The pages the skin dresses
 
    The shell's chrome is the skin's already: hard edges, sprite icons, the
    display face. The pages are not. A project, a post and the contact form
@@ -260,7 +260,7 @@
    same square corner, the same display face on the labels, and the same
    width the shell's column already has. */
 
-/* --- The width -----------------------------------------------------------
+/* The width
 
    The shell frames the page with a navigator down the left and a properties
    panel down the right, and the column between them is the window. The
@@ -279,7 +279,7 @@
     width: 100%;
 }
 
-/* --- The edges -----------------------------------------------------------
+/* The edges
 
    A panel in this skin is a block of pixels with a red edge: the same edge
    the shell's panels have, in the same two-pixel weight where the panel
@@ -316,7 +316,7 @@
     background: var(--glass-edge);
 }
 
-/* --- The labels ----------------------------------------------------------
+/* The labels
 
    The shell's labels — the tree's heads, the panel's section titles, the
    inventory's column heads — wear the display face at a small size and a
@@ -355,7 +355,7 @@
     letter-spacing: -0.02em;
 }
 
-/* --- The buttons ---------------------------------------------------------
+/* The buttons
 
    A button in this skin is a block with a shadow that moves by whole pixels
    and a press that pushes it down and across. */
@@ -379,7 +379,7 @@
     box-shadow: none;
 }
 
-/* --- The hover -----------------------------------------------------------
+/* The hover
 
    The shared sheets lift a card up on hover and throw a soft shadow under
    it. A lift is a smooth movement and a soft shadow is a blur, and this
@@ -400,7 +400,7 @@
     color: var(--accent-text);
 }
 
-/* --- The default mark ----------------------------------------------------
+/* The default mark
 
    A post with no picture of its own is given the classic site's mark: a
    smooth rounded window, drawn in the theme's dim ink. A smooth mark on a

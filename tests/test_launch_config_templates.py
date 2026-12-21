@@ -165,7 +165,7 @@ def test_nginx_compose_certificate_and_static_proxy_contract() -> None:
     assert "/etc/nginx/certs/privkey.pem" in nginx_config
     assert "/etc/letsencrypt/" not in nginx_config
 
-    attachment_location = "location ~ ^/static/uploads/([0-9a-f]{32}-[^/]+\\.attachment)$ {"
+    attachment_location = 'location ~ "^/static/uploads/([0-9a-f]{32}-[^/]+\\.attachment)$" {'
     uploads_location = "location /static/uploads/ {"
     generic_location = "location /static/ {"
     attachment_index = nginx_config.index(attachment_location)

@@ -36,9 +36,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# The frame the mark sits in, and the smaller picture inside it. The picture
-# is centred in the frame, and the frame is what the band is filled with, so
-# the mark ends up small and centred rather than spread edge to edge.
+# Keep the picture small and centred inside the frame that fills the band.
 FRAME_WIDTH = 160
 FRAME_HEIGHT = 90
 SCENE_WIDTH = 64
@@ -48,10 +46,7 @@ SCENE_Y = 25
 
 HORIZON = 26
 
-# How much of the ink each part of the picture asks for. The sun is the
-# subject and asks for the most; the ground asks for the least. Nothing here
-# asks for all of it: the mark sits behind the words on the card, and a mark
-# that fights the words is a mark that is too loud.
+# Keep the mark subdued behind card text, with the sun strongest and ground weakest.
 SUN = 0.62
 SUN_BAND = 0.82
 RIDGE = 0.40
@@ -108,9 +103,7 @@ def ridge_tops(towers: tuple[tuple[int, int, int], ...]) -> list[int]:
 
 def draw_stars(canvas: Canvas) -> None:
     """Stars, sparse and uneven, thinning out towards the glow."""
-    # A fixed pattern rather than a random one: the mark is the same every
-    # time it is drawn, and a random mark is one that changes under the
-    # reader without being redrawn.
+    # Fixed stars keep the mark stable between renders.
     pattern = ((4, 2), (13, 5), (21, 1), (29, 6), (38, 3), (46, 6), (54, 2), (60, 7), (17, 11))
     for index, (x, y) in enumerate(pattern):
         opacity = SIGNAL if index % 5 == 3 else STAR
@@ -128,16 +121,13 @@ def draw_sun(canvas: Canvas, tops: list[int]) -> None:
         span = int((radius**2 - (y - centre_y) ** 2) ** 0.5)
         if span <= 0:
             continue
-        # The bands widen towards the bottom of the disc, so the sun reads as
-        # a sun and not as a striped ball.
+        # Widening bands downward keeps the disc reading as a sun.
         band = (y - (centre_y - radius)) // 2
         gap = band >= 5 and (y - (centre_y - radius)) % (2 + band // 3) == 0
         if gap:
             continue
         for x in range(centre_x - span, centre_x + span + 1):
-            # The ridge stands in front of the sun, so the sun is cut where
-            # the towers are: a thing in front of another thing replaces it
-            # rather than adding to it.
+            # The ridge occludes the sun instead of compositing over it.
             if y >= tops[x]:
                 continue
             edge = abs(x - centre_x) > span - 1 or y <= centre_y - radius + 1

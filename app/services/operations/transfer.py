@@ -156,9 +156,11 @@ def import_site_data(
         )
 
     imported_posts = 0
+    imported_post_slugs: list[str] = []
     imported_tags = 0
     imported_subscribers = 0
     imported_pages = 0
+    skipped_redacted_subscribers = 0
 
     for tag_data in data.get("tags", []):
         existing = db.session.execute(
@@ -200,34 +202,40 @@ def import_site_data(
 
         db.session.add(post)
         imported_posts += 1
+        imported_post_slugs.append(post.slug)
     if imported_posts > 0:
         commit_with_rollback()
 
-        for post_data in data.get("posts", []):
-            existing = db.session.execute(
-                select(Post).filter_by(slug=post_data["slug"])
+        for slug in imported_post_slugs:
+            imported_post = db.session.execute(
+                select(Post).filter_by(slug=slug)
             ).scalar_one_or_none()
-            if existing and post_data.get("tags"):
+            if imported_post:
                 sync_fts(
-                    existing.id,
-                    existing.title,
-                    existing.body,
-                    existing.summary,
-                    existing.published,
+                    imported_post.id,
+                    imported_post.title,
+                    imported_post.body,
+                    imported_post.summary,
+                    imported_post.published,
                 )
 
     for subscriber_data in data.get("subscribers", []):
         if skip_confirmed and subscriber_data.get("confirmed"):
             continue
 
+        email = subscriber_data.get("email")
+        if not email:
+            skipped_redacted_subscribers += 1
+            continue
+
         existing = db.session.execute(
-            select(Subscriber).filter_by(email=subscriber_data["email"])
+            select(Subscriber).filter_by(email=email)
         ).scalar_one_or_none()
         if existing:
             continue
 
         subscriber = Subscriber(
-            email=subscriber_data["email"],
+            email=email,
             token=uuid.uuid4().hex,
             confirmed=subscriber_data.get("confirmed", False),
         )
@@ -266,15 +274,30 @@ def import_site_data(
     if imported_pages > 0:
         commit_with_rollback()
 
+    skipped_warning = (
+        [
+            f"Skipped {skipped_redacted_subscribers} subscriber record(s) whose email was redacted in the export."
+        ]
+        if skipped_redacted_subscribers
+        else []
+    )
+    summary = (
+        f"Imported {imported_posts} posts, {imported_subscribers} subscribers, "
+        f"{imported_tags} tags, and {imported_pages} pages."
+    )
+    if skipped_redacted_subscribers:
+        summary += (
+            f" Skipped {skipped_redacted_subscribers} subscriber record(s) with redacted email."
+        )
+
     return ImportResult(
         ok=True,
         code="import.success",
-        summary=(
-            f"Imported {imported_posts} posts, {imported_subscribers} subscribers, "
-            f"{imported_tags} tags, and {imported_pages} pages."
-        ),
+        summary=summary,
         posts=imported_posts,
         subscribers=imported_subscribers,
         tags=imported_tags,
         pages=imported_pages,
+        details={"skipped_redacted_subscribers": skipped_redacted_subscribers},
+        warnings=skipped_warning,
     )

@@ -1,12 +1,6 @@
 /**
- * The shell command palette.
- *
- * Ctrl K (Cmd K on a Mac) opens a palette that reaches anything the tree
- * navigator lists. The index is rendered with the page, so the palette and
- * the tree never disagree about what exists.
- *
- * The palette is decoration: it is hidden by default, it never traps a
- * visitor who does not use it, and it is inert when the index is missing.
+ * The rendered index keeps palette results aligned with the tree.
+ * This optional control is inert when its markup is missing.
  */
 
 const INDEX_ID = 'shell-palette-index';

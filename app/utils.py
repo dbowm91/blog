@@ -221,7 +221,6 @@ def generate_slug(name: str) -> str:
     """Generate a URL-friendly slug from a string."""
     if not name:
         return "untitled"
-    # Normalize unicode (e.g., é -> e)
     slug = unicodedata.normalize("NFKD", name)
     slug = slug.encode("ascii", "ignore").decode("ascii")
     slug = slug.lower().strip()
@@ -411,25 +410,19 @@ def is_safe_webhook_url(url: str) -> tuple[bool, str]:
         # A malformed IPv6 literal raises when the hostname is read.
         return False, "Invalid URL format"
 
-    # Check scheme - only allow http and https
     if parsed.scheme not in ("http", "https"):
         return False, f"Unsupported scheme: {parsed.scheme}"
 
-    # Must have a hostname
     if not hostname:
         return False, "No hostname in URL"
 
-    # Block URLs with userinfo (security concern)
     if parsed.username or parsed.password:
         return False, "URL contains userinfo (username/password)"
 
-    # Block suspicious hostnames
     if hostname in ("127.0.0.1", "::1", "localhost", "0.0.0.0"):
         return False, f"Blocked loopback hostname: {hostname}"
 
-    # Resolve hostname to IP addresses
     try:
-        # Get all address info (handles both IPv4 and IPv6)
         addr_infos = socket.getaddrinfo(hostname, None, socket.AF_UNSPEC, socket.SOCK_STREAM)
     except socket.gaierror:
         return False, f"Cannot resolve hostname: {hostname}"
@@ -437,7 +430,6 @@ def is_safe_webhook_url(url: str) -> tuple[bool, str]:
     if not addr_infos:
         return False, f"No IP addresses found for: {hostname}"
 
-    # Check each resolved IP address
     for addr_info in addr_infos:
         sockaddr = addr_info[4]
         ip_str = sockaddr[0]
@@ -447,41 +439,32 @@ def is_safe_webhook_url(url: str) -> tuple[bool, str]:
         except ValueError:
             return False, f"Invalid IP address: {ip_str}"
 
-        # Block loopback addresses
         if ip.is_loopback:
             return False, f"Blocked loopback IP: {ip_str}"
 
-        # Block private addresses (RFC 1918)
         if ip.is_private:
             return False, f"Blocked private IP: {ip_str}"
 
-        # Block link-local addresses
         if ip.is_link_local:
             return False, f"Blocked link-local IP: {ip_str}"
 
-        # Block reserved addresses
         if ip.is_reserved:
             return False, f"Blocked reserved IP: {ip_str}"
 
-        # Block multicast addresses
         if ip.is_multicast:
             return False, f"Blocked multicast IP: {ip_str}"
 
-        # Block IPv4-mapped IPv6 addresses that map to private IPv4
         if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
             mapped_ip = ip.ipv4_mapped
             if mapped_ip.is_private or mapped_ip.is_loopback:
                 return False, f"Blocked IPv4-mapped IPv6 to private IP: {mapped_ip}"
 
-        # Specifically block AWS metadata endpoint (169.254.169.254)
         if ip_str == "169.254.169.254":
             return False, "Blocked cloud metadata endpoint"
 
-        # Specifically block Google Cloud metadata (metadata.google.internal)
         if hostname == "metadata.google.internal":
             return False, "Blocked Google Cloud metadata endpoint"
 
-        # Must be globally routable (public)
         if not ip.is_global:
             return False, f"Blocked non-global IP: {ip_str}"
 

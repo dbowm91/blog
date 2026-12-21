@@ -60,7 +60,6 @@ def validate_integer(
     if not isinstance(value, int) or isinstance(value, bool):
         # bool is a subclass of int in Python, so we need to exclude it
         try:
-            # Try to convert string to int
             if isinstance(value, str):
                 value = int(value)
             else:
@@ -110,8 +109,6 @@ def validate_list(
     return value, None
 
 
-# Regex for valid tag: alphanumeric characters, hyphens, underscores
-# Max 50 characters per tag
 TAG_REGEX = re.compile(r"^[a-zA-Z0-9_-]{1,50}$")
 
 
@@ -138,25 +135,21 @@ def validate_tags(
         - If valid: (list_of_tags, None)
         - If invalid: (None, error_message)
     """
-    # First validate it's a list
     validated_list, error = validate_list(tags, field_name, max_length=max_tags)
     if error:
         return None, error
 
     validated_tags = []
     for i, tag in enumerate(tags):
-        # Ensure tag is a string
         if not isinstance(tag, str):
             return None, f"{field_name}[{i}] must be a string"
 
-        # Check length
         if len(tag) < 1:
             return None, f"{field_name}[{i}] must not be empty"
 
         if len(tag) > 50:
             return None, f"{field_name}[{i}] exceeds 50 characters"
 
-        # Check regex (alphanumeric, hyphens, underscores only)
         if not TAG_REGEX.match(tag):
             return None, (
                 f"{field_name}[{i}] contains invalid characters. "

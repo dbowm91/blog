@@ -181,7 +181,7 @@ def update_tag(tag_id: int) -> Any:
     validated, err = validate_tags(tags_list, "name", max_tags=1)
     if err or not validated:
         return jsonify({"error": err or "invalid name"}), 400
-    name = validated[0]  # validated is non-None list after err check
+    name = validated[0]
 
     slug = generate_slug(name)
 

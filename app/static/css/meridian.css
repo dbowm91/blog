@@ -63,7 +63,6 @@
    carries both schemes, so the skin is a complete design system in two
    grounds rather than a recolouring of someone else's. */
 
-/* --- The palette -------------------------------------------------------- */
 
 /* The dark ground. A deep petrol rather than a black: the washes are
    laid over it, and a wash over a black reads as a stain while the
@@ -93,7 +92,6 @@
     /* The seam. The warm light along the top of a horizontal pane. */
     --mr-seam: color-mix(in srgb, var(--mr-gold) 20%, transparent);
 
-    /* The ground's ink. */
     --bg: var(--mr-ground);
     --bg-surface: color-mix(in srgb, #FFFFFF 5%, transparent);
     --bg-elevated: color-mix(in srgb, #FFFFFF 8%, transparent);
@@ -211,7 +209,6 @@
     --mr-on-cat: #FFFFFF;
 }
 
-/* --- The ground --------------------------------------------------------- */
 
 /* The dark ground: a warm wash of sun at the corner, cold water across
    the rest of it, and the grain over the top. There is no picture — the
@@ -242,7 +239,6 @@
     background-position: 0 0, 0 0, 0 0, 0 0;
 }
 
-/* --- The film ----------------------------------------------------------- */
 
 /* A pane is a film of the ground's own colour, and the ground is the
    light in the room. The film is thin enough to let the washes through:
@@ -269,7 +265,6 @@
     --glass-tile: color-mix(in srgb, #FFFFFF 86%, transparent);
 }
 
-/* --- The type ----------------------------------------------------------- */
 
 /* Three voices: the interface, the display headings and the code. The
    display face is a monospaced one, because a heading set in a terminal
@@ -280,7 +275,6 @@
     --mr-display: 'Cascadia Code', 'IBM Plex Sans', ui-monospace, monospace;
 }
 
-/* --- The scrollbar ------------------------------------------------------ */
 
 /* Thin, and coloured to the accent. The colour has to be set on the
    elements rather than on the shell: the base sheet hands every element
@@ -313,7 +307,6 @@
     background-clip: padding-box;
 }
 
-/* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is glass, and the seam under it is the warm one. */
 .public-shell.meridian-skin .navbar {
@@ -418,7 +411,6 @@
     color: var(--text);
 }
 
-/* --- The toolbar -------------------------------------------------------- */
 
 /* The toolbar is glass, and the label at its head is a small uppercase
    word with a warm dash beside it. */
@@ -574,7 +566,6 @@
     transform: translateY(-1px);
 }
 
-/* --- The navigator ------------------------------------------------------ */
 
 .public-shell.meridian-skin .shell-tree {
     border-right: 1px solid var(--glass-edge);
@@ -699,7 +690,6 @@
     color: var(--text-dim);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 .public-shell.meridian-skin .shell-properties {
     border-left: 1px solid var(--glass-edge);
@@ -847,7 +837,6 @@
     color: var(--text-caption);
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 .public-shell.meridian-skin .shell-statusbar {
     border-top: 1px solid var(--glass-edge);
@@ -913,7 +902,6 @@
     color: var(--text);
 }
 
-/* --- The overlays ------------------------------------------------------- */
 
 /* The scrim over the page when the navigator is out on a narrow window. */
 .public-shell.meridian-skin .shell-drawer-scrim {
@@ -981,7 +969,6 @@
     color: var(--text-dim);
 }
 
-/* --- The page ----------------------------------------------------------- */
 
 .public-shell.meridian-skin .shell-main {
     background: transparent;
@@ -1242,7 +1229,6 @@
     color: var(--text-caption);
 }
 
-/* --- The inventory ------------------------------------------------------ */
 
 /* A category chip wears its own colour as a block, with the ground's ink
    on it. */
@@ -1315,7 +1301,6 @@
     color: var(--text-on-accent);
 }
 
-/* --- The project page --------------------------------------------------- */
 
 .public-shell.meridian-skin .project-sheet {
     background: var(--bg-surface);
@@ -1394,7 +1379,6 @@
     color: var(--text);
 }
 
-/* --- The icons ---------------------------------------------------------- */
 
 /* The mark takes the colour of the thing it belongs to, and it is never
    larger than the row that holds it. */
@@ -1406,7 +1390,6 @@
     overflow: visible;
 }
 
-/* --- The motion --------------------------------------------------------- */
 
 /* Small, eased, and never on anything that moves the layout. */
 .public-shell.meridian-skin .shell-tree-item,

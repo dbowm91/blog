@@ -97,23 +97,19 @@ def vite_asset(url: str) -> str:
     manifest = get_manifest()
     base = _get_base_url()
 
-    # Normalize the URL path (remove /static/ prefix if present)
     if url.startswith("/"):
         url = url[1:]
     if url.startswith("static/"):
         url = url[len("static/") :]
 
-    # Look up in manifest (for JS files processed by Vite)
     if url in manifest:
         hashed_path = manifest[url].get("file", url)
         return f"{base}/static/dist/{hashed_path}"
 
-    # For non-JS files, append content hash as query string
     file_hash = get_file_hash(url)
     if file_hash:
         return f"{base}/static/{url}?v={file_hash}"
 
-    # Fallback: return original URL
     return f"{base}/static/{url}"
 
 

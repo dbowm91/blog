@@ -301,9 +301,7 @@ class ThemeRegistry:
         return name
 
     def list_themes(self) -> list[ThemeDescriptor]:
-        # The catalogue is snapshotted into a local variable. Another thread
-        # can invalidate it while this one rebuilds it, and reading the
-        # attribute twice turned that into an AssertionError.
+        # Snapshot once; concurrent invalidation can make a second read assert.
         catalog = self._catalog
         if catalog is None:
             start = time.monotonic()
@@ -322,8 +320,7 @@ class ThemeRegistry:
                 len(catalog) if catalog is not None else 0,
             )
         if catalog is None:
-            # The catalogue was invalidated again while it was rebuilt. The
-            # next call rebuilds it.
+            # Concurrent invalidation returns an empty result; the next call rebuilds.
             return []
         return sorted(
             (entry.descriptor for entry in catalog.values()),

@@ -142,8 +142,7 @@ def _handle_onboard_run(
             render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
             raise SystemExit(r.exit_code)
 
-    # Onboarding creates the secret this app factory would otherwise demand, so
-    # the command must not build an app before it has run.
+    # Onboarding must create the required secret before this command builds an app.
     from app.services.operations.onboard import apply_onboarding
 
     try:

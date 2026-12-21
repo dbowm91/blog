@@ -26,7 +26,7 @@ Runs daily at `NEWSLETTER_SEND_TIME` (default: 08:00):
 
 **Retry Logic:** Respects `NEWSLETTER_MAX_RETRY_ATTEMPTS` configuration. Posts with `newsletter_attempts >= NEWSLETTER_MAX_RETRY_ATTEMPTS` are excluded from selection until reset.
 
-**Celery vs. Scheduler:** This job sends newsletters synchronously via `app.email.send_newsletter()`. The Celery `send_newsletter_task` (`app/tasks.py:132`) is separate and used only for manual/ad-hoc sends from the admin dashboard — it is never invoked by the scheduler.
+**Celery vs. Scheduler:** This job sends newsletters synchronously via `app.email.send_newsletter()`. The Celery `send_newsletter_task` is separate and used only for manual/ad-hoc sends from the admin dashboard — it is never invoked by the scheduler.
 
 ### `cleanup_expired_subscribers`
 
@@ -61,11 +61,11 @@ Celery tasks use specific queues for different workloads (for reference — APSc
 
 | Queue | Tasks | Location |
 |-------|-------|----------|
-| `images` | Image processing | `generate_image_variants` (`app/tasks.py:30`) |
-| `newsletter` | Newsletter delivery | `send_newsletter_task` (`app/tasks.py:132`) |
-| `webhooks` | Webhook delivery | `deliver_webhook_task` (`app/tasks.py:207`) |
-| `email` | Transactional email | `send_confirmation_task` (`app/tasks.py:357`), `send_password_reset_task` (`app/tasks.py:378`) |
-| `backup` | Backup tasks | `run_backup_task` (`app/tasks.py:399`) |
+| `images` | Image processing | `generate_image_variants` |
+| `newsletter` | Newsletter delivery | `send_newsletter_task` |
+| `webhooks` | Webhook delivery | `deliver_webhook_task`, `deliver_single_webhook_task` |
+| `email` | Transactional email | `send_confirmation_task`, `send_password_reset_task` |
+| `backup` | Backup tasks | `run_backup_task` |
 
 ## Multi-Worker Deployment
 
@@ -79,7 +79,7 @@ Celery tasks use specific queues for different workloads (for reference — APSc
 
 Each scheduler job acquires a `FileLock` with `timeout=0` before executing. `timeout=0` means non-blocking: if the lock is already held (e.g., by another process on the same machine), the job immediately skips execution with a warning log. This prevents duplicate concurrent runs on a single machine.
 
-**Delivery Status Race:** `_update_delivery_status()` correctness depends on `--concurrency=1` (`docker-compose.yml:66`). If concurrency is increased, multiple workers could update the same delivery status concurrently, causing race conditions where status updates overwrite each other.
+**Delivery Status Race:** `_update_delivery_status()` correctness depends on `--concurrency=1` (`docker-compose.yml:96`). If concurrency is increased, multiple workers could update the same delivery status concurrently, causing race conditions where status updates overwrite each other.
 
 | Job Function | Lock File | Purpose |
 |-------------|-----------|---------|
@@ -140,7 +140,7 @@ If high availability is required, use Celery Beat instead of APScheduler for sch
 
 ## Initialization
 
-`init_scheduler()` is called during `create_app()` only when `ENABLE_SCHEDULER=true` (`app/__init__.py:463`). It has an idempotency guard — calling it twice is safe and returns the existing scheduler instance.
+`init_scheduler()` is called during `create_app()` only when `ENABLE_SCHEDULER=true`. It has an idempotency guard — calling it twice is safe and returns the existing scheduler instance.
 
 ```python
 def init_scheduler(app: Flask) -> Optional["BackgroundScheduler"]:
@@ -181,14 +181,14 @@ For production deployments, the Celery worker must run with:
 | Setting | Value | Location |
 |---------|-------|----------|
 | `--concurrency=1` | Single worker process | `docker-compose.yml` worker command |
-| `worker_prefetch_multiplier=1` | Fetch one task at a time | `app/celery_app.py:29` |
+| `worker_prefetch_multiplier=1` | Fetch one task at a time | `celery_app.conf` |
 
 These settings are **required** to prevent:
 - Duplicate newsletter sends (multiple workers pulling the same task)
 - Race conditions in `_update_delivery_status()` (concurrent status updates)
 - Webhook delivery duplication
 
-Combined with `task_acks_late=True` (`app/celery_app.py:34`), tasks are acknowledged only after completion, ensuring reliable delivery even if a worker crashes mid-task.
+Combined with `task_acks_late=True` (set in `celery_app.conf`), tasks are acknowledged only after completion, ensuring reliable delivery even if a worker crashes mid-task.
 
 ## Backup Implementation Comparison
 

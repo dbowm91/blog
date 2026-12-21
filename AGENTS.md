@@ -111,7 +111,7 @@ This table lists only the locations that are easy to get wrong.
 | Flask CLI wrappers | `app/cli.py` — compatibility wrappers over the same services |
 | Middleware | `app/middleware/rate_limit.py` |
 | Markdown | `app/markdown_renderer.py` — the single producer, exposed as the `markdown_safe` filter |
-| Models | `app/models.py` — exactly 23 |
+| Models | `app/models.py` — exactly 25 |
 | Backup service | `app/services/backup.py` |
 | Tag cache | `app/tag_cache.py` (flask-caching with TTL) |
 | DB dialect helpers | `app/db_utils.py` — `get_database_dialect()`, `is_sqlite_database()` |
@@ -227,7 +227,7 @@ See [architecture/infrastructure/webhooks.md](architecture/infrastructure/webhoo
 
 ### Model count
 
-There are exactly 24 model classes in `app/models.py`: User, Post, Tag, Subscriber, Page, Project, ProjectDocument, ProjectDocumentAsset, ProjectDocsSnapshot, ProjectRelease, ProjectReleaseAsset, PageView, ShareEvent, AdminSession, SiteSettings, Webhook, WebhookEvent, Series, PostSeries, Comment, CommentRule, PostRevision, AdminAuditLog, ApiToken. `OperationResult` and its subclasses in `app/services/operations/results.py` are plain dataclasses, not SQLAlchemy models.
+There are exactly 25 model classes in `app/models.py`: User, Post, Tag, Subscriber, ContactMessage, Page, Project, ProjectDocument, ProjectDocumentAsset, ProjectDocsSnapshot, ProjectRelease, ProjectReleaseAsset, PageView, ShareEvent, AdminSession, SiteSettings, Webhook, WebhookEvent, Series, PostSeries, Comment, CommentRule, PostRevision, AdminAuditLog, ApiToken. `OperationResult` and its subclasses in `app/services/operations/results.py` are plain dataclasses, not SQLAlchemy models.
 
 See [architecture/core/models.md](architecture/core/models.md).
 
@@ -322,11 +322,11 @@ See [architecture/infrastructure/storage.md](architecture/infrastructure/storage
 
 `config.toml.example` is the committed template; `config.toml` is gitignored. `scripts/setup-dev.sh` copies it if absent. If `config.toml` is missing, `app/config_legacy.py` falls back to `config.toml.example` with a warning.
 
-`python-dotenv` auto-loads `.env` via `load_dotenv()` in both `run.py` and `app/config/__init__.py`, so manual `source` commands are unnecessary.
+`.env` files are loaded automatically, so manual `source` commands are unnecessary. `app/config/paths.py` owns the env file: `resolve_env_file_path()` picks it — candidates are the `--env-file` argument, `DEVLOG_ENV_FILE`, the system path, the XDG path, the home path and finally the working-directory `.env` — and `load_env_file_into_environment()` puts it into the process environment. `app/config_legacy.py` and `run.py` both go through that one owner, and a variable already exported in the environment wins over the file.
 
 ### Theme system
 
-The project migrated from a 4-preset hardcoded theme system to a Halloy-compatible system with 52 bundled themes. The migration is complete.
+The project migrated from a 4-preset hardcoded theme system to a Halloy-compatible system with 56 bundled themes. The migration is complete.
 
 - `BlogTheme` is a frozen dataclass with **52 fields: 43 `RGB` + 9 `RGBA`**. `CSS_VARS` has **52 entries**, `ALIASES` has **40 entries**.
 - `THEME_PRESETS` and the `SiteSettings.theme_preset` column were removed. The emergency fallback is `EMERGENCY_DEFAULT`.
@@ -502,14 +502,22 @@ For detailed implementation history, deprecated features, actual route correctio
 
 ## Known Defects
 
-Verified against the source on 2026-10-29 and **not yet fixed**. Each has a
-"Notes and Gotchas" entry in the relevant architecture document.
+Verified against the source on 2026-10-29. Every defect listed at that time
+was repaired in the passes below; each has a "Notes and Gotchas" entry in the
+relevant architecture document.
 
-| Defect | Where |
+### Fixed in the quality pass (2026-12-20)
+
+| Defect | Fix |
 |---|---|
-| `shift_lightness()` computes `q` identically in both branches of the `lightness < 0.5` test, so dark colours take the light-colour path (`#161b22` +0.06 → `#002459`, not `#222a35`) | `app/themes/colors.py` |
-| Create/update/delete handlers expose internal exception text via `flash(f"Error …: {str(e)}")` | `app/routes/admin/series.py` |
-| `--quiet` and `--no-color` are stored on `CliContext` but never read | `devlog_cli/context.py`, `devlog_cli/main.py` |
+| `shift_lightness()` computed `q` identically in both branches of the `lightness < 0.5` test, so dark colours took the light-colour path (`#161b22` +0.06 → `#002459`, not `#222a35`) | `app/themes/colors.py` computes `q = lightness * (1 + s)` below the midpoint and `lightness + s - lightness * s` above it |
+| Create/update/delete handlers exposed internal exception text via `flash(f"Error …: {str(e)}")` | `app/routes/admin/series.py` routes every failure through `_rollback_series_write()`, which rolls the transaction back, logs the exception and returns the fixed `_SLUG_CONFLICT_MESSAGE` / `_DATABASE_ERROR_MESSAGE` constants |
+| `--quiet` and `--no-color` were stored on `CliContext` but never read | `devlog_cli/output.py` resolves quiet through `_resolve_quiet()`, and `devlog_cli/main.py` applies `no_color` to the Click context |
+| `db.migration_head` passed whenever the Alembic state could be read, so a database with pending migrations reported PASS and its remediation was unreachable | The check fails when `pending_count` is greater than zero and reports the pending count |
+| `_apply_safe_fixes()` returned its outcomes and `run_doctor()` discarded them, so `devlog doctor --fix-safe` never reported which fixes ran or whether they succeeded | `DoctorResult.applied_fixes` carries the outcomes, `to_dict()` emits them, and the CLI prints them instead of recomputing the plan |
+| `run_doctor(dry_run=True)` was unreachable from the command line | `devlog doctor --fix-safe --dry-run` previews the plan without applying anything |
+| The generated Compose stack had no `internal` network and so diverged from `templates/docker/compose.yaml` | `app/deployment/compose.py` declares the `internal` bridge network, attaches `blog`, `celery`, `redis` and `nginx`, and `validate_compose()` requires both the declaration and the attachments |
+| `app/services/operations/__init__.py` imported the eight `deploy` names twice, so `__all__` listed each of them twice | The duplicate import block was removed; `__all__` now holds 34 distinct names |
 
 ### Fixed in the deployment-audit pass (2026-10-28)
 
@@ -568,7 +576,7 @@ covers it.
 |-------|----------|
 | **Birds-eye module map (start here)** | [architecture/overview.md](architecture/overview.md) |
 | App factory, configuration | [architecture/core/app-factory.md](architecture/core/app-factory.md), [architecture/core/configuration.md](architecture/core/configuration.md) |
-| Data models (23 models) | [architecture/core/models.md](architecture/core/models.md) |
+| Data models (25 models) | [architecture/core/models.md](architecture/core/models.md) |
 | Filesystem layout, install modes | [architecture/core/filesystem.md](architecture/core/filesystem.md) |
 | Onboarding (first-run setup) | [architecture/core/onboarding.md](architecture/core/onboarding.md) |
 | Theme system (Halloy) | [architecture/core/themes.md](architecture/core/themes.md) |

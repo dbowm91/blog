@@ -72,8 +72,8 @@ entries. Each step has an action, an optional source, a target and a description
 |--------|---------|
 | `move` | The source is transferred to the target |
 | `copy` | The source is copied to the target |
-| `skip` | The source does not exist |
-| `conflict` | The target already exists and needs manual resolution |
+| `skip` | The source does not exist, or the source and target are the same path or directory |
+| `conflict` | A different file already occupies the target and needs manual resolution |
 | `create_dir` | A directory in the target tree must be created |
 
 The plan covers the config file, the env file, the database, the uploads,
@@ -84,7 +84,7 @@ does not set it.
 The plan also reports:
 
 - `warnings` — for example, identical source and target data directories, or
-  existing target paths that need manual resolution
+  different target files that need manual resolution
 - `requires_downtime` — true when any step moves or copies a file
 
 ### Step 3: Create Backup
@@ -105,7 +105,7 @@ stop_on_conflict=True)` in `app/filesystem/migration.py`. It:
 2. Runs `PRAGMA wal_checkpoint(TRUNCATE)` on that database, so the copy is
    consistent
 3. Walks the steps in order, creating directories, moving or copying files, and
-   skipping sources that do not exist
+   completing `skip` steps for missing sources or same-path transfers
 4. Stops at the first error, or at the first conflict when
    `stop_on_conflict=True`
 
@@ -123,9 +123,9 @@ devlog paths status
 
 - **WAL checkpoint**: The source database is checkpointed before it is copied, so
   the migrated file is consistent.
-- **Conflicts are reported, not silently overwritten**: A target path that already
-  exists is planned as `conflict` and stops execution by default.
-- **Idempotent**: A source that does not exist is planned as `skip`.
+- **Conflicts are reported, not silently overwritten**: A different file at the target
+  is planned as `conflict` and stops execution by default; a same-path transfer is `skip`.
+- **Idempotent**: A source that does not exist or already matches its target is planned as `skip`.
 - **The plan is free**: `plan_migration()` only reads the filesystem.
 
 ## Docker Migration

@@ -17,7 +17,7 @@ DevLog supports four deployment modes with distinct filesystem layouts. The layo
 
 ```
 /etc/devlog/config.toml        root:devlog 0640
-/etc/devlog/.env               root:devlog 0600
+/etc/devlog/.env               root:devlog 0640
 /var/lib/devlog/               devlog:devlog 0750
 /var/lib/devlog/devlog.sqlite3 devlog:devlog 0640
 /var/lib/devlog/uploads/       devlog:devlog 0750
@@ -28,6 +28,11 @@ DevLog supports four deployment modes with distinct filesystem layouts. The layo
 /run/devlog/                   devlog:devlog 0700
 /opt/devlog/current            symlink to /opt/devlog/releases/X.Y.Z
 ```
+
+The service account reads its configuration and its secrets, so both files are
+owned by `root` and readable by the `devlog` group, which holds the service
+account and nothing else. `scripts/deploy.sh` applies that ownership after
+onboarding writes the files.
 
 ### User-native (XDG)
 

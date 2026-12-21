@@ -229,9 +229,6 @@ def create_app(config_path: Path | str | None = None, env_file: Path | str | Non
     with app.app_context():
         from app.storage import init_storage
 
-        # The storage backend resolves the upload folder and the S3 settings
-        # from the configuration, so it is built inside the application
-        # context.
         init_storage()
     db_uri = cfg.database.uri
     if db_uri:
@@ -262,7 +259,6 @@ def create_app(config_path: Path | str | None = None, env_file: Path | str | Non
     db.init_app(app)
 
     if not app.debug and not app.testing:
-        # Only apply connection pool settings for non-SQLite databases
         db_uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
         parsed_uri = urlparse(db_uri)
         if parsed_uri.scheme != "sqlite":
@@ -372,7 +368,6 @@ def create_app(config_path: Path | str | None = None, env_file: Path | str | Non
 
     @app.before_request
     def before_request_handler() -> Response | None:
-        # Generate request ID and CSP nonce for this request
         g.request_id = secrets.token_hex(4)
         g.csp_nonce = secrets.token_urlsafe(16)
         g.request_start_time = time.perf_counter()
@@ -390,14 +385,9 @@ def create_app(config_path: Path | str | None = None, env_file: Path | str | Non
         get_theme_service().invalidate_settings_cache()
         get_appearance_service().invalidate_settings_cache()
 
-        # CSRF validation for POST requests (skips API blueprint)
         if req.method == "POST" and not should_skip_csrf():
             validate_csrf_token()
 
-        # Session timeout check for authenticated users
-        # Uses custom sliding expiration based on last_activity stored in session.
-        # Each request updates last_activity if within SESSION_LIFETIME_SECONDS.
-        # If more than SESSION_LIFETIME_SECONDS pass without activity, user is logged out.
         if current_user.is_authenticated:
             last_activity = session.get("last_activity")
             now = time.time()
@@ -407,7 +397,6 @@ def create_app(config_path: Path | str | None = None, env_file: Path | str | Non
                 except (ValueError, TypeError):
                     last = 0.0  # Legacy format or corrupted; treat as expired
                 if (now - last) > SESSION_LIFETIME_SECONDS:
-                    # Clean up admin session tracking
                     sid = session.pop("admin_session_id", None)
                     if sid:
                         from app.models import AdminSession  # noqa: E402
@@ -575,7 +564,6 @@ def create_app(config_path: Path | str | None = None, env_file: Path | str | Non
         except OperationalError:
             db.session.rollback()
 
-        # Initialize SiteSettings if none exist
         try:
             from app.models import SiteSettings  # noqa: E402
 

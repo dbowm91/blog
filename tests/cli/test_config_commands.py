@@ -189,6 +189,53 @@ class TestConfigCheck:
         )
         assert result.exit_code != 0
 
+    def test_check_allow_warnings_exits_successfully_with_warnings(self, runner, tmp_path):
+        toml = _minimal_toml().replace("login_failure_delay = 0.1", "login_failure_delay = 0.05")
+        config_file = _write_config(tmp_path / "config.toml", toml)
+        result = runner.invoke(
+            main,
+            [
+                "--json",
+                "config",
+                "check",
+                "--config",
+                str(config_file),
+                "--no-filesystem",
+                "--allow-warnings",
+            ],
+        )
+        data = json.loads(result.output)
+        assert result.exit_code == 0, result.output
+        assert data["code"] == "config.check.warnings"
+        codes = [f["code"] for f in data["details"]["findings"]]
+        assert "security.login_failure_delay_low" in codes
+
+    def test_check_without_allow_warnings_stays_degraded(self, runner, tmp_path):
+        toml = _minimal_toml().replace("login_failure_delay = 0.1", "login_failure_delay = 0.05")
+        config_file = _write_config(tmp_path / "config.toml", toml)
+        result = runner.invoke(
+            main,
+            ["--json", "config", "check", "--config", str(config_file), "--no-filesystem"],
+        )
+        data = json.loads(result.output)
+        assert result.exit_code == 8
+        assert data["status"] == "degraded"
+
+    def test_check_allow_warnings_still_fails_on_errors(self, runner, tmp_path):
+        config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
+        empty_env = tmp_path / "empty.env"
+        empty_env.write_text("")
+        result = runner.invoke(
+            main,
+            ["config", "check", "--config", str(config_file), "--allow-warnings"],
+            env={
+                "SECRET_KEY": "",
+                "ADMIN_PASSWORD": "test-password-123",
+                "DEVLOG_ENV_FILE": str(empty_env),
+            },
+        )
+        assert result.exit_code != 0
+
     def test_check_no_filesystem(self, runner, tmp_path):
         config_file = _write_config(tmp_path / "config.toml", _minimal_toml())
         result = runner.invoke(
@@ -240,20 +287,32 @@ class TestConfigCheck:
     def test_check_missing_secret_key(self, runner, tmp_path):
         toml = _minimal_toml()
         config_file = _write_config(tmp_path / "config.toml", toml)
+        empty_env = tmp_path / "empty.env"
+        empty_env.write_text("")
         result = runner.invoke(
             main,
             ["config", "check", "--config", str(config_file)],
-            env={"SECRET_KEY": "", "ADMIN_PASSWORD": "test-password-123"},
+            env={
+                "SECRET_KEY": "",
+                "ADMIN_PASSWORD": "test-password-123",
+                "DEVLOG_ENV_FILE": str(empty_env),
+            },
         )
         assert result.exit_code != 0
 
     def test_check_json_failure(self, runner, tmp_path):
         toml = _minimal_toml()
         config_file = _write_config(tmp_path / "config.toml", toml)
+        empty_env = tmp_path / "empty.env"
+        empty_env.write_text("")
         result = runner.invoke(
             main,
             ["--json", "config", "check", "--config", str(config_file)],
-            env={"SECRET_KEY": "", "ADMIN_PASSWORD": "test-password-123"},
+            env={
+                "SECRET_KEY": "",
+                "ADMIN_PASSWORD": "test-password-123",
+                "DEVLOG_ENV_FILE": str(empty_env),
+            },
         )
         data = json.loads(result.output)
         assert data["ok"] is False

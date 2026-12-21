@@ -160,19 +160,17 @@ From `pyproject.toml`:
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=app --cov-report=term-missing"
-
-[tool.coverage.report]
-fail_under = 80
+markers = [
+    "e2e: end-to-end browser tests",
+]
 ```
 
-Additional markers are defined in `pytest.ini`:
-```ini
-[pytest]
-markers =
-    e2e: end-to-end browser tests
-```
+The test configuration lives in one file: `pyproject.toml` owns the paths, the
+default coverage options, and the marker registry.
 
-Minimum coverage: 80%
+Minimum coverage: 80%, enforced by the CI gate (`--cov-fail-under=80` on the
+full-suite steps) rather than by the coverage configuration, so that a
+partial-suite run is not failed by a threshold it cannot reach.
 
 The gate was briefly lowered to 75% while the CI gates were repaired, because the
 80% floor had never passed. It is back at 80%: the suite now reaches 84.6%

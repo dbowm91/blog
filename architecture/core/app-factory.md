@@ -7,7 +7,7 @@ The `create_app()` function is the main entry point for initializing the Flask a
 ### 1. Configuration Validation
 - Validates `SECRET_KEY` is set and at least 32 characters
 - Validates `ADMIN_PASSWORD` is set
-- Validates full configuration via `_validate_config()`
+- Validates full configuration via `validate_all()` in `app/config/validation.py`
 
 ### 2. Flask App Setup
 ```python
@@ -47,7 +47,7 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_SIZE + 1MB
 **Before Request:**
 - Generate request ID (`g.request_id`)
 - Generate CSP nonce (`g.csp_nonce`)
-- CSRF validation for POST requests: sliding window of 5 valid tokens per session (app/csrf.py:27), tokens validated against the window without being consumed (app/csrf.py:70-87), and global enforcement via before_request_handler() (app/__init__.py:316)
+- CSRF validation for POST requests: sliding window of 5 valid tokens per session (`app/csrf.py` (`CSRF_TOKEN_WINDOW_SIZE`)), tokens validated against the window without being consumed (`app/csrf.py` (`validate_csrf_token()`)), and global enforcement via before_request_handler() (`app/__init__.py`)
 - Session timeout check with sliding expiration
 
 **After Request:**
@@ -75,7 +75,7 @@ def set_sqlite_pragma(dbapi_connection: Any, connection_record: Any) -> None:
 - Initialize FTS5 search tables
 - Run integrity check (`PRAGMA integrity_check` for SQLite; skipped for non-SQLite dialects)
 
-**FTS Initialization Note:** FTS init failures are caught and rolled back silently (`app/__init__.py:430-433`). The user is never informed if search functionality is unavailable. Consider surfacing a user-visible error when FTS init fails rather than failing silently.
+**FTS Initialization Note:** FTS init failures are caught and rolled back silently (`app/__init__.py` (`create_app()`)). The user is never informed if search functionality is unavailable. Consider surfacing a user-visible error when FTS init fails rather than failing silently.
 
 ### 8. Background Services
 - APScheduler initialization
@@ -131,7 +131,7 @@ Registered via `register_cli_commands()` in `app/cli.py`:
 | `flask check-integrity` | Run `PRAGMA integrity_check` on the database |
 | `flask export-data <output_file>` | Export posts, subscribers, tags, and pages as JSON |
 | `flask import-data <input_file>` | Import posts, subscribers, tags, and pages from JSON |
-| `flask seed` | Generate sample data (options: `--posts`, `--subscribers`, `--published/--draft` (boolean flag pair, app/cli.py:264-268)) |
+| `flask seed` | Generate sample data (options: `--posts`, `--subscribers`, `--published/--draft` (boolean flag pair, `app/cli.py` (`seed_command()`))) |
 
 ### 10. Vite Integration
 

@@ -115,7 +115,7 @@ admin/
 - **Route**: `GET /admin/preview/<int:post_id>?share=1`
 - **Purpose**: Preview post before publishing, with optional shareable URL
 - **Shareable Preview URL**: When `?share=1` is passed, returns a signed URL valid for `PREVIEW_TOKEN_EXPIRY_DAYS` days (default: 7)
-- **Token Generation**: HMAC-SHA256 signature using `SECRET_KEY` — message is `"{post_id}:{expiry_timestamp}"`, signature is base64-urlsafe encoded (`app/routes/admin/posts/manage.py:35-47`)
+- **Token Generation**: HMAC-SHA256 signature using `SECRET_KEY` — message is `"{post_id}:{expiry_timestamp}"`, signature is base64-urlsafe encoded (`app/routes/admin/posts/manage.py` (`_generate_preview_token()`))
 
 ### Post List (`__init__.py`)
 - **Route**: `GET /admin/`
@@ -167,7 +167,7 @@ admin/
 - **Purpose**: View active admin sessions and revoke sessions
 - **Features**: IP binding, session termination
 
-## Admin Session IP Binding (`__init__.py:25-55`)
+## Admin Session IP Binding (`app/routes/admin/__init__.py` (`_enforce_admin_session()`))
 
 The `admin_required` decorator enforces session IP binding to detect session hijacking. Controlled by the `SESSION_IP_BINDING` config option (set via environment variable or `config.toml`).
 
@@ -376,24 +376,24 @@ Flask-Limiter enforces per-IP rate limits across all routes. Limits are applied 
 | 2FA login | proxy | per-IP | `limit_req zone=admin` covers `/admin/` |
 | Forgot password | proxy | per-IP | `limit_req zone=admin` covers `/admin/` |
 | Public browse | 60/min | per-IP | `app/routes/public/browse.py` |
-| Archive | 30/min | per-IP | `app/routes/public/browse.py:124` |
-| Search | 20/min | per-IP | `app/routes/public/browse.py:263` |
-| Subscribe | 10/min | per-IP | `app/routes/public/subscribe.py:56` |
+| Archive | 30/min | per-IP | `app/routes/public/browse.py` (`archive()`) |
+| Search | 20/min | per-IP | `app/routes/public/browse.py` (`search()`) |
+| Subscribe | 10/min | per-IP | `app/routes/public/subscribe.py` (`subscribe()`) |
 | Contact | 5/min | per-IP | `app/routes/public/contact.py` |
-| Unsubscribe/confirm | 5/min | per-IP | `app/routes/public/subscribe.py:143,189` |
-| Comments | dual-key | per-IP + per-post | `app/routes/public/comments.py:78-79` |
+| Unsubscribe/confirm | 5/min | per-IP | `app/routes/public/subscribe.py` (`unsubscribe()`, `confirm()`) |
+| Comments | dual-key | per-IP + per-post | `app/routes/public/comments.py` (`add_comment()`) |
 | API reads | 20/min | per-IP | `DEFAULT_LIMIT` in `app/routes/api/*.py` |
 | API writes | 10/min | per-IP | `WRITE_LIMIT` in `app/routes/api/*.py` |
-| Public posts | 60/min | per-IP | `app/routes/public/posts.py:47,156` |
-| Post search results | 30/min | per-IP | `app/routes/public/posts.py:102` |
-| Post share | 20/min | per-IP | `app/routes/public/posts.py:179` |
+| Public posts | 60/min | per-IP | `app/routes/public/posts.py` (`post()`) |
+| Post search results | 30/min | per-IP | `app/routes/public/browse.py` (`search_suggest()`) |
+| Post share | 20/min | per-IP | `app/routes/public/posts.py` (`track_share()`) |
 | Sitemap/robots/health | 60/min | per-IP | `app/routes/public/meta.py` |
 
 The login routes are **not** rate limited by the application. The deployment is expected to sit behind a reverse proxy or WAF that limits them; the shipped nginx configuration applies a `limit_req` zone to `/login` and `/admin/login`. The application keeps the per-account lockout (`MAX_FAILED_ATTEMPTS`, `LOCKOUT_DURATION_MINUTES`) and `LOGIN_FAILURE_DELAY`.
 
 Comment rate limits are configurable via `config.toml` (`comments.rate_limit_per_ip`, `comments.rate_limit_per_post`). Defaults: 5/min per-IP, 3/min per-post.
 
-The `ADMIN_RATE_LIMITS` dict in `app/config_legacy.py` holds the API write/read limits. They are read only by the `AdminRateLimiter` class in `app/middleware/rate_limit.py`, whose `limit_by_type` decorator is a no-op wrapper - nothing calls it. There is no `login` key; the login routes are limited by the proxy.
+Rate limits are applied through Flask-Limiter and module-level constants: public read routes use `PUBLIC_READ_LIMIT` from `app/middleware/rate_limit.py`, while API modules such as `app/routes/api/posts.py` define `DEFAULT_LIMIT` and `WRITE_LIMIT`. Login routes have no application request limit and are expected to be limited at the reverse proxy or WAF.
 
 ## See Also
 - [Public Routes](public-routes.md) - Public blog routes

@@ -24,7 +24,7 @@ Every deep-dive link in this file is relative and resolves from `architecture/`.
 |---|--------|----------------|-----------|
 | 1 | [Core Application](#1-core-application) | App factory, extensions, filters, context processors | [core/app-factory.md](core/app-factory.md) |
 | 2 | [Configuration](#2-configuration) | Typed config dataclasses, loader, validation, provenance | [core/configuration.md](core/configuration.md) |
-| 3 | [Data Models](#3-data-models) | 23 SQLAlchemy models and their relationships | [core/models.md](core/models.md), [core/project-pages.md](core/project-pages.md) |
+| 3 | [Data Models](#3-data-models) | 25 SQLAlchemy models and their relationships | [core/models.md](core/models.md), [core/project-pages.md](core/project-pages.md) |
 | 4 | [Filesystem Layout](#4-filesystem-layout) | Path resolution, install modes, legacy migration | [core/filesystem.md](core/filesystem.md) |
 | 5 | [Onboarding](#5-onboarding) | First-run configuration, secrets, admin bootstrap | [core/onboarding.md](core/onboarding.md) |
 | 6 | [Theme System](#6-theme-system) | Halloy TOML themes → typed tokens → CSS variables | [core/themes.md](core/themes.md) |
@@ -192,7 +192,7 @@ Configuration is centralized in `config.toml` with environment variable override
 
 ## 3. Data Models
 
-**Source:** `app/models.py` — exactly 23 models
+**Source:** `app/models.py` — exactly 25 models
 
 | Model | Purpose |
 |-------|---------|
@@ -377,7 +377,7 @@ Operational business logic extracted from CLI handlers so it can run from the st
 | `backup.py` | Backup creation and verification with structured results |
 | `deploy.py` | Managed deployment render / install / check |
 | `onboard.py` | Onboarding detect / plan / apply |
-| `doctor.py` | Diagnostic check registry — 76 checks across 20 categories |
+| `doctor.py` | Diagnostic check registry — 78 checks across 20 categories |
 
 The contract: no Click, no terminal output, no process exit. App-context required. Typed `OperationResult` return. `commit_with_rollback()` at transaction boundaries. Secrets are never returned or logged.
 

@@ -73,12 +73,82 @@ class TestRenderCompose:
         parsed = _parse_yaml(result.content)
         template = _parse_yaml((ROOT / "templates" / "docker" / "compose.yaml").read_text())
 
-        assert set(parsed["services"]) == {"blog", "celery", "redis", "nginx", "backup"}
+        assert set(parsed["services"]) == {
+            "blog",
+            "celery",
+            "redis",
+            "caddy",
+            "nginx",
+            "backup",
+        }
         assert set(parsed["services"]) == set(template["services"])
-        for name in ("blog", "celery", "redis", "nginx", "backup"):
+        for name in ("blog", "celery", "redis", "caddy", "nginx", "backup"):
             assert parsed["services"][name]["profiles"] == template["services"][name]["profiles"]
         assert set(parsed["volumes"]) == {"blog_data", "blog_config", "blog_logs"}
         assert set(parsed["volumes"]) == set(template["volumes"])
+
+    def test_network_topology_matches_template(self, app):
+        ctx = _make_ctx(app)
+        result = render_compose(ctx)
+        parsed = _parse_yaml(result.content)
+        template = _parse_yaml((ROOT / "templates" / "docker" / "compose.yaml").read_text())
+
+        assert parsed["networks"] == template["networks"]
+        for service in ("blog", "celery", "redis", "caddy", "nginx"):
+            assert (
+                parsed["services"][service]["networks"] == template["services"][service]["networks"]
+            )
+        assert "networks" not in parsed["services"]["backup"]
+
+    def test_caddy_service_terminates_tls_automatically(self, app):
+        ctx = _make_ctx(app)
+        result = render_compose(ctx)
+        parsed = _parse_yaml(result.content)
+        caddy = parsed["services"]["caddy"]
+
+        assert caddy["image"] == "caddy:2-alpine"
+        assert caddy["profiles"] == ["reverse-proxy"]
+        assert caddy["ports"] == ["80:80", "443:443"]
+        assert "CADDY_DOMAIN" in _environment_keys(caddy)
+        command = caddy["command"]
+        assert "caddy reverse-proxy" in command
+        assert "--from https://${CADDY_DOMAIN:-localhost}" in command
+        assert "--to blog:5000" in command
+
+    def test_caddy_and_nginx_never_share_a_profile(self, app):
+        ctx = _make_ctx(app)
+        result = render_compose(ctx)
+        parsed = _parse_yaml(result.content)
+
+        assert parsed["services"]["caddy"]["profiles"] == ["reverse-proxy"]
+        assert parsed["services"]["nginx"]["profiles"] == ["nginx"]
+
+    def test_proxy_services_do_not_depend_on_a_profiled_service(self, app):
+        ctx = _make_ctx(app)
+        result = render_compose(ctx)
+        parsed = _parse_yaml(result.content)
+
+        assert "depends_on" not in parsed["services"]["caddy"]
+        assert "depends_on" not in parsed["services"]["nginx"]
+
+    def test_celery_healthcheck_overrides_the_image_probe(self, app):
+        ctx = _make_ctx(app)
+        result = render_compose(ctx)
+        parsed = _parse_yaml(result.content)
+        template = _parse_yaml((ROOT / "templates" / "docker" / "compose.yaml").read_text())
+
+        healthcheck = parsed["services"]["celery"]["healthcheck"]
+        assert "inspect" in " ".join(healthcheck["test"])
+        assert healthcheck == template["services"]["celery"]["healthcheck"]
+
+    def test_repository_compose_file_matches_the_template(self, app):
+        repository = _parse_yaml((ROOT / "docker-compose.yml").read_text())
+        template = _parse_yaml((ROOT / "templates" / "docker" / "compose.yaml").read_text())
+
+        assert set(repository["services"]) == set(template["services"])
+        for name, service in template["services"].items():
+            assert repository["services"][name]["profiles"] == service["profiles"]
+        assert set(repository["volumes"]) == set(template["volumes"])
 
     def test_no_legacy_services(self, app):
         ctx = _make_ctx(app)
@@ -255,6 +325,20 @@ class TestRenderComposeEnv:
 
 
 class TestComposeValidators:
+    def test_missing_network_detected(self, app):
+        ctx = _make_ctx(app)
+        content = render_compose(ctx).content.replace(
+            "networks:\n  internal:", "networks:\n  external:"
+        )
+        errors = validate_compose(content)
+        assert any("Missing required network: internal" in e for e in errors)
+
+    def test_service_without_network_attachment_detected(self, app):
+        ctx = _make_ctx(app)
+        content = render_compose(ctx).content.replace("    networks:\n      - internal\n", "", 1)
+        errors = validate_compose(content)
+        assert any("Service blog must attach to network internal" in e for e in errors)
+
     def test_missing_service_detected(self, app):
         ctx = _make_ctx(app)
         content = render_compose(ctx).content.replace("  backup:\n", "  other:\n")

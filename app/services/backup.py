@@ -15,6 +15,7 @@ import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Iterator, Literal, Optional
+from urllib.parse import urlsplit, urlunsplit
 
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,27 @@ _DATABASE_BACKUP_RE = re.compile(r"^blog_(.+)\.db(?:\.gz)?(?:\.gpg)?$")
 _UPLOADS_BACKUP_RE = re.compile(r"^blog_(.+)_uploads\.tar(?:\.gz)?(?:\.gpg)?$")
 _DRIVE_PATH_RE = re.compile(r"^[A-Za-z]:")
 MAX_DATABASE_BACKUP_SIZE = 10 * 1024 * 1024 * 1024
+
+
+def _redact_database_uri(uri: str) -> str:
+    try:
+        parsed = urlsplit(uri)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return "database URI (credentials redacted)"
+
+    if not parsed.scheme:
+        return "database URI (credentials redacted)"
+
+    if hostname is None:
+        netloc = ""
+    else:
+        netloc = f"[{hostname}]" if ":" in hostname else hostname
+        if port is not None:
+            netloc = f"{netloc}:{port}"
+
+    return urlunsplit((parsed.scheme, netloc, parsed.path, "", ""))
 
 
 def is_database_backup_filename(filename: str) -> bool:
@@ -54,7 +76,10 @@ def resolve_database_file(app: Any) -> str | None:
         return uri[len("sqlite:///") :]
 
     if uri:
-        logger.warning("Database is not a SQLite file (%s) — skipping file backup", uri)
+        logger.warning(
+            "Database is not a SQLite file (%s) — skipping file backup",
+            _redact_database_uri(uri),
+        )
     return None
 
 

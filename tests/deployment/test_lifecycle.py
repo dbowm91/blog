@@ -386,12 +386,20 @@ class TestGetLogs:
         assert ok is False
         assert "foreground" in output.lower()
 
-    @patch("app.deployment.lifecycle.run_command")
-    def test_follow_mode(self, mock_run):
-        mock_run.return_value = (0, "follow output", "")
+    @patch("app.deployment.lifecycle.follow_command")
+    def test_follow_mode(self, mock_follow):
+        mock_follow.return_value = (0, "")
         ok, output = get_logs(ServiceBackend.SYSTEMD, follow=True)
         assert ok is True
-        assert "-f" in mock_run.call_args.args[0]
+        assert "-f" in mock_follow.call_args.args[0]
+
+    @patch("app.deployment.lifecycle.run_command")
+    def test_non_follow_mode_uses_a_bounded_command(self, mock_run):
+        mock_run.return_value = (0, "log output", "")
+        ok, output = get_logs(ServiceBackend.SYSTEMD, follow=False)
+        assert ok is True
+        assert output == "log output"
+        assert mock_run.call_args.kwargs["timeout"] == 30
 
     @patch("app.deployment.lifecycle.run_command")
     def test_unsupported_component(self, mock_run):

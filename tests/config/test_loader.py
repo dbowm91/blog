@@ -38,16 +38,16 @@ class TestCoerceValue:
         assert _coerce_value("-5", int) == -5
 
     def test_int_invalid(self) -> None:
-        result = _coerce_value("not_a_number", int)
-        assert result == "not_a_number"
+        with pytest.raises(ValueError):
+            _coerce_value("not_a_number", int)
 
     def test_float_valid(self) -> None:
         assert _coerce_value("3.14", float) == pytest.approx(3.14)
         assert _coerce_value("0", float) == 0.0
 
     def test_float_invalid(self) -> None:
-        result = _coerce_value("not_a_float", float)
-        assert result == "not_a_float"
+        with pytest.raises(ValueError):
+            _coerce_value("not_a_float", float)
 
     def test_str_passthrough(self) -> None:
         assert _coerce_value("hello", str) == "hello"

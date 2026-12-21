@@ -25,6 +25,12 @@ if TYPE_CHECKING:
 @click.option("--check", "check_id", type=str, default=None, help="Run a specific check by ID.")
 @click.option("--category", type=str, default=None, help="Filter checks by category.")
 @click.option("--fix-safe", is_flag=True, default=False, help="Apply safe fixes after checks.")
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    default=False,
+    help="With --fix-safe, show the safe-fix plan without applying anything.",
+)
 @click.option("--json", "json_mode", is_flag=True, default=False, help="Output in JSON format.")
 @click.option(
     "--list-checks", is_flag=True, default=False, help="List all available checks and exit."
@@ -48,6 +54,7 @@ def doctor(
     check_id: str | None,
     category: str | None,
     fix_safe: bool,
+    dry_run: bool,
     json_mode: bool,
     list_checks: bool,
     deep: bool,
@@ -63,7 +70,6 @@ def doctor(
             from app.services.operations.doctor import (
                 get_registry,
                 run_doctor,
-                get_safe_fix_plan,
             )
 
             registry = get_registry()
@@ -112,6 +118,7 @@ def doctor(
                 category=category,
                 check_ids=check_ids,
                 fix_safe=fix_safe,
+                dry_run=dry_run,
                 deep=deep,
                 parallel=not no_parallel,
             )
@@ -120,14 +127,14 @@ def doctor(
                 import json as json_mod
 
                 output = doctor_result.to_dict()
-                if fix_safe:
-                    plan = get_safe_fix_plan(doctor_result.checks)
-                    output["details"]["safe_fixes_applied"] = [
-                        {"fix_id": f.fix_id, "description": f.description} for f in plan
-                    ]
                 print(json_mod.dumps(output, indent=2, default=str))
             else:
-                _render_human_doctor(doctor_result, verbose=cli_ctx.verbose, fix_safe=fix_safe)
+                _render_human_doctor(
+                    doctor_result,
+                    verbose=cli_ctx.verbose,
+                    fix_safe=fix_safe,
+                    dry_run=dry_run,
+                )
 
             if doctor_result.status == "failure":
                 raise SystemExit(ExitCode.GENERAL_FAILURE)
@@ -165,7 +172,11 @@ _STATUS_COLORS = {
 
 
 def _render_human_doctor(
-    result: "DoctorResult", *, verbose: bool = False, fix_safe: bool = False
+    result: "DoctorResult",
+    *,
+    verbose: bool = False,
+    fix_safe: bool = False,
+    dry_run: bool = False,
 ) -> None:
     if result.ok and result.status == "healthy":
         click.echo(click.style(f"  {result.summary}", fg="green"))
@@ -221,8 +232,19 @@ def _render_human_doctor(
             click.echo(f"    -> {r}")
         click.echo()
 
-    if fix_safe:
-        click.echo(click.style("  Safe fixes applied.", fg="cyan"))
+    if dry_run and fix_safe:
+        click.echo(click.style("  Safe fix plan (dry run, nothing applied):", fg="cyan"))
+        if not result.safe_fix_plan:
+            click.echo("    (no applicable safe fixes)")
+        for item in result.safe_fix_plan:
+            click.echo(f"    - {item['fix_id']}: {item['description']}")
+    elif fix_safe:
+        click.echo(click.style("  Safe fixes applied:", fg="cyan"))
+        if not result.applied_fixes:
+            click.echo("    (no applicable safe fixes)")
+        for item in result.applied_fixes:
+            mark = "+" if item.get("ok") else "x"
+            click.echo(f"    {mark} {item.get('fix_id')}: {item.get('detail')}")
 
 
 def register_doctor_commands(main_group: click.Group) -> None:

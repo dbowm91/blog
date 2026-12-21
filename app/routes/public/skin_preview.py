@@ -15,7 +15,7 @@ from flask.typing import ResponseReturnValue
 
 from app import limiter
 from app.middleware.rate_limit import PUBLIC_READ_LIMIT
-from app.routes.public.posts import _safe_redirect_url
+from app.routes.safe_redirect import safe_redirect_url
 from app.services.skin_preview import (
     PREVIEWABLE_SKINS,
     SESSION_KEY,
@@ -53,4 +53,4 @@ def register_skin_preview_routes(public: Any) -> None:
     def skin_preview_stop() -> ResponseReturnValue:
         """Take the preview off and go back to the saved skin."""
         session.pop(SESSION_KEY, None)
-        return redirect(_safe_redirect_url())
+        return redirect(safe_redirect_url())

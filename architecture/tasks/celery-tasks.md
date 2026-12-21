@@ -49,7 +49,7 @@ Sends newsletter to all confirmed subscribers (manual/ad-hoc sends from admin da
 1. **Daily scheduled:** `scheduler.send_daily_newsletter()` (APScheduler) → `email.send_newsletter()` (direct call)
 2. **Manual/ad-hoc:** `send_newsletter_task` (Celery, this task) → `email.send_newsletter()` (admin dashboard triggers)
 
-**Retry Gap:** This Celery task does NOT check `NEWSLETTER_MAX_RETRY_ATTEMPTS` (unlike the scheduler path at `app/scheduler.py:118`). The scheduler filters posts by `newsletter_attempts` to avoid retrying exhausted posts. This task sends for all requested post IDs regardless of attempt count — it is designed for manual/admin-triggered sends where the admin explicitly chooses which posts to send.
+**Retry Gap:** This Celery task does NOT check `NEWSLETTER_MAX_RETRY_ATTEMPTS` (unlike the scheduler path in `send_daily_newsletter()`). The scheduler filters posts by `newsletter_attempts` to avoid retrying exhausted posts. This task sends for all requested post IDs regardless of attempt count — it is designed for manual/admin-triggered sends where the admin explicitly chooses which posts to send.
 
 ### `deliver_webhook_task`
 
@@ -63,7 +63,7 @@ Dispatches webhook deliveries to individual endpoints:
 2. Dispatches each webhook to `deliver_single_webhook_task` via `.delay()` (fire-and-forget)
 3. Returns `True` immediately — parent success only means dispatch succeeded, not that individual webhooks were delivered
 
-**Fire-and-forget pattern:** `deliver_webhook_task` uses `deliver_single_webhook_task.delay()` at `app/tasks.py:229`. The parent task returns success as soon as child tasks are enqueued. Each child runs independently with its own retry logic. A successful `deliver_webhook_task` return value does **not** indicate child delivery success — individual webhook outcomes are tracked via `_update_delivery_status()` on each `WebhookEvent`.
+**Fire-and-forget pattern:** `deliver_webhook_task` uses `deliver_single_webhook_task.delay()`. The parent task returns success as soon as child tasks are enqueued. Each child runs independently with its own retry logic. A successful `deliver_webhook_task` return value does **not** indicate child delivery success — individual webhook outcomes are tracked via `_update_delivery_status()` on each `WebhookEvent`.
 
 ### `deliver_single_webhook_task`
 
@@ -121,7 +121,7 @@ def _update_delivery_status(event: Any, db: Any) -> None:
 
 Determines the final `delivery_status` of a `WebhookEvent` after individual webhooks complete. Called by `deliver_single_webhook_task` after each webhook finishes (success, HTTP error, or exhausted retries).
 
-**Logic (`app/tasks.py:318-347`):**
+**Logic (`_update_delivery_status()`):**
 1. Count enabled webhooks for the event's `event_type`
 2. If no enabled webhooks, set `delivery_status = None` and return
 3. If `successful_deliveries + failed_deliveries < total_count`, not all webhooks have finished — return without updating
@@ -147,7 +147,7 @@ Determines the final `delivery_status` of a `WebhookEvent` after individual webh
 
 ## Global Celery Configuration
 
-Global Celery settings are configured in `app/celery_app.py:20-31` via `celery_app.conf.update()`:
+Global Celery settings are configured in `app/celery_app.py` via `celery_app.conf.update()`:
 
 | Setting | Value | Purpose |
 |---------|-------|---------|

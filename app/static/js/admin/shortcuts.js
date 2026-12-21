@@ -1,12 +1,10 @@
 export function initShortcuts() {
     if (!document.body.classList.contains('admin-body')) return;
 
-    // --- Vim-style keyboard navigation ---
     let vimKey = null;
     let vimTimer = null;
 
     document.addEventListener('keydown', (e) => {
-        // Clear vim state on any non-g key (unless modifier is held)
         if (vimKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
             if (vimKey === 'g' && e.key !== 'd' && e.key !== 'p' && e.key !== 's' && e.key !== 't') {
                 vimKey = null;
@@ -14,7 +12,6 @@ export function initShortcuts() {
             }
         }
 
-        // g key: prime for vim-style nav
         if (!vimKey && e.key === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey) {
             const tag = e.target.tagName;
             if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !e.target.isContentEditable) {
@@ -24,7 +21,6 @@ export function initShortcuts() {
             }
         }
 
-        // gd = Dashboard, gp = Posts, gs = Subscribers, gt = Tags
         if (vimKey === 'g') {
             const routes = {
                 d: window.ADMIN_ROUTES.dashboard,
@@ -40,14 +36,11 @@ export function initShortcuts() {
         }
     });
 
-    // --- Keyboard shortcuts for admin ---
     document.addEventListener('keydown', (e) => {
-        // Ignore if user is typing in an input/textarea
         const tag = e.target.tagName;
         const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable;
         const mod = e.ctrlKey || e.metaKey;
 
-        // Ctrl/Cmd+S: Save draft
         if (mod && e.key === 's' && !isInput) {
             const saveBtn = document.querySelector('button[name="action"][value="save"]');
             if (saveBtn) {
@@ -56,7 +49,6 @@ export function initShortcuts() {
             }
         }
 
-        // Ctrl/Cmd+Enter: Publish
         if (mod && e.key === 'Enter' && !isInput) {
             const publishBtn = document.querySelector('button[name="action"][value="publish"]');
             if (publishBtn) {
@@ -65,7 +57,6 @@ export function initShortcuts() {
             }
         }
 
-        // Escape: Close modals
         if (e.key === 'Escape') {
             const modal = document.querySelector('.modal-overlay:not(.hidden)');
             if (modal) {
@@ -73,7 +64,6 @@ export function initShortcuts() {
             }
         }
 
-        // Ctrl/Cmd+Shift+P: Toggle preview pane
         if (mod && e.shiftKey && e.key === 'P' && !isInput) {
             const toggleBtn = document.getElementById('toggle-preview-btn');
             if (toggleBtn) {
@@ -90,7 +80,6 @@ export function initShortcuts() {
             }
         }
 
-        // ?: Show help
         if (e.key === '?' && !isInput) {
             e.preventDefault();
             const helpModal = document.getElementById('keyboard-help');
@@ -100,7 +89,6 @@ export function initShortcuts() {
         }
     });
 
-    // --- Keyboard shortcuts trigger button ---
     document.getElementById('shortcut-trigger')?.addEventListener('click', () => {
         const helpModal = document.getElementById('keyboard-help');
         if (helpModal) {

@@ -13,14 +13,11 @@ export function initLazyLoad() {
         }
     });
 
-    // Native lazy loading support
     if ('loading' in HTMLImageElement.prototype) {
         return;
     }
 
-    // IntersectionObserver polyfill for lazy loading
     if (!('IntersectionObserver' in window)) {
-        // No IntersectionObserver support: load all images immediately
         lazyImages.forEach(img => {
             img.src = img.dataset.src || img.src;
         });

@@ -39,7 +39,7 @@ def is_expected_exception(theme_name: str, description: str) -> str | None:
     theme_exc = manifest.get("exceptions", {}).get(theme_name, {})
     for pair in theme_exc.get("pairs", []):
         if pair["description"] == description:
-            return pair.get("reason", "Documented exception")
+            return pair.get("rationale", "Documented exception")
     return None
 
 

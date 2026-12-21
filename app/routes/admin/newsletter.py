@@ -83,7 +83,6 @@ def newsletter_preview() -> ResponseReturnValue:
         flash("No published posts to preview.", "warning")
         return redirect(url_for("admin.dashboard"))
 
-    # Render the newsletter email template
     html = render_template(
         "email/newsletter.html",
         posts=posts,

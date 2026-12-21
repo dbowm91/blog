@@ -9,7 +9,6 @@ from flask import current_app
 from flask import (
     render_template,
     redirect,
-    url_for,
     request,
     jsonify,
     abort,
@@ -101,18 +100,6 @@ def _build_series_nav(post_obj: Post) -> SeriesNav | None:
         prev=_link(published[position - 1] if position > 0 else None),
         next=_link(published[position + 1] if position + 1 < len(published) else None),
     )
-
-
-def _safe_redirect_url() -> str:
-    """Return a safe redirect URL, preventing open redirects via spoofed Referer header."""
-    referrer = request.referrer
-    if referrer:
-        from urllib.parse import urlparse
-
-        parsed = urlparse(referrer)
-        if parsed.netloc == "" or parsed.netloc == request.host:
-            return referrer
-    return url_for("public.index")
 
 
 def _reply_target(post: Post) -> Comment | None:

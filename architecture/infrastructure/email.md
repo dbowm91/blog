@@ -81,7 +81,7 @@ Email templates in `app/templates/email/`:
 
 ## Retry Logic
 
-- `_send_email_with_retry()` default: **3 retries** (function parameter default, `app/email.py:111`)
+- `_send_email_with_retry()` default: **3 retries** (function parameter default in `app/email.py`)
 - Newsletter override: **5 retries** (via the `NEWSLETTER_MAX_RETRY_ATTEMPTS` environment variable, default 5 in `app/config_legacy.py`)
 - Reconnects on `SMTPServerDisconnected`
 

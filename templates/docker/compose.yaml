@@ -151,9 +151,29 @@ services:
     profiles:
       - production
 
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # Automatic TLS: Caddy obtains and renews the certificate for CADDY_DOMAIN.
+    # Set CADDY_DOMAIN in .env, or deploy behind your own reverse proxy.
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - CADDY_DOMAIN=${CADDY_DOMAIN:-localhost}
+    command: caddy reverse-proxy --from https://${CADDY_DOMAIN:-localhost} --to blog:5000
+    # No depends_on: the blog service lives in the production profile, and a
+    # dependency on it would make the reverse-proxy profile unusable alone.
+    networks:
+      - internal
+    profiles:
+      - reverse-proxy
+
   nginx:
     image: nginx:alpine
     restart: unless-stopped
+    # Hand-staged certificates. This service and the caddy service both claim
+    # port 80, so enable one of them, never both.
     ports:
       - "80:80"
       - "443:443"
@@ -163,13 +183,10 @@ services:
       - ${NGINX_CERT_DIR:-./nginx/certs}:/etc/nginx/certs:ro
       - ${BLOG_DATA_VOLUME:-blog_data}:/data:ro
       - ./logs/nginx:/var/log/nginx
-    depends_on:
-      blog:
-        condition: service_healthy
     networks:
       - internal
     profiles:
-      - reverse-proxy
+      - nginx
 
   # One-shot runner: schedule externally or use APScheduler, never both.
   backup:

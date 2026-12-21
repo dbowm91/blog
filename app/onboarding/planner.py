@@ -19,7 +19,7 @@ def generate_plan(inp: OnboardingInput, state: InstallationInfo) -> list[Planned
     actions: list[PlannedAction] = []
 
     config_path = state.config_path or Path("config.toml")
-    env_path = Path(".env")
+    env_path = state.env_path or Path(".env")
 
     if state.state == InstallState.COMPLETE:
         actions.append(

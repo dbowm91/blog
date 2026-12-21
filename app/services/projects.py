@@ -36,8 +36,7 @@ LANDING_STYLES: tuple[str, ...] = (
 )
 DEFAULT_LANDING_STYLE = "minimal"
 
-# The labels the project editor shows in the landing-layout picker. The stored
-# value stays the layout name; only the picker speaks in sentences.
+# Keep stored layout keys stable; only the editor labels are prose.
 LANDING_STYLE_LABELS: dict[str, str] = {
     "product": "Product page",
     "showcase": "Product showcase",
@@ -60,9 +59,7 @@ MAX_FEATURE_TITLE_LENGTH = 120
 MAX_FEATURE_TEXT_LENGTH = 400
 MAX_VERSION_LENGTH = 32
 
-# A repository link is a plain https URL. Anything else is rejected rather
-# than rendered, so a project page cannot smuggle in a javascript:, data: or
-# executable URL, and it cannot carry credentials or a fragment.
+# Accept only credential-free, fragment-free HTTPS repository URLs.
 ALLOWED_REPO_SCHEMES: frozenset[str] = frozenset({"https"})
 GITHUB_HOSTS: frozenset[str] = frozenset({"github.com", "www.github.com"})
 
@@ -158,9 +155,7 @@ class ProjectThemeScope:
         return bool(self.dark_vars) or bool(self.light_vars)
 
 
-# ---------------------------------------------------------------------------
 # Validation
-# ---------------------------------------------------------------------------
 
 
 def normalize_optional(value: Any) -> Optional[str]:
@@ -454,9 +449,7 @@ def _fit_features(features: list[ProjectFeature], messages: list[str]) -> list[P
     return fitted
 
 
-# ---------------------------------------------------------------------------
 # Slugs
-# ---------------------------------------------------------------------------
 
 
 def generate_unique_project_slug(
@@ -491,9 +484,7 @@ def generate_unique_project_slug(
     return f"{base_slug}-{uuid.uuid4().hex[:8]}"
 
 
-# ---------------------------------------------------------------------------
 # Queries
-# ---------------------------------------------------------------------------
 
 
 def _published_query():
@@ -569,9 +560,7 @@ def get_project(project_id: int) -> Optional[Project]:
     return db.session.execute(statement).scalar_one_or_none()
 
 
-# ---------------------------------------------------------------------------
 # Projection
-# ---------------------------------------------------------------------------
 
 
 def project_directory_entry(project: Project) -> ProjectDirectoryEntry:
@@ -608,9 +597,7 @@ def resolve_landing_style(project: Project) -> str:
     return style if style in LANDING_STYLES else DEFAULT_LANDING_STYLE
 
 
-# ---------------------------------------------------------------------------
 # Theme scope
-# ---------------------------------------------------------------------------
 
 
 def _theme_vars(name: Optional[str]) -> dict[str, str]:

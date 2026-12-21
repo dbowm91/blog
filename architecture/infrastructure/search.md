@@ -191,7 +191,7 @@ Fuzzy matching suggestions for misspelled queries.
 
 ## FTS Fallback to ILIKE
 
-When FTS search returns no results, the search route (`app/routes/public/browse.py:290-308`) falls back to ILIKE-based search across post titles and bodies. This provides results for queries that don't match FTS5 tokenization rules (e.g., very short terms, special characters).
+When FTS search returns no results, the search route (`search()` in `app/routes/public/browse.py`) falls back to ILIKE-based search across post titles and bodies. This provides results for queries that don't match FTS5 tokenization rules (e.g., very short terms, special characters).
 
 The fallback also triggers "did you mean" suggestions via `get_did_you_mean()` when FTS returns no results but indexed terms exist that are close to the query.
 

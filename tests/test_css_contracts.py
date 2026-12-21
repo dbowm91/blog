@@ -62,27 +62,49 @@ NON_AA_TEXT_ON_BACKGROUND: dict[str, str] = {
 PUBLISHED_PALETTE: frozenset[str] = frozenset(
     {
         # no — the ground
-        "#030408", "#05070D", "#0A0E1A",
+        "#030408",
+        "#05070D",
+        "#0A0E1A",
         # re — primary
-        "#F24848", "#631F21", "#331215",
+        "#F24848",
+        "#631F21",
+        "#331215",
         # gr — tertiary
-        "#30F291", "#15633F", "#0C3423",
+        "#30F291",
+        "#15633F",
+        "#0C3423",
         # ye — warning
-        "#F2D230", "#635618", "#332D10",
+        "#F2D230",
+        "#635618",
+        "#332D10",
         # bl — hover
-        "#3061F2", "#152966", "#0C1737",
+        "#3061F2",
+        "#152966",
+        "#0C1737",
         # vi — selected
-        "#A130F2", "#421666", "#230D37",
+        "#A130F2",
+        "#421666",
+        "#230D37",
         # cy — secondary
-        "#29BECC", "#124E56", "#0B292F",
+        "#29BECC",
+        "#124E56",
+        "#0B292F",
         # wh — the system's white
-        "#898D99", "#393B42", "#1E2025",
+        "#898D99",
+        "#393B42",
+        "#1E2025",
         # me — the system's metal
-        "#4D5A80", "#212638", "#0D1120",
+        "#4D5A80",
+        "#212638",
+        "#0D1120",
         # og — experimental
-        "#F26118", "#63290E", "#33170B",
+        "#F26118",
+        "#63290E",
+        "#33170B",
         # pi — the system's pink
-        "#F230B2", "#63164C", "#330D2A",
+        "#F230B2",
+        "#63164C",
+        "#330D2A",
     }
 )
 
@@ -92,10 +114,18 @@ PUBLISHED_PALETTE: frozenset[str] = frozenset(
 # than a palette value.
 PAPER_SURFACES: frozenset[str] = frozenset(
     {
-        "#EDEEF3", "#E4E7EE", "#F6F7FA",
-        "#D9DDE6", "#D8DCE6", "#C9DCE4",
-        "#C7CDDA", "#C3C9D8", "#C3CEE6",
-        "#BFC5D4", "#B9C2D4", "#AFCBD6",
+        "#EDEEF3",
+        "#E4E7EE",
+        "#F6F7FA",
+        "#D9DDE6",
+        "#D8DCE6",
+        "#C9DCE4",
+        "#C7CDDA",
+        "#C3C9D8",
+        "#C3CEE6",
+        "#BFC5D4",
+        "#B9C2D4",
+        "#AFCBD6",
     }
 )
 
@@ -1254,9 +1284,7 @@ class TestTheFilterRow:
         """
         rules = _parse_rules(_read("shell.css"))
         square = [
-            rule
-            for rule in rules
-            if rule.selector.strip() == ".shell-chip.is-filter::before"
+            rule for rule in rules if rule.selector.strip() == ".shell-chip.is-filter::before"
         ]
         assert square, "the house no longer paints a mark in front of a filter"
         assert square[0].declarations().get("background"), (
@@ -1264,8 +1292,7 @@ class TestTheFilterRow:
         )
 
     def test_a_skin_that_draws_a_glyph_switches_the_square_off(self) -> None:
-        """The glyph is the mark, and it stands alone.
-        """
+        """The glyph is the mark, and it stands alone."""
         offenders = []
         for skin, (sheet, scope) in self.GLYPH_SKINS.items():
             rules = _parse_rules(_read(sheet))
@@ -2114,9 +2141,7 @@ class TestTheShellPostTile:
         ]
         assert article, "the shell's article says nothing about its padding"
         padding = article[0].declarations().get("padding", "")
-        assert "var(--shell-gutter)" in padding, (
-            f"the article keeps a margin of its own: {padding}"
-        )
+        assert "var(--shell-gutter)" in padding, f"the article keeps a margin of its own: {padding}"
 
     def test_the_tile_reaches_the_panels_only_when_both_are_there(self) -> None:
         rule = self._rule(".public-shell .shell-frame > .shell-main:has(.post-full) .post-full")
@@ -2798,8 +2823,7 @@ class TestLucidSkin:
         assert " rx=" not in markup, "a glyph carries a rounded corner"
 
     def test_the_chrome_uses_the_skin_s_glyphs(self) -> None:
-        """The chrome draws its marks out of the skin's sprite.
-        """
+        """The chrome draws its marks out of the skin's sprite."""
         template = self.BASE_TEMPLATE.read_text()
         assert '{% include "shell/_lucid_icons.html" %}' in template
         for name in (
@@ -3180,7 +3204,9 @@ class TestAuroraSkin:
 
     def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
         template = self.BASE_TEMPLATE.read_text()
-        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/aurora.css" in link]
+        links = [
+            link for link in re.findall(r"<link\b[^>]*>", template) if "css/aurora.css" in link
+        ]
         assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
         blocking = [link for link in links if 'media="screen"' in link]
         assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
@@ -3237,11 +3263,28 @@ class TestAuroraSkin:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "au-home", "au-posts", "au-repo", "au-user", "au-mail",
-            "au-folder", "au-compass", "au-doc", "au-search", "au-menu",
-            "au-panel-left", "au-panel-right", "au-star", "au-rss",
-            "au-github", "au-cat-agents", "au-cat-security", "au-cat-network",
-            "au-cat-tooling", "au-cat-platform", "au-cat-web", "au-cat-core",
+            "au-home",
+            "au-posts",
+            "au-repo",
+            "au-user",
+            "au-mail",
+            "au-folder",
+            "au-compass",
+            "au-doc",
+            "au-search",
+            "au-menu",
+            "au-panel-left",
+            "au-panel-right",
+            "au-star",
+            "au-rss",
+            "au-github",
+            "au-cat-agents",
+            "au-cat-security",
+            "au-cat-network",
+            "au-cat-tooling",
+            "au-cat-platform",
+            "au-cat-web",
+            "au-cat-core",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
 
@@ -3400,11 +3443,28 @@ class TestEmberSkin:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "em-home", "em-posts", "em-repo", "em-user", "em-mail",
-            "em-folder", "em-compass", "em-doc", "em-search", "em-menu",
-            "em-panel-left", "em-panel-right", "em-star", "em-rss",
-            "em-github", "em-cat-agents", "em-cat-security", "em-cat-network",
-            "em-cat-tooling", "em-cat-platform", "em-cat-web", "em-cat-core",
+            "em-home",
+            "em-posts",
+            "em-repo",
+            "em-user",
+            "em-mail",
+            "em-folder",
+            "em-compass",
+            "em-doc",
+            "em-search",
+            "em-menu",
+            "em-panel-left",
+            "em-panel-right",
+            "em-star",
+            "em-rss",
+            "em-github",
+            "em-cat-agents",
+            "em-cat-security",
+            "em-cat-network",
+            "em-cat-tooling",
+            "em-cat-platform",
+            "em-cat-web",
+            "em-cat-core",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
 
@@ -3466,9 +3526,7 @@ class TestEmberSkin:
         ]
         assert gradients, "the sheet declares no gradient at all"
         for rule in gradients:
-            assert "post-hero" in rule.selector, (
-                f"a gradient is used as a fill: {rule.selector}"
-            )
+            assert "post-hero" in rule.selector, f"a gradient is used as a fill: {rule.selector}"
 
     def test_the_accent_is_never_painted_as_text(self) -> None:
         """The accent token is a fill; the readable form is the accent
@@ -3480,6 +3538,7 @@ class TestEmberSkin:
             if rule.declarations().get("color") in ("var(--accent)", "var(--accent-hover)")
         ]
         assert offenders == [], offenders
+
 
 class TestCobaltSkin:
     """Cobalt is the instrumentation panel: azure on a midnight navy
@@ -3519,7 +3578,9 @@ class TestCobaltSkin:
 
     def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
         template = self.BASE_TEMPLATE.read_text()
-        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/cobalt.css" in link]
+        links = [
+            link for link in re.findall(r"<link\b[^>]*>", template) if "css/cobalt.css" in link
+        ]
         assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
         blocking = [link for link in links if 'media="screen"' in link]
         assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
@@ -3593,21 +3654,43 @@ class TestCobaltSkin:
         assert "--cb-display: 'Cascadia Code'" in css
 
     def test_the_voices_are_the_skins_own(self) -> None:
-        """No face the last skin wears, and none the one before it.
-        """
+        """No face the last skin wears, and none the one before it."""
         css = self._css()
-        for family in ("IBM Plex Sans", "Spline Sans Mono", "JetBrains Mono", "Inter", "Space Grotesk"):
+        for family in (
+            "IBM Plex Sans",
+            "Spline Sans Mono",
+            "JetBrains Mono",
+            "Inter",
+            "Space Grotesk",
+        ):
             assert family not in css, f"Cobalt reuses another skin's face: {family}"
 
     def test_the_skin_draws_its_own_glyphs(self) -> None:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "cb-home", "cb-posts", "cb-repo", "cb-user", "cb-mail",
-            "cb-folder", "cb-compass", "cb-doc", "cb-search", "cb-menu",
-            "cb-panel-left", "cb-panel-right", "cb-star", "cb-rss",
-            "cb-github", "cb-cat-agents", "cb-cat-security", "cb-cat-network",
-            "cb-cat-tooling", "cb-cat-platform", "cb-cat-web", "cb-cat-core",
+            "cb-home",
+            "cb-posts",
+            "cb-repo",
+            "cb-user",
+            "cb-mail",
+            "cb-folder",
+            "cb-compass",
+            "cb-doc",
+            "cb-search",
+            "cb-menu",
+            "cb-panel-left",
+            "cb-panel-right",
+            "cb-star",
+            "cb-rss",
+            "cb-github",
+            "cb-cat-agents",
+            "cb-cat-security",
+            "cb-cat-network",
+            "cb-cat-tooling",
+            "cb-cat-platform",
+            "cb-cat-web",
+            "cb-cat-core",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
 
@@ -3619,7 +3702,7 @@ class TestCobaltSkin:
         sprite = self.SPRITE.read_text()
         assert 'fill="currentColor"' in sprite
         assert "stroke-width" not in sprite, "a glyph is stroked rather than filled"
-        assert ' stroke-linecap=' not in sprite, "a glyph carries a line cap"
+        assert " stroke-linecap=" not in sprite, "a glyph carries a line cap"
         assert " rx=" not in sprite, "a glyph carries a rounded corner"
         assert "<circle" not in sprite, "a glyph is drawn with a primitive rather than a mass"
         assert "<rect" not in sprite, "a glyph is drawn with a primitive rather than a mass"
@@ -3694,13 +3777,9 @@ class TestCobaltSkin:
         for rule in self._rules():
             is_light = '[data-color-scheme="light"]' in rule.selector
             if scheme == "light" and is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
             elif scheme == "dark" and not is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
 
         resolved: dict[str, str] = {}
 
@@ -3758,9 +3837,8 @@ class TestCobaltSkin:
             for rule in self._rules():
                 for part in rule.selector.split(","):
                     if part.strip().endswith(selector):
-                        raise AssertionError(
-                            f"the skin re-declares {selector}: {rule.selector}"
-                        )
+                        raise AssertionError(f"the skin re-declares {selector}: {rule.selector}")
+
 
 class TestBasaltSkin:
     """Basalt is the carbon panel: machine green on a carbon-black ground under
@@ -3800,7 +3878,9 @@ class TestBasaltSkin:
 
     def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
         template = self.BASE_TEMPLATE.read_text()
-        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/basalt.css" in link]
+        links = [
+            link for link in re.findall(r"<link\b[^>]*>", template) if "css/basalt.css" in link
+        ]
         assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
         blocking = [link for link in links if 'media="screen"' in link]
         assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
@@ -3816,9 +3896,9 @@ class TestBasaltSkin:
         saturate below one hundred per cent.
         """
         css = self._css()
-        assert (
-            "--glass-surface: color-mix(in srgb, var(--ba-plate) 80%, transparent);" in css
-        ), "the pane is not a film of the skin's own graphite"
+        assert "--glass-surface: color-mix(in srgb, var(--ba-plate) 80%, transparent);" in css, (
+            "the pane is not a film of the skin's own graphite"
+        )
         assert "--glass-blur: blur(22px) saturate(86%);" in css, "the pane does not smoke"
         assert "--ba-plate: #15171A;" in css, "the film is not the skin's own colour"
         assert "--glass-blur: none;" not in css, "the pane does not blur what is behind it"
@@ -3915,11 +3995,28 @@ class TestBasaltSkin:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "ba-home", "ba-posts", "ba-repo", "ba-user", "ba-mail",
-            "ba-folder", "ba-compass", "ba-doc", "ba-search", "ba-menu",
-            "ba-panel-left", "ba-panel-right", "ba-star", "ba-rss",
-            "ba-github", "ba-cat-agents", "ba-cat-security", "ba-cat-network",
-            "ba-cat-tooling", "ba-cat-platform", "ba-cat-web", "ba-cat-core",
+            "ba-home",
+            "ba-posts",
+            "ba-repo",
+            "ba-user",
+            "ba-mail",
+            "ba-folder",
+            "ba-compass",
+            "ba-doc",
+            "ba-search",
+            "ba-menu",
+            "ba-panel-left",
+            "ba-panel-right",
+            "ba-star",
+            "ba-rss",
+            "ba-github",
+            "ba-cat-agents",
+            "ba-cat-security",
+            "ba-cat-network",
+            "ba-cat-tooling",
+            "ba-cat-platform",
+            "ba-cat-web",
+            "ba-cat-core",
             "ba-cat-project",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
@@ -4041,13 +4138,9 @@ class TestBasaltSkin:
         for rule in self._rules():
             is_light = '[data-color-scheme="light"]' in rule.selector
             if scheme == "light" and is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
             elif scheme == "dark" and not is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
 
         resolved: dict[str, str] = {}
 
@@ -4118,9 +4211,7 @@ class TestBasaltSkin:
             for rule in self._rules():
                 for part in rule.selector.split(","):
                     if part.strip().endswith(selector):
-                        raise AssertionError(
-                            f"the skin re-declares {selector}: {rule.selector}"
-                        )
+                        raise AssertionError(f"the skin re-declares {selector}: {rule.selector}")
 
 
 class TestMeridianSkin:
@@ -4160,7 +4251,9 @@ class TestMeridianSkin:
 
     def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
         template = self.BASE_TEMPLATE.read_text()
-        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/meridian.css" in link]
+        links = [
+            link for link in re.findall(r"<link\b[^>]*>", template) if "css/meridian.css" in link
+        ]
         assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
         blocking = [link for link in links if 'media="screen"' in link]
         assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
@@ -4224,11 +4317,28 @@ class TestMeridianSkin:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "mr-home", "mr-posts", "mr-repo", "mr-user", "mr-mail",
-            "mr-folder", "mr-compass", "mr-doc", "mr-search", "mr-menu",
-            "mr-panel-left", "mr-panel-right", "mr-star", "mr-rss",
-            "mr-github", "mr-cat-agents", "mr-cat-security", "mr-cat-network",
-            "mr-cat-tooling", "mr-cat-platform", "mr-cat-web", "mr-cat-core",
+            "mr-home",
+            "mr-posts",
+            "mr-repo",
+            "mr-user",
+            "mr-mail",
+            "mr-folder",
+            "mr-compass",
+            "mr-doc",
+            "mr-search",
+            "mr-menu",
+            "mr-panel-left",
+            "mr-panel-right",
+            "mr-star",
+            "mr-rss",
+            "mr-github",
+            "mr-cat-agents",
+            "mr-cat-security",
+            "mr-cat-network",
+            "mr-cat-tooling",
+            "mr-cat-platform",
+            "mr-cat-web",
+            "mr-cat-core",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
 
@@ -4307,13 +4417,9 @@ class TestMeridianSkin:
         for rule in self._rules():
             is_light = '[data-color-scheme="light"]' in rule.selector
             if scheme == "light" and is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
             elif scheme == "dark" and not is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
 
         resolved: dict[str, str] = {}
 
@@ -4412,7 +4518,9 @@ class TestGlacierSkin:
 
     def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
         template = self.BASE_TEMPLATE.read_text()
-        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/glacier.css" in link]
+        links = [
+            link for link in re.findall(r"<link\b[^>]*>", template) if "css/glacier.css" in link
+        ]
         assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
         blocking = [link for link in links if 'media="screen"' in link]
         assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
@@ -4480,11 +4588,28 @@ class TestGlacierSkin:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "gl-home", "gl-posts", "gl-repo", "gl-user", "gl-mail",
-            "gl-folder", "gl-compass", "gl-doc", "gl-search", "gl-menu",
-            "gl-panel-left", "gl-panel-right", "gl-star", "gl-rss",
-            "gl-github", "gl-cat-agents", "gl-cat-security", "gl-cat-network",
-            "gl-cat-tooling", "gl-cat-platform", "gl-cat-web", "gl-cat-core",
+            "gl-home",
+            "gl-posts",
+            "gl-repo",
+            "gl-user",
+            "gl-mail",
+            "gl-folder",
+            "gl-compass",
+            "gl-doc",
+            "gl-search",
+            "gl-menu",
+            "gl-panel-left",
+            "gl-panel-right",
+            "gl-star",
+            "gl-rss",
+            "gl-github",
+            "gl-cat-agents",
+            "gl-cat-security",
+            "gl-cat-network",
+            "gl-cat-tooling",
+            "gl-cat-platform",
+            "gl-cat-web",
+            "gl-cat-core",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
 
@@ -4572,13 +4697,9 @@ class TestGlacierSkin:
         for rule in self._rules():
             is_light = '[data-color-scheme="light"]' in rule.selector
             if scheme == "light" and is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
             elif scheme == "dark" and not is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
 
         resolved: dict[str, str] = {}
 
@@ -4640,10 +4761,6 @@ class TestGlacierSkin:
                     raise AssertionError(f"the skin declares a prose rule: {rule.selector}")
 
 
-
-
-
-
 class TestCardinalSkin:
     """Cardinal is the red panel: one hot wash of cardinal red over a
     blackened oxblood ground, glass with a hot seam along its top edge,
@@ -4693,7 +4810,9 @@ class TestCardinalSkin:
 
     def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
         template = self.BASE_TEMPLATE.read_text()
-        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/cardinal.css" in link]
+        links = [
+            link for link in re.findall(r"<link\b[^>]*>", template) if "css/cardinal.css" in link
+        ]
         assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
         blocking = [link for link in links if 'media="screen"' in link]
         assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
@@ -4772,11 +4891,28 @@ class TestCardinalSkin:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "cd-home", "cd-posts", "cd-repo", "cd-user", "cd-mail",
-            "cd-folder", "cd-compass", "cd-doc", "cd-search", "cd-menu",
-            "cd-panel-left", "cd-panel-right", "cd-star", "cd-rss",
-            "cd-github", "cd-cat-agents", "cd-cat-security", "cd-cat-network",
-            "cd-cat-tooling", "cd-cat-platform", "cd-cat-web", "cd-cat-core",
+            "cd-home",
+            "cd-posts",
+            "cd-repo",
+            "cd-user",
+            "cd-mail",
+            "cd-folder",
+            "cd-compass",
+            "cd-doc",
+            "cd-search",
+            "cd-menu",
+            "cd-panel-left",
+            "cd-panel-right",
+            "cd-star",
+            "cd-rss",
+            "cd-github",
+            "cd-cat-agents",
+            "cd-cat-security",
+            "cd-cat-network",
+            "cd-cat-tooling",
+            "cd-cat-platform",
+            "cd-cat-web",
+            "cd-cat-core",
             "cd-cat-project",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
@@ -4887,9 +5023,7 @@ class TestCardinalSkin:
             ground = _parse_color(tokens["--bg"])
             signal = _parse_color(tokens["--accent-text"])
             ratio = contrast_ratio(signal, ground)
-            assert ratio >= 7.0, (
-                f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
-            )
+            assert ratio >= 7.0, f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
 
     def _tokens(self, scheme: str) -> dict[str, str]:
         """The skin's own custom properties for one scheme, resolved
@@ -4899,13 +5033,9 @@ class TestCardinalSkin:
         for rule in self._rules():
             is_light = '[data-color-scheme="light"]' in rule.selector
             if scheme == "light" and is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
             elif scheme == "dark" and not is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
 
         resolved: dict[str, str] = {}
 
@@ -5018,7 +5148,9 @@ class TestVerdantSkin:
 
     def test_the_skin_is_render_blocking_and_follows_the_shell(self) -> None:
         template = self.BASE_TEMPLATE.read_text()
-        links = [link for link in re.findall(r"<link\b[^>]*>", template) if "css/verdant.css" in link]
+        links = [
+            link for link in re.findall(r"<link\b[^>]*>", template) if "css/verdant.css" in link
+        ]
         assert len(links) == 2, f"expected a head link and a noscript fallback: {links}"
         blocking = [link for link in links if 'media="screen"' in link]
         assert len(blocking) == 1, f"the skin's sheet is not render-blocking: {links}"
@@ -5096,11 +5228,28 @@ class TestVerdantSkin:
         assert self.SPRITE.is_file(), "the skin has no sprite"
         sprite = self.SPRITE.read_text()
         for symbol in (
-            "vd-home", "vd-posts", "vd-repo", "vd-user", "vd-mail",
-            "vd-folder", "vd-compass", "vd-doc", "vd-search", "vd-menu",
-            "vd-panel-left", "vd-panel-right", "vd-star", "vd-rss",
-            "vd-github", "vd-cat-agents", "vd-cat-security", "vd-cat-network",
-            "vd-cat-tooling", "vd-cat-platform", "vd-cat-web", "vd-cat-core",
+            "vd-home",
+            "vd-posts",
+            "vd-repo",
+            "vd-user",
+            "vd-mail",
+            "vd-folder",
+            "vd-compass",
+            "vd-doc",
+            "vd-search",
+            "vd-menu",
+            "vd-panel-left",
+            "vd-panel-right",
+            "vd-star",
+            "vd-rss",
+            "vd-github",
+            "vd-cat-agents",
+            "vd-cat-security",
+            "vd-cat-network",
+            "vd-cat-tooling",
+            "vd-cat-platform",
+            "vd-cat-web",
+            "vd-cat-core",
             "vd-cat-project",
         ):
             assert f'id="{symbol}"' in sprite, f"{symbol} is not in the sprite"
@@ -5119,9 +5268,7 @@ class TestVerdantSkin:
         sprite = self.SPRITE.read_text()
         symbols = re.findall(r"<symbol\b.*?</symbol>", sprite, re.DOTALL)
         assert symbols, "the sprite draws no marks"
-        geometry = dict(
-            re.findall(r'<g id="vd-geom-([a-z-]+)"[^>]*>(.*?)</g>', sprite, re.DOTALL)
-        )
+        geometry = dict(re.findall(r'<g id="vd-geom-([a-z-]+)"[^>]*>(.*?)</g>', sprite, re.DOTALL))
         assert geometry, "the sprite has no geometry"
         for symbol in symbols:
             name = re.search(r'id="(vd-[a-z-]+)"', symbol)
@@ -5237,9 +5384,7 @@ class TestVerdantSkin:
             ground = _parse_color(tokens["--bg"])
             signal = _parse_color(tokens["--accent-text"])
             ratio = contrast_ratio(signal, ground)
-            assert ratio >= 7.0, (
-                f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
-            )
+            assert ratio >= 7.0, f"{scheme} scheme: the signal on the ground measures {ratio:.2f}:1"
 
     def _tokens(self, scheme: str) -> dict[str, str]:
         """The skin's own custom properties for one scheme, resolved
@@ -5249,13 +5394,9 @@ class TestVerdantSkin:
         for rule in self._rules():
             is_light = '[data-color-scheme="light"]' in rule.selector
             if scheme == "light" and is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
             elif scheme == "dark" and not is_light:
-                raw.update(
-                    {p: v for p, v in rule.declarations().items() if p.startswith("--")}
-                )
+                raw.update({p: v for p, v in rule.declarations().items() if p.startswith("--")})
 
         resolved: dict[str, str] = {}
 
@@ -5340,7 +5481,11 @@ class TestCitronSkin:
             is_light = '[data-color-scheme="light"]' in rule.selector
             if (scheme == "light") == is_light:
                 raw.update(
-                    {name: value for name, value in rule.declarations().items() if name.startswith("--")}
+                    {
+                        name: value
+                        for name, value in rule.declarations().items()
+                        if name.startswith("--")
+                    }
                 )
         return raw
 
@@ -5440,8 +5585,7 @@ class TestCitronSkin:
             uses = re.findall(r"<use\b[^>]*>", symbol)
             assert len(uses) == 2, f"{name.group(1)} is not drawn by exactly two plates"
             offset_plates = [
-                use for use in uses
-                if "var(--ct-second" in use and "translate(" in use
+                use for use in uses if "var(--ct-second" in use and "translate(" in use
             ]
             assert len(offset_plates) == 1, (
                 f"{name.group(1)} has no unique offset second-ink plate: {uses}"
@@ -5459,7 +5603,8 @@ class TestCitronSkin:
         )
         templates = REPO_ROOT / "app" / "templates"
         including = [
-            path for path in templates.rglob("*.html")
+            path
+            for path in templates.rglob("*.html")
             if "shell/_citron_icons.html" in path.read_text(encoding="utf-8")
         ]
         assert including == [self.BASE_TEMPLATE], (
@@ -5468,11 +5613,19 @@ class TestCitronSkin:
 
     def test_category_and_status_inks_are_local_and_avoid_the_second_ink(self) -> None:
         categories = (
-            "--cat-agents", "--cat-security", "--cat-network", "--cat-tooling",
-            "--cat-platform", "--cat-web", "--cat-core",
+            "--cat-agents",
+            "--cat-security",
+            "--cat-network",
+            "--cat-tooling",
+            "--cat-platform",
+            "--cat-web",
+            "--cat-core",
         )
         statuses = (
-            "--status-stable", "--status-beta", "--status-alpha", "--status-experimental",
+            "--status-stable",
+            "--status-beta",
+            "--status-alpha",
+            "--status-experimental",
         )
         own_value = re.compile(r"(?:#[0-9a-f]{6}|var\(--ct-[a-z0-9-]+\))\Z", re.IGNORECASE)
         for scheme in ("dark", "light"):
@@ -5529,9 +5682,7 @@ def _marks_and_their_halves(sprite: str, prefix: str) -> list[tuple[str, str, li
         sprite,
         re.DOTALL,
     ):
-        marks.append(
-            (match.group(1), match.group(0), re.findall(r"<use\b[^>]*>", match.group(2)))
-        )
+        marks.append((match.group(1), match.group(0), re.findall(r"<use\b[^>]*>", match.group(2))))
     return marks
 
 
@@ -5560,9 +5711,7 @@ def _assert_the_ink_belongs_to_the_halves(sprite: str, prefix: str) -> None:
         assert len(wet) == 1 and len(dry) == 1, f"{name} has not one half of each: {halves}"
 
         inks = [
-            prop
-            for prop in ("fill", "stroke")
-            if '%s="var(--%s-wet' % (prop, prefix) in wet[0]
+            prop for prop in ("fill", "stroke") if '%s="var(--%s-wet' % (prop, prefix) in wet[0]
         ]
         assert len(inks) == 1, f"{name} names no second ink below the tide line: {wet[0]}"
         assert "var(--%s-wet" % prefix not in dry[0], (
@@ -5573,14 +5722,13 @@ def _assert_the_ink_belongs_to_the_halves(sprite: str, prefix: str) -> None:
         )
 
         group = re.search(
-            r'<g\b[^>]*id="' + prefix + r'-geom-' + re.escape(name) + r'"[^>]*>',
+            r'<g\b[^>]*id="' + prefix + r"-geom-" + re.escape(name) + r'"[^>]*>',
             sprite,
         )
         assert group, f"{name} has no geometry of its own"
         for attribute, value in re.findall(r'(fill|stroke)="([^"]*)"', group.group(0)):
             assert value == "none", (
-                f"{name} paints itself {attribute}=\"{value}\"; the ink of a half "
-                f"cannot reach it"
+                f'{name} paints itself {attribute}="{value}"; the ink of a half cannot reach it'
             )
 
 
@@ -5606,7 +5754,11 @@ class TestTidemarkSkin:
             is_light = '[data-color-scheme="light"]' in rule.selector
             if (scheme == "light") == is_light:
                 raw.update(
-                    {name: value for name, value in rule.declarations().items() if name.startswith("--")}
+                    {
+                        name: value
+                        for name, value in rule.declarations().items()
+                        if name.startswith("--")
+                    }
                 )
         return raw
 
@@ -5717,7 +5869,8 @@ class TestTidemarkSkin:
                     hue = 60 * (
                         (green - blue) / (high - low)
                         if high == red
-                        else (2 + (blue - red) / (high - low)) if high == green
+                        else (2 + (blue - red) / (high - low))
+                        if high == green
                         else (4 + (red - green) / (high - low))
                     )
                     hue %= 360
@@ -5766,7 +5919,8 @@ class TestTidemarkSkin:
         )
         templates = REPO_ROOT / "app" / "templates"
         including = [
-            path for path in templates.rglob("*.html")
+            path
+            for path in templates.rglob("*.html")
             if "shell/_tidemark_icons.html" in path.read_text(encoding="utf-8")
         ]
         assert including == [self.BASE_TEMPLATE], (
@@ -5785,11 +5939,19 @@ class TestTidemarkSkin:
 
     def test_category_and_status_inks_are_local_and_avoid_the_wet_ink(self) -> None:
         categories = (
-            "--cat-agents", "--cat-security", "--cat-network", "--cat-tooling",
-            "--cat-platform", "--cat-web", "--cat-core",
+            "--cat-agents",
+            "--cat-security",
+            "--cat-network",
+            "--cat-tooling",
+            "--cat-platform",
+            "--cat-web",
+            "--cat-core",
         )
         statuses = (
-            "--status-stable", "--status-beta", "--status-alpha", "--status-experimental",
+            "--status-stable",
+            "--status-beta",
+            "--status-alpha",
+            "--status-experimental",
         )
         own_value = re.compile(r"(?:#[0-9a-f]{6}|var\(--tm-[a-z0-9-]+\))\Z", re.IGNORECASE)
         for scheme in ("dark", "light"):
@@ -5861,7 +6023,11 @@ class TestBinderySkin:
             is_light = '[data-color-scheme="light"]' in rule.selector
             if (scheme == "light") == is_light:
                 raw.update(
-                    {name: value for name, value in rule.declarations().items() if name.startswith("--")}
+                    {
+                        name: value
+                        for name, value in rule.declarations().items()
+                        if name.startswith("--")
+                    }
                 )
         return raw
 
@@ -5972,7 +6138,8 @@ class TestBinderySkin:
                     hue = 60 * (
                         (green - blue) / (high - low)
                         if high == red
-                        else (2 + (blue - red) / (high - low)) if high == green
+                        else (2 + (blue - red) / (high - low))
+                        if high == green
                         else (4 + (red - green) / (high - low))
                     )
                     hue %= 360
@@ -6011,8 +6178,9 @@ class TestBinderySkin:
             assert "var(--bd-wet" in wet[0], f"{name} has no second ink below the tide line: {wet}"
 
         assert not re.search(r"#[0-9a-fA-F]{6}\b", sprite), "the sprite names a colour of its own"
-        assert not re.search(r'(?:fill|stroke|stop-color)="[^"]*#[0-9a-fA-F]{3,8}',
-                             sprite), "the sprite names a colour of its own"
+        assert not re.search(r'(?:fill|stroke|stop-color)="[^"]*#[0-9a-fA-F]{3,8}', sprite), (
+            "the sprite names a colour of its own"
+        )
 
         base = self.BASE_TEMPLATE.read_text()
         branches = re.compile(
@@ -6026,7 +6194,8 @@ class TestBinderySkin:
         )
         templates = REPO_ROOT / "app" / "templates"
         including = [
-            path for path in templates.rglob("*.html")
+            path
+            for path in templates.rglob("*.html")
             if "shell/_bindery_icons.html" in path.read_text(encoding="utf-8")
         ]
         assert including == [self.BASE_TEMPLATE], (
@@ -6086,11 +6255,19 @@ class TestBinderySkin:
 
     def test_the_category_and_status_tiers_are_local_and_distinct(self) -> None:
         categories = (
-            "--cat-agents", "--cat-security", "--cat-network", "--cat-tooling",
-            "--cat-platform", "--cat-web", "--cat-core",
+            "--cat-agents",
+            "--cat-security",
+            "--cat-network",
+            "--cat-tooling",
+            "--cat-platform",
+            "--cat-web",
+            "--cat-core",
         )
         statuses = (
-            "--status-stable", "--status-beta", "--status-alpha", "--status-experimental",
+            "--status-stable",
+            "--status-beta",
+            "--status-alpha",
+            "--status-experimental",
         )
         own_value = re.compile(r"(?:#[0-9a-f]{6}|var\(--bd-[a-z0-9-]+\))\Z", re.IGNORECASE)
         for scheme in ("dark", "light"):
@@ -6188,9 +6365,7 @@ class TestBinderySkin:
         assert related.declarations().get("display") == "none", related.declarations()
 
     def test_the_listings_speak_the_ledger_voice(self) -> None:
-        rules = {
-            rule.selector: rule for rule in self._rules() if not rule.media_queries
-        }
+        rules = {rule.selector: rule for rule in self._rules() if not rule.media_queries}
         hero = rules.get(f"{self.SCOPE} .shell-main .hero")
         assert hero is not None, "the archive and search heads are not styled"
         assert hero.declarations().get("text-align") == "left", hero.declarations()
@@ -6210,9 +6385,7 @@ class TestBinderySkin:
         assert anchor.declarations().get("display") == "none", anchor.declarations()
 
     def test_the_comments_are_dressed_in_the_book(self) -> None:
-        rules = {
-            rule.selector: rule for rule in self._rules() if not rule.media_queries
-        }
+        rules = {rule.selector: rule for rule in self._rules() if not rule.media_queries}
         form = rules.get(f"{self.SCOPE} .comment-form")
         assert form is not None, "the comment form has no board"
         assert form.declarations().get("display") == "grid", form.declarations()
@@ -6230,7 +6403,9 @@ class TestBinderySkin:
             and any("max-width: 768px" in query for query in rule.media_queries)
         ]
         assert phone_fields, "the comment fields have no phone-size rule"
-        assert phone_fields[0].declarations().get("font-size") == "16px", phone_fields[0].declarations()
+        assert phone_fields[0].declarations().get("font-size") == "16px", phone_fields[
+            0
+        ].declarations()
         for rule in self._rules():
             if ".comment-form" in rule.selector and "input[type" in rule.selector:
                 assert ".form-group" in rule.selector, (
@@ -6246,6 +6421,7 @@ class TestBinderySkin:
         ]
         assert phone, "the post breadcrumb still repeats the title on a phone"
         assert phone[0].declarations().get("display") == "none", phone[0].declarations()
+
 
 class TestThePublicUXReview:
     """Contracts for the public UX review fixes (PR-01 to PR-05)."""

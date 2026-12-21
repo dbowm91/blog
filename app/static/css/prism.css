@@ -4,9 +4,7 @@
  * follows the theme it is read in. There is no third-party palette here and no
  * colour literal: every colour is a theme token.
  *
- * The mapping lives in this one file on purpose. A future theme schema with
- * dedicated code tokens replaces this mapping without touching any other
- * stylesheet.
+ * The mapping lives in this one file on purpose.
  */
 
 .token.comment,

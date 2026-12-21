@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from app.onboarding.model import OnboardingInput
 from app.onboarding.planner import (
@@ -10,6 +11,41 @@ from app.onboarding.planner import (
     generate_plan,
 )
 from app.onboarding.state import InstallState, InstallationInfo
+
+
+class TestGeneratePlanEnvTarget:
+    def test_plan_reports_the_resolved_env_path(self):
+        inp = OnboardingInput(mode="native", profile="development", admin_password="pw")
+        state = InstallationInfo(
+            state=InstallState.FRESH,
+            config_exists=False,
+            env_exists=False,
+            database_exists=False,
+            metadata_exists=False,
+            admin_exists=False,
+            env_path=Path("/etc/devlog/.env"),
+        )
+
+        plan = generate_plan(inp, state)
+
+        env_actions = [a for a in plan if a.target.endswith(".env")]
+        assert [a.target for a in env_actions] == ["/etc/devlog/.env"]
+
+    def test_plan_falls_back_to_the_working_directory_env(self):
+        inp = OnboardingInput(mode="native", profile="development", admin_password="pw")
+        state = InstallationInfo(
+            state=InstallState.FRESH,
+            config_exists=False,
+            env_exists=False,
+            database_exists=False,
+            metadata_exists=False,
+            admin_exists=False,
+        )
+
+        plan = generate_plan(inp, state)
+
+        env_actions = [a for a in plan if a.target.endswith(".env")]
+        assert [a.target for a in env_actions] == [".env"]
 
 
 class TestGeneratePlanFresh:

@@ -83,7 +83,6 @@
    carries both schemes, so the skin is a complete design system in
    two grounds rather than a recolouring of someone else's. */
 
-/* --- The palette -------------------------------------------------------- */
 
 /* The dark ground. A near-black morocco: cold rather than warm, and a
    shade above true black so that the board has a colour to be seen
@@ -141,7 +140,6 @@
                   repeating-linear-gradient(-45deg, color-mix(in srgb, #8B95A8 6%, transparent) 0 1px, transparent 1px 16px);
     --bd-tooling-size: 16px 16px;
 
-    /* The ground's ink. */
     --bg: var(--bd-stock);
     --bg-surface: var(--bd-panel);
     --bg-elevated: var(--bd-panel-raised);
@@ -278,7 +276,6 @@
     --bd-on-cat: #F2F7FC;
 }
 
-/* --- The ground --------------------------------------------------------- */
 
 /* The dark ground: the cover board, lit from the top left, with a
    cool bounce off the silver fittings at the far side and a warm one
@@ -311,7 +308,7 @@
     background-position: 0 0, 0 0, 0 0, 0 0;
 }
 
-/* --- The boards --------------------------------------------------------- */
+/* The boards */
 
 /* The chrome is a board laid on the cover, not a pane of glass: it
    is opaque, it does not blur what is behind it, and it has a cover
@@ -334,7 +331,6 @@
     --radius-sm: 2px;
 }
 
-/* --- The type ----------------------------------------------------------- */
 
 /* Three voices: the interface, the display headings and the code. The
    interface is a workman's sans, the headings are set like a ledger
@@ -346,7 +342,6 @@
     --bd-display: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
-/* --- The scrollbar ------------------------------------------------------ */
 
 /* Thin, and coloured to the silver. The colour has to be set on the
    elements rather than on the shell: the base sheet hands every
@@ -379,7 +374,6 @@
     background-clip: padding-box;
 }
 
-/* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is a board, and the headband runs along its lower edge:
    silver at the left, the lead ink a third of the way across, and
@@ -507,7 +501,6 @@
     color: var(--bd-pewter);
 }
 
-/* --- The toolbar -------------------------------------------------------- */
 
 /* The toolbar is a board of its own, ruled off from the page above it
    by the cover edge. */
@@ -656,7 +649,6 @@
     transform: translateY(-1px);
 }
 
-/* --- The navigator ------------------------------------------------------ */
 
 /* The navigator is a board: the project list is ruled off from the page
    beside it by the cover edge. */
@@ -792,7 +784,6 @@
     color: var(--text-dim);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 /* The panel is a board of its own, ruled off from the page on the
    other side by the cover edge. */
@@ -958,7 +949,6 @@
     color: var(--text-caption);
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 /* The status bar is the last line of the book, ruled off from the page
    above it. */
@@ -1025,7 +1015,6 @@
     color: var(--text);
 }
 
-/* --- The overlays ------------------------------------------------------- */
 
 /* The scrim over the page when the navigator is out on a narrow
    window. */
@@ -1102,7 +1091,6 @@
     color: var(--text-dim);
 }
 
-/* --- The page ----------------------------------------------------------- */
 
 /* The headings are the display voice: a ledger, set in monospace. */
 .public-shell.bindery-skin .shell-main h1,
@@ -1392,7 +1380,7 @@
     color: var(--text-secondary);
 }
 
-/* --- The comments ------------------------------------------------------- */
+/* The comments */
 
 /* The conversation under a post is a ledger of its own. It stays on the
    ground rather than in a second board, so the post above it remains the
@@ -1622,7 +1610,7 @@
     text-underline-offset: 2px;
 }
 
-/* --- The listings ------------------------------------------------------- */
+/* The listings */
 
 /* The archive, the search results and the tag pages are ledgers too:
    left-aligned, named in the display face, and ruled off from the list
@@ -1857,7 +1845,6 @@
     letter-spacing: 0.04em;
 }
 
-/* --- The inventory ------------------------------------------------------ */
 
 /* A category chip wears its own colour as a block, with the cover's
    ink on top of it. */
@@ -1911,7 +1898,6 @@
     letter-spacing: 0.06em;
 }
 
-/* --- The project page --------------------------------------------------- */
 
 .public-shell.bindery-skin .portfolio-chip {
     background: var(--bd-panel-raised);
@@ -2015,7 +2001,6 @@
     font-family: var(--font-sans);
 }
 
-/* --- The icons ---------------------------------------------------------- */
 
 /* The glyph is never larger than the row that holds it, and it is never
    larger than a finger's width of ink either.
@@ -2045,7 +2030,7 @@
     color: var(--text-dim);
 }
 
-/* --- The narrow page ---------------------------------------------------- */
+/* The narrow page */
 
 /* On a phone the post's head keeps a gutter a title can breathe in, the
    breadcrumb drops the title that is printed immediately below it, and
@@ -2109,7 +2094,6 @@
     }
 }
 
-/* --- The motion --------------------------------------------------------- */
 
 /* Small, eased, and never on anything that moves the layout. */
 .public-shell.bindery-skin .shell-tree-item,

@@ -47,9 +47,7 @@ def _rules(sheet: str) -> list[tuple[str, dict[str, str]]]:
             rule.content, skip_comments=True, skip_whitespace=True
         ):
             if declaration.type == "declaration":
-                declarations[declaration.lower_name] = tinycss2.serialize(
-                    declaration.value
-                ).strip()
+                declarations[declaration.lower_name] = tinycss2.serialize(declaration.value).strip()
         rules.append((selector, declarations))
     return rules
 
@@ -87,15 +85,11 @@ def test_every_readable_admin_rule_clears_the_floor(
         for surface_name in ("bg_page", "surface_default", "surface_elevated"):
             surface = getattr(theme, surface_name)
             effective = (
-                foreground
-                if opacity >= 1
-                else alpha_composite(_rgba(foreground, opacity), surface)
+                foreground if opacity >= 1 else alpha_composite(_rgba(foreground, opacity), surface)
             )
             ratio = contrast_ratio(effective, surface)
             if ratio < CONTRAST_FLOOR:
-                failures.append(
-                    f"{theme_name} {sheet} {selector} on {surface_name}: {ratio:.2f}:1"
-                )
+                failures.append(f"{theme_name} {sheet} {selector} on {surface_name}: {ratio:.2f}:1")
 
     assert failures == [], failures
 
@@ -156,9 +150,7 @@ def test_the_bindery_active_chip_clears_the_floor(scheme: str) -> None:
     panel = from_hex(tokens["--bd-panel-raised"]).rgb
     background = mix(panel, lead, weight)
     ratio = contrast_ratio(lead, background)
-    assert ratio >= CONTRAST_FLOOR, (
-        f"the Bindery active chip measures {ratio:.2f}:1 in {scheme}"
-    )
+    assert ratio >= CONTRAST_FLOOR, f"the Bindery active chip measures {ratio:.2f}:1 in {scheme}"
 
 
 def _declarations(sheet: str) -> dict[str, dict[str, str]]:
@@ -219,8 +211,7 @@ def test_the_light_category_chip_mixes_the_hue_with_the_caption() -> None:
     ):
         rules = _declarations(f"{skin}.css")
         selector = (
-            f'[data-color-scheme="light"] .public-shell.{skin}-skin '
-            ".portfolio-bom-chip.is-category"
+            f'[data-color-scheme="light"] .public-shell.{skin}-skin .portfolio-bom-chip.is-category'
         )
         assert rules[selector].get("color") == mine, (skin, selector)
 

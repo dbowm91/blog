@@ -262,12 +262,21 @@ class TestTheGate:
         assert floor == CONTRAST_FLOOR
         assert severity == Severity.MANDATORY
 
-    def test_the_exception_manifest_is_unchanged(self) -> None:
-        """Phase 02 adds checks that pass everywhere, so the manifest stands."""
+    def test_the_exception_manifest_matches_live_findings(
+        self, themes: dict[str, BlogTheme]
+    ) -> None:
+        """Every theme with current findings has a documented exception entry."""
         import json
+
+        from app.themes.diagnostics import validate_theme_accessibility
 
         manifest = json.loads(
             (REPO_ROOT / "app" / "themes" / "ACCESSIBILITY_EXCEPTIONS.json").read_text()
         )
+        expected = {
+            name
+            for name, theme in themes.items()
+            if validate_theme_accessibility(theme, theme_name=name).findings
+        }
         assert manifest["schema_version"] == 2
-        assert len(manifest["exceptions"]) == 45
+        assert set(manifest["exceptions"]) == expected

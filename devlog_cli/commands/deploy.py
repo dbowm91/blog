@@ -112,6 +112,13 @@ def _add_render_command(group: click.Group) -> None:
                 entry["content"] = f["content"]
             files.append(entry)
 
+        if print_content and not json_mode:
+            for f in result.files:
+                content = f.get("content")
+                if content:
+                    click.echo(f"--- {f.get('target', '')}: {f.get('filename', '')} ---")
+                    click.echo(content, nl=False)
+
         if output and not print_content:
             output.mkdir(parents=True, exist_ok=True)
             for f in result.files:

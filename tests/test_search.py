@@ -1,4 +1,3 @@
-import os
 from unittest.mock import patch
 
 import pytest
@@ -21,11 +20,11 @@ from app.services.search import get_search_provider
 
 
 @pytest.fixture(scope="function")
-def app(tmp_path):
+def app(tmp_path, monkeypatch):
     """Create application with temp database for each test."""
     db_path = tmp_path / "test.db"
 
-    os.environ["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
+    monkeypatch.setenv("SQLALCHEMY_DATABASE_URI", f"sqlite:///{db_path}")
 
     app = create_app()
     app.config.update(

@@ -87,13 +87,11 @@ export function announce(message) {
 }
 
 export function initSharedUtils() {
-    // --- Pending-state submit buttons ---
     initFormLoading();
 
-    // --- Keep the viewport in place across filter/pagination navigation ---
     initScrollPreservation();
 
-    // --- History back button (CSP-safe replacement for inline onclick) ---
+    // Replaces inline onclick to remain CSP-compatible.
     document.querySelectorAll('[data-history-back]').forEach(btn => {
         btn.addEventListener('click', () => {
             if (window.history.length > 1) {
@@ -104,7 +102,6 @@ export function initSharedUtils() {
         });
     });
 
-    // --- Password visibility toggle ---
     document.querySelectorAll('.pw-toggle').forEach(btn => {
         btn.addEventListener('click', () => {
             const targetId = btn.dataset.target;
@@ -121,13 +118,11 @@ export function initSharedUtils() {
         });
     });
 
-    // --- Search result announcement ---
     const searchResultCount = document.querySelector('[data-search-announce]');
     if (searchResultCount) {
         announce(searchResultCount.textContent.trim());
     }
 
-    // --- Form confirmation via data-confirm attribute ---
     const confirmModal = document.getElementById('confirm-modal');
     const confirmModalTitle = document.getElementById('confirm-modal-title');
     const confirmModalMessage = document.getElementById('confirm-modal-message');
@@ -161,7 +156,6 @@ export function initSharedUtils() {
         });
     }
 
-    // --- Bulk action confirmation via data-confirm-bulk ---
     document.querySelectorAll('button[data-confirm-bulk]').forEach(btn => {
         let originalText = btn.textContent;
         let resetTimer = null;
@@ -201,7 +195,6 @@ export function initSharedUtils() {
         });
     });
 
-    // --- Element references ---
     const navbar = document.querySelector(".navbar");
     const shellScroller = document.querySelector('main#main-content.shell-main');
     const scrollTarget = shellScroller || window;
@@ -210,14 +203,12 @@ export function initSharedUtils() {
         ? shellScroller.scrollHeight - shellScroller.clientHeight
         : document.documentElement.scrollHeight - window.innerHeight;
 
-    // --- Back to top button ---
     const backToTop = document.createElement("button");
     backToTop.className = "back-to-top";
     backToTop.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>';
     backToTop.setAttribute("aria-label", "Back to top");
     document.body.appendChild(backToTop);
 
-    // --- Combined scroll handler with throttling ---
     let scrollTimeout;
     const combinedScrollHandler = () => {
         if (scrollTimeout) return;
@@ -255,7 +246,6 @@ export function initSharedUtils() {
         }
     });
 
-    // --- Smooth flash dismissal ---
     document.querySelectorAll(".flash").forEach((flash) => {
         let dismissTimer;
         const dismiss = () => {

@@ -119,6 +119,71 @@ class TestPlanMigration:
         plan = plan_migration(source, target)
         config_steps = [s for s in plan.steps if "Config file" in s.description]
         assert config_steps[0].action == MigrationAction.CONFLICT
+        assert "One or more target paths already exist" in " ".join(plan.warnings)
+
+    def test_same_file_is_skipped_rather_than_a_conflict(self, tmp_path):
+        source = _make_source(tmp_path)
+        source.config_file.path.write_text("content")
+        target = RuntimePaths.resolve(
+            InstallMode.DEVELOPMENT,
+            data_dir=tmp_path / "target-data",
+            uploads_dir=tmp_path / "target-data" / "uploads",
+            themes_dir=tmp_path / "target-data" / "themes",
+            backups_dir=tmp_path / "target-data" / "backups",
+            exports_dir=tmp_path / "target-data" / "exports",
+            log_dir=tmp_path / "target-logs",
+            runtime_dir=tmp_path / "target-runtime",
+            config_file=source.config_file.path,
+            env_file=tmp_path / "target.env",
+        )
+        plan = plan_migration(source, target)
+        config_steps = [s for s in plan.steps if "Config file" in s.description]
+        assert len(config_steps) == 1
+        assert config_steps[0].action == MigrationAction.SKIP
+        assert "same path" in config_steps[0].description
+        assert plan.warnings == []
+
+    def test_same_directory_is_skipped_once(self, tmp_path):
+        source = _make_source(tmp_path)
+        uploads = source.data_dir.path / "uploads"
+        (uploads / "photo.jpg").write_text("data")
+        target = RuntimePaths.resolve(
+            InstallMode.DEVELOPMENT,
+            data_dir=source.data_dir.path,
+            uploads_dir=uploads,
+            themes_dir=source.data_dir.path / "themes",
+            backups_dir=source.data_dir.path / "backups",
+            exports_dir=source.data_dir.path / "exports",
+            log_dir=source.log_dir.path,
+            runtime_dir=source.runtime_dir.path,
+            config_file=source.config_file.path,
+            env_file=source.env_file.path,
+        )
+        plan = plan_migration(source, target)
+        upload_steps = [s for s in plan.steps if s.description.startswith("Uploads")]
+        assert len(upload_steps) == 1
+        assert upload_steps[0].action == MigrationAction.SKIP
+        assert "same directory" in upload_steps[0].description
+        assert "Source and target data directories are identical" in plan.warnings
+
+    def test_same_file_written_differently_is_still_the_same_path(self, tmp_path):
+        source = _make_source(tmp_path)
+        source.config_file.path.write_text("content")
+        target = RuntimePaths.resolve(
+            InstallMode.DEVELOPMENT,
+            data_dir=tmp_path / "target-data",
+            uploads_dir=tmp_path / "target-data" / "uploads",
+            themes_dir=tmp_path / "target-data" / "themes",
+            backups_dir=tmp_path / "target-data" / "backups",
+            exports_dir=tmp_path / "target-data" / "exports",
+            log_dir=tmp_path / "target-logs",
+            runtime_dir=tmp_path / "target-runtime",
+            config_file=source.config_file.path.parent / "." / source.config_file.path.name,
+            env_file=tmp_path / "target.env",
+        )
+        plan = plan_migration(source, target)
+        config_steps = [s for s in plan.steps if "Config file" in s.description]
+        assert config_steps[0].action == MigrationAction.SKIP
 
     def test_create_dir_when_target_parent_missing(self, tmp_path):
         source = _make_source(tmp_path)

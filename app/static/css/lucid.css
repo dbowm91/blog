@@ -66,7 +66,6 @@
    Pixel Horizon uses. The `Lucid` and `Lucid Light` themes carry the
    same palette for the pages the shell does not dress. */
 
-/* --- The palette -------------------------------------------------------- */
 
 .public-shell.lucid-skin {
     /* The base colours. `no` is no-signal, `me` is metal. */
@@ -343,7 +342,7 @@
     background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;
 }
 
-/* --- The dark ground's ink ---------------------------------------------- */
+/* The dark ground's ink */
 
 .public-shell.lucid-skin {
     --bg: var(--cybr-no0);
@@ -483,7 +482,7 @@
     color: color-mix(in srgb, var(--status) 40%, var(--cybr-no0));
 }
 
-/* --- Geometry ----------------------------------------------------------- */
+/* Geometry */
 
 /* No corner in this system is rounded. The radius tokens are the site's
    only source of rounded corners, so zeroing them is the whole of it. */
@@ -493,7 +492,7 @@
     --radius-sm: 0px;
 }
 
-/* --- The transparency stack --------------------------------------------- */
+/* The transparency stack */
 
 /* A pane is a film over the light, not a colour: the wallpaper behind the
    chrome is the wallpaper you see.
@@ -525,7 +524,7 @@
     --lucid-veil-strong: color-mix(in srgb, #FAFBFC 70%, transparent);
 }
 
-/* --- Type --------------------------------------------------------------- */
+/* Type */
 
 /* One typeface. The system has no second voice, so the skin brings its
    own and the site's font choice does not reach inside it. */
@@ -535,7 +534,6 @@
     --font-mono: var(--lucid-font);
 }
 
-/* --- The scrollbar ------------------------------------------------------ */
 
 /* Thin, coloured to the primary, and out of the way when it is not being
    used. The reference draws it the same way.
@@ -573,7 +571,7 @@
     background: var(--lucid-h-fill);
 }
 
-/* --- The frame ---------------------------------------------------------- */
+/* The frame */
 
 /* The whole window is enclosed in one frame, and every corner of it is
    cut. It is the line that says which system this is, so it is drawn in the
@@ -647,7 +645,7 @@
     }
 }
 
-/* --- The clearance ----------------------------------------------------- */
+/* The clearance */
 
 /* The frame cuts its corners, and the chrome inside it has to keep clear
    of the cut.
@@ -679,7 +677,6 @@
     padding-inline: var(--lucid-clearance);
 }
 
-/* --- The icons ---------------------------------------------------------- */
 
 /* The skin draws its own glyphs, and they are drawn to the same rule as
    everything else here: one weight, square corners, and the
@@ -712,7 +709,7 @@
     color: var(--lucid-h0);
 }
 
-/* --- The topbar --------------------------------------------------------- */
+/* The topbar */
 
 .public-shell.lucid-skin .navbar {
     background: var(--glass-surface);
@@ -803,7 +800,6 @@
     border-radius: 0;
 }
 
-/* --- The toolbar -------------------------------------------------------- */
 
 /* The toolbar does not draw the rule under it: the columns below it do,
    and a rule drawn twice is twice as thick as one drawn once. */
@@ -949,7 +945,6 @@
     border-color: var(--lucid-h-fill);
 }
 
-/* --- The navigator ------------------------------------------------------ */
 
 .public-shell.lucid-skin .shell-tree,
 .public-shell.lucid-skin .shell-properties {
@@ -1145,7 +1140,6 @@
     color: var(--text-dim);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 .public-shell.lucid-skin .shell-properties-section-title {
     position: relative;
@@ -1207,7 +1201,6 @@
     border-radius: 0;
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 /* The status bar does not draw the rule above it either. The columns do. */
 .public-shell.lucid-skin .shell-statusbar {
@@ -1248,7 +1241,6 @@
     border: 1px solid var(--lucid-p-fill);
 }
 
-/* --- The overlays ------------------------------------------------------- */
 
 /* A modal has to obscure what is behind it, so it is the one surface
    that carries a heavier blur. */
@@ -1276,7 +1268,7 @@
     background: var(--lucid-p-fill);
 }
 
-/* --- The overlays that float ------------------------------------------ */
+/* The overlays that float */
 
 /* The system has no shadows: depth comes from the transparency stack, and
    a thing that floats over the page is separated by a hairline and a blur
@@ -1303,7 +1295,6 @@
     clip-path: var(--lucid-clip-xs);
 }
 
-/* --- The page ----------------------------------------------------------- */
 
 /* The column the article is read in is bare: the ground runs the whole
    width of the window underneath it. */
@@ -1521,7 +1512,7 @@
     transform: none;
 }
 
-/* --- The pages the skin dresses ------------------------------------------ */
+/* The pages the skin dresses */
 
 /* The shell's chrome is the skin's already. The pages are not: a project,
    a post and the contact form are drawn by the shared sheets, and they
@@ -1539,7 +1530,7 @@
     box-shadow: none;
 }
 
-/* --- The one thing on the page ----------------------------------------- */
+/* The one thing on the page */
 
 /* An article is a panel, and a project is a panel, and the panel is drawn
    all the way round.
@@ -1587,7 +1578,7 @@
     box-shadow: none;
 }
 
-/* --- The head of a panel ------------------------------------------------ */
+/* The head of a panel */
 
 /* A panel's header carries the identity in the primary voice, the
    metadata in the dim one, and the count in the secondary. That is the
@@ -1618,7 +1609,7 @@ body.public-shell.lucid-skin:has(.post-full) .breadcrumb-sep:has(+ .breadcrumb-c
     display: none;
 }
 
-/* --- The chips of a panel ----------------------------------------------- */
+/* The chips of a panel */
 
 /* A tag is a chip, and the reference's chips are filled: a small block of
    colour with the name in the ground's colour on it, cut at the corner
@@ -1661,7 +1652,7 @@ body.public-shell.lucid-skin:has(.post-full) .breadcrumb-sep:has(+ .breadcrumb-c
     clip-path: var(--lucid-clip-xs);
 }
 
-/* --- The page of one thing ---------------------------------------------- */
+/* The page of one thing */
 
 /* A panel says what it is in three voices, and the reference's arrangement
    is the model: the name in the primary colour, the facts in the caption
@@ -1797,7 +1788,6 @@ body.public-shell.lucid-skin:has(.post-full) .breadcrumb-sep:has(+ .breadcrumb-c
     color: var(--lucid-s0);
 }
 
-/* --- The project page ---------------------------------------------------- */
 
 /* A project is a panel too, and its title block is a header rather than a
    table. The reference draws a project's facts as one dim line, and a grid
@@ -1964,7 +1954,7 @@ body.public-shell.lucid-skin:has(.post-full) .breadcrumb-sep:has(+ .breadcrumb-c
     background: var(--lucid-h2);
 }
 
-/* --- Motion ------------------------------------------------------------- */
+/* Motion */
 
 /* A state changes; it does not perform. Nothing in this system eases. */
 .public-shell.lucid-skin *,

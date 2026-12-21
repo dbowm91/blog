@@ -43,7 +43,7 @@ All five subsystems connect through Celery queues. Each queue isolates workload 
 
 ### Search ↔ App
 
-- **Initialization:** `init_fts()` runs during `create_app()` (`app/__init__.py:430-433`). Failures are caught silently — the app runs without FTS.
+- **Initialization:** `init_fts()` runs during `create_app()`. Failures are caught silently — the app runs without FTS.
 - **Sync:** `sync_fts()` / `sync_fts_batch()` called *before* `db.session.commit()` in admin routes. FTS is kept in sync with the `posts` table.
 - **Health:** The `/health` endpoint checks `posts_fts` table existence and reports `"ok"` or `"unavailable"`. This is a *critical* check — if FTS is down, overall status is `"degraded"`.
 - **Fallback:** Search functions return empty lists when FTS is unavailable. No errors propagate to the user.
@@ -72,7 +72,7 @@ All five subsystems connect through Celery queues. Each queue isolates workload 
 
 ### Health Check ↔ All Subsystems
 
-The `/health` endpoint (`app/routes/public/meta.py:295`) is the single integration point that observes all subsystems:
+The `/health` endpoint (`health_check()` in `app/routes/public/meta.py`) is the single integration point that observes all subsystems:
 
 | Check | Source | Critical? |
 |-------|--------|-----------|

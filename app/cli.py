@@ -183,7 +183,10 @@ def register_cli_commands(app: Any) -> None:
         """Generate sample data for testing."""
         existing_tags = db.session.execute(select(Tag)).scalars().all()
         if existing_tags:
-            click.echo("Database already contains data. Use --clear to reset.")
+            click.echo(
+                "Database already contains data. Seeding skipped; "
+                "remove or reset the existing database to reseed."
+            )
             return
 
         sample_tags = []

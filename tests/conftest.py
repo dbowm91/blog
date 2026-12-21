@@ -3,10 +3,12 @@ import os
 os.environ.setdefault("SECRET_KEY", "test-secret-key-test-secret-key-1234")
 os.environ.setdefault("ADMIN_PASSWORD", "test-password-123")
 os.environ.setdefault("WEBHOOK_ENCRYPTION_KEY", "0123456789abcdef0123456789abcdef")
+os.environ["API_KEY"] = "test-api-key-12345"
 os.environ["TESTING"] = "True"
 os.environ["PAGE_VIEW_BUFFER_SIZE"] = "0"
 
 import shutil  # noqa: E402
+import time  # noqa: E402
 import pytest  # noqa: E402
 from tests.shared_fixtures import *  # noqa: E402, F403
 from tests.shared_fixtures import (  # noqa: E402
@@ -23,6 +25,7 @@ from app import create_app  # noqa: E402
 from app.extensions import db as _db  # noqa: E402
 from app.models import User, Post, Tag  # noqa: E402
 from app.utils import utc_now  # noqa: E402
+from sqlalchemy.exc import OperationalError  # noqa: E402
 
 
 def pytest_configure(config):
@@ -151,6 +154,24 @@ class FakeSubscriber:
     unsubscribed_at: datetime | None = None
 
 
+def _drop_the_schema() -> None:
+    """Drop the test schema, tolerating a transient SQLite lock.
+
+    Another connection can hold the database's write lock for a moment. The
+    drop used to fail outright, and the connection it had checked out was
+    never returned to the pool, so one locked moment turned every later
+    teardown into a failure as well.
+    """
+    for attempt in range(3):
+        try:
+            _db.drop_all()
+            return
+        except OperationalError:
+            if attempt == 2:
+                raise
+            time.sleep(0.5)
+
+
 @pytest.fixture(scope="function")
 def db(app):
     """Create database tables for each test."""
@@ -162,15 +183,18 @@ def db(app):
         init_fts()
         yield _db
         _db.session.remove()
+        conn = None
         try:
             conn = _db.engine.connect()
             conn.execute(_db.text("DROP TABLE IF EXISTS posts_fts"))
             conn.execute(_db.text("DROP TABLE IF EXISTS posts_fts_vocab"))
             conn.commit()
-            conn.close()
         except Exception:
             pass
-        _db.drop_all()
+        finally:
+            if conn is not None:
+                conn.close()
+        _drop_the_schema()
         _db.session.remove()
 
 

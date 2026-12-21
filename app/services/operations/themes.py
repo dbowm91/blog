@@ -289,7 +289,12 @@ def _validate_theme_name(name: str) -> ThemeValidationResult:
 
 def inspect_theme(name: str) -> ThemeInspectResult:
     """Full theme details including CSS vars and accessibility."""
-    from app.themes.registry import ThemeNotFoundError
+    from app.themes.registry import (
+        ThemeLoadError,
+        ThemeNotFoundError,
+        ThemeParseFailure,
+        ThemeValidationError,
+    )
     from app.themes.diagnostics import validate_theme_accessibility
 
     service = _get_theme_service()
@@ -304,6 +309,27 @@ def inspect_theme(name: str) -> ThemeInspectResult:
             summary=f"Theme '{name}' not found.",
             theme_name=name,
             remediation=["Check available themes with `devlog themes list`."],
+        )
+    except ThemeParseFailure as e:
+        return ThemeInspectResult(
+            ok=False,
+            code="themes.inspect.parse_failure",
+            summary=f"Theme '{name}' failed to parse: {e}",
+            theme_name=name,
+        )
+    except ThemeLoadError as e:
+        return ThemeInspectResult(
+            ok=False,
+            code="themes.inspect.load_error",
+            summary=f"Theme '{name}' failed to load: {e}",
+            theme_name=name,
+        )
+    except ThemeValidationError as e:
+        return ThemeInspectResult(
+            ok=False,
+            code="themes.inspect.invalid_name",
+            summary=f"Invalid theme name: {e}",
+            theme_name=name,
         )
 
     filename_dark = None

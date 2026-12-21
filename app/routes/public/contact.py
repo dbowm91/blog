@@ -26,12 +26,8 @@ from app.services.contact import (
 
 logger = logging.getLogger(__name__)
 
-# The ceiling on a public write. A reader sends a message; a crawler sends a
-# thousand. The limit is low enough to stop the second and high enough that
-# nobody sending three messages in a row notices it.
 CONTACT_LIMIT = "5 per minute"
 
-# The slug the contact page lives under.
 CONTACT_SLUG = "contact"
 
 _REGISTERED_BLUEPRINTS: set[str] = set()
@@ -110,9 +106,6 @@ def register_contact_routes(public: object) -> None:
         if notify_contact_message(message):
             flash("Thanks — your message is on its way.", "success")
         else:
-            # The message is stored, so the reader's message has arrived even
-            # though the notification did not. Say so honestly rather than
-            # reporting a failure that did not happen.
             logger.warning("contact: message %d was stored but not notified", message.id)
             flash("Thanks — your message has arrived.", "success")
 

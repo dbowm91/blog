@@ -4,11 +4,15 @@ Installation modes, responsibility boundaries, and path resolution for DevLog.
 
 ## Installation Modes
 
+The table describes the release-based `scripts/install.sh` installer. There are no published GitHub releases or tags, so that installer cannot currently resolve an artifact. The working entry point is `scripts/deploy.sh`, which deploys the current checkout with `--docker` or system-scope `--native`; native defaults to `/opt/devlog` and supports `--prefix PATH` and `--service-user NAME`.
+
 | Mode | Scope | Default Prefix | Description |
 |------|-------|----------------|-------------|
 | `native --system` | system | `/opt/devlog` | System-wide installation with root-owned paths |
 | `native --user` | user | `${XDG_DATA_HOME:-~/.local/share}/devlog` | Per-user installation following XDG conventions |
 | `docker` | — | `/opt/devlog` | Docker Compose bundle extraction |
+
+### Release installer layout
 
 The native prefix holds the versioned releases and the `current` symlink at its **root**:
 
@@ -37,9 +41,10 @@ The installer is responsible for **code artifacts only**:
 
 The installer does **not** create configuration, database, admin users, or runtime directories. These are delegated to onboarding.
 
-It does **not** create a system account either. The rendered systemd units run
-as the unprivileged `devlog` account, and creating that account is the
-operator's responsibility:
+`scripts/install.sh` does **not** create a system account. Its rendered systemd
+units run as the unprivileged `devlog` account, so manual release installs must
+create that account before onboarding. In contrast, `scripts/deploy.sh --native`
+creates the service account if it is missing.
 
 ```bash
 sudo useradd --system --home-dir /var/lib/devlog --shell /usr/sbin/nologin devlog
@@ -56,7 +61,7 @@ Onboarding handles all runtime configuration:
 - Detects installation mode and existing state
 - Collects configuration inputs (interactive or non-interactive)
 - Generates `SECRET_KEY`, `HEALTH_CHECK_SECRET`, `METRICS_SECRET` (preserves existing on re-run)
-- Writes `config.toml` and `.env` atomically (temp + rename, mode 0600)
+- Writes `config.toml` and `.env` atomically (temp + rename, mode 0600). A system-scope deployment then hands both files to the service account: `root:devlog` with mode 0640, because the unit runs as that account and has to read them
 - Creates runtime directories via `RuntimePaths` — the data, backup and log
   directories — and hands them to the service account when it runs as root
 - Runs database migrations (`flask db upgrade`)
@@ -115,24 +120,19 @@ CLI commands: `devlog paths discover-legacy`, `devlog paths migrate`, `devlog pa
 
 ## Release Artifact Verification
 
-Release artifacts are verified via SHA-256 checksums:
+When release artifacts exist, they are verified via SHA-256 checksums:
 
 - `scripts/generate_checksums.py` — Generates `checksums.txt` for a directory of artifacts
 - `scripts/check_release_artifacts.py` — Verifies wheel contents and checksums
-- `scripts/install.sh` — Downloads and verifies checksums before installation
+- `scripts/install.sh` — Resolves a GitHub release, then downloads and verifies checksums
 
-The checksum manifest (`checksums.txt`) is published alongside the release artifacts on
-GitHub Releases. Verification is mandatory — the installer aborts if a checksum mismatches.
+No GitHub release or tag has been published, so there is no current release or checksum manifest to install. The release-based installer fails its latest-release lookup. Use `scripts/deploy.sh` to deploy the current checkout.
 
-The manifest covers **every** published artefact, while a given install downloads only
-some of them. The installer therefore skips (with a warning) the manifest entries for
-artefacts it did not fetch; a mismatch on an artefact that was downloaded still aborts the
-install. Verification is skipped entirely only when `checksums.txt` itself is missing from
-the release.
+For a published release, the manifest covers every artifact. The installer skips manifest entries for artifacts it did not fetch; a mismatch on a downloaded artifact aborts installation. Verification is skipped entirely only when `checksums.txt` is absent from that release.
 
-### Published Artifacts
+### Artifacts configured in the release workflow
 
-The release workflow (`.github/workflows/release.yml`) builds and publishes:
+The release workflow (`.github/workflows/release.yml`) is configured to produce these artifacts when a release is published:
 
 | Artifact | Contents |
 |----------|----------|
@@ -141,7 +141,7 @@ The release workflow (`.github/workflows/release.yml`) builds and publishes:
 | `docker-bundle-<version>.tar.gz` | `docker-compose.yml`, `Dockerfile`, `.env.example` and `nginx/` |
 | `checksums.txt` | SHA-256 manifest covering all of the above |
 
-`checksums.txt` is generated in the `build` job, alongside the Docker bundle. The
+When the release workflow runs, it generates `checksums.txt` in the `build` job, alongside the Docker bundle. The
 installer extracts the Docker bundle with `tar --strip-components=1`, because the archive
 wraps its contents in a top-level `docker-bundle/` directory.
 

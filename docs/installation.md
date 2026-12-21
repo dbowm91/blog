@@ -2,33 +2,31 @@
 
 Complete installation guide for DevLog blog CMS.
 
-## Quick Install (Recommended)
+## Quick Start (Recommended)
 
-Install DevLog from a release with one command:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dbowm91/blog/main/scripts/install.sh | bash -s -- --native
-```
-
-This downloads the latest verified release, installs it to `/opt/devlog/`, and creates a `devlog` launcher at `/usr/local/bin/devlog`. Then run onboarding:
+Deploy the current checkout with `scripts/deploy.sh`. Docker is the canonical path:
 
 ```bash
-sudo devlog onboard run --mode native --scope system --profile native-production
+git clone https://github.com/dbowm91/blog.git /opt/devlog-src
+cd /opt/devlog-src
+./scripts/deploy.sh --docker --domain blog.example.com
 ```
 
-A system install needs root — onboarding writes `/etc/devlog/config.toml` and
-`/var/lib/devlog`. A `--user` install writes into your own home directory and
-needs neither root nor `--scope system`.
+The script creates or updates `.env`, generates missing `SECRET_KEY` and `ADMIN_PASSWORD` values without printing them, starts the Compose stack, and waits for `http://127.0.0.1:5000/health`. It prints the public URL, admin URL and credentials file location. Use `./scripts/deploy.sh --docker` when you do not need the included TLS proxy; `--no-tls` explicitly skips that proxy. The script supports `--dry-run`, `--skip-build` and `--help`.
 
-`--scope` matters: without it, onboarding falls back to the development layout
-and writes `config.toml` and `data/` into the current working directory instead
-of the install prefix. Use `--scope user` for a user-scope install.
+There are no published GitHub releases or tags. `scripts/install.sh` resolves the latest release through the GitHub API and fails because no release exists. The `ghcr.io/dbowm91/blog:latest` image is also not published. Do not use the release installer as the current deployment path; use the checkout-based script.
 
-### Service account (system installs only)
+For small hosts without Docker, including Raspberry Pi, use the native path:
 
-The systemd units run as an unprivileged `devlog` account. Nothing creates
-that account for you, so create it **before** onboarding — onboarding then
-hands the data and log directories to it:
+```bash
+./scripts/deploy.sh --native --domain blog.example.com
+```
+
+Native deployment uses `/opt/devlog` and service account `devlog` by default. `--prefix PATH` and `--service-user NAME` override those values. It installs the current checkout into a versioned virtualenv, writes `/etc/devlog/config.toml` and `/etc/devlog/.env`, installs and starts `devlog-web.service`, and waits for the health endpoint. With `--domain`, it installs `/etc/caddy/Caddyfile` and reloads Caddy if installed on the host; it does not install Caddy. Run as root or with passwordless sudo.
+
+### Service account (manual system installs)
+
+The native deployment script creates the unprivileged service account `devlog` if it is missing. For a manual system install outside that script, create the account before onboarding:
 
 ```bash
 sudo useradd --system --home-dir /var/lib/devlog --shell /usr/sbin/nologin devlog
@@ -41,25 +39,11 @@ Onboarding creates `/var/lib/devlog`, `/var/lib/devlog/backups` and
 the service cannot start — `devlog doctor --check fs.service_account` reports
 it.
 
-### Install Options
+### Release installer options
 
-```bash
-# Install to user paths (~/.local/share/devlog)
-curl -fsSL ... | bash -s -- --native --user
+`scripts/install.sh` is a release-based installer, not a checkout deployer. Its release options are only usable after a GitHub release is published. See `scripts/install.sh --help` for its current option list.
 
-# Install a specific version
-curl -fsSL ... | bash -s -- --native --version 1.2.0
-
-# Install and run onboarding immediately (requires TTY)
-curl -fsSL ... | bash -s -- --native --onboard
-
-# Docker mode (no host Python required)
-curl -fsSL ... | bash -s -- --docker
-```
-
-See `scripts/install.sh --help` for all options.
-
-### Installation Layout
+### Release installation layout
 
 Native system install:
 
@@ -83,14 +67,9 @@ The user-scope prefix is `${XDG_DATA_HOME:-~/.local/share}/devlog` and the launc
 
 ### Supply Chain Safety
 
-The installer verifies SHA-256 checksums before installation. Artifacts are downloaded over HTTPS from GitHub Releases. See `scripts/check_release_artifacts.py` for artifact verification.
+When a GitHub release is published, `scripts/install.sh` verifies SHA-256 checksums before installation and downloads artifacts over HTTPS from GitHub Releases. See `scripts/check_release_artifacts.py` for artifact verification.
 
-The release publishes a wheel, an sdist and a Docker bundle (`docker-bundle-<version>.tar.gz`,
-containing `docker-compose.yml`, `Dockerfile`, `.env.example` and `nginx/`). `checksums.txt`
-covers every published artefact, so the installer skips the manifest entries it did not
-download for this run — a mismatch on an artefact that *was* fetched still aborts the
-install. Verification is skipped entirely only when `checksums.txt` itself is absent from
-the release.
+No release or tag has been published, so these artifacts and their `checksums.txt` manifest are not currently available. The release workflow is configured to produce a wheel, an sdist, a Docker bundle and checksums when a release is published. The installer skips manifest entries for artifacts it did not download; a mismatch on a downloaded artifact aborts the install. Verification is skipped entirely only when `checksums.txt` itself is absent from a release.
 
 ## Prerequisites
 
@@ -101,45 +80,47 @@ the release.
 
 ## Docker Production
 
-### Via Installer
+### Checkout deployment
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/dbowm91/blog/main/scripts/install.sh | bash -s -- --docker
-cd /opt/devlog
-devlog onboard run --mode docker
-docker compose --profile production up -d
-```
-
-### Via Git Clone
+Use the current checkout with the deployment script. This is the working deployment path until a GitHub release and container image are published:
 
 ```bash
 git clone https://github.com/dbowm91/blog.git /opt/blog
 cd /opt/blog
-cp .env.example .env
-# Edit .env: set SECRET_KEY and ADMIN_PASSWORD
-docker compose --profile production up -d --build
+./scripts/deploy.sh --docker --domain blog.example.com
 ```
 
-Docker builds frontend assets (Vite) automatically inside the container. No local Node.js installation required.
+The script prepares `.env`, generates missing `SECRET_KEY` and `ADMIN_PASSWORD` values without printing them, sets `BASE_URL`, `COMPOSE_PROFILES` and `CADDY_DOMAIN`, builds the stack, and waits for `http://127.0.0.1:5000/health`. It prints the public URL, admin URL and credential file location. Use `./scripts/deploy.sh --docker` without the included proxy, or add `--no-tls` to explicitly skip TLS proxy setup. Docker builds frontend assets inside the container; no local Node.js installation is required.
 
-The app binds to `127.0.0.1:5000` (localhost only). For public access, terminate TLS with a host-level reverse proxy (Caddy, nginx, Traefik) and proxy to `http://127.0.0.1:5000`.
+The `blog` service binds to `127.0.0.1:5000`. For public access, use the included Caddy service with automatic TLS, or configure an external reverse proxy.
 
 > **Local HTTP testing:** Set `SESSION_COOKIE_SECURE=false` in your `.env` when testing at `http://localhost:5000`, otherwise admin login cookies will not persist. The app refuses to start with that setting unless debug mode is on, so run the local server with `DEBUG=true` as well — it enables the Werkzeug debugger, so keep it bound to `127.0.0.1`. Never use `SESSION_COOKIE_SECURE=false` in production behind HTTPS.
 
 ### Docker Compose Profiles
 
-All services require explicit profiles:
+Every service belongs to a profile:
 
-| Profile | Services | Port |
-|---------|----------|------|
-| `production` | blog, celery, redis | `127.0.0.1:5000` |
-| `reverse-proxy` | nginx | 80/443 |
-| `backup` | backup service | — |
+| Profile | Services | Port / behavior |
+|---------|----------|-----------------|
+| `production` | `blog`, `celery`, `redis` | `blog` binds to `127.0.0.1:5000` |
+| `reverse-proxy` | `caddy` | Publishes 80/443; automatic TLS from `CADDY_DOMAIN` |
+| `nginx` | `nginx` | Publishes 80/443; requires certificates staged in `./nginx/certs` |
+| `backup` | `backup` | One-shot runner; Compose does not schedule it |
+
+The deploy script writes `COMPOSE_PROFILES` to `.env`, so `docker compose up -d` starts the selected services after deployment. For manual operation, enable profiles explicitly. Caddy and nginx both claim ports 80 and 443; enable exactly one.
 
 ```bash
-docker compose --profile production up -d
-docker compose --profile production --profile reverse-proxy up -d
+# Core stack without the included proxy
+docker compose --profile production up -d --build
+
+# Core stack with automatic TLS from Caddy
+docker compose --profile production --profile reverse-proxy up -d --build
+
+# One-shot backup run
+docker compose --profile backup run --rm backup
 ```
+
+For the nginx alternative, stage `fullchain.pem` and `privkey.pem` in `./nginx/certs`, set `COMPOSE_PROFILES=production,nginx` in `.env`, and leave out `reverse-proxy`.
 
 ## Local Development
 

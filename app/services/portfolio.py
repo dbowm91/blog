@@ -17,16 +17,8 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
-# The categories the work is grouped by. A category is a semantic grouping —
-# what the project is about — not a presentation choice, which is what the
-# landing layout is. The order is fixed so a category keeps its colour and
-# its place between requests.
-#
-# The colours come from the categorical palette in ``base.css`` rather than
-# from the theme's state tokens. ``--yellow`` and ``--purple`` are the warning
-# and info *text* foregrounds: the theme derives them as a readable colour on
-# the warning background, which is black on a light surface. A category needs
-# a colour, not a text foreground.
+# Category colours are identities, not states; the categorical ``--cat-*`` palette lives in ``app/static/css/base.css``.
+# ``--yellow`` and ``--purple`` are warning/info text foregrounds, not category colours.
 CATEGORIES: tuple[tuple[str, str, str, str], ...] = (
     ("agents", "AI & Agents", "var(--cat-agents)", "MCP servers, agent harnesses, LLM pipelines"),
     ("security", "Security", "var(--cat-security)", "WAFs, assessment engines, provenance tooling"),
@@ -47,20 +39,12 @@ CATEGORIES: tuple[tuple[str, str, str, str], ...] = (
     ("core", "Core & Utilities", "var(--cat-core)", "Small sharp tools and performance work"),
 )
 
-# The label and the colour each category is drawn with.
 CATEGORY_LABELS: dict[str, str] = {key: label for key, label, _color, _blurb in CATEGORIES}
 CATEGORY_COLORS: dict[str, str] = {key: color for key, _label, color, _blurb in CATEGORIES}
 CATEGORY_BLURBS: dict[str, str] = {key: blurb for key, _label, _color, blurb in CATEGORIES}
 
-# The colour a category falls back to when a project carries none.
 DEFAULT_CATEGORY = "core"
 
-# How settled a project is. This is the author's word for how far along the
-# work is, and it is not the same thing as whether the project is published
-# or whether its repository has been retired. The site does not guess it from
-# the repository; the author sets it.
-#
-# The order is the ladder, from the most settled to the least.
 STATUSES: tuple[tuple[str, str, str], ...] = (
     ("stable", "Stable", "var(--status-stable)"),
     ("beta", "Beta", "var(--status-beta)"),
@@ -72,16 +56,12 @@ STATUS_KEYS: dict[str, str] = {key: label for key, label, _color in STATUSES}
 STATUS_LABELS: dict[str, str] = {key: label for key, label, _color in STATUSES}
 STATUS_COLORS: dict[str, str] = {key: color for key, _label, color in STATUSES}
 
-# The status a project carries when none has been set.
 DEFAULT_STATUS = "beta"
 
-# How many of a repository's own topics a row of the inventory counts.
-# The row says how many there are rather than laying them out.
+# Inventory rows count repository topics instead of laying them out.
 MAX_SHOWN_TOPICS = 3
 
-# How many featured projects the shortlist shows. The reference puts six on
-# the page; four is what the panel it now lives in has room for, and a
-# shortlist that fills the panel is not a shortlist.
+# Keep the featured shortlist within the shell panel's four-project capacity.
 FEATURED_LIMIT = 4
 
 
@@ -288,11 +268,7 @@ def build_portfolio_model(
 
         topics = tuple(getattr(project, "topics", None) or ())
 
-        # A repository carries its own topics, and some of them carry a
-        # dozen. The row of the inventory counts them rather than laying
-        # them out: a dozen chips in one cell turns the row into a wall.
-        # They are listed on the project's own page, and the filter still
-        # matches on every one of them.
+        # Keep rows compact; all topics remain listed on the project page and searchable by the filter.
         shown_topics: list[str] = []
         for topic in topics:
             topic = str(topic).strip()

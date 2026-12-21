@@ -39,7 +39,6 @@ REPO = Path(__file__).resolve().parent.parent
 WORKSPACE = REPO.parent
 ZIP_PATH = WORKSPACE / "portfoliooriginal.zip"
 
-# The script lives in scripts/, so the repository root is not on the path yet.
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -48,9 +47,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from project_prose import PROSE  # noqa: E402
 
-# The dataset's categories map onto the CMS landing layouts. The landing
-# layout is a presentation choice; the category is the semantic grouping
-# the portfolio page presents the work by, and it is carried separately.
+# Category is semantic grouping; landing style is a separate presentation choice.
 CATEGORY_STYLE = {
     "agents": "terminal",
     "security": "showcase",
@@ -61,15 +58,9 @@ CATEGORY_STYLE = {
     "core": "minimal",
 }
 
-# The GitHub organisations the portfolio draws from.
 ORGANISATIONS = ("dbowm91", "eggstack")
 
-# How settled a project is, in the site's vocabulary.
-#
-# The dataset says it in its own words; the site draws it as one of four
-# states on a ladder — stable, beta, alpha, experimental. A project that is
-# being worked on actively is not yet settled, so it reads as beta, and one
-# that is still research reads as alpha.
+# Map source maturity to the site's four levels; active work is beta and research is alpha.
 STATUS_MAP = {
     "stable": "stable",
     "active": "beta",
@@ -78,23 +69,13 @@ STATUS_MAP = {
     "experimental": "experimental",
 }
 
-# How long a release answer is trusted before it is read again. The version a
-# project shows is the release it is on, so it moves when the repository cuts
-# a release, and not before.
+# Refresh release metadata at most weekly.
 RELEASE_CACHE_MAX_AGE = 7 * 24 * 60 * 60
 
 # All public project prose is curated in project_prose.py.
 
-# Projects that are not in the dataset.
-#
-# The dataset is the portfolio as it stood when the shell was ported from it.
-# A repository that has appeared since then is added here instead, with the
-# same shape, and the same rule: the prose is written from the repository's
-# own README, and the facts are read live from the GitHub API.
-#
-# ``after`` names the slug an extra project follows. The dataset is grouped
-# by category, so a new project joins its own group rather than the end of
-# the list.
+# Extra projects extend the dataset snapshot; README prose is curated and facts come from GitHub.
+# ``after`` keeps each project in its category group rather than appending it at the end.
 EXTRA_PROJECTS: list[dict] = [
     {
         "id": "PRJ-36",

@@ -4,11 +4,8 @@ import hashlib
 import hmac
 import json
 import logging
-from typing import Optional, Dict, Any, Tuple, TYPE_CHECKING
+from typing import Optional, Dict, Any, Tuple
 from app import http_client
-
-if TYPE_CHECKING:
-    from flask import Flask
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +14,6 @@ __all__ = [
     "sign_webhook_payload",
     "deliver_webhook",
     "create_webhook_event",
-    "init_webhooks",
 ]
 
 WEBHOOK_TIMEOUT = 10
@@ -115,8 +111,3 @@ def create_webhook_event(
         logger.error("Failed to queue webhook event %d for delivery: %s", event_id, e)
 
     return event_id
-
-
-def init_webhooks(app: "Flask") -> None:
-    """Initialize webhook system (placeholder for future integrations)."""
-    pass

@@ -29,12 +29,7 @@ function rebalance(line, carry) {
 }
 
 export function splitHighlightedLines(html, expected) {
-    // Split the highlighted markup into one fragment per rendered line.
-    //
-    // A token may span lines, so a fragment is rebalanced: the tags that are
-    // open when the line ends are closed, and the ones that were open when it
-    // began are reopened. A token that spans lines therefore keeps its colour
-    // on every line it covers.
+    // Rebalance spanning token tags so syntax colour continues across lines.
     const parts = html.split('\n');
     if (parts.length === expected + 1 && parts[parts.length - 1] === '') {
         parts.pop();

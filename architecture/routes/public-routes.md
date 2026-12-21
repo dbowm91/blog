@@ -182,7 +182,7 @@ endpoint.
 - **Rate Limit**: Dual-key rate limiting — `COMMENT_RATE_LIMIT_PER_IP` (default: 5/min per IP) and `COMMENT_RATE_LIMIT_PER_POST` (default: 3/min per IP per post) from `app/config_legacy.py`
 - **IP Resolution**: Both limiter key functions use `request.remote_addr`, which is normalized by `ProxyFix`. Proper `PROXY_COUNT` configuration is required for correct client IP detection behind proxies.
 - **CSRF**: Requires valid `csrf_token` in form data
-- **Spam Scoring**: `compute_spam_score()` (`app/routes/public/comments.py:41-74`) evaluates comments using heuristics:
+- **Spam Scoring**: `compute_spam_score()` (`app/routes/public/comments.py`) evaluates comments using heuristics:
   - Excessive links (>3 URLs: +0.15, >5: +0.3)
   - Repeated characters (5+ same char: +0.2)
   - Configured spam words (`COMMENT_SPAM_WORDS` config: +0.25)
@@ -201,12 +201,12 @@ endpoint.
 ### Confirm Subscription
 - **Route**: `GET /confirm/<token>`
 - **Purpose**: Confirm subscriber email
-- **Token Enumeration Protection**: Uses `time.sleep(TOKEN_ENUMERATION_DELAY)` (`app/routes/public/subscribe.py:146`) to prevent timing-based token enumeration attacks. Invalid tokens return the same success response and delay as valid ones.
+- **Token Enumeration Protection**: Uses `time.sleep(TOKEN_ENUMERATION_DELAY)` (`app/routes/public/subscribe.py` (`confirm()`)) to prevent timing-based token enumeration attacks. Invalid tokens return the same success response and delay as valid ones.
 
 ### Unsubscribe
 - **Route**: `GET /unsubscribe/<token>`
 - **Purpose**: Unsubscribe from newsletter
-- **Token Enumeration Protection**: Uses `time.sleep(TOKEN_ENUMERATION_DELAY)` (`app/routes/public/subscribe.py:192`) to prevent timing-based token enumeration attacks. Invalid tokens return the same success response and delay as valid ones.
+- **Token Enumeration Protection**: Uses `time.sleep(TOKEN_ENUMERATION_DELAY)` (`app/routes/public/subscribe.py` (`unsubscribe()`)) to prevent timing-based token enumeration attacks. Invalid tokens return the same success response and delay as valid ones.
 
 ## Meta Routes (`meta.py`)
 

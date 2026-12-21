@@ -26,26 +26,44 @@ def _assert_restore_sentinel(db, db_path: str, post_id: int, title: str) -> None
     assert row == (title,)
 
 
-def test_backup_creation_uncompressed(app, db, authenticated_client):
+def _new_backup_files(backup_dir: str, before: set[str], suffix: str) -> list[str]:
+    return sorted(
+        name
+        for name in os.listdir(backup_dir)
+        if name not in before
+        and name.startswith("blog_")
+        and name.endswith(suffix)
+        and os.path.isfile(os.path.join(backup_dir, name))
+    )
+
+
+def test_backup_creation_uncompressed(app, db, authenticated_client, tmp_path):
     """Test creating an uncompressed backup."""
-    response = authenticated_client.post("/admin/backup/create")
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
+
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        response = authenticated_client.post("/admin/backup/create")
+
     assert response.status_code == 302
     assert response.headers["Location"] == "/admin/backup"
-
-    backup_dir = resolve_backup_dir(app)
-    assert os.path.isdir(backup_dir)
-    files = [f for f in os.listdir(backup_dir) if f.startswith("blog_") and f.endswith(".db")]
-    assert len(files) >= 1
+    created_backups = _new_backup_files(str(backup_dir), before, ".db")
+    assert len(created_backups) == 1, "a new uncompressed backup must be created"
 
 
-def test_backup_creation_compressed(app, db, authenticated_client):
+def test_backup_creation_compressed(app, db, authenticated_client, tmp_path):
     """Test creating a compressed backup."""
-    response = authenticated_client.post("/admin/backup/create", data={"compress": "on"})
-    assert response.status_code == 302
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
 
-    backup_dir = resolve_backup_dir(app)
-    files = [f for f in os.listdir(backup_dir) if f.startswith("blog_") and f.endswith(".db.gz")]
-    assert len(files) >= 1
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        response = authenticated_client.post("/admin/backup/create", data={"compress": "on"})
+
+    assert response.status_code == 302
+    created_backups = _new_backup_files(str(backup_dir), before, ".db.gz")
+    assert len(created_backups) == 1, "a new compressed backup must be created"
 
 
 def test_backup_list(app, db, authenticated_client):
@@ -55,34 +73,38 @@ def test_backup_list(app, db, authenticated_client):
     assert b"backup" in response.data.lower()
 
 
-def test_backup_download_uncompressed(app, db, authenticated_client):
+def test_backup_download_uncompressed(app, db, authenticated_client, tmp_path):
     """Test downloading an uncompressed backup."""
-    authenticated_client.post("/admin/backup/create", data={"compress": "on"})
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
 
-    backup_dir = resolve_backup_dir(app)
-    files = sorted(
-        [f for f in os.listdir(backup_dir) if f.startswith("blog_") and f.endswith(".db")]
-    )
-    if not files:
-        pytest.skip("No uncompressed backup created in time")
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        created = authenticated_client.post("/admin/backup/create")
+        assert created.status_code == 302
+        created_backups = _new_backup_files(str(backup_dir), before, ".db")
+        assert len(created_backups) == 1, "a new uncompressed backup must be created"
 
-    response = authenticated_client.get(f"/admin/backup/download/{files[0]}")
+        response = authenticated_client.get(f"/admin/backup/download/{created_backups[0]}")
+
     assert response.status_code == 200
     assert response.headers["Content-Disposition"]
 
 
-def test_backup_download_compressed(app, db, authenticated_client):
+def test_backup_download_compressed(app, db, authenticated_client, tmp_path):
     """Test downloading a compressed backup."""
-    authenticated_client.post("/admin/backup/create", data={"compress": "on"})
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
 
-    backup_dir = resolve_backup_dir(app)
-    files = sorted(
-        [f for f in os.listdir(backup_dir) if f.startswith("blog_") and f.endswith(".db.gz")]
-    )
-    if not files:
-        pytest.skip("No compressed backup created in time")
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        created = authenticated_client.post("/admin/backup/create", data={"compress": "on"})
+        assert created.status_code == 302
+        created_backups = _new_backup_files(str(backup_dir), before, ".db.gz")
+        assert len(created_backups) == 1, "a new compressed backup must be created"
 
-    response = authenticated_client.get(f"/admin/backup/download/{files[0]}")
+        response = authenticated_client.get(f"/admin/backup/download/{created_backups[0]}")
+
     assert response.status_code == 200
 
 
@@ -98,22 +120,26 @@ def test_backup_download_invalid_filename_rejected(app, db, authenticated_client
     assert response.status_code == 400
 
 
-def test_backup_delete(app, db, authenticated_client):
+def test_backup_delete(app, db, authenticated_client, tmp_path):
     """Test deleting a backup."""
-    authenticated_client.post("/admin/backup/create")
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
 
-    backup_dir = resolve_backup_dir(app)
-    files = sorted([f for f in os.listdir(backup_dir) if f.startswith("blog_")])
-    if not files:
-        pytest.skip("No backup created")
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        created = authenticated_client.post("/admin/backup/create")
+        assert created.status_code == 302
+        created_backups = _new_backup_files(str(backup_dir), before, ".db")
+        assert len(created_backups) == 1, "a new uncompressed backup must be created"
+        backup_name = created_backups[0]
 
-    backup_name = files[0]
-    response = authenticated_client.post(f"/admin/backup/delete/{backup_name}")
+        response = authenticated_client.post(f"/admin/backup/delete/{backup_name}")
+
     assert response.status_code == 302
     assert not os.path.exists(os.path.join(backup_dir, backup_name))
 
 
-def test_backup_restore(app, db, authenticated_client, admin_user):
+def test_backup_restore(app, db, authenticated_client, admin_user, tmp_path):
     """Test restoring a backup."""
     post = Post(
         title="Restore Test",
@@ -126,26 +152,24 @@ def test_backup_restore(app, db, authenticated_client, admin_user):
     db.session.commit()
     post_id = post.id
 
-    backup_dir = resolve_backup_dir(app)
-    os.makedirs(backup_dir, exist_ok=True)
-    for existing_backup in os.listdir(backup_dir):
-        os.remove(os.path.join(backup_dir, existing_backup))
-    authenticated_client.post("/admin/backup/create")
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        created = authenticated_client.post("/admin/backup/create")
+        assert created.status_code == 302
+        created_backups = _new_backup_files(str(backup_dir), before, ".db")
+        assert len(created_backups) == 1, "a new uncompressed backup must be created"
+        backup_name = created_backups[0]
 
-    files = sorted(
-        [f for f in os.listdir(backup_dir) if f.startswith("blog_") and f.endswith(".db")]
-    )
-    if not files:
-        pytest.skip("No backup created")
+        with sqlite3.connect(os.path.join(backup_dir, backup_name)) as backup_database:
+            restored_title = backup_database.execute(
+                "SELECT title FROM posts WHERE id = ?", (post_id,)
+            ).fetchone()
+        assert restored_title == ("Restore Test",)
+        db.session.remove()
+        response = authenticated_client.post(f"/admin/backup/restore/{backup_name}")
 
-    backup_name = files[0]
-    with sqlite3.connect(os.path.join(backup_dir, backup_name)) as backup_database:
-        restored_title = backup_database.execute(
-            "SELECT title FROM posts WHERE id = ?", (post_id,)
-        ).fetchone()
-    assert restored_title == ("Restore Test",)
-    db.session.remove()
-    response = authenticated_client.post(f"/admin/backup/restore/{backup_name}")
     assert response.status_code == 302
     db.session.remove()
     database_path = app.config["SQLALCHEMY_DATABASE_URI"][10:]
@@ -174,31 +198,29 @@ def test_backup_restore_compressed(app, db, authenticated_client, admin_user, tm
     db.session.commit()
     post_id = post.id
 
-    backup_dir = resolve_backup_dir(app)
-    os.makedirs(backup_dir, exist_ok=True)
-    for existing_backup in os.listdir(backup_dir):
-        os.remove(os.path.join(backup_dir, existing_backup))
-    authenticated_client.post("/admin/backup/create", data={"compress": "on"})
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        created = authenticated_client.post("/admin/backup/create", data={"compress": "on"})
+        assert created.status_code == 302
+        created_backups = _new_backup_files(str(backup_dir), before, ".db.gz")
+        assert len(created_backups) == 1, "a new compressed backup must be created"
+        backup_name = created_backups[0]
 
-    files = sorted(
-        [f for f in os.listdir(backup_dir) if f.startswith("blog_") and f.endswith(".db.gz")]
-    )
-    if not files:
-        pytest.skip("No compressed backup created")
+        backup_path = os.path.join(backup_dir, backup_name)
+        with gzip.open(backup_path, "rb") as compressed_backup:
+            backup_bytes = compressed_backup.read()
+        decompressed_backup_path = tmp_path / "compressed-backup.db"
+        decompressed_backup_path.write_bytes(backup_bytes)
+        with sqlite3.connect(decompressed_backup_path) as backup_database:
+            restored_title = backup_database.execute(
+                "SELECT title FROM posts WHERE id = ?", (post_id,)
+            ).fetchone()
+        assert restored_title == ("Compressed Restore Test",)
+        db.session.remove()
+        response = authenticated_client.post(f"/admin/backup/restore/{backup_name}")
 
-    backup_name = files[0]
-    backup_path = os.path.join(backup_dir, backup_name)
-    with gzip.open(backup_path, "rb") as compressed_backup:
-        backup_bytes = compressed_backup.read()
-    decompressed_backup_path = tmp_path / "compressed-backup.db"
-    decompressed_backup_path.write_bytes(backup_bytes)
-    with sqlite3.connect(decompressed_backup_path) as backup_database:
-        restored_title = backup_database.execute(
-            "SELECT title FROM posts WHERE id = ?", (post_id,)
-        ).fetchone()
-    assert restored_title == ("Compressed Restore Test",)
-    db.session.remove()
-    response = authenticated_client.post(f"/admin/backup/restore/{backup_name}")
     assert response.status_code == 302
     db.session.remove()
     database_path = app.config["SQLALCHEMY_DATABASE_URI"][10:]
@@ -269,8 +291,7 @@ def test_admin_encrypted_compressed_backup_verify_list_and_restore(
     from app.backup_encryption import CRYPTOGRAPHY_AVAILABLE
     from app.services.backup import create_backup, resolve_database_file
 
-    if not CRYPTOGRAPHY_AVAILABLE:
-        pytest.skip("cryptography is unavailable")
+    assert CRYPTOGRAPHY_AVAILABLE, "cryptography is required for encrypted backup coverage"
     key = "admin-encrypted-restore-test-key"
     monkeypatch.setenv("BACKUP_ENCRYPTION_KEY", key)
     backup_dir = tmp_path / "admin-backups"
@@ -363,11 +384,7 @@ def test_backup_retention_policy(app, db, tmp_path):
 def test_backup_creation_includes_a_correlated_uploads_archive(
     app, db, authenticated_client, monkeypatch, tmp_path
 ):
-    from app.services.backup import (
-        list_uploads_archive,
-        resolve_backup_dir,
-        uploads_archive_path_for_backup,
-    )
+    from app.services.backup import list_uploads_archive, uploads_archive_path_for_backup
 
     uploads_dir = tmp_path / "source-uploads"
     nested = uploads_dir / "nested"
@@ -375,16 +392,16 @@ def test_backup_creation_includes_a_correlated_uploads_archive(
     (nested / "image.png").write_bytes(b"restorable media")
     monkeypatch.setitem(app.config, "UPLOAD_FOLDER", str(uploads_dir))
 
-    response = authenticated_client.post("/admin/backup/create")
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
+    with patch("app.routes.admin.backup._get_backup_dir", return_value=str(backup_dir)):
+        before = set(os.listdir(backup_dir))
+        response = authenticated_client.post("/admin/backup/create")
 
     assert response.status_code == 302
-    backup_dir = resolve_backup_dir(app)
-    db_backups = [
-        os.path.join(backup_dir, name)
-        for name in os.listdir(backup_dir)
-        if name.startswith("blog_") and name.endswith(".db")
-    ]
-    backup_path = max(db_backups, key=os.path.getmtime)
+    created_backups = _new_backup_files(str(backup_dir), before, ".db")
+    assert len(created_backups) == 1, "a new uncompressed backup must be created"
+    backup_path = os.path.join(backup_dir, created_backups[0])
     archive_path = uploads_archive_path_for_backup(backup_path)
     assert archive_path is not None
     assert os.path.isfile(archive_path)

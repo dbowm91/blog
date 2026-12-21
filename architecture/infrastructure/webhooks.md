@@ -168,9 +168,9 @@ Creates `WebhookEvent` record and queues `deliver_webhook_task` Celery task.
 
 Webhook delivery uses a two-level dispatch pattern:
 
-1. **`deliver_webhook_task`** (`app/tasks.py:208`): Receives a `webhook_event_id`, queries all enabled webhooks matching the event type, and dispatches individual `deliver_single_webhook_task` invocations — one per webhook. This enables per-webhook retry without blocking other webhooks. Retry count default is 5 (Celery `max_retries=3` with exponential backoff per task invocation).
+1. **`deliver_webhook_task`** (in `app/tasks.py`): Receives a `webhook_event_id`, queries all enabled webhooks matching the event type, and dispatches individual `deliver_single_webhook_task` invocations — one per webhook. This enables per-webhook retry without blocking other webhooks. Retry count default is 5 (Celery `max_retries=3` with exponential backoff per task invocation).
 
-2. **`deliver_single_webhook_task`** (`app/tasks.py:244`): Handles delivery to a single webhook endpoint with independent retry logic (up to 3 retries with exponential backoff). Responsibilities:
+2. **`deliver_single_webhook_task`** (in `app/tasks.py`): Handles delivery to a single webhook endpoint with independent retry logic (up to 3 retries with exponential backoff). Responsibilities:
    - SSRF validation via `is_safe_webhook_url()`
    - HMAC-SHA256 signature generation and header injection
    - HTTP POST with `allow_redirects=False`
@@ -189,7 +189,7 @@ The deprecated `deliver_webhook()` synchronous function is retained for backward
 
 ## SSRF Protection
 
-The `is_safe_webhook_url()` utility in `app/utils.py:383-485` performs extensive validation:
+The `is_safe_webhook_url()` utility in `app/utils.py` performs extensive validation:
 
 - **Scheme check**: Only `http://` and `https://` allowed
 - **Hostname required**: Rejects URLs without a hostname
@@ -243,17 +243,17 @@ The `is_safe_webhook_url()` utility in `app/utils.py:383-485` performs extensive
 
 ## Queue Reference
 
-Webhook delivery uses the `webhooks` Celery queue (see `app/tasks.py:194`).
+Webhook delivery uses the `webhooks` Celery queue (the `queue="webhooks"` argument on `deliver_webhook_task` and `deliver_single_webhook_task`).
 
 Other queues used by the system:
 
 | Queue | Tasks | Location |
 |-------|-------|----------|
-| `images` | Image processing | `app/tasks.py:30` |
-| `newsletter` | Newsletter delivery | `app/tasks.py:132` |
-| `webhooks` | Webhook delivery | `app/tasks.py:207` |
-| `email` | Transactional email | `app/tasks.py:357,378` |
-| `backup` | Backup tasks | `app/tasks.py:399` |
+| `images` | Image processing | `generate_image_variants` |
+| `newsletter` | Newsletter delivery | `send_newsletter_task` |
+| `webhooks` | Webhook delivery | `deliver_webhook_task`, `deliver_single_webhook_task` |
+| `email` | Transactional email | `send_confirmation_task`, `send_password_reset_task` |
+| `backup` | Backup tasks | `run_backup_task` |
 
 ## See Also
 - [Celery Tasks](../tasks/celery-tasks.md) - Async delivery

@@ -201,16 +201,13 @@ def test_non_admin_gets_403_on_admin_routes(app, db, client):
     db.session.add(user)
     db.session.commit()
 
-    # Login as admin first to create the session, then check non-admin access
-    # Actually, we can't log in as non-admin (blocked by login check).
-    # Instead, manually log in via login_user and test access.
     with app.test_request_context():
         from flask_login import login_user
 
         login_user(user)
-        # This won't work outside request context for client tests.
-    # We'll test via a different approach: create an admin, log in,
-    # then set is_admin=False on the user and try accessing routes.
+
+    # A non-admin cannot complete the form login, so the admin session is
+    # established through the form and demoted afterwards.
     admin = User(username="admin2", is_admin=True)
     admin.set_password(TEST_PASSWORD)
     db.session.add(admin)
@@ -316,8 +313,13 @@ def test_csrf_bypass_prevented(app, client, db, admin_user):
         app.config["TESTING"] = original_testing
 
 
-def test_rate_limit_login_endpoint(client, db):
-    """Test that login endpoint rate limits failed attempts (feature exists)."""
+def test_login_endpoint_locks_the_account_instead_of_returning_429(client, db):
+    """The admin login route has no limiter rule; the account lock is the control.
+
+    A password-guessing burst against /admin/login is answered by locking the
+    account, so the test asserts that instead of a status code the route never
+    returns.
+    """
     from app.models import User
 
     user = User(username="ratelimit", is_admin=True)
@@ -325,59 +327,87 @@ def test_rate_limit_login_endpoint(client, db):
     db.session.add(user)
     db.session.commit()
 
-    failed_count = 0
-    for _ in range(5):
+    statuses = []
+    for _ in range(6):
         response = client.post(
             "/admin/login",
             data={
                 "username": "ratelimit",
                 "password": "wrongpassword",
             },
+            follow_redirects=True,
         )
-        if response.status_code == 200:
-            failed_count += 1
+        statuses.append(response.status_code)
 
-    assert failed_count >= 3, "Login should fail for wrong password multiple times"
+    assert 429 not in statuses, "The login route carries no Flask-Limiter rule"
 
+    db.session.expire(user)
+    locked = db.session.execute(db.select(User).filter_by(username="ratelimit")).scalar_one()
+    assert locked.locked_until is not None, "Repeated failures must lock the account"
 
-def test_rate_limit_blocked_ip_after_excessive_requests(client, db):
-    """Test that subscribe endpoint handles repeated requests."""
-    from unittest.mock import patch
-
-    with patch("app.routes.public.subscribe.send_confirmation_task"):
-        responses = []
-        for i in range(10):
-            response = client.post(
-                "/subscribe",
-                data={
-                    "email": f"test{i}@example.com",
-                },
-            )
-            responses.append(response.status_code)
-
-        assert all(r in (200, 302, 400) for r in responses), (
-            "Subscribe should handle requests gracefully"
-        )
-
-
-def test_admin_rate_limit_exceeded(client, admin_user, db):
-    """Test admin endpoints can handle multiple requests."""
-    from tests.conftest import TEST_PASSWORD
-
-    client.post(
+    response = client.post(
         "/admin/login",
         data={
-            "username": "admin",
-            "password": TEST_PASSWORD,
+            "username": "ratelimit",
+            "password": "Password123!",
         },
+        follow_redirects=True,
     )
+    assert b"locked" in response.data.lower()
 
-    responses = []
-    for _ in range(10):
-        response = client.get("/admin/")
-        responses.append(response.status_code)
 
-    assert all(r == 200 for r in responses), "Admin page should respond successfully"
+def test_subscribe_endpoint_answers_429_past_its_limit(app, client, db):
+    """The subscribe route declares 10 per minute and refuses the eleventh."""
+    from unittest.mock import patch
+
+    from app import limiter
+
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        with patch("app.routes.public.subscribe.send_confirmation_task"):
+            statuses = [
+                client.post(
+                    "/subscribe",
+                    data={"email": f"ratelimit{i}@example.com"},
+                ).status_code
+                for i in range(11)
+            ]
+    finally:
+        limiter.enabled = False
+        limiter.reset()
+
+    assert 429 not in statuses[:10], "The first ten requests stay inside the limit"
+    assert statuses[10] == 429, "The eleventh request must be rate limited"
+
+
+def test_admin_endpoints_carry_no_dedicated_rate_limit(app, client, admin_user, db):
+    """Admin requests are bounded by the shared limit, not by a route rule.
+
+    The admin limiter that used to sit beside the public read limit is gone, so
+    a burst of dashboard requests is served instead of refused.
+    """
+    from app import limiter
+    from tests.conftest import TEST_PASSWORD
+
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        client.post(
+            "/admin/login",
+            data={
+                "username": "admin",
+                "password": TEST_PASSWORD,
+            },
+        )
+
+        statuses = [client.get("/admin/").status_code for _ in range(12)]
+    finally:
+        limiter.enabled = False
+        limiter.reset()
+
+    assert all(status == 200 for status in statuses), "Admin page should respond successfully"
+    assert 429 not in statuses, "Admin routes carry no dedicated rate limit"
 
 
 def test_security_headers_on_admin_route(client, admin_user, db):

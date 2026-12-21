@@ -23,7 +23,9 @@ def _rule(db, pattern, action=ACTION_HOLD, note="", enabled=True):
     return rule
 
 
-def _comment(db, post, content="An ordinary comment", approved=False, is_spam=False, parent_id=None):
+def _comment(
+    db, post, content="An ordinary comment", approved=False, is_spam=False, parent_id=None
+):
     comment = Comment(
         post_id=post.id,
         parent_id=parent_id,
@@ -246,9 +248,7 @@ def test_approving_a_reply_waits_for_its_parent(authenticated_client, db, sample
     db.session.expire_all()
     assert db.session.get(Comment, child.id).approved is False
 
-    authenticated_client.post(
-        f"/admin/comments/{parent.id}/approve", follow_redirects=True
-    )
+    authenticated_client.post(f"/admin/comments/{parent.id}/approve", follow_redirects=True)
     accepted = authenticated_client.post(
         f"/admin/comments/{child.id}/approve", follow_redirects=True
     )
@@ -271,9 +271,7 @@ def test_bulk_approve_takes_a_parent_and_reply_together(authenticated_client, db
     assert db.session.get(Comment, child.id).approved is True
 
 
-def test_bulk_approve_skips_replies_whose_parent_is_pending(
-    authenticated_client, db, sample_post
-):
+def test_bulk_approve_skips_replies_whose_parent_is_pending(authenticated_client, db, sample_post):
     parent = _comment(db, sample_post, content="parent text")
     child = _comment(db, sample_post, content="reply text", parent_id=parent.id)
     standalone = _comment(db, sample_post, content="standalone")
@@ -323,18 +321,16 @@ def test_the_queue_warns_before_hiding_replies(authenticated_client, db, sample_
     _comment(db, sample_post, content="second reply", approved=True, parent_id=parent.id)
     response = authenticated_client.get("/admin/comments?approved=yes&spam=all")
     html = response.data.decode()
-    assert "2 approved replies beneath it will be hidden until this comment is approved again." in html
+    assert (
+        "2 approved replies beneath it will be hidden until this comment is approved again." in html
+    )
     assert "Replies under rejected comments will be hidden" in html
     assert "Replies under them will be hidden" in html
 
 
-def test_a_single_moderation_action_keeps_the_list_filters(
-    authenticated_client, db, sample_post
-):
+def test_a_single_moderation_action_keeps_the_list_filters(authenticated_client, db, sample_post):
     comment = _comment(db, sample_post, content="approved row", approved=True)
-    page = authenticated_client.get(
-        "/admin/comments?approved=yes&spam=all"
-    ).data.decode()
+    page = authenticated_client.get("/admin/comments?approved=yes&spam=all").data.decode()
     start = page.index(f'action="/admin/comments/{comment.id}/reject"')
     form = page[start : page.index("</form>", start)]
     assert 'name="approved" value="yes"' in form
@@ -346,9 +342,7 @@ def test_a_single_moderation_action_keeps_the_list_filters(
         data={"approved": "yes", "spam": "all", "page": "2"},
     )
     assert response.status_code == 302
-    assert response.headers["Location"].endswith(
-        "/admin/comments?approved=yes&spam=all&page=2"
-    )
+    assert response.headers["Location"].endswith("/admin/comments?approved=yes&spam=all&page=2")
 
 
 def test_a_comment_can_be_rejected(authenticated_client, db, sample_post):
@@ -410,9 +404,7 @@ def test_bulk_delete_removes_a_parent_and_its_reply(authenticated_client, db, sa
     assert db.session.get(Comment, reply.id) is None
 
 
-def test_bulk_delete_counts_replies_removed_with_a_parent(
-    authenticated_client, db, sample_post
-):
+def test_bulk_delete_counts_replies_removed_with_a_parent(authenticated_client, db, sample_post):
     root = _comment(db, sample_post, content="root text")
     middle = _comment(db, sample_post, content="middle text", parent_id=root.id)
     leaf = _comment(db, sample_post, content="leaf text", parent_id=middle.id)
@@ -432,9 +424,7 @@ def test_bulk_delete_counts_replies_removed_with_a_parent(
         assert f"#{comment_id}" in entry.details
 
 
-def test_bulk_approval_audit_names_the_comments_it_approved(
-    authenticated_client, db, sample_post
-):
+def test_bulk_approval_audit_names_the_comments_it_approved(authenticated_client, db, sample_post):
     first = _comment(db, sample_post, content="first")
     second = _comment(db, sample_post, content="second")
     authenticated_client.post(
@@ -501,6 +491,7 @@ def test_the_queue_shows_the_reason_and_the_parent(authenticated_client, db, sam
     assert response.status_code == 200
     assert b"Gambling link" in response.data
     assert b"In reply to Reader" in response.data
+
 
 def test_several_patterns_are_added_from_one_paste(authenticated_client, db):
     response = authenticated_client.post(
@@ -610,4 +601,3 @@ def test_the_test_box_says_when_it_could_not_reach_a_rule(authenticated_client, 
     )
     assert response.status_code == 200
     assert b"Stopped" in response.data
-

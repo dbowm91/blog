@@ -36,12 +36,10 @@ from app.search import sync_fts_batch
 from app.search import remove_fts
 from app.routes.admin.posts.revisions import _save_revision
 
-# Import registration functions from sub-modules
 from app.routes.admin.posts.editor import register_editor_routes
 from app.routes.admin.posts.manage import register_manage_routes
 from app.routes.admin.posts.revisions import register_revisions_routes
 
-# Register all routes
 register_editor_routes(admin)
 register_manage_routes(admin)
 register_revisions_routes(admin)

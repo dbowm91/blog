@@ -20,7 +20,7 @@ from app.config import CONFIRMATION_EXPIRY_HOURS, TOKEN_ENUMERATION_DELAY
 from app.tasks import send_confirmation_task
 
 from app.utils import is_valid_email, utc_now
-from app.routes.public.posts import _safe_redirect_url
+from app.routes.safe_redirect import safe_redirect_url
 from app import limiter
 
 logger = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ def _send_or_flash_confirmation(
         flash("Check your inbox to confirm your subscription.", "success")
     else:
         flash("Subscribed, but confirmation email could not be sent.", "error")
-    return redirect(_safe_redirect_url())
+    return redirect(safe_redirect_url())
 
 
 def register_subscribe_routes(public):
@@ -63,7 +63,7 @@ def register_subscribe_routes(public):
         email = request.form.get("email", "").strip().lower()[:256]
         if not is_valid_email(email):
             flash("Please enter a valid email address.", "error")
-            return redirect(_safe_redirect_url())
+            return redirect(safe_redirect_url())
 
         existing = db.session.execute(
             select(Subscriber).filter_by(email=email)
@@ -78,14 +78,14 @@ def register_subscribe_routes(public):
                 except (IntegrityError, OperationalError):
                     db.session.rollback()
                     flash("An error occurred. Please try again.", "error")
-                    return redirect(_safe_redirect_url())
+                    return redirect(safe_redirect_url())
                 return _send_or_flash_confirmation(existing)
             elif existing.confirmed:
                 logger.info(
                     "Already-subscribed user attempted to resubscribe: sub_id=%d", existing.id
                 )
                 flash("You're already subscribed!", "info")
-                return redirect(_safe_redirect_url())
+                return redirect(safe_redirect_url())
             else:
                 _reset_subscriber_token(existing)
                 try:
@@ -93,7 +93,7 @@ def register_subscribe_routes(public):
                 except (IntegrityError, OperationalError):
                     db.session.rollback()
                     flash("An error occurred. Please try again.", "error")
-                    return redirect(_safe_redirect_url())
+                    return redirect(safe_redirect_url())
                 return _send_or_flash_confirmation(existing)
 
         sub = Subscriber(
@@ -110,10 +110,10 @@ def register_subscribe_routes(public):
             ).scalar_one_or_none()
             if not existing:
                 flash("Please enter a valid email address.", "error")
-                return redirect(_safe_redirect_url())
+                return redirect(safe_redirect_url())
             if existing.confirmed:
                 flash("Check your inbox to confirm your subscription.", "success")
-                return redirect(_safe_redirect_url())
+                return redirect(safe_redirect_url())
             if existing.expires_at and existing.expires_at < utc_now():
                 db.session.delete(existing)
                 try:
@@ -121,7 +121,7 @@ def register_subscribe_routes(public):
                 except (IntegrityError, OperationalError):
                     db.session.rollback()
                     flash("An error occurred. Please try again.", "error")
-                    return redirect(_safe_redirect_url())
+                    return redirect(safe_redirect_url())
                 sub = Subscriber(
                     email=email,
                     expires_at=utc_now() + timedelta(hours=CONFIRMATION_EXPIRY_HOURS),
@@ -132,7 +132,7 @@ def register_subscribe_routes(public):
                 except (IntegrityError, OperationalError):
                     db.session.rollback()
                     flash("An error occurred. Please try again.", "error")
-                    return redirect(_safe_redirect_url())
+                    return redirect(safe_redirect_url())
                 return _send_or_flash_confirmation(sub)
             _reset_subscriber_token(existing)
             try:
@@ -140,7 +140,7 @@ def register_subscribe_routes(public):
             except (IntegrityError, OperationalError):
                 db.session.rollback()
                 flash("An error occurred. Please try again.", "error")
-                return redirect(_safe_redirect_url())
+                return redirect(safe_redirect_url())
             return _send_or_flash_confirmation(existing)
 
     @public.route("/confirm/<token>")

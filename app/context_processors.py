@@ -391,8 +391,7 @@ def register_context_processors(app: Any) -> None:
         """
         path = request.path if request else ""
 
-        # A skin preview is worn by the session that asked for it, and by
-        # nobody else. The saved skin is not touched by it.
+        # Previews are session-scoped and do not change the saved skin.
         preview = read_session_preview(session)
         preview_skin = preview["skin"] if preview else None
         preview_expires = preview["expires"] if preview else None
@@ -422,9 +421,6 @@ def register_context_processors(app: Any) -> None:
                 **preview_state,
             }
 
-        # The settings read is guarded the way the public settings read is:
-        # a database that cannot answer leaves the site on its default
-        # layout rather than failing the request.
         try:
             settings = read_site_settings()
         except OperationalError:
@@ -472,11 +468,8 @@ def register_context_processors(app: Any) -> None:
                 **preview_state,
             }
 
-        # The skin dresses the shell, so it is only ever worn by the shell.
         site_skin = (getattr(settings, "site_skin", None) or "glass").strip() or "glass"
         if preview_skin:
-            # The preview dresses the shell for the session that asked for
-            # it. The saved skin is still the saved skin.
             site_skin = preview_skin
         is_pixel_horizon_skin = site_skin == SITE_SKIN_PIXEL_HORIZON
         is_pixel_skin = site_skin in {SITE_SKIN_PIXEL, SITE_SKIN_PIXEL_HORIZON}

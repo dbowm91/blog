@@ -29,9 +29,7 @@ from sqlalchemy import select  # noqa: E402
 
 BASE = os.environ.get("DEVLOG_BASE_URL", "http://127.0.0.1:5000")
 
-# The address and the body the accepted submission uses. Together they are
-# what identifies the test message, so that a message a real reader sent is
-# never mistaken for one.
+# Match this exact test message during cleanup so real reader messages stay untouched.
 TEST_EMAIL = "reader@example.com"
 TEST_MESSAGE = "Could you look at a protocol implementation?"
 
@@ -115,7 +113,6 @@ def main() -> int:
 
     token = csrf_token(page)
 
-    # A refusal: nothing filled in.
     status, body = post("/contact", {"csrf_token": token})
     errors = flashes(body)
     check("an empty submission is refused", status == 400, f"status {status}")
@@ -125,7 +122,6 @@ def main() -> int:
         f"{len(errors)} errors: {'; '.join(errors)}",
     )
 
-    # A refusal that keeps what the reader typed.
     _, page = get("/page/contact")
     token = csrf_token(page)
     status, body = post(
@@ -147,7 +143,6 @@ def main() -> int:
     check("the typed message came back", "A message worth keeping" in body)
     check("the typed name came back", 'value="A Reader"' in body)
 
-    # A submission that is accepted.
     _, page = get("/page/contact")
     token = csrf_token(page)
     status, body = post(
@@ -168,7 +163,6 @@ def main() -> int:
         "; ".join(flashes(body)),
     )
 
-    # The accepted message was a real one, so it goes back out of the inbox.
     removed = remove_test_messages()
     check("the test message was removed again", removed >= 1, f"{removed} removed")
 

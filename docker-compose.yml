@@ -1,5 +1,7 @@
 services:
   blog:
+    # One image for every service that runs the app, so the build happens once.
+    image: devlog:local
     build: .
     restart: unless-stopped
     labels:
@@ -87,6 +89,7 @@ services:
   # APScheduler runs in the blog container when ENABLE_SCHEDULER=true.
   # Set ENABLE_SCHEDULER=true on exactly ONE container to prevent duplicate jobs.
   celery:
+    image: devlog:local
     build: .
     restart: unless-stopped
     labels:
@@ -116,6 +119,14 @@ services:
       - ${BLOG_DATA_VOLUME:-blog_data}:/data
       - blog_config:/etc/devlog
       - blog_logs:/var/log/devlog
+    # The image ships an HTTP health check for the web server. The worker does
+    # not serve HTTP, so it needs its own probe.
+    healthcheck:
+      test: ["CMD", "celery", "-A", "app.celery_app", "inspect", "ping", "--timeout", "5"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
     depends_on:
       redis:
         condition: service_healthy
@@ -145,9 +156,27 @@ services:
     profiles:
       - production
 
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # Automatic TLS: Caddy obtains and renews the certificate for CADDY_DOMAIN.
+    # Set CADDY_DOMAIN in .env, or deploy behind your own reverse proxy.
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - CADDY_DOMAIN=${CADDY_DOMAIN:-localhost}
+    command: caddy reverse-proxy --from https://${CADDY_DOMAIN:-localhost} --to blog:5000
+    # No depends_on: the blog service lives in the production profile, and a
+    # dependency on it would make the reverse-proxy profile unusable alone.
+    profiles:
+      - reverse-proxy
+
   nginx:
     image: nginx:alpine
     restart: unless-stopped
+    # Hand-staged certificates. This service and the caddy service both claim
+    # port 80, so enable one of them, never both.
     ports:
       - "80:80"
       - "443:443"
@@ -157,14 +186,12 @@ services:
       - ${NGINX_CERT_DIR:-./nginx/certs}:/etc/nginx/certs:ro
       - ${BLOG_DATA_VOLUME:-blog_data}:/data:ro
       - ./logs/nginx:/var/log/nginx
-    depends_on:
-      blog:
-        condition: service_healthy
     profiles:
-      - reverse-proxy
+      - nginx
 
   # One-shot runner: schedule externally or use APScheduler, never both.
   backup:
+    image: devlog:local
     build: .
     restart: "no"
     labels:

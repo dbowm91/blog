@@ -1,8 +1,58 @@
 from __future__ import annotations
 
+import types
+from pathlib import Path
 from unittest.mock import MagicMock
 
+import app.config.paths as paths_module
 from devlog_cli.context import CliContext
+
+
+class _StubResolution:
+    def __init__(self, path: Path) -> None:
+        self.selected = types.SimpleNamespace(path=path)
+
+
+class TestSystemInstallResolution:
+    def test_system_install_resolves_in_system_mode(self, monkeypatch):
+        recorded: dict[str, bool] = {}
+
+        def fake_config_path(cli_path=None, *, system_mode=False):
+            recorded["config"] = system_mode
+            return _StubResolution(Path("/etc/devlog/config.toml"))
+
+        def fake_env_path(cli_path=None, *, system_mode=False):
+            recorded["env"] = system_mode
+            return _StubResolution(Path("/etc/devlog/.env"))
+
+        monkeypatch.setattr(paths_module, "resolve_config_path", fake_config_path)
+        monkeypatch.setattr(paths_module, "resolve_env_file_path", fake_env_path)
+        monkeypatch.setattr("devlog_cli.context._system_install_detected", lambda: True)
+
+        config_path, env_file = CliContext().selected_paths()
+
+        assert recorded == {"config": True, "env": True}
+        assert config_path == Path("/etc/devlog/config.toml")
+        assert env_file == Path("/etc/devlog/.env")
+
+    def test_other_installs_resolve_without_system_mode(self, monkeypatch):
+        recorded: dict[str, bool] = {}
+
+        def fake_config_path(cli_path=None, *, system_mode=False):
+            recorded["config"] = system_mode
+            return _StubResolution(Path("config.toml"))
+
+        def fake_env_path(cli_path=None, *, system_mode=False):
+            recorded["env"] = system_mode
+            return _StubResolution(Path(".env"))
+
+        monkeypatch.setattr(paths_module, "resolve_config_path", fake_config_path)
+        monkeypatch.setattr(paths_module, "resolve_env_file_path", fake_env_path)
+        monkeypatch.setattr("devlog_cli.context._system_install_detected", lambda: False)
+
+        CliContext().selected_paths()
+
+        assert recorded == {"config": False, "env": False}
 
 
 class TestEnsureAppContext:

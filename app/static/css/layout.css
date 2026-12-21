@@ -1,6 +1,6 @@
 /* Shared page layout and navigation. */
 
-/* --- Container --- */
+/* Container */
 .container {
     width: 100%;
     max-width: 1160px;
@@ -8,7 +8,7 @@
     padding: 0 24px;
 }
 
-/* --- Navbar --- */
+/* Navbar */
 .navbar {
     position: sticky;
     top: 0;
@@ -246,7 +246,7 @@
     border-color: var(--text-dim);
 }
 
-/* --- Mobile Menu --- */
+/* Mobile Menu */
 @keyframes navMenuIn {
     from { opacity: 0; transform: translateY(-8px); }
     to { opacity: 1; transform: translateY(0); }
@@ -281,7 +281,7 @@
     }
 }
 
-/* --- Layout --- */
+/* Layout */
 /* The main column is minmax(0, 1fr) rather than 1fr, so that a long unbroken
    title in a card cannot push the grid wider than its container. The sidebar
    is 200px: the block that needed the extra width is gone. */
@@ -292,7 +292,7 @@
     padding: var(--space-lg) 0 var(--space-3xl);
 }
 
-/* --- Sidebar --- */
+/* Sidebar */
 .sidebar {
     position: sticky;
     top: 80px;
@@ -333,7 +333,7 @@
     padding: 4px 10px;
 }
 
-/* --- Footer --- */
+/* Footer */
 .footer {
     margin-top: auto;
     padding: var(--space-xl) 0 var(--space-md);

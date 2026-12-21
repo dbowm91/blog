@@ -10,7 +10,6 @@ from alembic import context
 config = context.config
 
 # Interpret the config file for Python logging.
-# This line sets up loggers basically.
 # disable_existing_loggers=False keeps the application's own loggers alive:
 # fileConfig() disables every logger that already exists, so without this a
 # migration run silences app.themes.*, app.services.* and the rest for the

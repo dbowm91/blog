@@ -16,26 +16,27 @@ from app.deployment.model import DeploymentContext, RenderResult
 _REQUIRED_SECTIONS = frozenset({"[Unit]", "[Service]", "[Install]"})
 _SHELL_INTERPOLATION_RE = re.compile(r"\$\{?\w+\}?|\$\w+")
 _SAFE_ENV_VALUE_RE = re.compile(r"^[A-Za-z0-9_./:@,+-]+$")
+_USER_PATH_ENV = "PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
 
 
 def _has_unescaped_percent(value: str) -> bool:
-    """Return True when value contains an odd run of percent characters.
+    """Return True when value contains a percent systemd would expand.
 
     Systemd expands percent specifiers in unit directives unless a literal
-    percent is written as two percent characters. An odd run therefore leaves
-    at least one unescaped specifier in the value.
+    percent is written as two percent characters. Only the specifiers this
+    module emits are accepted: the escaped percent and the home directory
+    specifier used by the user-scope PATH. Every other percent is a value
+    that systemd would silently rewrite.
     """
     index = 0
     while index < len(value):
         if value[index] != "%":
             index += 1
             continue
-        end = index
-        while end < len(value) and value[end] == "%":
-            end += 1
-        if (end - index) % 2 == 1:
-            return True
-        index = end
+        if value[index : index + 2] in ("%%", "%h"):
+            index += 2
+            continue
+        return True
     return False
 
 
@@ -142,7 +143,12 @@ def _release_exec_start(ctx: DeploymentContext) -> str:
 
 
 def _user_release_exec_start(ctx: DeploymentContext) -> str:
-    return f"devlog serve --host {ctx.bind_address} --port {ctx.bind_port}"
+    """Return the ExecStart command for a user-scope unit.
+
+    A user manager does not read the login shell profile, so the launcher is
+    resolved through an explicit PATH instead of the interactive environment.
+    """
+    return f"env devlog serve --host {ctx.bind_address} --port {ctx.bind_port}"
 
 
 def _build_service_section(
@@ -162,6 +168,8 @@ def _build_service_section(
             _environment_lines(ctx),
         ]
     )
+    if not system_mode:
+        lines.append(f"Environment={_USER_PATH_ENV}")
     if pre_start:
         lines.append(pre_start)
     lines.extend(
@@ -173,7 +181,7 @@ def _build_service_section(
             "Restart=on-failure",
             "RestartSec=5",
             "TimeoutStartSec=30",
-            "Umask=0027",
+            "UMask=0027",
             _runtime_directory(ctx),
             "",
             "NoNewPrivileges=true",
@@ -191,7 +199,8 @@ def _pre_start_lines(ctx: DeploymentContext) -> str:
     release_venv = _release_venv(ctx)
     if release_venv is not None:
         lines.append(
-            f"ExecStartPre={release_venv}/devlog config check --config {ctx.paths.config_file.path}"
+            f"ExecStartPre={release_venv}/devlog config check "
+            f"--config {ctx.paths.config_file.path} --allow-warnings"
         )
     for path in _read_write_paths(ctx):
         lines.append(f"ExecStartPre=/usr/bin/test -d {path}")

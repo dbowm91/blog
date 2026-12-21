@@ -131,7 +131,7 @@ The exception manifest (`app/themes/ACCESSIBILITY_EXCEPTIONS.json`) follows this
   "reviewed_date": "YYYY-MM-DD",
   "policy_version": "1.0",
   "owner": "theme-maintainer",
-  "version": 1,
+  "version": 2,
   "description": "Accessibility exception manifest for bundled themes",
   "exceptions": {
     "Theme Name": {
@@ -152,7 +152,7 @@ The exception manifest (`app/themes/ACCESSIBILITY_EXCEPTIONS.json`) follows this
     }
   },
   "summary": {
-    "total_bundled": 50,
+    "total_bundled": 0,
     "themes_with_exceptions": 0,
     "themes_passing": 0,
     "policy_version": "1.0",

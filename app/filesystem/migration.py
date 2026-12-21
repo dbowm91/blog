@@ -42,6 +42,16 @@ class MigrationExecutionResult:
     completed_paths: list[str] = field(default_factory=list)
 
 
+def _same_path(left: Path, right: Path) -> bool:
+    """Whether two paths name the same file or the same directory."""
+    if left == right:
+        return True
+    try:
+        return left.resolve() == right.resolve()
+    except OSError:
+        return False
+
+
 def _plan_file_transfer(
     source_path: Path,
     target_path: Path,
@@ -53,6 +63,13 @@ def _plan_file_transfer(
             source=source_path,
             target=target_path,
             description=f"{label}: source does not exist, skipping",
+        )
+    if _same_path(source_path, target_path):
+        return MigrationStep(
+            action=MigrationAction.SKIP,
+            source=source_path,
+            target=target_path,
+            description=f"{label}: source and target are the same path, skipping",
         )
     if target_path.exists():
         return MigrationStep(
@@ -76,6 +93,16 @@ def _plan_dir_transfer(
 ) -> list[MigrationStep]:
     steps: list[MigrationStep] = []
     if not source_path.exists():
+        return steps
+    if _same_path(source_path, target_path):
+        steps.append(
+            MigrationStep(
+                action=MigrationAction.SKIP,
+                source=source_path,
+                target=target_path,
+                description=f"{label}: source and target are the same directory, skipping",
+            )
+        )
         return steps
     if not target_path.exists():
         steps.append(
@@ -129,7 +156,7 @@ def plan_migration(
 
     requires_downtime = any(s.action in (MigrationAction.MOVE, MigrationAction.COPY) for s in steps)
 
-    if source.data_dir.path == target.data_dir.path:
+    if _same_path(source.data_dir.path, target.data_dir.path):
         warnings.append("Source and target data directories are identical")
 
     if any(s.action == MigrationAction.CONFLICT for s in steps):

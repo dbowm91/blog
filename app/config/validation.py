@@ -25,9 +25,6 @@ VALID_AI_PROVIDER = frozenset({"openai_compatible", "opencode_go"})
 VALID_STORAGE_BACKEND = frozenset({"local", "s3"})
 VALID_LOGGING_LEVEL = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 
-# The keys the loader reads at the top level of the file, beside the
-# sections. They are named here so the schema check does not report a
-# configuration the application understands as an unknown one.
 TOP_LEVEL_KEYS = frozenset(
     {
         "version",
@@ -464,6 +461,8 @@ def validate_schema(raw_toml: dict, *, strict: bool = False) -> list[Finding]:
         send_time = newsletter_section.get("send_time")
     if send_time is not None:
         try:
+            if not isinstance(send_time, str):
+                raise ValueError
             parts = send_time.split(":")
             h, m = int(parts[0]), int(parts[1])
             if not (0 <= h <= 23 and 0 <= m <= 59):
@@ -717,17 +716,14 @@ def validate_filesystem(
                 )
             )
     else:
-        try:
-            backup_dir.mkdir(parents=True, exist_ok=True)
-        except OSError as e:
-            findings.append(
-                Finding(
-                    severity=Severity.WARNING,
-                    code="filesystem.backup_dir_not_creatable",
-                    field="backup.data_backup_dir",
-                    message=f"Cannot create backup directory {backup_dir}: {e}",
-                )
+        findings.append(
+            Finding(
+                severity=Severity.WARNING,
+                code="filesystem.backup_dir_missing",
+                field="backup.data_backup_dir",
+                message=f"Backup directory does not exist: {backup_dir}",
             )
+        )
 
     if config.themes.external_dir:
         ext_dir = Path(config.themes.external_dir)

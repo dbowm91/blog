@@ -1,6 +1,6 @@
 /* Small reusable layout and editor utility classes. */
 
-/* --- Utility classes (replacing inline styles for CSP compliance) --- */
+/* Utility classes (replacing inline styles for CSP compliance) */
 .flex-row {
     display: flex;
 }
@@ -17,7 +17,7 @@
     transition: opacity 0.3s;
 }
 
-/* --- Honeypot ---
+/* Honeypot
    Off-screen rather than display:none so automated submitters still find the
    field while people never see it. */
 .hidden-field {

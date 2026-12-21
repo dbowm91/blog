@@ -311,6 +311,19 @@ def validate_caddyfile(content: str) -> list[str]:
 
 def validate_nginx_config(content: str) -> list[str]:
     errors: list[str] = []
+    for line_no, line in enumerate(content.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped.startswith("location ~"):
+            continue
+        regex = stripped[len("location ~") :].strip()
+        if regex.endswith("{"):
+            regex = regex[:-1].strip()
+        if regex.startswith('"') and regex.endswith('"'):
+            continue
+        if any(char in regex for char in "{};"):
+            errors.append(
+                f"Unquoted location regex at line {line_no}: quote it so nginx reads it as one token"
+            )
     declared_zones = set(re.findall(r"zone=([A-Za-z0-9_]+):", content))
     for line_no, line in enumerate(content.splitlines(), 1):
         stripped = line.strip()

@@ -82,9 +82,12 @@ def plan_installation(
 
         if target.exists():
             if force:
-                warnings.append(f"Overwriting existing file: {target}")
                 if not dry_run:
                     backup = _backup_file(target)
+                    if backup is None:
+                        warnings.append(f"Cannot back up existing file, skipping: {target}")
+                        continue
+                warnings.append(f"Overwriting existing file: {target}")
             else:
                 warnings.append(f"File already exists, skipping: {target}")
                 continue

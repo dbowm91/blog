@@ -42,18 +42,15 @@ def compute_spam_score(content: str, author_name: str, author_email: str) -> flo
     """Compute a simple spam heuristic score (0.0 to 1.0)."""
     score = 0.0
 
-    # Excessive links (more than 3 URLs)
     url_count = len(re.findall(r"https?://|www\.", content, re.IGNORECASE))
     if url_count > 5:
         score += 0.3
     elif url_count > 3:
         score += 0.15
 
-    # Repeated content (same character repeated more than 5 times)
     if re.search(r"(.)\1{5,}", content):
         score += 0.2
 
-    # Configured spam words
     spam_words = COMMENT_SPAM_WORDS.split(",") if COMMENT_SPAM_WORDS else []
     for word in spam_words:
         word = word.strip().lower()
@@ -61,11 +58,9 @@ def compute_spam_score(content: str, author_name: str, author_email: str) -> flo
             score += 0.25
             break
 
-    # Author name looks like an email
     if "@" in author_name and "." in author_name:
         score += 0.15
 
-    # Content is mostly uppercase
     upper_count = sum(1 for c in content if c.isupper())
     alpha_count = sum(1 for c in content if c.isalpha())
     if alpha_count > 10 and upper_count / alpha_count > 0.7:
@@ -139,7 +134,7 @@ def add_comment(slug: str) -> ResponseReturnValue:
         flash("Comments are closed.", "error")
         return redirect(url_for("public.post", slug=slug))
 
-    # Honeypot check - if filled, silently reject
+    # A filled honeypot is rejected silently.
     honeypot = request.form.get("website_url", "").strip()
     if honeypot:
         flash("Comment submitted and awaiting approval.", "success")
@@ -166,7 +161,6 @@ def add_comment(slug: str) -> ResponseReturnValue:
         flash("Please provide a valid email address.", "error")
         return redirect(post_for_reply_error_url(slug, parent))
 
-    # Content length validation
     if len(content) < COMMENT_MIN_LENGTH:
         flash(f"Comment must be at least {COMMENT_MIN_LENGTH} characters.", "error")
         return redirect(post_for_reply_error_url(slug, parent))
@@ -174,7 +168,6 @@ def add_comment(slug: str) -> ResponseReturnValue:
         flash(f"Comment must be no more than {COMMENT_MAX_LENGTH} characters.", "error")
         return redirect(post_for_reply_error_url(slug, parent))
 
-    # Compute spam score
     spam_score = compute_spam_score(content, author_name, author_email)
 
     verdict = evaluate_comment(content)
@@ -182,7 +175,6 @@ def add_comment(slug: str) -> ResponseReturnValue:
         flash("Comment submitted and awaiting approval.", "success")
         return redirect(post_after_comment_url(slug, parent))
 
-    # Auto-quarantine if spam score is high, or if a rule says so
     is_spam = spam_score >= 0.7 or verdict.is_spam
     moderation_reason = verdict.reason
     if moderation_reason is None and is_spam:
@@ -207,7 +199,6 @@ def add_comment(slug: str) -> ResponseReturnValue:
         flash("An error occurred. Please try again.", "error")
         return redirect(url_for("public.post", slug=slug))
 
-    # Dispatch email notification for pending comments (non-spam)
     if COMMENT_NOTIFY_PENDING and not is_spam:
         from app.tasks import notify_pending_comment_task
 

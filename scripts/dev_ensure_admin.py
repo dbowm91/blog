@@ -63,13 +63,11 @@ def main() -> int:
         user.is_admin = True
         user.set_password(password)
 
-        # A post byline falls back to the username when the profile carries no
-        # display name, and "admin" is not a name that belongs on a public post.
+        # Set a display name to avoid the username fallback on public bylines.
         if not (user.display_name or "").strip() and AUTHOR_NAME:
             user.display_name = AUTHOR_NAME
 
-        # A locked or a failed account cannot be signed into, and a testing
-        # credential should not carry the state of an earlier attempt.
+        # Clear failed-login and lockout state with the replacement test credential.
         user.failed_login_count = 0
         user.locked_until = None
 

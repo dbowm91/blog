@@ -77,6 +77,37 @@ class TestGlobalOptions:
         result = runner.invoke(main, ["--no-color", "version"])
         assert result.exit_code == 0
 
+    def test_quiet_suppresses_successful_output(self, runner):
+        result = runner.invoke(main, ["--quiet", "version"])
+        assert result.exit_code == 0
+        assert __version__ not in result.output
+
+    def test_quiet_keeps_json_output(self, runner):
+        result = runner.invoke(main, ["--quiet", "--json", "version"])
+        assert result.exit_code == 0
+        data = json.loads(result.stdout)
+        assert data["ok"] is True
+        assert data["details"]["version"] == __version__
+
+    def test_no_color_disables_click_styling(self, runner, monkeypatch):
+        import importlib
+
+        import click
+
+        main_module = importlib.import_module("devlog_cli.main")
+        seen = {}
+
+        def capture(result, **kwargs):
+            seen["color"] = click.get_current_context().color
+
+        monkeypatch.setattr(main_module, "render", capture)
+
+        runner.invoke(main, ["--no-color", "version"])
+        assert seen["color"] is False
+
+        runner.invoke(main, ["version"])
+        assert seen["color"] is None
+
     def test_json_and_verbose(self, runner):
         result = runner.invoke(main, ["--json", "--verbose", "version"])
         assert result.exit_code == 0

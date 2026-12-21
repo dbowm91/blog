@@ -20,17 +20,11 @@ from typing import Any
 
 from app.services.site_settings import SITE_SKIN_MERIDIAN
 
-#: The skins an operator can preview from the admin skin picker. A preview
-#: can only be worn by a sheet that exists, so this list is where a new
-#: previewable skin is added.
+#: Preview only site-defined skins listed here.
 PREVIEWABLE_SKINS: tuple[str, ...] = (SITE_SKIN_MERIDIAN,)
 
-#: How long a preview link stays open, in seconds. Two hours is long enough
-#: to walk the site in both schemes and short enough that a link pasted into
-#: a chat is not a key that outlives the conversation.
 PREVIEW_TTL_SECONDS = 2 * 60 * 60
 
-#: The session key that carries the visitor's running preview.
 SESSION_KEY = "skin_preview"
 
 

@@ -1,20 +1,8 @@
-/**
- * The shell chrome controls.
- *
- * Three things the chrome can do that the server cannot: collapse a side
- * panel, narrow the tree navigator to the entries that match, and narrow the
- * project inventory to the rows that match — by name, or by tag.
- *
- * All of it is decoration. The navigator, the inventory and the properties
- * panel are fully usable with none of it, and the controls are inert when
- * the chrome they act on is not on the page.
- */
+/** The shell controls are optional enhancements; core navigation remains usable without them. */
 
 const STORAGE_PREFIX = 'devlog.shell.';
 
-/* The name the navigator's filter is kept under. It is a choice the reader
-   made, so it is kept the way the panel states are kept: in the browser,
-   and only until the reader makes a different one. */
+/* Persist the reader's filter choice like panel state. */
 const FILTER_PREFERENCE = 'tree-filter';
 
 const TOGGLES = [
@@ -22,10 +10,7 @@ const TOGGLES = [
     { button: 'shell-toggle-right', body: 'shell-hide-right', panel: '.shell-properties' },
 ];
 
-/**
- * Read a stored preference. A missing or broken value reads as "not set",
- * which leaves the default — the panel open — in place.
- */
+/** Missing or unreadable values leave the panel open by default. */
 function readPreference(name) {
     try {
         return window.localStorage.getItem(STORAGE_PREFIX + name);
@@ -86,29 +71,18 @@ function setupTreeFilter() {
     const items = Array.from(nav.querySelectorAll('[data-shell-tree-item]'));
     const groups = Array.from(nav.querySelectorAll('[data-shell-tree-group]'));
 
-    /* A focus area is a filter, not a page: choosing one narrows the
-       inventory to the rows that carry it, and choosing it again clears the
-       filter. The focus areas are drawn on the toolbar. */
+    // Focus-area chips are presets; activating one again clears it.
     const filters = Array.from(document.querySelectorAll('[data-portfolio-filter]'));
 
-    /* The projects are the work; the rest of the site is not about the
-       work. So the navigator carries the whole list on the pages that are
-       about the projects, and on any other page it carries them only when
-       the reader has asked for them by holding a focus area. The page says
-       which of the two it is, and the scope is read from that. */
+    // Project entries appear on project pages, or elsewhere only when a focus area is held.
     const scope = nav.querySelector('[data-shell-projects]');
     const projectList = nav.querySelector('[data-shell-project-list]');
     const onProjectsPage = Boolean(scope) && scope.dataset.shellProjects === 'all';
 
-    /* Putting the filter away brings the whole list back rather than an
-       empty panel. It is a gesture rather than a state: it lasts as long
-       as the page is open, so a page that loads with no focus area chosen
-       shows none of the projects at all. */
+    // Clearing a held focus area reveals all projects on this page; an initially empty field does not.
     let revealed = false;
 
-    /* What was typed narrows the navigator. What was chosen as a focus area
-       does not: the tree keeps its shape so another area can be picked, and
-       only the inventory narrows. */
+    // Typed text narrows the tree; focus areas narrow only inventory so other areas stay selectable.
     let typed = '';
 
     if (!onProjectsPage) removePreference(FILTER_PREFERENCE);
@@ -125,8 +99,7 @@ function setupTreeFilter() {
         let visible = 0;
 
         items.forEach((item) => {
-            /* The spine of the site is never narrowed away — Home, Posts and
-               Projects are the way back out of a filtered tree. */
+            // Keep Home, Posts and Projects visible as a way out of a filtered tree.
             if (item.closest('[data-shell-tree-keep]')) return;
 
             const haystack = (item.dataset.shellSearch || item.textContent || '').toLowerCase();
@@ -135,10 +108,7 @@ function setupTreeFilter() {
             if (matches) visible += 1;
         });
 
-        // A group with nothing left in it is not shown either — the label
-        // and the entries under it go together. The group that holds the
-        // filter stays: the filter is how the list is narrowed, so it has
-        // to stay reachable to be undone.
+        // Hide empty groups, but keep the filter's group reachable for clearing.
         groups.forEach((group) => {
             if (group.hasAttribute('data-shell-tree-keep')) return;
             const anyVisible = Array.from(
@@ -151,31 +121,22 @@ function setupTreeFilter() {
         if (empty) empty.hidden = visible > 0;
     };
 
-    /* The projects are shown where the page is about them, and on any
-       other page only when a focus area is held — a choice that survives
-       the page brings the projects it named with it. */
     const showProjects = () => {
         if (!projectList) return;
         const held = Boolean(input.value.trim());
         projectList.hidden = !(onProjectsPage || held || revealed);
     };
 
-    /* One pass over the tree: what is narrowed, and what is shown at all. */
     const refresh = () => {
         narrowTree();
         showProjects();
     };
 
-    /* Putting the filter away brings the whole list back. It only counts
-       when there was a filter to put away: an empty box that was never
-       filled is not a withdrawal. */
     const putAway = (before, after) => {
         if (before.trim() && !after.trim()) revealed = true;
     };
 
-    /* A filter button is lit when the box holds its value, and it says so:
-       a filter that survived the page is still a filter that is held down,
-       and a reader using a screen reader is told so too. */
+    // Keep aria-pressed in sync with the held filter for assistive technology.
     const syncFilters = () => {
         const rawQuery = input.value.trim();
         const query = rawQuery.toLowerCase();
@@ -237,22 +198,13 @@ function setupTreeFilter() {
     refresh();
 }
 
-/**
- * The navigator drawer.
- *
- * On a wide viewport the navigator is a column of the frame and is always
- * there. On a narrow one there is no room for a column, so it comes out over
- * the page and the button at the head of the bar brings it back.
- */
 function setupNavigatorDrawer() {
     const toggle = document.getElementById('shell-nav-toggle');
     const scrim = document.getElementById('shell-drawer-scrim');
     const tree = document.querySelector('.shell-tree');
     if (!toggle || !tree) return;
 
-    /* The drawer comes out below the topbar, so the button that opened it
-       stays on screen and can close it again. The bar is 46px unless it has
-       wrapped, so its real height is measured. */
+    // Measure the wrapped topbar so the drawer begins below it and leaves the toggle visible.
     const measure = () => {
         const bar = document.querySelector('.navbar');
         const height = bar ? Math.round(bar.getBoundingClientRect().height) : 46;
@@ -281,14 +233,7 @@ function setupNavigatorDrawer() {
     });
 }
 
-/**
- * The toolbar's chip strip.
- *
- * The strip scrolls when it runs out of room, and a chip cut off at the
- * right edge reads as broken unless the edge says there is more. The mask
- * belongs to actual overflow rather than to a viewport width: at 768 and
- * 900 pixels the strip can overflow, and at a wider window it does not.
- */
+/** Mask only actual chip overflow; fixed viewport breakpoints can misclassify this strip. */
 function setupToolbarOverflow() {
     const strip = document.querySelector('.shell-toolbar-chips');
     if (!strip) return;
@@ -305,11 +250,6 @@ function setupToolbarOverflow() {
     }
 }
 
-/**
- * The project inventory: a table of rows, filtered by the same query the
- * navigator uses, sorted by the buttons above it, and navigable from anywhere
- * in a row.
- */
 function setupInventory() {
     const rows = Array.from(document.querySelectorAll('[data-portfolio-row]'));
     if (!rows.length) return;
@@ -338,8 +278,6 @@ function setupInventory() {
         input.addEventListener('inventory-filter', apply);
     }
 
-    /* A row is a link, so clicking anywhere in it opens the project — but a
-       click on the link itself is left to the browser. */
     rows.forEach((row) => {
         row.addEventListener('click', (event) => {
             if (event.target.closest('a')) return;
@@ -348,9 +286,7 @@ function setupInventory() {
         });
     });
 
-    /* The rows are put in order by the buttons above the table. The order is
-       read off the row itself rather than off the model, so a filter and a
-       sort can be applied in any order without fighting each other. */
+    // Read sort keys from rows so filtering and sorting stay independent.
     const sorters = {
         recent: (a, b) => Number(b.dataset.portfolioUpdated || 0) - Number(a.dataset.portfolioUpdated || 0),
         stars: (a, b) => Number(b.dataset.portfolioStars || 0) - Number(a.dataset.portfolioStars || 0),

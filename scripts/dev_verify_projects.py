@@ -35,8 +35,7 @@ from scripts.dev_seed_projects import fetch_github_facts  # noqa: E402
 
 CACHE = REPO / "data" / "github-cache"
 
-# The site uses an acronym where the README spells it out. Both are checked
-# against the README.
+# Expand acronyms to match README spellings.
 EXPANSIONS = {
     "mcp": "model context protocol",
     "tcp": "tcp",
@@ -70,8 +69,7 @@ EXPANSIONS = {
     "os": "os",
 }
 
-# Words that carry no claim about the repository: connective tissue around
-# the claim, or the name of the thing being described.
+# Ignore connective words and names that add no repository claim.
 STOPWORDS = set(
     """
     a an the and or but if then than that this these those with without from for
@@ -92,8 +90,7 @@ STOPWORDS = set(
     """.split()
 )
 
-# Words the summary uses that the README expresses differently. Each one
-# carries the reason it is allowed to differ.
+# Each allowed paraphrase records why its wording may differ from the README.
 ALLOWED_PARAPHRASE: dict[str, str] = {
     "records": "the README says 'record' as a noun",
     "replays": "the README says 'replay' as a noun",
@@ -248,11 +245,7 @@ def _content_words(text: str) -> list[str]:
     return words
 
 
-# Endings that change the shape of a word without changing its claim. A
-# summary says "reads" where the README says "read", and "published" where
-# the README says "publish"; both are the same claim, so the check compares
-# stems rather than spellings. Only endings that leave a usable stem count,
-# so short words are not matched by accident.
+# Compare safe inflections by stem, rejecting short stems to avoid accidental matches.
 INFLECTION_SUFFIXES = (
     "s",
     "es",
@@ -332,7 +325,6 @@ def main() -> int:
     print(f"live repositories: {len(facts)}")
     print()
 
-    # 1. Facts.
     print("facts")
     for slug, project in sorted(projects.items()):
         repository = (project.repo_url or "").rstrip("/").split("/")[-1].lower()
@@ -352,7 +344,6 @@ def main() -> int:
                 failures.append(f"{slug}: {name} is {stored!r}, GitHub says {expected!r}")
     print(f"  {len(projects)} projects checked")
 
-    # 2. Coverage.
     print("coverage")
     missing = [
         name
@@ -368,7 +359,6 @@ def main() -> int:
     forks = [name for name, live in sorted(facts.items()) if live["fork"]]
     print(f"  {len(missing)} non-fork repositories missing, {len(forks)} forks skipped")
 
-    # 3. Prose.
     print("prose")
     checked = 0
     for slug, project in sorted(projects.items()):
@@ -379,8 +369,7 @@ def main() -> int:
             continue
         checked += 1
         stems, buckets = _readme_forms(readme)
-        # A README need not name the language of the repository; the
-        # repository's own metadata does, and the site publishes it.
+        # Use repository metadata when the README omits the language.
         language = ((facts.get(repository.lower()) or {}).get("language") or "").lower()
         for word in _content_words(project.summary or ""):
             if word in readme or word in ALLOWED_PARAPHRASE:

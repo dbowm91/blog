@@ -169,17 +169,14 @@ Phase 02 of the Halloy theme migration is complete. The `app/themes/` package pr
 
 ### Rate Limiting
 
-- `ADMIN_RATE_LIMITS` defined in `app/config_legacy.py`
-- `app/middleware/rate_limit.py` provides `AdminRateLimiter` class
-- Flask-Limiter already integrated with `key_func=get_client_ip`
-- The public read routes carry `PUBLIC_READ_LIMIT` (`1200 per minute`) from
-  that same module, and `/static/` is exempt from the limiter through a
-  request filter registered in `app/__init__.py`. Rate policing is the edge's
-  job — a reverse proxy or a WAF — so the application does not put a ceiling
-  on ordinary reading. The write routes keep their tight limits
+- Flask-Limiter is integrated with `key_func=get_client_ip`.
+- Rate limits are module-level constants: public routes use `PUBLIC_READ_LIMIT`
+  from `app/middleware/rate_limit.py`, while API modules such as
+  `app/routes/api/posts.py` define `DEFAULT_LIMIT` and `WRITE_LIMIT`.
+- `/static/` is exempt from the limiter through a request filter registered in
+  `app/__init__.py`.
 - Flask-Limiter reports a limit in its normalised form (`1200 per 1 minute`),
-  not the string that was written on the decorator. Assert on the normalised
-  form.
+  not the string written on the decorator. Assert on the normalised form.
 
 ### Session IP Binding
 
@@ -378,7 +375,7 @@ The health check endpoint (`GET /health`) determines overall status using only c
 
 ### python-dotenv Auto-Loading
 
-`python-dotenv` is included in `requirements.txt` and called via `load_dotenv()` in both `run.py` and `app/config_legacy.py`. The app auto-loads `.env` without requiring manual `source` commands.
+`python-dotenv` is included in `requirements.txt`. `run.py` calls `load_dotenv()` before importing the app, and `app/config_legacy.py` resolves the env file through `resolve_env_file_path()` in `app/config/paths.py` and loads it with `load_dotenv()`. The candidate order is the `--env-file` argument, `DEVLOG_ENV_FILE`, the system path, the XDG path, the home path and the working-directory `.env`. No manual `source` command is needed.
 
 ### Email Retry Count
 
@@ -785,9 +782,12 @@ What was removed:
 
 - `@limiter.limit("5 per minute")` on `public.login`, `admin.login`,
   `admin.forgot_password` and `admin.login_2fa`.
-- The `"login"` key from `ADMIN_RATE_LIMITS` in `app/config_legacy.py`. The
-  remaining keys are read only by `app/middleware/rate_limit.py`, whose
-  `limit_by_type` decorator is a no-op wrapper - nothing calls it.
+- Centralized API rate-limit configuration was removed; current limits are
+  module-level constants: `PUBLIC_READ_LIMIT` in
+  `app/middleware/rate_limit.py` and `DEFAULT_LIMIT`/`WRITE_LIMIT` in API
+  route modules such as `app/routes/api/posts.py`. Login routes have no
+  application request limit; deployments use a reverse proxy or WAF for
+  per-IP protection.
 
 What was kept, deliberately: the **per-account lockout**
 (`User.failed_login_count`, `User.locked_until`, `MAX_FAILED_ATTEMPTS`,
@@ -1140,7 +1140,7 @@ per-IP limit lives in the reverse proxy, as described under
 The `?next=` parameter is validated by `is_safe_next_url()` in
 `app/routes/public/auth.py`: a single leading slash, no scheme, no netloc, no
 backslash, no control characters. It is deliberately **not** the Referer-based
-`_safe_redirect_url()` in `app/routes/public/posts.py`, which solves a
+`safe_redirect_url()` in `app/routes/safe_redirect.py`, which solves a
 different problem.
 
 ### Authorship

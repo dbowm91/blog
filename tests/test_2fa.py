@@ -105,7 +105,7 @@ class Test2FALogin:
         admin_user.set_totp_secret("TESTSECRET123456")
         admin_user.totp_enabled = True
         admin_user.backup_codes_hashed = [
-            "a665a459bc3d1351a8d59e0b6c15f3f3"
+            "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f"
         ]  # SHA256 of '12345678'
         from app.extensions import db
 
@@ -128,6 +128,9 @@ class Test2FALogin:
                     follow_redirects=True,
                 )
                 assert response.status_code == 200
+                assert b"Invalid" not in response.data
+                with client.session_transaction() as sess:
+                    assert sess.get("_user_id") == str(admin_user.id)
 
     def test_login_with_invalid_totp(self, client, admin_user):
         """Test login fails with invalid TOTP token."""
@@ -190,7 +193,9 @@ class Test2FADisable:
         """Test disabling 2FA removes secret and backup codes."""
         admin_user.set_totp_secret("TESTSECRET123456")
         admin_user.totp_enabled = True
-        admin_user.backup_codes_hashed = ["a665a459bc3d1351a8d59e0b6c15f3f3"]
+        admin_user.backup_codes_hashed = [
+            "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f"
+        ]
         from app.extensions import db
 
         db.session.commit()
@@ -207,6 +212,28 @@ class Test2FADisable:
             assert admin_user.totp_secret is None
             assert admin_user.backup_codes_hashed is None
             assert admin_user.totp_enabled is False
+
+    def test_disable_2fa_success_reports_success_without_an_invalid_code(
+        self, authenticated_client, admin_user
+    ):
+        """A successful disable confirms itself and never reports an invalid code."""
+        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.totp_enabled = True
+        from app.extensions import db
+
+        db.session.commit()
+
+        with patch("pyotp.TOTP.verify", return_value=True):
+            response = authenticated_client.post(
+                "/admin/2fa/disable",
+                data={"token": "123456"},
+                follow_redirects=True,
+            )
+
+        assert response.status_code == 200
+        body = response.data.decode("utf-8", "replace").lower()
+        assert "two-factor authentication has been disabled" in body
+        assert "invalid code" not in body
 
 
 class TestTOTPSecretEncryption:
@@ -241,7 +268,9 @@ class TestBackupCodeSingleUse:
         """Test backup code cannot be used twice."""
         admin_user.set_totp_secret("TESTSECRET123456")
         admin_user.totp_enabled = True
-        admin_user.backup_codes_hashed = ["a665a459bc3d1351a8d59e0b6c15f3f3"]
+        admin_user.backup_codes_hashed = [
+            "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f"
+        ]
         from app.extensions import db
 
         db.session.commit()
@@ -263,6 +292,7 @@ class TestBackupCodeSingleUse:
                     follow_redirects=True,
                 )
                 assert response1.status_code == 200
+                assert b"Invalid" not in response1.data
 
                 client.post("/admin/logout")
                 client.post(
@@ -280,6 +310,37 @@ class TestBackupCodeSingleUse:
                     follow_redirects=True,
                 )
                 assert b"Invalid" in response2.data
+
+    def test_backup_code_is_consumed_in_the_database(self, client, admin_user, db):
+        """A used backup code must not survive the commit that records the login."""
+        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.totp_enabled = True
+        admin_user.backup_codes_hashed = [
+            "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f"
+        ]
+        db.session.commit()
+
+        with patch("pyotp.TOTP.verify", return_value=False):
+            with patch.object(User, "check_password", return_value=True):
+                client.post(
+                    "/admin/login",
+                    data={
+                        "username": "admin",
+                        "password": TEST_PASSWORD,
+                    },
+                )
+                client.post(
+                    "/admin/login-2fa",
+                    data={
+                        "token": "12345678",
+                    },
+                    follow_redirects=True,
+                )
+
+        db.session.expire_all()
+        stored = db.session.get(User, admin_user.id)
+        assert stored.backup_codes_hashed == []
+        assert stored.verify_backup_code("12345678") is False
 
 
 def _begin_2fa_login(client, admin_user, db):

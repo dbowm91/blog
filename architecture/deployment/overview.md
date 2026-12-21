@@ -7,8 +7,9 @@ Infrastructure for deployment and operations.
 | Component | Description |
 |-----------|-------------|
 | [Operator CLI](cli.md) | The standalone `devlog` command surface |
+| [Checkout Deploy Script](../../scripts/deploy.sh) | Canonical deployment of the current checkout with Docker or native systemd |
 | [Managed Deployment](managed-deployment.md) | systemd units, compose/proxy rendering, drift, lifecycle |
-| [Installation](installation.md) | Installation modes, responsibility boundaries, path resolution |
+| [Installation](installation.md) | Release-installer and onboarding boundaries, installation modes and path resolution |
 | [Docker](docker.md) | Container orchestration |
 | [CI/CD](cicd.md) | Testing and deployment pipelines |
 | [Security](security.md) | Security architecture |

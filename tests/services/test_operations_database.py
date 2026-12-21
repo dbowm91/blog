@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 from sqlalchemy.exc import OperationalError
 
 from app.services.operations.database import (
+    _applied_revisions,
     check_database_integrity,
     rebuild_search_index,
     get_migration_status,
@@ -151,30 +152,100 @@ class TestGetMigrationStatus:
         assert isinstance(result, MigrationStatusResult)
         assert result.ok is True
         assert result.code == "db.migration.status"
+        assert isinstance(result.pending_count, int)
+        assert result.details["pending_count"] == result.pending_count
 
     def test_get_status_failure(self, app, db):
         with app.app_context():
             with patch(
-                "flask_migrate.current",
-                side_effect=Exception("No migration context"),
+                "app.services.operations.database._migration_state",
+                return_value=("", None),
             ):
                 result = get_migration_status()
 
         assert isinstance(result, MigrationStatusResult)
         assert result.ok is False
         assert result.code == "db.migration.status_error"
+        assert result.pending_count is None
+
+    def test_pending_count_follows_the_migration_chain(self, app, db):
+        """The pending count tracks the real chain, not a constant."""
+        from alembic.script import ScriptDirectory
+        from sqlalchemy import text
+
+        with app.app_context():
+            extension = app.extensions["migrate"]
+            script = ScriptDirectory.from_config(extension.migrate.get_config())
+            head = script.get_heads()[0]
+            total = len(list(script.walk_revisions()))
+            engine = extension.db.engine
+
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "CREATE TABLE IF NOT EXISTS alembic_version "
+                        "(version_num VARCHAR(32) NOT NULL, "
+                        "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))"
+                    )
+                )
+                connection.execute(text("DELETE FROM alembic_version"))
+
+            unstamped = get_migration_status()
+
+            with engine.begin() as connection:
+                connection.execute(
+                    text("INSERT INTO alembic_version (version_num) VALUES (:v)"),
+                    {"v": head},
+                )
+
+            stamped = get_migration_status()
+
+        assert unstamped.pending_count == total
+        assert stamped.pending_count == 0
+        assert stamped.current_head == head
+
+    def test_applied_revisions_follows_every_branch(self):
+        """A merge revision has several parents and all of them are applied."""
+
+        class FakeRevision:
+            def __init__(self, revision, down_revision):
+                self.revision = revision
+                self.down_revision = down_revision
+
+        class FakeScript:
+            def __init__(self, revisions):
+                self._revisions = revisions
+
+            def get_revision(self, key):
+                return self._revisions.get(key)
+
+        script = FakeScript(
+            {
+                "head": FakeRevision("head", ("a", "b")),
+                "a": FakeRevision("a", None),
+                "b": FakeRevision("b", "c"),
+                "c": FakeRevision("c", None),
+            }
+        )
+
+        assert _applied_revisions(script, "head") == {"head", "a", "b", "c"}
 
 
 class TestRunMigrations:
     def test_run_migrations_success(self, app, db):
         with app.app_context():
             with patch("flask_migrate.upgrade") as mock_upgrade:
-                with patch("flask_migrate.current", return_value="abc123"):
+                with patch(
+                    "app.services.operations.database._migration_state",
+                    return_value=("abc123", 0),
+                ):
                     result = run_migrations()
 
         assert isinstance(result, MigrationStatusResult)
         assert result.ok is True
         assert result.code == "db.migration.applied"
+        assert result.current_head == "abc123"
+        assert result.pending_count == 0
         mock_upgrade.assert_called_once()
 
     def test_run_migrations_failure(self, app, db):

@@ -47,69 +47,43 @@ Comprehensive guide for deploying DevLog in production.
 
 ## 2. Quick Start
 
-### Docker Production
+### Docker Production (Recommended)
+
+Install Docker and Docker Compose, point your domain at the VPS, then deploy the checkout:
 
 ```bash
 git clone https://github.com/dbowm91/blog.git /opt/devlog-src
 cd /opt/devlog-src
-cp .env.example .env
-# Edit .env: set SECRET_KEY and ADMIN_PASSWORD
-docker compose --profile production up -d --build
+./scripts/deploy.sh --docker --domain blog.example.com
 ```
 
-The app binds to `127.0.0.1:5000` (localhost only). For public access, terminate TLS with a host-level reverse proxy (Caddy, nginx, Traefik) and proxy to `http://127.0.0.1:5000` — see [Section 9: Reverse Proxy Setup](#9-reverse-proxy-setup).
+The script is the current deployment entry point. It prepares `.env`, generates missing `SECRET_KEY` and `ADMIN_PASSWORD` values without printing them, sets `BASE_URL`, `COMPOSE_PROFILES` and `CADDY_DOMAIN`, starts the stack, and waits for `http://127.0.0.1:5000/health`. It prints the public URL, admin URL and credentials file location. Existing secrets are kept.
 
-Admin panel: `http://localhost:5000/admin/login`.
+For a deployment without the included TLS proxy, run `./scripts/deploy.sh --docker --no-tls`. The app is then available on the local host at `http://127.0.0.1:5000`; use a separate proxy if you need public access.
+
+There are no published GitHub releases or tags, and `ghcr.io/dbowm91/blog:latest` does not exist. The release-based `scripts/install.sh` cannot resolve a latest release and is not a working deployment path yet. Use the checkout-based `scripts/deploy.sh`.
+
+The script prints the admin panel URL after deployment.
 
 **First-admin bootstrap:** `ADMIN_PASSWORD` and optional `ADMIN_EMAIL` are used when creating the initial administrator. Changing either later does not overwrite an existing password or email. Existing accounts are not automatically backfilled; add a recovery address in the admin user profile editor, or use `devlog admin create USERNAME --email ADDRESS --password-file FILE --update-existing` when resetting/promoting an existing account. The admin create form and profile editor also support email provisioning. Forgot-password accepts the admin username or registered email; the response stays generic when no deliverable email exists. Run `devlog doctor --check admin.email` to check that at least one administrator has a recovery email.
 
 > **Local HTTP testing:** Set `SESSION_COOKIE_SECURE=false` in your `.env` when testing at `http://localhost:5000`, otherwise admin login cookies will not persist. Never use `SESSION_COOKIE_SECURE=false` in production behind HTTPS.
 
-### Native Install (VPS)
+### Native Deployment
 
-The one-command installer downloads a verified release, installs it and creates a
-`devlog` launcher:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dbowm91/blog/main/scripts/install.sh | bash -s -- --native
-```
-
-This installs to `/opt/devlog/releases/<version>` with a `current` symlink at
-`/opt/devlog/current`, a launcher at `/usr/local/bin/devlog`, configuration at
-`/etc/devlog/config.toml` and data at `/var/lib/devlog`. Then run onboarding:
+The native path is for small hosts that do not need Docker, such as a Raspberry Pi. It deploys the current checkout into a versioned virtual environment, installs systemd units and starts the web service:
 
 ```bash
-sudo devlog onboard run --mode native --scope system --profile native-production
+./scripts/deploy.sh --native --domain blog.example.com
 ```
 
-Onboarding needs root for a system install — it writes `/etc/devlog/config.toml`
-and `/var/lib/devlog`. A `--user` install writes into your own home directory
-and needs neither root nor `--scope system`.
+The defaults are prefix `/opt/devlog` and service account `devlog`. The script creates `<prefix>/releases/<version>/venv`, points `<prefix>/current` at that release, installs `/usr/local/bin/devlog`, creates the service account if needed, and runs system-scope onboarding. Onboarding writes `/etc/devlog/config.toml` and `/etc/devlog/.env`. The script installs and starts `devlog-web.service`, then waits for the health endpoint.
 
-Onboarding needs `--scope`: without it, `step_resolve_paths()` falls back to the
-development layout and writes `config.toml` and `data/` into the current working
-directory instead of the install prefix.
+The unit runs as the service account, which reads its configuration and its secrets, so both files are handed to it as `root:devlog` with mode 0640. On the server the `devlog` command finds the installed configuration and env file on its own, so `devlog config check` and `devlog doctor` need no paths. A configuration warning is reported but does not stop the service; a configuration error does.
 
-Useful flags: `--user` installs under `~/.local/share/devlog` with the launcher
-at `~/.local/bin/devlog` — onboard that one with
-`--scope user`; `--version X.Y.Z` pins a release; `--onboard` runs onboarding
-immediately (needs a TTY); `--dry-run` previews the install.
+With `--domain`, the script installs `/etc/caddy/Caddyfile` and reloads Caddy when it is installed on the host. It does not install Caddy. Use `--prefix PATH` and `--service-user NAME` to override the native defaults. Run as root or with passwordless sudo.
 
-The service runs as an unprivileged `devlog` account, which nothing creates for
-you — make it before onboarding, then install the units:
-
-```bash
-sudo useradd --system --home-dir /var/lib/devlog --shell /usr/sbin/nologin devlog
-sudo devlog deploy install --mode system
-sudo systemctl enable --now devlog-web
-```
-
-[Section 11: Systemd Service](#11-systemd-service) has the full sequence.
-
-The installer verifies the release's SHA-256 checksums before unpacking
-anything. The full guide — including the Docker bundle, the supply-chain
-checks and the layout of each scope — is in
-[docs/installation.md](docs/installation.md).
+For Docker, `--skip-build` reuses existing images. `--dry-run` prints the plan without changing anything. Run `./scripts/deploy.sh --help` for all options.
 
 ### Local Development (NOT for production)
 
@@ -144,7 +118,8 @@ The app listens on `0.0.0.0:5000` by default.
 | Redis (cache/rate limiting) | Supported | Used in Docker production profile |
 | Celery + Redis (async tasks) | Supported | Webhooks, image variants, transactional email, comment notifications; included in production compose profile |
 | External TLS reverse proxy | Supported/recommended | Caddy/nginx/Traefik/cloud proxy to localhost app |
-| Included nginx profile | Optional/advanced | Requires `--profile reverse-proxy` and certificate configuration |
+| Included Caddy profile | Optional | `reverse-proxy` profile; automatic TLS uses `CADDY_DOMAIN` |
+| Included nginx profile | Optional alternative | `nginx` profile; certificates staged in `./nginx/certs` |
 | Metrics endpoint | Supported when enabled | Disabled by default; secret required in production |
 | Detailed health | Supported when protected | Basic health remains public; detailed health requires secret in production |
 
@@ -374,55 +349,41 @@ Granian handles graceful shutdown automatically—waiting for in-flight requests
 
 ### Quick Start
 
+Deploy the current checkout with the canonical script:
+
 ```bash
-# Clone the repository
 git clone https://github.com/dbowm91/blog.git /opt/devlog-src
 cd /opt/devlog-src
-
-# Create .env file
-cp .env.example .env
-# Edit .env with your values (see Environment Variables below)
-
-# Start with production profile
-docker compose --profile production up -d --build
-
-# View logs
-docker compose --profile production logs -f
+./scripts/deploy.sh --docker --domain blog.example.com
 ```
 
-The Docker build uses a multi-stage Dockerfile:
-1. **Node builder** — runs `npm ci` and `npm run build` to produce frontend assets
-2. **Python builder** — installs Python dependencies into a venv
-3. **Runtime** — copies the venv, application code, and built frontend assets into a slim image
+The script prepares `.env`, generates missing `SECRET_KEY` and `ADMIN_PASSWORD` values without printing them, writes `BASE_URL`, `COMPOSE_PROFILES` and `CADDY_DOMAIN`, builds and starts the stack, and waits for `http://127.0.0.1:5000/health`. The summary prints the public URL, admin URL and credentials file location. The Docker build creates the frontend assets inside the image; no local Node.js installation is required.
 
-Frontend assets are built automatically inside the container. No local Node.js installation is required for Docker deployments.
-
-The app binds to `127.0.0.1:5000` (localhost only). It is not directly accessible from other machines. For public access, terminate TLS with a host-level reverse proxy (Caddy, nginx, Traefik) and proxy to `http://127.0.0.1:5000` — see [Section 9: Reverse Proxy Setup](#9-reverse-proxy-setup).
-
-Admin at `http://localhost:5000/admin/login`.
+The `blog` service binds to `127.0.0.1:5000`. For a deployment without the included proxy, run `./scripts/deploy.sh --docker --no-tls` and use a separate reverse proxy if public access is needed. `--skip-build` reuses existing images.
 
 ### Compose Profiles
 
 | Profile | Services | Use Case |
 |---|---|---|
-| `production` | blog, celery, redis | Core production stack (app on `127.0.0.1:5000`) |
-| `reverse-proxy` | nginx | Optional nginx reverse proxy — requires certificates in `/etc/nginx/certs` via `NGINX_CERT_DIR` |
-| `backup` | backup | Manual one-shot runner (`backup.py`), writing to `./backups`; Compose does not schedule it |
+| `production` | `blog`, `celery`, `redis` | Core production stack; `blog` binds to `127.0.0.1:5000` |
+| `reverse-proxy` | `caddy` | Caddy reverse proxy with automatic TLS from `CADDY_DOMAIN` |
+| `nginx` | `nginx` | Alternative reverse proxy; certificates must be staged in `./nginx/certs` |
+| `backup` | `backup` | Manual one-shot runner (`backup.py`), writing to `./backups`; Compose does not schedule it |
+
+After `scripts/deploy.sh` writes `COMPOSE_PROFILES` to `.env`, plain `docker compose up -d` starts the selected stack. For manual operation, enable profiles explicitly. Use exactly one of `caddy` or `nginx`: both publish ports 80 and 443.
 
 ```bash
-# Core production stack (blog + celery + redis)
-# TLS is NOT terminated — use an external reverse proxy for public access
-docker compose --profile production up -d --build
+# Canonical public deployment: Caddy profile, automatic TLS
+./scripts/deploy.sh --docker --domain blog.example.com
 
-# With included nginx reverse proxy (optional, requires certificate setup)
-docker compose --profile production --profile reverse-proxy up -d --build
+# Core stack without the included TLS proxy
+docker compose --profile production up -d --build
 
 # One-shot backup run (schedule this command externally if desired)
 docker compose --profile backup run --rm backup
-
-# Run the production stack separately
-docker compose --profile production up -d
 ```
+
+For the nginx alternative, stage `fullchain.pem` and `privkey.pem` in `./nginx/certs`, set `COMPOSE_PROFILES=production,nginx` in `.env`, and do not enable `reverse-proxy`.
 
 The `backup` service runs `python3 backup.py --dir /backups` and mounts
 `blog_data` at `/data`, so it backs up `/data/devlog.sqlite3` — the database
@@ -567,20 +528,14 @@ Run this checklist against HTTPS staging before launch. These are operator check
 - [ ] Download a large media file and attachment while observing memory use; verify it does not grow in proportion to the full file size. Test video and audio playback, seeking, and chunked/range requests in a browser.
 - [ ] If using S3, test upload, public/CDN URL generation, reads, media downloads, and video/audio playback against the actual bucket and endpoint.
 
-**Using the image-based Compose template:** from the repository root, validate and start the published-image stack. Relative `./nginx`, `./backups`, and `./logs/nginx` mounts resolve from the project directory. nginx certificates are read-only mounted from `${NGINX_CERT_DIR:-./nginx/certs}` (override `NGINX_CERT_DIR` if needed); provide `fullchain.pem` and `privkey.pem` there before enabling both `--profile production` and `--profile reverse-proxy`. The generic `/static/` location proxies to Flask, while local uploads use the read-only `/data/uploads` aliases. Run a one-shot backup with the `backup` profile.
-
-```bash
-docker compose --project-directory . -f templates/docker/compose.yaml --env-file .env --profile production config
-docker compose --project-directory . -f templates/docker/compose.yaml --env-file .env --profile production up -d
-docker compose --project-directory . -f templates/docker/compose.yaml --env-file .env --profile backup run --rm backup
-```
+**Generated image-based Compose template (`templates/docker/compose.yaml`):** it references `ghcr.io/dbowm91/blog:latest`, which is not published. Do not use that template to start a deployment until an image is published. The working checkout path uses the repository-root `docker-compose.yml` and `./scripts/deploy.sh`. In the template, Caddy is the `reverse-proxy` profile; the nginx alternative is in the `nginx` profile and needs `fullchain.pem` and `privkey.pem` staged under `./nginx/certs` (or the path set by `NGINX_CERT_DIR`). Both proxies publish ports 80 and 443, so enable only one.
 
 ### Production Scaling Caveats
 
 1. **SQLite is single-writer**: Only one process can write at a time. Do not scale the blog service horizontally without migrating to PostgreSQL first.
 2. **APScheduler uses file locking**: The in-process scheduler (`fcntl` lock) only coordinates workers on a single machine. In multi-container deployments, each container runs its own scheduler. Use Celery Beat or an external cron if you need single-scheduled-execution across replicas. Set `ENABLE_SCHEDULER=true` on exactly ONE container.
 3. **Async jobs need Redis/Celery**: The `celery` service handles webhook delivery, image variant generation, confirmation and password-reset email, and pending-comment notifications. Without Redis, these jobs block the web process. The daily newsletter and the daily backup are not Celery tasks — APScheduler runs them in-process.
-4. **Reverse proxy TLS is your responsibility**: The core production profile does not terminate TLS. For public internet deployment, terminate TLS with a host-level reverse proxy such as Caddy, nginx, or Traefik and proxy to `http://127.0.0.1:5000`. The repository also includes an optional nginx Compose profile (`--profile reverse-proxy`) for operators who want to manage nginx inside Compose, but it is not required for the supported single-host path and must be configured with valid certificates before public use.
+4. **The core production profile does not terminate TLS**: For public access, use Caddy in the `reverse-proxy` profile; it obtains certificates automatically for `CADDY_DOMAIN`. The `nginx` profile is the alternative and requires certificates staged in `./nginx/certs`. Both profiles publish ports 80 and 443, so enable exactly one. A host-level Caddy, nginx, Traefik or cloud proxy can also forward to `http://127.0.0.1:5000`.
 
 ### Production Docker Considerations
 
@@ -962,9 +917,15 @@ Test:
 
 ## 9. Reverse Proxy Setup
 
-### nginx
+### Caddy (Docker Compose and native)
 
-The bundled Compose profile expects `/etc/nginx/certs/fullchain.pem` and `/etc/nginx/certs/privkey.pem` inside nginx. Both Compose files mount `${NGINX_CERT_DIR:-./nginx/certs}` read-only at that path; `NGINX_CERT_DIR` defaults to `./nginx/certs`. Provision both files before enabling `reverse-proxy`. The configuration below shows a host-level proxy; set the certificate file paths to the files available on that host.
+For Docker deployments, the `caddy` service uses `caddy:2-alpine` in the `reverse-proxy` profile. It publishes ports 80 and 443 and runs `caddy reverse-proxy --from https://${CADDY_DOMAIN:-localhost} --to blog:5000`. Set `CADDY_DOMAIN` to the public hostname; Caddy obtains and renews TLS certificates automatically. `./scripts/deploy.sh --docker --domain blog.example.com` writes the domain to `.env` and enables `production,reverse-proxy`.
+
+For native deployment, `./scripts/deploy.sh --native --domain blog.example.com` renders and installs the host Caddyfile at `/etc/caddy/Caddyfile`, then reloads Caddy if it is installed. The script does not install host Caddy.
+
+### nginx (alternative)
+
+The included nginx service is in the `nginx` profile, not `reverse-proxy`. Stage `fullchain.pem` and `privkey.pem` in `./nginx/certs` before enabling it; `${NGINX_CERT_DIR:-./nginx/certs}` is mounted read-only at `/etc/nginx/certs` inside the container. Caddy and nginx both publish ports 80 and 443, so enable exactly one. The configuration below shows a host-level nginx proxy; set certificate file paths to the files available on that host.
 
 ```nginx
 server {
@@ -1037,7 +998,7 @@ http {
 }
 ```
 
-### Caddy
+### Caddy rate limiting
 
 Caddy has no built-in rate limiting. It needs a plugin (for example
 `caddy-ratelimit`) or a WAF in front of it.
@@ -1098,9 +1059,10 @@ For Cloudflare deployments, use custom rules:
 
 ### Service account and directories (system installs only)
 
-The rendered units run as the unprivileged `devlog` account. Neither the
-installer nor onboarding creates a system account, so create it **before**
-onboarding — onboarding then hands the data and log directories to it:
+The rendered units run as the unprivileged `devlog` account. The current
+checkout-based native deploy script creates that account if it is missing. For
+a manual system install, create it before onboarding so onboarding can hand
+the data and log directories to it:
 
 ```bash
 sudo useradd --system --home-dir /var/lib/devlog --shell /usr/sbin/nologin devlog
@@ -1159,7 +1121,7 @@ Environment=DEVLOG_ENV_FILE=/etc/devlog/.env
 Environment=DEVLOG_DATA_DIR=/var/lib/devlog
 Environment=DEVLOG_LOG_DIR=/var/log/devlog
 Environment=DEVLOG_RUNTIME_DIR=/run/devlog
-ExecStartPre=/opt/devlog/current/venv/bin/devlog config check --config /etc/devlog/config.toml
+ExecStartPre=/opt/devlog/current/venv/bin/devlog config check --config /etc/devlog/config.toml --allow-warnings
 ExecStartPre=/usr/bin/test -d /run/devlog
 ExecStartPre=/usr/bin/test -d /var/lib/devlog
 ExecStartPre=/usr/bin/test -d /var/log/devlog
@@ -1170,7 +1132,7 @@ StandardError=journal
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 RuntimeDirectory=devlog
 
 # Security hardening
@@ -1442,6 +1404,11 @@ devlog --config /etc/devlog/config.toml --env-file /etc/devlog/.env <command>
 
 Global flags: `--config`, `--env-file`, `--json`, `--quiet`, `--verbose`,
 `--no-color`.
+
+On a host that carries a system installation the command line resolves the
+configuration and the env file of that installation, so `devlog config check`
+and `devlog doctor` work without naming any path. Naming a path still wins,
+which is how another installation is inspected.
 
 ### Command Groups
 

@@ -7,13 +7,13 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 from flask_login import current_user
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.config import MAX_UPLOAD_SIZE
 from app.extensions import db
 from app.models import AdminAuditLog, Project, ProjectDocument, ProjectDocumentAsset
 from app.routes.admin import admin, admin_required
-from app.routes.admin.helpers import _save_image
+from app.routes.admin.helpers import _save_image, logger
 from app.services import project_docs
 from app.services.project_docs import DocumentPathError
 from app.services.project_docs_sync import ProjectDocsSyncError, _normalize_root, sync_project_docs
@@ -22,6 +22,18 @@ from app.services.github_client import validate_repository_identity
 from app.storage import get_storage
 
 MAX_DOCUMENT_ASSET_BYTES = min(MAX_UPLOAD_SIZE, 5 * 1024 * 1024)
+
+
+def _commit_audit(action: str, project: Project, document: ProjectDocument | None = None) -> bool:
+    """Record an audit entry and commit it, reporting whether it succeeded."""
+    _audit(action, project, document)
+    try:
+        db.session.commit()
+    except (IntegrityError, OperationalError):
+        db.session.rollback()
+        logger.error("Audit record failed: action=%s project_id=%d", action, project.id)
+        return False
+    return True
 
 
 def _project(project_id: int) -> Project:
@@ -194,8 +206,9 @@ def project_docs_settings(project_id: int) -> ResponseReturnValue:
     project.github_repository = repository or None
     project.github_docs_ref = ref
     project.github_docs_root = root
-    _audit("project_docs.settings", project)
-    db.session.commit()
+    if not _commit_audit("project_docs.settings", project):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.project_docs_admin", project_id=project.id))
     flash("Documentation settings saved.", "success")
     return redirect(url_for("admin.project_docs_admin", project_id=project.id))
 
@@ -209,8 +222,9 @@ def project_docs_sync(project_id: int) -> ResponseReturnValue:
     except ProjectDocsSyncError as exc:
         flash(f"Documentation sync failed: {exc}", "error")
     else:
-        _audit("project_docs.sync", project)
-        db.session.commit()
+        if not _commit_audit("project_docs.sync", project):
+            flash("Database error occurred. Please try again.", "error")
+            return redirect(url_for("admin.project_docs_admin", project_id=project.id))
         flash(
             f"Documentation snapshot {snapshot.commit_sha[:12]} is active ({snapshot.file_count} files).",
             "success",
@@ -224,8 +238,9 @@ def project_releases_settings(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
     project.releases_enabled = request.form.get("releases_enabled") == "1"
     project.releases_include_prereleases = request.form.get("include_prereleases") == "1"
-    _audit("project_releases.settings", project)
-    db.session.commit()
+    if not _commit_audit("project_releases.settings", project):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.project_docs_admin", project_id=project.id))
     flash("Release catalog settings saved.", "success")
     return redirect(url_for("admin.project_docs_admin", project_id=project.id))
 
@@ -239,8 +254,9 @@ def project_releases_sync(project_id: int) -> ResponseReturnValue:
     except ProjectDocsSyncError as exc:
         flash(f"Release metadata sync failed: {exc}", "error")
     else:
-        _audit("project_releases.sync", project)
-        db.session.commit()
+        if not _commit_audit("project_releases.sync", project):
+            flash("Database error occurred. Please try again.", "error")
+            return redirect(url_for("admin.project_docs_admin", project_id=project.id))
         flash(f"Cached {len(releases)} published releases.", "success")
     return redirect(url_for("admin.project_docs_admin", project_id=project.id))
 
@@ -294,8 +310,9 @@ def project_doc_move(project_id: int, document_id: int) -> ResponseReturnValue:
         ordered.insert(neighbor_index, document)
         for position, item in enumerate(ordered):
             item.nav_order = position * 10
-        _audit("project_docs.reorder", project, document)
-        db.session.commit()
+        if not _commit_audit("project_docs.reorder", project, document):
+            flash("Database error occurred. Please try again.", "error")
+            return redirect(url_for("admin.project_docs_admin", project_id=project.id))
     return redirect(url_for("admin.project_docs_admin", project_id=project.id))
 
 
@@ -375,8 +392,9 @@ def project_doc_asset_delete(project_id: int, asset_id: int) -> ResponseReturnVa
         abort(404)
     storage_key = asset.storage_key
     db.session.delete(asset)
-    _audit("project_docs.asset_delete", project)
-    db.session.commit()
+    if not _commit_audit("project_docs.asset_delete", project):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.project_docs_admin", project_id=project.id))
     get_storage().delete(storage_key)
     flash("Documentation image removed.", "success")
     return redirect(url_for("admin.project_docs_admin", project_id=project.id))
@@ -388,8 +406,9 @@ def project_doc_delete(project_id: int, document_id: int) -> ResponseReturnValue
     project = _project(project_id)
     document = _document(project.id, document_id)
     db.session.delete(document)
-    _audit("project_docs.delete", project, document)
-    db.session.commit()
+    if not _commit_audit("project_docs.delete", project, document):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.project_docs_admin", project_id=project.id))
     flash("Project document deleted.", "success")
     return redirect(url_for("admin.project_docs_admin", project_id=project.id))
 

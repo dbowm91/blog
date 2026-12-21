@@ -78,8 +78,7 @@ def test_the_button_that_opened_the_drawer_can_close_it(shell, app_server):
 
     geometry = _geometry(shell)
     assert geometry["toggleReachable"], (
-        "the drawer covers the button that opened it, so the drawer cannot "
-        "be closed by the button"
+        "the drawer covers the button that opened it, so the drawer cannot be closed by the button"
     )
 
     shell.click("#shell-nav-toggle")

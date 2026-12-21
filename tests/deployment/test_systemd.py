@@ -76,6 +76,18 @@ class TestRenderWebUnit:
         result = render_web_unit(ctx)
         assert "EnvironmentFile=" in result.content
 
+    def test_config_check_preflight_tolerates_warnings(self, app):
+        """A configuration advisory must not stop the service.
+
+        The check reports warnings as a degraded exit code, which the unit
+        would read as a failed preflight.
+        """
+        ctx = _make_ctx(app, mode=InstallMode.SYSTEM)
+        result = render_web_unit(ctx)
+        preflight = [line for line in result.content.splitlines() if "config check" in line]
+        assert len(preflight) == 1
+        assert "--allow-warnings" in preflight[0]
+
     def test_filename_system(self, app):
         ctx = _make_ctx(app, mode=InstallMode.SYSTEM)
         result = render_web_unit(ctx)
@@ -85,6 +97,24 @@ class TestRenderWebUnit:
         ctx = _make_ctx(app, mode=InstallMode.USER)
         result = render_web_unit(ctx, user_unit=True)
         assert result.filename == "devlog-web.service"
+
+    def test_umask_uses_the_systemd_spelling(self, app):
+        ctx = _make_ctx(app)
+        result = render_web_unit(ctx)
+        assert "UMask=0027" in result.content
+        assert "Umask=0027" not in result.content
+
+    def test_user_unit_resolves_the_launcher_through_a_path(self, app):
+        ctx = _make_ctx(app, mode=InstallMode.USER)
+        result = render_web_unit(ctx, user_unit=True)
+        assert "Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin" in result.content
+        assert "ExecStart=env devlog serve" in result.content
+        assert validate_unit(result.content) == []
+
+    def test_system_unit_has_no_user_path_line(self, app):
+        ctx = _make_ctx(app, mode=InstallMode.SYSTEM)
+        result = render_web_unit(ctx)
+        assert "Environment=PATH=" not in result.content
 
     def test_managed_true(self, app):
         ctx = _make_ctx(app)
@@ -176,6 +206,16 @@ class TestRenderSchedulerUnit:
         ctx = _make_ctx(app, scheduler_enabled=True)
         result = render_scheduler_unit(ctx, user_unit=True)
         assert result.filename == "devlog-scheduler.service"
+
+
+class TestEnvironmentSpecifiers:
+    def test_home_specifier_is_accepted(self):
+        unit = "[Unit]\n[Service]\nEnvironment=PATH=%h/.local/bin:/usr/bin\n[Install]\n"
+        assert validate_unit(unit) == []
+
+    def test_unknown_specifier_is_rejected(self):
+        unit = "[Unit]\n[Service]\nEnvironment=VALUE=50%discount\n[Install]\n"
+        assert validate_unit(unit)
 
 
 class TestValidateUnit:

@@ -9,7 +9,7 @@
    Every colour here is a theme token, so the shell renders in whichever
    theme the site is painted with. */
 
-/* --- The page frame ---------------------------------------------------- */
+/* The page frame */
 
 /* The shell is a workspace, and a workspace does not scroll as a page: the
    chrome is fixed and the columns scroll inside it. The status bar is the
@@ -151,7 +151,7 @@
     display: none;
 }
 
-/* --- The frame's places are buttons, not prose ---------------------------
+/* The frame's places are buttons, not prose
 
    The bar, the tree, the toolbar and the properties panel hold places, and a
    place is read as a button: it carries its own ground, and the ground says
@@ -213,7 +213,6 @@
     margin-right: 8px;
 }
 
-/* --- The toolbar ------------------------------------------------------- */
 
 .shell-toolbar {
     display: flex;
@@ -328,7 +327,7 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 25%, transparent);
 }
 
-/* --- The three-column frame -------------------------------------------- */
+/* The three-column frame */
 
 .shell-frame {
     display: grid;
@@ -357,7 +356,7 @@
     background: transparent;
 }
 
-/* --- The tree navigator ------------------------------------------------ */
+/* The tree navigator */
 
 .shell-tree {
     position: relative;
@@ -529,7 +528,6 @@
     border-left: 1px solid var(--border);
 }
 
-/* --- The properties panel ---------------------------------------------- */
 
 .shell-properties {
     position: relative;
@@ -852,7 +850,6 @@
     color: var(--text-caption);
 }
 
-/* --- The status bar ---------------------------------------------------- */
 
 .shell-statusbar {
     /* The bar is a row of the shell's frame, not a lid laid over it. The
@@ -948,7 +945,7 @@
     background: var(--accent);
 }
 
-/* --- The topbar brand -------------------------------------------------- */
+/* The topbar brand */
 
 .public-shell .nav-logo.shell-brand {
     display: flex;
@@ -994,7 +991,7 @@
     white-space: nowrap;
 }
 
-/* --- The focus of the chrome -------------------------------------------- */
+/* The focus of the chrome */
 
 /* The shell is driven from the keyboard: Ctrl+K opens the palette, Ctrl+J
    opens the status line, and the tree is walked with the arrow keys. A
@@ -1014,7 +1011,7 @@
     outline-offset: 2px;
 }
 
-/* --- The topbar icon buttons ------------------------------------------- */
+/* The topbar icon buttons */
 
 .shell-icon-btn {
     display: inline-grid;
@@ -1042,7 +1039,7 @@
     background: transparent;
 }
 
-/* --- The toolbar right end --------------------------------------------- */
+/* The toolbar right end */
 
 .shell-toolbar-right {
     display: flex;
@@ -1067,7 +1064,7 @@
     white-space: nowrap;
 }
 
-/* --- The shell button --------------------------------------------------- */
+/* The shell button */
 
 .shell-button {
     display: inline-flex;
@@ -1108,7 +1105,7 @@
     font-size: 0.66rem;
 }
 
-/* --- The tree navigator ------------------------------------------------- */
+/* The tree navigator */
 
 .shell-tree-head {
     display: flex;
@@ -1321,7 +1318,6 @@ input[type="search"].shell-tree-filter-input::placeholder {
     border-top: 1px solid var(--border);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 .shell-properties-head {
     display: flex;
@@ -1395,7 +1391,6 @@ input[type="search"].shell-tree-filter-input::placeholder {
     margin-top: 16px;
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 .shell-status-left,
 .shell-status-center,
@@ -1467,7 +1462,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     margin-left: 0;
 }
 
-/* --- The preview chip ----------------------------------------------------
+/* The preview chip
 
    A preview is a skin the site is not saved with. The chip in the status
    bar says which one and offers the way out of it, because a reader who is
@@ -1503,7 +1498,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     border-color: color-mix(in srgb, var(--border) 55%, var(--text-caption));
 }
 
-/* --- The body in the shell ---------------------------------------------- */
+/* The body in the shell */
 
 /* The shell is a technical surface. A project page and a post page take the
    whole column between the two panels, the way a workspace shows a document
@@ -1601,7 +1596,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     max-width: 34em;
 }
 
-/* --- The project page in the shell -------------------------------------- */
+/* The project page in the shell */
 
 /* A project page in the shell is a document, not a landing page. The landing
    styles are drawn for a page that is the whole viewport; between the two
@@ -1642,7 +1637,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     font-size: 0.8rem;
 }
 
-/* --- The command palette ------------------------------------------------ */
+/* The command palette */
 
 .shell-palette-input-wrap {
     display: flex;
@@ -1671,7 +1666,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     border-bottom: none;
 }
 
-/* --- Collapsed panels ---------------------------------------------------- */
+/* Collapsed panels */
 
 @media (min-width: 1181px) {
     .public-shell.shell-hide-left .shell-frame {
@@ -1695,7 +1690,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     }
 }
 
-/* --- The navigator drawer ----------------------------------------------- */
+/* The navigator drawer */
 
 /* On a wide viewport the navigator is a column of the frame. On a narrow one
    there is no room for a column, so it comes out over the page instead, and
@@ -1718,7 +1713,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     cursor: pointer;
 }
 
-/* --- The narrower viewports -------------------------------------------- */
+/* The narrower viewports */
 
 @media (max-width: 1180px) {
     .shell-frame {
@@ -1888,7 +1883,7 @@ input[type="search"].shell-tree-filter-input::placeholder {
     }
 }
 
-/* --- The command palette ------------------------------------------------ */
+/* The command palette */
 
 .shell-palette-trigger {
     display: inline-flex;
@@ -2050,7 +2045,7 @@ input[type="text"].shell-palette-input::placeholder {
     margin-right: 3px;
 }
 
-/* --- A thumb is not a mouse -------------------------------------------- */
+/* A thumb is not a mouse */
 
 /* The chrome is a desktop's idea of a window: small type, tight controls, a
    strip of furniture down the side. A mouse does not care how small a thing
@@ -2155,7 +2150,7 @@ input[type="text"].shell-palette-input::placeholder {
     }
 }
 
-/* --- The arrival of the shell -------------------------------------------- */
+/* The arrival of the shell */
 
 /* Every panel of the shell arrives with the page.
 

@@ -71,23 +71,17 @@ def _generate_sitemap():
     """Generate sitemap XML as a generator."""
     yield '<?xml version="1.0" encoding="UTF-8"?>\n'
     yield '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    # Homepage
     yield f"""  <url>
     <loc>{xml_escape(BASE_URL)}/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>\n"""
-    # Archive page
     yield f"""  <url>
     <loc>{xml_escape(BASE_URL)}/archive</loc>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>\n"""
-    # The root renders whatever the homepage is set to, so the selected
-    # target keeps its own route out of the sitemap: the root is its
-    # canonical address.
     homepage = resolve_homepage_target()
-    # Static pages
     for pg in (
         db.session.execute(select(Page).filter_by(published=True).order_by(Page.updated_at.desc()))
         .scalars()
@@ -103,13 +97,11 @@ def _generate_sitemap():
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>\n"""
-    # Project directory
     yield f"""  <url>
     <loc>{xml_escape(BASE_URL)}/projects</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>\n"""
-    # Project landing pages
     for project in (
         db.session.execute(
             select(Project)
@@ -129,7 +121,6 @@ def _generate_sitemap():
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>\n"""
-    # Posts
     for post in (
         db.session.execute(select(Post).filter_by(published=True).order_by(Post.updated_at.desc()))
         .scalars()
@@ -142,7 +133,6 @@ def _generate_sitemap():
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>\n"""
-    # Author pages
     for username in (
         db.session.execute(
             select(User.username)
@@ -159,7 +149,6 @@ def _generate_sitemap():
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>\n"""
-    # Tags
     for tag in db.session.execute(select(Tag)).scalars().yield_per(100):
         yield f"""  <url>
     <loc>{xml_escape(BASE_URL)}/tag/{xml_escape(tag.slug)}</loc>
@@ -258,9 +247,7 @@ Sitemap: {BASE_URL}/sitemap.xml
     @limiter.limit(PUBLIC_READ_LIMIT)
     def sitemap_xml() -> ResponseReturnValue:
         """Stream sitemap XML for all published posts, pages, and tags."""
-        # The generator reads the database, so it has to run inside the
-        # request context. Without stream_with_context the context is popped
-        # before the body is consumed and the stream dies partway through.
+        # The database-backed generator must stay in the request context during iteration.
         return Response(
             stream_with_context(_generate_sitemap()),
             mimetype="application/xml",
@@ -285,9 +272,7 @@ Sitemap: {BASE_URL}/sitemap.xml
         """
         if request.content_length and request.content_length > 64 * 1024:
             return jsonify({"error": "payload too large"}), 413
-        # Browsers send reports as application/csp-report, not
-        # application/json, so parse regardless of mimetype. silent=True keeps
-        # malformed bodies a tolerated no-op instead of a 400.
+        # Parse CSP reports with their browser-specific mimetype; malformed bodies remain a no-op.
         report = request.get_json(silent=True, force=True)
         detail = report.get("csp-report", report) if isinstance(report, dict) else {}
         if not isinstance(detail, dict):
@@ -482,7 +467,6 @@ Sitemap: {BASE_URL}/sitemap.xml
 
         metrics_lines = []
 
-        # Health status
         metrics_lines.append("# HELP blog_health_status Overall health status (1=ok, 0=degraded)")
         metrics_lines.append("# TYPE blog_health_status gauge")
         try:
@@ -491,7 +475,6 @@ Sitemap: {BASE_URL}/sitemap.xml
         except (OperationalError, ProgrammingError):
             metrics_lines.append("blog_health_status 0")
 
-        # Disk free
         metrics_lines.append("# HELP blog_disk_free_bytes Free disk space in bytes")
         metrics_lines.append("# TYPE blog_disk_free_bytes gauge")
         try:
@@ -505,7 +488,6 @@ Sitemap: {BASE_URL}/sitemap.xml
         except OSError:
             metrics_lines.append("blog_disk_free_bytes 0")
 
-        # DB integrity
         metrics_lines.append("# HELP blog_db_integrity Database integrity (1=ok, 0=error)")
         metrics_lines.append("# TYPE blog_db_integrity gauge")
         if is_sqlite_database():
@@ -518,7 +500,6 @@ Sitemap: {BASE_URL}/sitemap.xml
         else:
             metrics_lines.append("blog_db_integrity 1")
 
-        # Scheduler status
         metrics_lines.append("# HELP blog_scheduler_status Scheduler status (1=running, 0=stopped)")
         metrics_lines.append("# TYPE blog_scheduler_status gauge")
         try:

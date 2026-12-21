@@ -1,11 +1,11 @@
 /* Admin dashboard, editor, and moderation styles. */
 
-/* --- Admin Breadcrumb --- */
+/* Admin Breadcrumb */
 .admin-breadcrumb {
     margin-bottom: 8px;
 }
 
-/* --- Flash Messages --- */
+/* Flash Messages */
 .flash-container {
     padding-top: 16px;
 }
@@ -66,7 +66,7 @@
 }
 @keyframes flashProgress { from { width: 100%; } to { width: 0%; } }
 
-/* --- Filter Bar --- */
+/* Filter Bar */
 .filter-bar {
     display: flex;
     gap: var(--space-sm-md);
@@ -129,7 +129,7 @@
     gap: 4px;
 }
 
-/* --- Bulk Actions --- */
+/* Bulk Actions */
 .bulk-actions {
     display: flex;
     align-items: center;
@@ -190,7 +190,7 @@
     margin-right: 12px;
 }
 
-/* --- Upload Zone --- */
+/* Upload Zone */
 .upload-zone {
     border: 2px dashed var(--border);
     border-radius: var(--radius-lg);
@@ -251,7 +251,7 @@
     color: var(--text-caption);
 }
 
-/* --- Media Grid --- */
+/* Media Grid */
 .media-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -341,7 +341,7 @@
     flex: 1;
 }
 
-/* --- Editor (Markdown) --- */
+/* Editor (Markdown) */
 .editor-split {
     display: flex;
     flex-direction: column;
@@ -359,7 +359,7 @@
     border-top-right-radius: 0;
 }
 
-/* --- Markdown Toolbar --- */
+/* Markdown Toolbar */
 .editor-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -574,7 +574,7 @@
     }
 }
 
-/* --- Preview (collapsible, below the editor) --- */
+/* Preview (collapsible, below the editor) */
 .editor-preview {
     display: flex;
     flex-direction: column;
@@ -635,7 +635,7 @@
     display: none;
 }
 
-/* --- Tag Create Form --- */
+/* Tag Create Form */
 .tag-create-form {
     margin-bottom: 16px;
 }
@@ -688,7 +688,7 @@
 
 }
 
-/* --- Login Page --- */
+/* Login Page */
 .login-page {
     display: flex;
     align-items: center;
@@ -741,7 +741,7 @@
     text-decoration: underline;
 }
 
-/* --- Admin Dashboard --- */
+/* Admin Dashboard */
 .dashboard-header {
     display: flex;
     align-items: center;
@@ -1482,7 +1482,7 @@
     letter-spacing: 0.02em;
 }
 
-/* --- Editor --- */
+/* Editor */
 .editor-header {
     display: flex;
     align-items: center;
@@ -1546,7 +1546,7 @@
     }
 }
 
-/* --- Preview Banner --- */
+/* Preview Banner */
 .preview-banner {
     background: var(--warning-bg);
     color: var(--yellow);
@@ -1559,7 +1559,7 @@
     border: 1px solid var(--yellow);
 }
 
-/* --- Keyboard Shortcuts Modal --- */
+/* Keyboard Shortcuts Modal */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -1675,7 +1675,7 @@
 
 .hidden { display: none !important; }
 
-/* --- Phase 8: User management & backup --- */
+/* User management & backup */
 .pw-input {
     width: 150px;
 }
@@ -1700,7 +1700,7 @@
     gap: 0.5rem;
 }
 
-/* --- 5B.2: Bulk operation progress bar --- */
+/* Bulk operation progress bar */
 .bulk-progress-bar {
     height: 4px;
     background: var(--border);
@@ -1723,7 +1723,7 @@
     display: block;
 }
 
-/* --- 5B.4: Stat card accent marks ---
+/* Stat card accent marks
    The accent is a small dot beside the label, not a coloured edge down one
    side of the card. A card that is marked only by its left edge is a
    template talking; a dot beside the thing it belongs to is the card
@@ -1764,7 +1764,7 @@
     background: var(--stat-accent, transparent);
 }
 
-/* --- Item 13: Admin Footer --- */
+/* Admin Footer */
 .admin-footer {
     padding: 16px 0;
     border-top: 1px solid var(--border);
@@ -1792,7 +1792,7 @@
     color: var(--border);
 }
 
-/* --- Settings Page --- */
+/* Settings Page */
 .settings-section {
     background: var(--bg-surface);
     background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
@@ -1882,7 +1882,7 @@
     border-top: 1px solid var(--border);
 }
 
-/* --- The skin preview toggle ---------------------------------------------
+/* The skin preview toggle
 
    The skin picker can wear a skin it has not saved. The switch asks the
    server for a signed link and puts that skin on this browser; the panel
@@ -1926,7 +1926,7 @@
     font-family: var(--font-mono);
 }
 
-/* --- The contact inbox ---
+/* The contact inbox
    The messages the contact form has received. Each one is a card: who it is
    from, what it is about, what it says, and what to do about it. An unread
    message carries the accent on its edge, so the ones that need reading are
@@ -1989,7 +1989,7 @@
     gap: 8px;
 }
 
-/* --- Comment moderation --- */
+/* Comment moderation */
 
 .comments-header {
     display: flex;

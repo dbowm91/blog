@@ -26,7 +26,7 @@
    Every colour here is a theme token. The skin changes the *shape* of the
    chrome; the theme still decides its colour. */
 
-/* --- The skin's own faces ------------------------------------------------
+/* The skin's own faces
 
    The two faces are declared here and not in `base.css`: a reader who does
    not wear the skin never fetches them.
@@ -63,7 +63,6 @@
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* --- The ground ---------------------------------------------------------- */
 
 /* The skin replaces the chrome's materials rather than restyling every
    piece of it.
@@ -132,7 +131,7 @@
     background-size: 8px 8px;
 }
 
-/* --- Nothing in the skin is round --------------------------------------- */
+/* Nothing in the skin is round */
 
 /* A rounded corner is a smooth thing: the corner is a curve, and a curve is
    a shape the eye reads as continuous. The skin cuts every corner in the
@@ -174,7 +173,7 @@
     box-shadow: none;
 }
 
-/* --- The edges ----------------------------------------------------------- */
+/* The edges */
 
 /* The chrome's edges are two pixels of the grid, and they are the theme's
    border at full strength: a hairline at nine per cent is a line that
@@ -260,7 +259,7 @@
     left: -14px;
 }
 
-/* --- The depth ----------------------------------------------------------- */
+/* The depth */
 
 /* The only places in the shell that blur and cast a soft shadow are the
    command palette and the search suggestions. The skin's shadows are
@@ -301,7 +300,6 @@
     box-shadow: var(--pixel-shadow-sm);
 }
 
-/* --- The type ------------------------------------------------------------ */
 
 /* The display face carries the chrome's titles: the brand, the panel's
    heading, the section titles, the buttons. It is a pixel-styled sans
@@ -390,7 +388,6 @@
     letter-spacing: -0.02em;
 }
 
-/* --- The icons ----------------------------------------------------------- */
 
 /* The glyphs are drawn on a sixteen-pixel grid, so they are shown at
    sixteen pixels and at no other size: a sprite scaled to a size that is
@@ -416,7 +413,6 @@
     flex: 0 0 16px;
 }
 
-/* --- The motion ---------------------------------------------------------- */
 
 /* A pixel screen changes state in frames.
 

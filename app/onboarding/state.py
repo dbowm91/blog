@@ -24,6 +24,7 @@ class InstallationInfo:
     admin_exists: bool
     config_path: Path | None = None
     data_path: Path | None = None
+    env_path: Path | None = None
 
 
 def _find_config(config_path: Path | None) -> Path | None:
@@ -51,29 +52,17 @@ def _find_env_file(env_path: Path | None = None) -> Path | None:
     if env_path is not None:
         return env_path if env_path.exists() else None
 
-    env_val = os.environ.get("DEVLOG_ENV_FILE")
-    if env_val:
-        p = Path(env_val)
-        if p.exists():
-            return p
+    from app.config.paths import resolve_env_file_path
 
-    candidates = [
-        Path(".env"),
-        Path.home() / ".config" / "devlog" / "devlog.env",
-    ]
-    for c in candidates:
-        if c.exists():
-            return c
-
-    return None
+    resolution = resolve_env_file_path()
+    selected = resolution.selected
+    return selected.path if selected is not None else None
 
 
 def _find_database(data_path: Path | None) -> Path | None:
     candidates: list[Path]
     if data_path is not None:
-        # An explicit data directory is authoritative. Looking outside it
-        # would report the developer's own working copy as the installation
-        # being detected.
+        # An explicit data directory is authoritative; searching outside it could detect the developer's checkout.
         candidates = [
             data_path / "blog.db",
             data_path / "devlog.sqlite3",
@@ -153,6 +142,7 @@ def detect_installation(
         admin_exists=admin_exists,
         config_path=resolved_config,
         data_path=resolved_data,
+        env_path=env_path or env_file,
     )
 
 

@@ -2,7 +2,7 @@
 
 import logging
 
-from flask import Blueprint, render_template, redirect, url_for, flash, request as req
+from flask import Blueprint, render_template, redirect, flash, request as req
 from werkzeug.wrappers import Response
 
 from sqlalchemy import select
@@ -10,6 +10,7 @@ from sqlalchemy.exc import OperationalError, IntegrityError
 
 from app.extensions import db
 from app.models import Post
+from app.routes.safe_redirect import safe_redirect_url
 from app.config import MAX_UPLOAD_SIZE
 
 logger = logging.getLogger(__name__)
@@ -29,8 +30,6 @@ def _get_recent_posts(limit: int = 5) -> list[Post]:
         )
         return list(result)
     except (OperationalError, IntegrityError):
-        # Intentional catch-all: graceful degradation if DB is unavailable
-        # Error pages should still render even if recent posts can't be fetched
         return []
 
 
@@ -65,6 +64,4 @@ def handle_large_request(e: Exception) -> Response:
         f"File too large. Maximum upload size is {MAX_UPLOAD_SIZE // (1024 * 1024)}MB.",
         "error",
     )
-    if req.referrer and "/admin" in req.referrer:
-        return redirect(req.referrer)
-    return redirect(url_for("public.index"))
+    return redirect(safe_redirect_url("/admin"))

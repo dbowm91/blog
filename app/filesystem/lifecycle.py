@@ -100,7 +100,6 @@ CATEGORY_POLICIES: dict[PathCategory, LifecyclePolicy] = {
     ),
 }
 
-# Maps RuntimePaths field names to their lifecycle category
 RUNTIME_PATH_CATEGORIES: dict[str, PathCategory] = {
     "config_file": PathCategory.CONFIGURATION,
     "env_file": PathCategory.SECRETS,

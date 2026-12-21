@@ -20,9 +20,7 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------------
 # Check result types
-# ---------------------------------------------------------------------------
 
 
 class CheckStatus(str, Enum):
@@ -89,6 +87,7 @@ class DoctorResult:
     remediation: list[str] = field(default_factory=list)
     paths: dict[str, str] = field(default_factory=dict)
     safe_fix_plan: list[dict[str, Any]] = field(default_factory=list)
+    applied_fixes: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -119,12 +118,11 @@ class DoctorResult:
             "warnings": list(self.warnings),
             "remediation": list(self.remediation),
             "safe_fix_plan": list(self.safe_fix_plan),
+            "applied_fixes": list(self.applied_fixes),
         }
 
 
-# ---------------------------------------------------------------------------
 # Check definition
-# ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -141,9 +139,7 @@ class CheckDefinition:
     deep: bool = False
 
 
-# ---------------------------------------------------------------------------
 # Registry
-# ---------------------------------------------------------------------------
 
 
 class CheckRegistry:
@@ -201,9 +197,7 @@ def register_check(
     _registry.register(definition, runner)
 
 
-# ---------------------------------------------------------------------------
-# Doctor context — loaded once per run_doctor invocation
-# ---------------------------------------------------------------------------
+# Doctor context
 
 
 class DoctorContext:
@@ -255,9 +249,7 @@ def _set_ctx(ctx: DoctorContext) -> None:
     _ctx.doctor_context = ctx
 
 
-# ---------------------------------------------------------------------------
 # Execution engine
-# ---------------------------------------------------------------------------
 
 
 def _topological_sort(checks: list[CheckDefinition]) -> list[CheckDefinition]:
@@ -448,7 +440,9 @@ def run_doctor(
             if entry is not None:
                 checks_to_run.append(entry[0])
     else:
-        checks_to_run = _registry.list_checks(category=category, production_only=False, deep=deep)
+        checks_to_run = _registry.list_checks(
+            category=category, production_only=production, deep=deep
+        )
 
     checks_to_run = _topological_sort(checks_to_run)
 
@@ -570,6 +564,7 @@ def run_doctor(
         paths_info["config_file"] = str(ctx.paths.config_file.path)
 
     plan: list[dict[str, Any]] = []
+    applied: list[dict[str, Any]] = []
     if fix_safe:
         if dry_run:
             fixes = get_safe_fix_plan(results)
@@ -578,7 +573,7 @@ def run_doctor(
                 for f in fixes
             ]
         else:
-            _apply_safe_fixes(results)
+            applied = _apply_safe_fixes(results)
 
     total_duration = (time.monotonic() - engine_start) * 1000
 
@@ -628,12 +623,11 @@ def run_doctor(
         remediation=all_remediation,
         paths=paths_info,
         safe_fix_plan=plan,
+        applied_fixes=applied,
     )
 
 
-# ---------------------------------------------------------------------------
 # Safe fixes
-# ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -698,9 +692,7 @@ def _apply_safe_fixes(results: list[CheckResult]) -> list[dict[str, Any]]:
     return applied
 
 
-# ---------------------------------------------------------------------------
 # Secret redaction
-# ---------------------------------------------------------------------------
 
 _SECRET_PATTERNS = ("secret", "password", "token", "key", "credential")
 
@@ -720,9 +712,7 @@ def redact_details(details: dict[str, Any]) -> dict[str, Any]:
     return redacted
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _make_result(**kw: Any) -> CheckResult:
@@ -799,13 +789,7 @@ def _is_sqlite() -> bool:
         return False
 
 
-# ===================================================================
-# CHECK IMPLEMENTATIONS
-# ===================================================================
-
-# ---------------------------------------------------------------------------
-# H3 — Installation and configuration checks
-# ---------------------------------------------------------------------------
+# Installation and configuration checks
 
 
 def _check_package_version(**kwargs: Any) -> CheckResult:
@@ -1137,9 +1121,7 @@ def _check_stale_metadata(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
-# ---------------------------------------------------------------------------
-# H4 — Filesystem and capacity checks
-# ---------------------------------------------------------------------------
+# Filesystem and capacity checks
 
 
 def _check_required_directories(**kwargs: Any) -> CheckResult:
@@ -1531,9 +1513,7 @@ def _check_legacy_remnants(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
-# ---------------------------------------------------------------------------
-# H5 — Database and migration checks
-# ---------------------------------------------------------------------------
+# Database and migration checks
 
 
 def _check_database_connectivity(**kwargs: Any) -> CheckResult:
@@ -1565,22 +1545,32 @@ def _check_migration_head(**kwargs: Any) -> CheckResult:
         from app.services.operations.database import get_migration_status
 
         result = get_migration_status()
-        if result.ok:
+        if not result.ok:
             return _make_result(
                 **kwargs,
-                status=CheckStatus.PASS,
+                status=CheckStatus.FAIL,
                 summary=result.summary,
-                details={
-                    "current_head": result.current_head,
-                    "pending_count": result.pending_count,
-                },
+                details=result.details,
+                remediation=result.remediation,
+            )
+        details = {
+            "current_head": result.current_head,
+            "pending_count": result.pending_count,
+        }
+        pending = result.pending_count or 0
+        if pending:
+            return _make_result(
+                **kwargs,
+                status=CheckStatus.FAIL,
+                summary=f"Migration head is not current; {pending} migration(s) pending.",
+                details=details,
+                remediation=["Run `devlog db migrate`."],
             )
         return _make_result(
             **kwargs,
-            status=CheckStatus.FAIL,
+            status=CheckStatus.PASS,
             summary=result.summary,
-            details=result.details,
-            remediation=result.remediation,
+            details=details,
         )
     except Exception as e:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
@@ -1818,9 +1808,7 @@ def _check_backend_features(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
-# ---------------------------------------------------------------------------
-# H6 — Application assets and themes
-# ---------------------------------------------------------------------------
+# Application assets and themes
 
 
 def _check_frontend_manifest(**kwargs: Any) -> CheckResult:
@@ -2068,9 +2056,7 @@ def _check_external_theme_dir(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
-# ---------------------------------------------------------------------------
-# H7 — Dependency and integration checks
-# ---------------------------------------------------------------------------
+# Dependency and integration checks
 
 
 def _check_redis_connectivity(**kwargs: Any) -> CheckResult:
@@ -2575,9 +2561,7 @@ def _check_storage_s3_probe(**kwargs: Any) -> CheckResult:
         )
 
 
-# ---------------------------------------------------------------------------
-# H8 — Deployment and service checks
-# ---------------------------------------------------------------------------
+# Deployment and service checks
 
 
 def _check_deployment_mode(**kwargs: Any) -> CheckResult:
@@ -2871,7 +2855,7 @@ def _check_process_version(**kwargs: Any) -> CheckResult:
                     **kwargs,
                     status=CheckStatus.PASS,
                     summary="systemd service environment available",
-                    details={"env_output": result.stdout.strip()[:200]},
+                    details={"environment_configured": True},
                 )
         except (FileNotFoundError, subprocess.TimeoutExpired):
             pass
@@ -2923,9 +2907,7 @@ def _check_image_match(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
-# ---------------------------------------------------------------------------
-# H9 — Backup readiness checks
-# ---------------------------------------------------------------------------
+# Backup readiness checks
 
 
 def _check_backup_directory(**kwargs: Any) -> CheckResult:
@@ -3130,9 +3112,7 @@ def _check_backup_path_nesting(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
-# ---------------------------------------------------------------------------
-# H10 — Security checks
-# ---------------------------------------------------------------------------
+# Security checks
 
 
 def _check_session_security(**kwargs: Any) -> CheckResult:
@@ -3242,9 +3222,7 @@ def _check_scheduler_owner(**kwargs: Any) -> CheckResult:
         return _error_result(kwargs["check_id"], kwargs["category"], kwargs["severity"], e)
 
 
-# ---------------------------------------------------------------------------
 # Register all checks
-# ---------------------------------------------------------------------------
 
 
 def _register_all_checks() -> None:
@@ -4109,9 +4087,7 @@ def _register_all_checks() -> None:
         register_check(defn, runner)
 
 
-# ---------------------------------------------------------------------------
 # Safe fix implementations
-# ---------------------------------------------------------------------------
 
 
 def _fix_create_missing_dirs(cr: CheckResult) -> tuple[bool, str]:
@@ -4215,6 +4191,5 @@ def _register_safe_fixes() -> None:
     register_safe_fix_runner("correct_permissions", _fix_correct_permissions)
 
 
-# Initialize on import
 _register_all_checks()
 _register_safe_fixes()

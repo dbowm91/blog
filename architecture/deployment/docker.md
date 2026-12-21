@@ -9,65 +9,73 @@ Multi-container Docker setup for production deployment.
 | `blog` | Custom | Main Flask app (Granian ASGI) |
 | `celery` | Custom | Celery worker |
 | `redis` | `redis:7-alpine` | Cache and message broker |
-| `nginx` | `nginx:alpine` | Reverse proxy (optional, `reverse-proxy` profile) |
+| `caddy` | `caddy:2-alpine` | Reverse proxy with automatic TLS (`reverse-proxy` profile) |
+| `nginx` | `nginx:alpine` | Alternative reverse proxy; requires hand-staged certificates (`nginx` profile) |
 | `backup` | Custom | One-shot database backup runner (scheduled externally or via APScheduler, not both) |
 
 ## Installation
 
-The installer (`scripts/install.sh`) supports Docker mode with `--docker`:
+`scripts/deploy.sh` is the canonical entry point for deploying the current checkout. Docker is the canonical path; `--native` deploys to a virtualenv and systemd for small hosts without Docker.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dbowm91/blog/main/scripts/install.sh | bash -s -- --docker
+./scripts/deploy.sh --docker --domain blog.example.com
+./scripts/deploy.sh --native --domain blog.example.com
 ```
 
-For native (non-Docker) installation, the installer uses a versioned release layout with atomic symlinks. Use `--system` (default, installs to `/opt/devlog`) or `--user` (installs to `~/.local/share/devlog`):
-
-```bash
-# System-wide
-curl -fsSL ... | bash -s -- --native --system
-
-# Per-user (XDG-compliant)
-curl -fsSL ... | bash -s -- --native --user
-```
-
-The installer handles code artifacts only (download, checksum verification, virtualenv creation, activation). Configuration, database setup, and admin creation are delegated to `devlog onboard` (see [installation.md](installation.md) for the full responsibility boundary).
+The release-based `scripts/install.sh` does not deploy a checkout. There are no published GitHub releases or tags, so its latest-release lookup finds no release. The `ghcr.io/dbowm91/blog:latest` image referenced by generated Compose output is not published either. Use `scripts/deploy.sh` for deployment that works today; see [installation.md](installation.md) for the release-installer boundary.
 
 ## Docker Compose Profiles
 
 | Profile | Services | Purpose |
 |---------|----------|---------|
-| `production` | `blog`, `celery`, `redis` | Core production stack (app on `127.0.0.1:5000`); does not terminate TLS |
-| `reverse-proxy` | `nginx` | Optional nginx reverse proxy — requires certificate configuration before use |
+| `production` | `blog`, `celery`, `redis` | Core production stack (app on `127.0.0.1:5000`) |
+| `reverse-proxy` | `caddy` | Caddy reverse proxy with automatic TLS from `CADDY_DOMAIN` |
+| `nginx` | `nginx` | Alternative reverse proxy with certificates staged in `./nginx/certs` |
 | `backup` | `backup` | Manual one-shot backup run; Compose does not schedule it |
+
+The `caddy` and `nginx` services both publish ports 80 and 443. Enable exactly one of them.
 
 ## Generated Compose Output
 
 `devlog deploy render --mode docker --target compose` renders a
 repository-compatible `docker-compose.yml` plus its non-secret
-`docker-compose.env` (mode `0600`). The generated stack uses the same services
-(`blog`, `celery`, `redis`, `nginx`, `backup`), profiles (`production`,
-`reverse-proxy`, `backup`), named volumes (`blog_data`, `blog_config`,
-`blog_logs`) and published image (`ghcr.io/dbowm91/blog:latest`) as
-`templates/docker/compose.yaml`. The repository root `docker-compose.yml`
-builds the same stack locally with `build: .`.
+`docker-compose.env` (mode `0600`). The generated stack has six services
+(`blog`, `celery`, `redis`, `caddy`, `nginx`, `backup`) and four profiles
+(`production`, `reverse-proxy`, `nginx`, `backup`). It uses the same named
+volumes (`blog_data`, `blog_config`, `blog_logs`) as
+`templates/docker/compose.yaml`. The generated `blog`, `celery` and `backup` services
+reference `ghcr.io/dbowm91/blog:latest`, which is not currently published.
+The repository root `docker-compose.yml` builds the current checkout locally
+with `build: .`; `scripts/deploy.sh` uses this checkout-based stack.
+
+Both Compose files declare the `internal` bridge network. `blog`, `celery`,
+`redis`, `caddy` and `nginx` attach to it; the one-shot `backup` service stays
+on Compose's default network. The `caddy` service (`caddy:2-alpine`) runs
+`caddy reverse-proxy --from https://${CADDY_DOMAIN:-localhost} --to blog:5000`,
+publishes ports 80 and 443, and does not declare `depends_on`. The `nginx`
+service is in its own `nginx` profile, mounts certificates from
+`${NGINX_CERT_DIR:-./nginx/certs}`, and also does not declare `depends_on`.
+These two proxy services both claim ports 80 and 443, so enable only one.
 
 APScheduler is embedded in `blog` through `ENABLE_SCHEDULER`; there is no
 separate scheduler service. `blog`, `celery` and `backup` load
-`docker-compose.env` for non-secret settings (including `ADMIN_EMAIL`,
-`RATE_LIMIT_STORAGE_URI`, `LOG_FILE_ENABLED` and SMTP/storage values), while
-secrets stay in the Compose project `.env` or process environment and are
-interpolated with required `${SECRET_KEY:?...}` and `${ADMIN_PASSWORD:?...}`
-references. `blog` and `celery` receive `DEVLOG_CONFIG=/etc/devlog/config.toml`
-and `DEVLOG_ENV_FILE=/etc/devlog/.env` and mount `blog_config` at `/etc/devlog`.
-The generated headers point at `devlog deploy render --mode <mode> --target
-compose`.
+`docker-compose.env` for non-secret settings, while secrets stay in the Compose
+project `.env` or process environment. `blog` and `celery` receive
+`DEVLOG_CONFIG=/etc/devlog/config.toml` and
+`DEVLOG_ENV_FILE=/etc/devlog/.env` and mount `blog_config` at `/etc/devlog`.
+The `celery` service has its own `celery -A app.celery_app inspect ping
+--timeout 5` health check; it does not inherit the web server's HTTP health
+check. The generated headers point at
+`devlog deploy render --mode <mode> --target compose`.
 
 Relative host mounts in the generated stack (`./nginx/...`, `./nginx/certs`,
 `./backups`, `./logs/nginx`) resolve from the Compose project directory. When
 the file is installed at `/etc/devlog/docker-compose.yml`, prepare those paths
-there or run Compose from a prepared project directory. The renderer's
-validators check structure; run `docker compose --profile production config`
-with the emitted env file and real secrets before starting the stack.
+there or run Compose from a prepared project directory. The validator requires
+the six service names, four profile names, volumes, network attachments,
+`docker-compose.env` reference and required secret interpolations. These are
+structural checks; run `docker compose config` with real secrets and the
+emitted env file before starting the stack.
 `devlog deploy install --mode docker --target compose` uses the atomic
 installer and managed manifest; lifecycle commands map `web` to `blog` and
 `worker` to `celery` (scheduler is unsupported in Docker because APScheduler
@@ -149,7 +157,7 @@ Located in `nginx/` subdirectory:
 - SSL termination using externally provisioned certificates
 - Health check endpoint proxy to `/health`
 
-The nginx service is **optional** and part of the `reverse-proxy` profile. The core production profile does not include nginx and keeps the app on `127.0.0.1:5000`. The generic static location proxies to `blog:5000`; Flask owns static paths and application media routes. nginx uses the longest `/static/uploads/` prefix for uploaded files, while the attachment regex remains eligible because the prefix is not marked `^~`. Both Compose files mount `${NGINX_CERT_DIR:-./nginx/certs}` read-only at `/etc/nginx/certs`, with `fullchain.pem` and `privkey.pem` required. For public deployment without the included profile, use an external reverse proxy (Caddy, nginx, Traefik, cloud load balancer) proxying to `http://127.0.0.1:5000`.
+The nginx service is **optional** and part of its own `nginx` profile. The `caddy` service is the `reverse-proxy` profile and is the automatic-TLS path; do not enable both because each publishes ports 80 and 443. The core production profile keeps the app on `127.0.0.1:5000`. The generic static location proxies to `blog:5000`; Flask owns static paths and application media routes. nginx uses the longest `/static/uploads/` prefix for uploaded files, while the attachment regex remains eligible because the prefix is not marked `^~`. Compose mounts `${NGINX_CERT_DIR:-./nginx/certs}` read-only at `/etc/nginx/certs`, with `fullchain.pem` and `privkey.pem` required in the staged cert directory. For public deployment without an included proxy, use an external reverse proxy proxying to `http://127.0.0.1:5000`.
 
 ### Brotli Configuration
 
@@ -164,9 +172,11 @@ migrations are part of the image. The container `CMD` runs `flask db upgrade` be
 starting Granian, so a fresh container has the schema applied — there is no manual
 `flask db upgrade` step and no manual database creation.
 
-The `celery` service depends on the `blog` service reaching the `healthy` state
-(`depends_on: blog: condition: service_healthy`), so workers never start against a
-database whose schema has not been applied yet.
+The `celery` service depends on `blog` reaching the `healthy` state
+(`depends_on: blog: condition: service_healthy`), so workers do not start before
+the web container has applied the schema. Celery has its own health check,
+`celery -A app.celery_app inspect ping --timeout 5`; it no longer inherits the
+web image's HTTP health check, which a worker cannot pass.
 
 ## Writable Directories
 
@@ -221,7 +231,7 @@ Additional config when Flask app context is available (the `init_celery()` branc
 - `task_acks_late=True` — Acknowledge tasks after execution (not before)
 - `task_reject_on_worker_lost=True` — Re-queue task if worker crashes
 
-**Important**: The Celery worker runs with `--concurrency=1` (see `docker-compose.yml:66`). This single-concurrency setting ensures:
+**Important**: The Celery worker runs with `--concurrency=1` (see `docker-compose.yml:96`). This single-concurrency setting ensures:
 - Newsletter emails are sent in order without duplication
 - Webhook delivery is serialized
 
@@ -246,7 +256,7 @@ For coordinated multi-worker deployments, consider:
 
 ## APScheduler Multi-Container Limitations
 
-APScheduler uses `filelock.FileLock` with `timeout=0` (see `app/scheduler.py:76`). This lock mechanism only works on a single machine and does not provide cross-machine coordination.
+APScheduler uses `filelock.FileLock` with `timeout=0` (see `send_daily_newsletter()` and `cleanup_expired_subscribers()` in `app/scheduler.py`). This lock mechanism only works on a single machine and does not provide cross-machine coordination.
 
 **Problem:** When running multiple container replicas:
 - Each container runs its own APScheduler instance

@@ -109,8 +109,7 @@ def test_the_panes_are_glass(aurora):
 
 
 def test_the_chrome_draws_the_skin_s_own_glyphs(aurora):
-    """The navigator's marks are Aurora's, and they are the rounded ones.
-    """
+    """The navigator's marks are Aurora's, and they are the rounded ones."""
     marks = aurora.evaluate(
         """() => {
       const uses = Array.from(document.querySelectorAll('.shell-tree-icon use'))
@@ -133,6 +132,7 @@ def test_the_two_grounds_are_two_grounds(aurora):
     """The skin carries both schemes, so the light ground is Aurora's
     paper and not the theme's.
     """
+
     def read():
         return aurora.evaluate(
             """() => {

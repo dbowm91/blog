@@ -113,6 +113,9 @@ class DeploymentContext:
         meta_path = paths.installation_metadata.path
         if meta_path.exists():
             metadata = InstallationMetadata.load(meta_path)
+            metadata_paths = RuntimePaths.from_metadata(meta_path)
+            if metadata_paths is not None:
+                paths = metadata_paths
 
         return cls(
             mode=resolved_mode,

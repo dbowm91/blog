@@ -2,7 +2,7 @@
    Every colour here is a theme token; a project that scopes a theme
    overrides those tokens on `.project-scope` and nothing else. */
 
-/* --- Directory --- */
+/* Directory */
 
 .projects-index-heading {
     font-size: 1.75rem;
@@ -96,7 +96,7 @@
     color: var(--text-secondary);
 }
 
-/* --- Landing page shell --- */
+/* Landing page shell */
 
 .project-scope {
     display: block;
@@ -128,7 +128,7 @@
     display: block;
 }
 
-/* --- Shared landing parts --- */
+/* Shared landing parts */
 
 .project-header {
     margin-bottom: var(--space-lg);
@@ -179,7 +179,7 @@
     color: var(--text);
 }
 
-/* --- Hero --- */
+/* Hero */
 
 .project-hero {
     display: grid;
@@ -245,7 +245,7 @@
     margin-bottom: var(--space-2xl);
 }
 
-/* --- Feature grid --- */
+/* Feature grid */
 
 /* The feature grid is the product page's middle band: one card per feature,
    three across on a wide canvas and one on a narrow one. */
@@ -282,7 +282,7 @@
     margin: 0;
 }
 
-/* --- Gallery --- */
+/* Gallery */
 
 .project-screenshots {
     list-style: none;
@@ -302,7 +302,7 @@
     background: var(--bg-elevated);
 }
 
-/* --- Closing call to action --- */
+/* Closing call to action */
 
 /* The closing band repeats the project's own links, so the page ends on the
    call to action rather than on the last paragraph of the body. */
@@ -336,7 +336,7 @@
     margin-bottom: 0;
 }
 
-/* --- Documentation layout --- */
+/* Documentation layout */
 
 .project-docs-layout {
     display: grid;
@@ -484,7 +484,7 @@
     margin-top: var(--space-lg);
 }
 
-/* --- Terminal layout --- */
+/* Terminal layout */
 
 .project-terminal {
     padding: var(--space-md);
@@ -557,7 +557,7 @@
     }
 }
 
-/* --- Document layout ----------------------------------------------------
+/* Document layout
 
    The layout the shell renders a project in. It reads like the title block
    of a drawing sheet: a strip that names the project and the facts beside
@@ -981,7 +981,7 @@
     }
 }
 
-/* --- Shell layout -------------------------------------------------------
+/* Shell layout
 
    The shell layout presents a project as an engineering workspace: a bar
    for identity, a toolbar for metadata, the body in the middle and a
@@ -1306,7 +1306,7 @@
     }
 }
 
-/* --- The portfolio landing page ---------------------------------------
+/* The portfolio landing page
 
    The directory is the front door of the site: the counts, the categories
    and every published project, framed as a set of cards. Like the shell
@@ -1813,7 +1813,7 @@
     color: var(--text-secondary);
 }
 
-/* --- The arrival -------------------------------------------------------
+/* The arrival
 
    The projects page arrives the way the posts page does: each thing a
    little after the last, so the page settles into place rather than

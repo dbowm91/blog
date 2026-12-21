@@ -213,6 +213,53 @@ def test_deliver_single_webhook_task_skips_a_webhook_without_a_secret(db):
     assert stored.delivery_attempts == 1
 
 
+def test_deliver_single_webhook_task_records_a_final_status_for_a_blocked_delivery(
+    db, webhook_pair
+):
+    """A delivery blocked before the request leaves the event in a final failed state."""
+    from app.models import WebhookEvent
+    from app.tasks import deliver_single_webhook_task
+
+    webhook, event = webhook_pair
+    event_id = event.id
+    webhook_id = webhook.id
+
+    with patch("app.utils.is_safe_webhook_url", return_value=(False, "Blocked loopback IP")):
+        result = deliver_single_webhook_task.apply(args=(event_id, webhook_id))
+
+    assert result.get() is False
+    stored = db.session.get(WebhookEvent, event_id)
+    assert stored.failed_deliveries == 1
+    assert stored.delivery_status == "failed"
+    assert stored.delivered is False
+
+
+def test_deliver_single_webhook_task_persists_a_failure_for_one_of_two_webhooks(db, webhook_pair):
+    """A failure is persisted even when another webhook has not been tried yet."""
+    from app.models import Webhook, WebhookEvent
+    from app.tasks import deliver_single_webhook_task
+
+    webhook, event = webhook_pair
+    second = Webhook(
+        name="Second",
+        url="https://example.com/second",
+        event_type="post.created",
+    )
+    second.secret = "sectest"
+    db.session.add(second)
+    db.session.commit()
+    event_id = event.id
+    webhook_id = webhook.id
+
+    with patch("app.utils.is_safe_webhook_url", return_value=(False, "Blocked loopback IP")):
+        result = deliver_single_webhook_task.apply(args=(event_id, webhook_id))
+
+    assert result.get() is False
+    stored = db.session.get(WebhookEvent, event_id)
+    assert stored.failed_deliveries == 1
+    assert stored.delivery_status is None
+
+
 def test_deliver_single_webhook_task_retries_an_http_error(db, webhook_pair):
     from app.models import WebhookEvent
     from app.tasks import deliver_single_webhook_task

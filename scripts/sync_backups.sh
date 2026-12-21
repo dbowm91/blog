@@ -2,7 +2,6 @@
 # Off-site Backup Sync Script
 #
 # Syncs local backups to remote storage (S3, rclone-compatible, etc.)
-# Supports both Amazon S3 and any rclone-supported remote storage.
 #
 # Usage:
 #   ./scripts/sync_backups.sh                    # Interactive mode

@@ -55,7 +55,6 @@
    carries both schemes, so the skin is a complete design system in two
    grounds rather than a recolouring of someone else's. */
 
-/* --- The palette -------------------------------------------------------- */
 
 /* The dark ground. A midnight navy rather than a black: the wash is laid
    over it, and a wash over a black reads as a stain while the same wash
@@ -95,7 +94,6 @@
     --radius-lg: 6px;
     --radius-sm: 3px;
 
-    /* The ground's ink. */
     --bg: var(--cb-ground);
     --bg-surface: var(--cb-panel);
     --bg-elevated: var(--cb-raised);
@@ -215,7 +213,6 @@
     --cb-star: var(--cb-gold-deep);
 }
 
-/* --- The ground --------------------------------------------------------- */
 
 /* The dark ground: a fine blueprint grid over the navy, one broad azure
    wash from the upper left, and a low teal counter-glow to the right.
@@ -246,7 +243,7 @@
     background-position: 0 0, 0 0, 0 0, 0 0;
 }
 
-/* --- The laminate ------------------------------------------------------- */
+/* The laminate */
 
 /* The panes are tinted laminate: a coloured film of cobalt laid over the
    ground, with a blur that saturates what it carries so that the blue in
@@ -273,7 +270,6 @@
     --glass-tile: color-mix(in srgb, var(--cb-paper-raised) 90%, transparent);
 }
 
-/* --- The type ----------------------------------------------------------- */
 
 /* Three voices: the interface, the display headings and the code. */
 .public-shell.cobalt-skin {
@@ -282,7 +278,6 @@
     --cb-display: 'Cascadia Code', 'Fira Code', ui-monospace, monospace;
 }
 
-/* --- The scrollbar ------------------------------------------------------ */
 
 /* Thin, and coloured to the accent. The colour has to be set on the
    elements rather than on the shell: the base sheet hands every element
@@ -315,7 +310,6 @@
     background-clip: padding-box;
 }
 
-/* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is a pane, and the hairline under it is the one bright
    line in the chrome. */
@@ -423,7 +417,6 @@
     color: var(--text);
 }
 
-/* --- The toolbar -------------------------------------------------------- */
 
 /* The toolbar is a pane. Its label is a small uppercase word in the code
    face, which is the one voice the toolbar speaks in. */
@@ -577,7 +570,6 @@
     transform: translateY(-1px);
 }
 
-/* --- The navigator ------------------------------------------------------ */
 
 .public-shell.cobalt-skin .shell-tree {
     border-right: 1px solid var(--glass-edge);
@@ -704,7 +696,6 @@
     color: var(--text-dim);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 .public-shell.cobalt-skin .shell-properties {
     border-left: 1px solid var(--glass-edge);
@@ -839,7 +830,6 @@
     color: var(--text-caption);
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 .public-shell.cobalt-skin .shell-statusbar {
     border-top: 1px solid var(--glass-edge);
@@ -905,7 +895,6 @@
     color: var(--text);
 }
 
-/* --- The overlays ------------------------------------------------------- */
 
 /* The scrim over the page when the navigator is out on a narrow window.
 
@@ -980,7 +969,6 @@
     color: var(--text-dim);
 }
 
-/* --- The page ----------------------------------------------------------- */
 
 .public-shell.cobalt-skin .shell-main {
     background: transparent;
@@ -1234,7 +1222,6 @@
    dim role would put it under the floor wherever the azure wash is
    strongest, and the breadcrumb is content, not chrome. */
 
-/* --- The inventory ------------------------------------------------------ */
 
 /* A category chip wears its own colour as a tint, with the ground's ink
    on it. The tint is held at twelve per cent so that the colour still
@@ -1309,7 +1296,6 @@
     color: var(--text-on-accent);
 }
 
-/* --- The project page --------------------------------------------------- */
 
 .public-shell.cobalt-skin .project-sheet {
     background: var(--bg-surface);
@@ -1385,7 +1371,6 @@
     color: var(--text);
 }
 
-/* --- The focus ---------------------------------------------------------- */
 
 /* The focus ring is the accent, and it is a halo rather than a hard
    outline, so that the control it belongs to is lit rather than boxed.
@@ -1403,7 +1388,6 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--cb-azure) 26%, transparent);
 }
 
-/* --- The icons ---------------------------------------------------------- */
 
 /* The glyph takes the colour of the thing it belongs to, and it is never
    larger than the row that holds it. The marks are filled silhouettes,
@@ -1416,7 +1400,6 @@
     overflow: visible;
 }
 
-/* --- The motion --------------------------------------------------------- */
 
 /* Small, eased, and never on anything that moves the layout. */
 .public-shell.cobalt-skin .shell-tree-item,

@@ -20,6 +20,22 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**One-command deployment**
+- `scripts/deploy.sh` deploys the current checkout onto a server. `--docker`
+  builds and starts the Compose stack, `--native` installs a virtualenv, the
+  service account, the configuration and the systemd units. Both paths
+  generate the secrets that are missing, wait for `/health` to answer and
+  print the public URL, the admin URL and where the credentials live
+- `--domain NAME` adds Caddy with automatic TLS in the Compose path, and
+  installs the rendered Caddyfile on the host in the native path
+- `--dry-run` prints the plan and changes nothing
+
+**Caddy in the Compose stack**
+- A `caddy` service terminates TLS with automatic certificates for
+  `CADDY_DOMAIN` and proxies to the blog. It sits in the `reverse-proxy`
+  profile; the `nginx` service, which needs hand-staged certificates, moved
+  to its own `nginx` profile so the two never claim port 80 together
+
 **Threaded replies**
 - Comments already carried a `parent_id` and the post page already drew the
   thread, but nothing on the page let a reader answer a comment. A comment now
@@ -613,7 +629,7 @@ accumulated for the current version. When the first release is tagged, move the
   the share label and the sidebar headings
 
 **Halloy theme system**
-- 50 bundled Halloy `.toml` themes, with the root `themes/` directory acting
+- 56 bundled Halloy `.toml` themes, with the root `themes/` directory acting
   as the authoring catalogue
 - Typed theme model (`BlogTheme`) of 52 colour tokens — 43 `RGB` and 9
   `RGBA` — emitting 52 CSS custom properties and 40 backwards-compatible
@@ -633,7 +649,7 @@ accumulated for the current version. When the first release is tagged, move the
 - Standalone `devlog` operator CLI: `config`, `admin`, `db`, `themes`,
   `backup`, `data`, `media`, `onboard`, `paths`, `deploy`, `doctor`, and the
   `start` / `stop` / `restart` / `status` / `logs` lifecycle commands
-- `devlog doctor` diagnostics: 76 checks across 20 categories, with parallel
+- `devlog doctor` diagnostics: 78 checks across 20 categories, with parallel
   execution, category filtering and safe fixes
 - Filesystem layout system with install modes, legacy discovery and a
   migration planner/executor
@@ -655,7 +671,51 @@ accumulated for the current version. When the first release is tagged, move the
 - Health endpoints: unauthenticated basic `/health` and secret-gated
   detailed mode, plus an opt-in Prometheus `/metrics` endpoint
 
+
 ### Changed
+
+**Deployment moved to one script**
+- The Compose stack is the canonical deployment and the native install stays
+  available for small hosts without Docker, but both are driven by
+  `scripts/deploy.sh` instead of by hand-written `.env` edits
+- `docker compose up -d` without a profile used to start nothing and exit 0.
+  The deploy script writes `COMPOSE_PROFILES` into `.env`, so the stack
+  starts with a plain `docker compose up -d`
+- The proxy services no longer declare `depends_on` for the blog service.
+  The dependency crossed a profile boundary and made `--profile`
+  `reverse-proxy` fail with `service nginx depends on undefined service`
+- **One owner loads the env file.** `run.py` called a bare `load_dotenv()`,
+  which looked for a `.env` by walking up from the source tree and ignored
+  `DEVLOG_ENV_FILE`, while `app/config_legacy.py` loaded the file the resolver
+  had selected. Two entry points could therefore read two different files.
+  `app/config/paths.py` now owns the loading as well as the resolution:
+  `load_env_file_into_environment()` resolves the env file and puts it into the
+  process environment, and both `run.py` and `app/config_legacy.py` go through
+  it. A variable already exported in the environment still wins over the file
+- **Malformed integer configuration could abort startup.** Invalid values for
+  `database_pool_size`, `database_max_overflow`, `database_pool_recycle` and
+  `proxy_count` now log a warning and use their dataclass defaults instead of
+  raising an uncaught `ValueError`.
+- **The upload-size error handler repeated the redirect guard's section check.**
+  `handle_large_request()` now passes `/admin` directly to `safe_redirect_url()`,
+  which already falls back to the public index when the referrer is outside the
+  admin section.
+- **An interrupted followed command could leave its child unreaped.** After
+  `follow_command()` kills a child that outlives the termination grace period,
+  it now waits for that process to exit.
+- **Site-data import re-synced posts it had skipped.** `import_site_data()` now
+  synchronizes FTS only for posts it creates; `db.rebuild_fts` remains the
+  explicit doctor safe-fix for a drifted index.
+- The **legacy configuration module now resolves `.env` the same way the typed
+  loader does.** `app/config_legacy.py` used to call `load_dotenv()` with no
+  path, which found a `.env` by walking up from the source tree rather than
+  from the working directory, and ignored `DEVLOG_ENV_FILE` entirely. It now
+  resolves the env file through `resolve_env_file_path()` in
+  `app/config/paths.py` — the `--env-file` argument, then `DEVLOG_ENV_FILE`,
+  then the system, XDG and home paths, then the working-directory `.env` —
+  so the legacy globals, the typed loader and the operator CLI all read the
+  same file. A deployment that exports `DEVLOG_ENV_FILE` is unaffected; a
+  checkout that relied on a `.env` above the source tree no longer finds one
 
 - The **tag chip stopped being a button.** A tag is a name, and a name is
   not a target: the 44px minimum belongs to a finger, and it was being paid
@@ -1030,9 +1090,144 @@ accumulated for the current version. When the first release is tagged, move the
 ### Removed
 
 - The sidebar's duplicate "Recent posts" list, and the query behind it
+- The legacy `ADMIN_RATE_LIMITS` constant was removed from
+  `app/config_legacy.py`.
+- The admin rate-limiting API (`AdminRateLimiter`, `get_rate_limit_key()`,
+  `get_admin_id()` and `admin_rate_limiter`) was removed from
+  `app/middleware/rate_limit.py`, which now exposes only `PUBLIC_READ_LIMIT`.
+- `ApiToken.has_scope()` was removed; API authorization now uses
+  `scope_allows()` in `app/routes/api/auth.py`.
+- `init_webhooks()` was removed from `app/webhooks.py`.
+- `CliContext.from_env()` was removed from `devlog_cli/context.py`.
+- `_safe_redirect_url()` was removed from `app/routes/public/posts.py`; callers
+  now use `safe_redirect_url()` in `app/routes/safe_redirect.py`.
+
 
 ### Fixed
 
+**The native deployment could not start the service**
+- Onboarding wrote `/etc/devlog/config.toml` as `root:root 0600`, but the unit
+  runs as the `devlog` account, so its `config check` preflight failed with
+  "Path '/etc/devlog/config.toml' is not readable" and `devlog-web.service`
+  restarted in a loop without ever serving a request. The deployment now
+  gives the service account group-read access to the configuration and to
+  the env file
+- A second run of the deployment failed on the second administrator, because
+  onboarding treated the existing account as an error. An account that is
+  already there is now a skip, which is what the onboarding documentation
+  promises for a repeated run
+- The installers created the virtualenv in a temporary directory and moved it
+  into place afterwards. Moving a virtualenv invalidates the shebang of every
+  script inside it, so the installed `devlog` launcher could not run. The
+  virtualenv is now created where it stays
+
+**A configuration advisory stopped the service from starting**
+- The systemd unit runs `devlog config check` before the service starts, and
+  the check reports warnings as a degraded exit code. A configuration that
+  carried an advisory — a missing administrator email, a base URL that still
+  points at localhost — therefore kept the unit from ever serving a request,
+  and it retried in a loop. `config check --allow-warnings` reports the
+  findings and exits successfully when there are no errors, and the unit uses
+  it. The default exit code is unchanged, so a pipeline that wants a warning to
+  fail the step still gets that
+
+**The command line could not find the env file of a system install**
+- `resolve_env_file_path()` looked for `devlog.env` in the XDG, home and system
+  locations, while the layout, the systemd units, the Compose stack and both
+  installers write `<config_dir>/.env`. On a server the CLI therefore ignored
+  `/etc/devlog/.env` unless `DEVLOG_ENV_FILE` was exported. The resolver uses
+  the `.env` spelling in every scope now, and the onboarding state lookup
+  delegates to it
+- The onboarding plan reported `.env` as the env file it was about to write
+  even in a system-scope run, where the file is `/etc/devlog/.env`
+- The command line resolved the configuration and the env file through the
+  working directory, the XDG and the home locations, but never through
+  `/etc/devlog`. On a server `devlog config check` and `devlog doctor` looked
+  for a configuration that was not there, and the operator had to name every
+  path. The command line now resolves in system scope when the host carries a
+  system installation
+
+**The Celery worker never reached Redis**
+- The published `.env.example` set `REDIS_URL=redis://localhost:6379/0`, so
+  Compose interpolated the host-local address into the containers instead
+  of the `redis` service. The worker retried `Connection refused` for ever
+  and the blog cached and rate-limited against a Redis that was not there.
+  The example file now leaves the value to Compose
+- The Celery service inherited the image's HTTP health check, so it was
+  reported unhealthy for the whole life of the container. The Compose files
+  now give the worker its own `celery inspect ping` probe
+
+**The systemd units asked for a directive systemd does not have**
+- The renderer wrote `Umask=0027`. Systemd spells it `UMask=`, and the
+  misspelling was ignored without a word, so the file mode mask was never
+  applied. The repository's own `systemd-analyze` test ignored the warning
+  instead of fixing it
+- A user-scope unit ran `devlog serve` with a bare command name. The user
+  manager searches its own PATH, which does not contain `~/.local/bin`, so
+  the unit could not start. The unit now carries an explicit PATH and
+  resolves the launcher through it
+- **The shipped nginx configuration did not parse.** The attachment location
+  used an unquoted regular expression with a `{32}` quantifier, and nginx reads
+  the `{` as the start of a block, so it compiled the pattern as
+  `^/static/uploads/([0-9a-f]` and refused the whole file with
+  `pcre2_compile() failed`. The compose service mounts `nginx/nginx.conf` and
+  `nginx/conf.d/blog.conf` into the container, so the proxy could not start.
+  The regex is quoted now, `validate_nginx_config()` reports an unquoted
+  location regex, and a test runs `nginx -t` over the two mounted files
+- **A migration plan called a file a conflict when it was the same file.**
+  `plan_migration()` marked a step `CONFLICT` whenever the target path
+  already existed, so a step whose source and target were the same path was
+  reported as "One or more target paths already exist; manual resolution
+  required" and `devlog paths migrate` exited `DEGRADED` (8) instead of
+  `SUCCESS`. Pinning `DEVLOG_ENV_FILE` to one file makes every installation
+  mode resolve to that file, which is how this surfaced. A source and target
+  that name the same path or the same directory are now a `SKIP`; a `CONFLICT`
+  still means a different file already sits at the target
+- **The daily newsletter left a database cursor open.** `send_daily_newsletter()`
+  handed `send_newsletter()` a lazy `ScalarResult` rather than a list. When the
+  recipient loop did not consume it — an early return, an exception, or a
+  caller that never iterates — the cursor stayed open on the session's
+  connection, and SQLite then refused the next statement that changed the
+  schema with "database table is locked". The query is materialised with
+  `.all()` now, matching the surrounding queries and `send_newsletter()`'s
+  documented "Generator or list" contract. The test fixture now closes its
+  connection in a `finally` block, so a single locked moment no longer leaks a
+  pooled connection and cascades into every later test
+- **The doctor applied its safe fixes and never said so.** `_apply_safe_fixes()`
+  returned the outcome of every fix and `run_doctor()` dropped it, so
+  `devlog doctor --fix-safe` printed "Safe fixes applied." whether or not
+  anything ran and whether or not it worked. `DoctorResult.applied_fixes`
+  now carries each fix's result, `to_dict()` emits it, and the command prints
+  what actually happened
+- **`devlog doctor --fix-safe` could not be previewed.** A dry run had no way
+  in from the command line. `--dry-run` now reaches `run_doctor()` and prints
+  the plan without applying it
+- **The doctor called a database with pending migrations healthy.**
+  `db.migration_head` returned PASS whenever the Alembic state could be read
+  at all, so an unapplied revision chain passed and the "Run `devlog db
+  migrate`" remediation could never be reached. The check fails when there
+  are pending revisions and reports how many
+- **The operations package imported the deploy names twice.**
+  `app/services/operations/__init__.py` carried the eight-name `deploy`
+  import block twice, so `__all__` listed each of them twice. The duplicate
+  block is gone
+- **`app.config_legacy` could not be imported on its own.** Importing it
+  first raised `ImportError: cannot import name '_env'`, because
+  `app/config/__init__.py` read the legacy globals while the legacy module
+  was still initialising. The package resolves them lazily now, and
+  `SchedulerConfig` — which `__all__` listed but never imported — is
+  actually exported
+- **The wheel check expected 52 themes in a catalogue of 56.**
+  `scripts/verify_theme_package.py` hardcoded the old count, so every built
+  wheel failed its own verification. It now takes the expected count from the
+  catalogue manifest inside the wheel
+- **The accessibility manifest no longer described the themes it covered.**
+  Three themes carried a contrast failure the manifest did not record, which
+  is what left the theme policy gate failing; 48 recorded pairs described
+  combinations the contrast checks no longer measure; and the per-theme
+  tiers disagreed with the tier the classifier computes. The manifest now
+  holds every measured finding with its ratio and rationale, and a test
+  compares it against live measurement so it cannot drift again
 - **Moderation rules stopped scanning at 4000 characters while comments could
   be 5000.** A keyword placed after the 4000th character was stored without
   being checked by any rule. Rules now scan up to the configured comment
@@ -1288,3 +1483,16 @@ accumulated for the current version. When the first release is tagged, move the
 - Constant-time comparison for API keys, CSRF tokens and health-check secrets
 - HTML sanitisation via `nh3` and CSS sanitisation via `tinycss2`
 - Webhook and backup secrets encrypted at rest with AES-256-GCM
+- **A redirect could leave the site.** The subscribe and skin-preview flows
+  redirected to the `Referer` header whenever it looked local, but the check
+  did not limit the scheme, so a `javascript:` or `data:` target was passed
+  through, and a backslash — which a browser turns into a separator — made
+  `/\example.com` look like a local path. `safe_redirect_url()` now accepts
+  only a relative reference or an `http`/`https` URL on the site's configured
+  authority, refuses any target containing a backslash, matches a section
+  prefix on a path-segment boundary so `/admin` no longer covers
+  `/administrator`, and caps how long a target may be. Absolute referrers are
+  compared with `site.base_url` by normalized origin — scheme, lower-cased
+  hostname and effective port — so host case and explicit default ports still
+  match. Percent-decoded paths starting with `//` or containing a backslash are
+  rejected, and the `MAX_REFERRER_LENGTH` limit remains 2048 characters.

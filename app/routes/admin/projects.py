@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from app.extensions import db
 from app.models import AdminAuditLog, Project
 from app.routes.admin import admin, admin_required
-from app.routes.admin.helpers import _save_image
+from app.routes.admin.helpers import _save_image, logger
 from app.routes.public.projects import render_project
 from app.services import projects as project_service
 from app.services.projects import (
@@ -37,6 +37,18 @@ def _audit(action: str, project: Project, details: str) -> None:
             ip_address=request.remote_addr,
         )
     )
+
+
+def _commit_audit(action: str, project: Project, details: str) -> bool:
+    """Record an audit entry and commit it, reporting whether it succeeded."""
+    _audit(action, project, details)
+    try:
+        db.session.commit()
+    except (IntegrityError, OperationalError):
+        db.session.rollback()
+        logger.error("Audit record failed: action=%s project_id=%d", action, project.id)
+        return False
+    return True
 
 
 def _status_choices() -> dict[str, str]:
@@ -210,8 +222,9 @@ def new_project() -> ResponseReturnValue:
             flash("Database error occurred. Please try again.", "error")
             return redirect(url_for("admin.projects_list"))
 
-    _audit("project.create", project, f"Project '{project.title}' created")
-    db.session.commit()
+    if not _commit_audit("project.create", project, f"Project '{project.title}' created"):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.projects_list"))
 
     flash(f"Project '{project.title}' created.", "success")
     return redirect(url_for("admin.projects_list"))
@@ -303,8 +316,9 @@ def edit_project(project_id: int) -> ResponseReturnValue:
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.projects_list"))
 
-    _audit("project.update", project, f"Project '{project.title}' updated")
-    db.session.commit()
+    if not _commit_audit("project.update", project, f"Project '{project.title}' updated"):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.projects_list"))
 
     flash(f"Project '{project.title}' updated.", "success")
     return redirect(url_for("admin.projects_list"))
@@ -364,7 +378,11 @@ def delete_project(project_id: int) -> ResponseReturnValue:
             ip_address=request.remote_addr,
         )
     )
-    db.session.commit()
+    try:
+        db.session.commit()
+    except (IntegrityError, OperationalError):
+        db.session.rollback()
+        logger.error("Audit record failed: action=project.delete project_id=%d", target_id)
 
     flash(f"Project '{title}' deleted.", "success")
     return redirect(url_for("admin.projects_list"))
@@ -394,13 +412,14 @@ def set_project_featured(project_id: int) -> ResponseReturnValue:
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.projects_list"))
 
-    _audit(
+    if not _commit_audit(
         "project.feature" if project.featured else "project.unfeature",
         project,
         f"Project '{project.title}' "
         f"{'added to' if project.featured else 'removed from'} the shortlist",
-    )
-    db.session.commit()
+    ):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.projects_list"))
 
     if project.featured:
         flash(f"'{project.title}' is now featured.", "success")
@@ -438,12 +457,13 @@ def set_project_published(project_id: int) -> ResponseReturnValue:
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.projects_list"))
 
-    _audit(
+    if not _commit_audit(
         "project.publish" if project.published else "project.unpublish",
         project,
         f"Project '{project.title}' {'published' if project.published else 'unpublished'}",
-    )
-    db.session.commit()
+    ):
+        flash("Database error occurred. Please try again.", "error")
+        return redirect(url_for("admin.projects_list"))
 
     if project.published:
         flash(f"Project '{project.title}' is now published.", "success")

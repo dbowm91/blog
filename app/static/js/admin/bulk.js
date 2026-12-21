@@ -1,5 +1,4 @@
 export function initBulk() {
-    // --- Bulk Select All ---
     const selectAllCheckbox = document.getElementById('select-all');
     if (selectAllCheckbox) {
         const getCheckboxes = () => Array.from(document.querySelectorAll('.bulk-checkbox'));

@@ -21,6 +21,21 @@ from app.services.operations.doctor import (
 )
 
 
+def _migration_status(*, current_head: str, pending_count: int | None):
+    from app.services.operations.results import MigrationStatusResult
+
+    return MigrationStatusResult(
+        ok=True,
+        code="db.migration.status",
+        summary=f"Current migration head: {current_head}"
+        if current_head
+        else "No migration has been applied to this database.",
+        current_head=current_head,
+        pending_count=pending_count,
+        details={"pending_count": pending_count},
+    )
+
+
 # ---------------------------------------------------------------------------
 # CheckRegistry tests
 # ---------------------------------------------------------------------------
@@ -352,11 +367,28 @@ class TestDatabaseChecks:
             assert result.checks[0].status == CheckStatus.PASS
             assert "connected" in result.checks[0].summary.lower()
 
-    def test_db_migration_head(self, app, db):
+    def test_db_migration_head(self, app, db, monkeypatch):
+        monkeypatch.setattr(
+            "app.services.operations.database.get_migration_status",
+            lambda: _migration_status(current_head="", pending_count=49),
+        )
         with app.app_context():
             result = run_doctor(check_ids=["db.migration_head"])
-            assert result.checks[0].status == CheckStatus.PASS
-            assert "head" in result.checks[0].summary.lower()
+            check = result.checks[0]
+            assert check.status == CheckStatus.FAIL
+            assert "head" in check.summary.lower()
+            assert check.details["pending_count"] == 49
+            assert any("devlog db migrate" in line for line in check.remediation)
+
+    def test_db_migration_head_passes_when_the_head_is_current(self, app, db, monkeypatch):
+        monkeypatch.setattr(
+            "app.services.operations.database.get_migration_status",
+            lambda: _migration_status(current_head="abc123", pending_count=0),
+        )
+        with app.app_context():
+            result = run_doctor(check_ids=["db.migration_head"])
+        assert result.checks[0].status == CheckStatus.PASS
+        assert result.checks[0].details["pending_count"] == 0
 
     def test_db_integrity(self, app, db):
         with app.app_context():
@@ -1099,6 +1131,81 @@ class TestDryRunSafeFixes:
             assert isinstance(result.safe_fix_plan, list)
 
 
+class TestAppliedSafeFixes:
+    def test_dry_run_leaves_applied_fixes_empty(self, app, db):
+        with app.app_context():
+            result = run_doctor(check_ids=["fs.required_dirs"], fix_safe=True, dry_run=True)
+            assert result.applied_fixes == []
+
+    def test_to_dict_exposes_applied_fixes(self, app, db):
+        with app.app_context():
+            result = run_doctor(check_ids=["pkg.version"])
+            payload = result.to_dict()
+            assert "applied_fixes" in payload
+            assert payload["applied_fixes"] == []
+
+    def test_apply_safe_fixes_reports_the_outcome(self):
+        from app.services.operations.doctor import (
+            _SAFE_FIX_RUNNERS,
+            _SAFE_FIXES,
+            _apply_safe_fixes,
+            register_safe_fix_runner,
+        )
+
+        register_safe_fix("fix.quality_report", "Report a fix outcome", "test.quality_report")
+        register_safe_fix_runner(
+            "fix.quality_report", lambda cr: (True, "reported by the test runner")
+        )
+        try:
+            cr = CheckResult(
+                "test.quality_report",
+                "filesystem",
+                "warn",
+                "recommended",
+                "needs attention",
+                safe_fix_id="fix.quality_report",
+            )
+            applied = _apply_safe_fixes([cr])
+            assert len(applied) == 1
+            assert applied[0]["fix_id"] == "fix.quality_report"
+            assert applied[0]["check_id"] == "test.quality_report"
+            assert applied[0]["ok"] is True
+            assert applied[0]["detail"] == "reported by the test runner"
+        finally:
+            _SAFE_FIXES.pop("fix.quality_report", None)
+            _SAFE_FIX_RUNNERS.pop("fix.quality_report", None)
+
+    def test_apply_safe_fixes_records_a_raising_runner(self):
+        from app.services.operations.doctor import (
+            _SAFE_FIX_RUNNERS,
+            _SAFE_FIXES,
+            _apply_safe_fixes,
+            register_safe_fix_runner,
+        )
+
+        def _boom(cr):
+            raise RuntimeError("runner exploded")
+
+        register_safe_fix("fix.quality_boom", "Raise while fixing", "test.quality_boom")
+        register_safe_fix_runner("fix.quality_boom", _boom)
+        try:
+            cr = CheckResult(
+                "test.quality_boom",
+                "filesystem",
+                "warn",
+                "recommended",
+                "needs attention",
+                safe_fix_id="fix.quality_boom",
+            )
+            applied = _apply_safe_fixes([cr])
+            assert len(applied) == 1
+            assert applied[0]["ok"] is False
+            assert "RuntimeError" in applied[0]["detail"]
+        finally:
+            _SAFE_FIXES.pop("fix.quality_boom", None)
+            _SAFE_FIX_RUNNERS.pop("fix.quality_boom", None)
+
+
 class TestPathsInOutput:
     def test_paths_populated(self, app, db):
         with app.app_context():
@@ -1239,7 +1346,13 @@ class TestStaleMigrationScenarios:
     def test_migration_head_check(self, app, db):
         with app.app_context():
             result = run_doctor(check_ids=["db.migration_head"])
-            assert result.checks[0].status in ("pass", "warn")
+            check = result.checks[0]
+            pending = check.details.get("pending_count") or 0
+            if pending:
+                assert check.status == CheckStatus.FAIL
+                assert any("devlog db migrate" in line for line in check.remediation)
+            else:
+                assert check.status == CheckStatus.PASS
 
 
 class TestSchedulerScenarios:

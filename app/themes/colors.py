@@ -215,7 +215,7 @@ def _hsl_to_rgb(h: float, s: float, lightness: float) -> RGB:
             _coerce_byte(round(value * 255)),
         )
 
-    q = lightness + s - lightness * s if lightness < 0.5 else lightness + s - lightness * s
+    q = lightness * (1 + s) if lightness < 0.5 else lightness + s - lightness * s
     p = 2 * lightness - q
     r = hue_to_rgb(p, q, h + 1 / 3)
     g = hue_to_rgb(p, q, h)

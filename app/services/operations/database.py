@@ -121,32 +121,85 @@ def rebuild_search_index() -> SearchRebuildResult:
     )
 
 
+def _applied_revisions(script, head: str) -> set[str]:
+    """Every revision the given head already includes, branches included."""
+    applied: set[str] = set()
+    stack = [head]
+    while stack:
+        current = stack.pop()
+        if not current or current in applied:
+            continue
+        applied.add(current)
+        revision = script.get_revision(current)
+        if revision is None:
+            continue
+        down = revision.down_revision
+        if isinstance(down, (tuple, list)):
+            stack.extend(down)
+        elif down:
+            stack.append(down)
+    return applied
+
+
+def _migration_state() -> tuple[str, int | None]:
+    """Report the applied migration head and the number of unapplied revisions.
+
+    The count is None when Alembic cannot read the revision state, so the
+    caller says the count is unknown instead of claiming the database is
+    current.
+    """
+    try:
+        from alembic.runtime.migration import MigrationContext
+        from alembic.script import ScriptDirectory
+        from flask import current_app
+
+        extension = current_app.extensions.get("migrate")
+        if extension is None:
+            return "", None
+        script = ScriptDirectory.from_config(extension.migrate.get_config())
+        revisions = {revision.revision for revision in script.walk_revisions()}
+        applied: set[str] = set()
+        with extension.db.engine.connect() as connection:
+            context = MigrationContext.configure(connection)
+            heads = list(context.get_current_heads())
+        for head in heads:
+            applied |= _applied_revisions(script, head)
+        current_head = heads[0] if heads else ""
+        return current_head, len(revisions - applied)
+    except Exception as exc:
+        logger.warning("Could not read the migration state: %s", exc)
+        return "", None
+
+
 def get_migration_status() -> MigrationStatusResult:
     """Report current Alembic migration head and pending migrations.
 
     Requires application context.
     """
-    try:
-        from flask_migrate import current
-
-        head = current()
-    except Exception as e:
+    head, pending = _migration_state()
+    if pending is None:
         return MigrationStatusResult(
             ok=False,
             code="db.migration.status_error",
-            summary=f"Could not determine migration status: {e}",
-            current_head="",
-            pending_count=0,
-            details={"error": str(e)},
+            summary="Could not determine migration status.",
+            current_head=head,
+            pending_count=None,
+            details={"pending_count": None},
             remediation=["Ensure Flask-Migrate is configured and the database is initialized."],
         )
 
+    summary = (
+        f"Current migration head: {head}"
+        if head
+        else "No migration has been applied to this database."
+    )
     return MigrationStatusResult(
         ok=True,
         code="db.migration.status",
-        summary=f"Current migration head: {head}",
+        summary=summary,
         current_head=head,
-        pending_count=0,
+        pending_count=pending,
+        details={"pending_count": pending},
     )
 
 
@@ -166,7 +219,7 @@ def run_migrations() -> MigrationStatusResult:
             code="db.migration.failed",
             summary=f"Migration failed: {e}",
             current_head="",
-            pending_count=0,
+            pending_count=None,
             details={"error": str(e)},
             remediation=[
                 "Check migration files and database state.",
@@ -174,17 +227,18 @@ def run_migrations() -> MigrationStatusResult:
             ],
         )
 
-    try:
-        from flask_migrate import current
+    head, pending = _migration_state()
 
-        head = current()
-    except Exception:
-        head = "unknown"
-
+    summary = (
+        f"Migrations applied. Current head: {head}"
+        if head
+        else "Migrations applied. Current head: unknown"
+    )
     return MigrationStatusResult(
         ok=True,
         code="db.migration.applied",
-        summary=f"Migrations applied. Current head: {head}",
+        summary=summary,
         current_head=head,
-        pending_count=0,
+        pending_count=pending,
+        details={"pending_count": pending},
     )

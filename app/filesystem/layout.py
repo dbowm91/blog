@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 def _absolute(path: Path) -> Path:
@@ -233,7 +236,12 @@ def detect_mode(search_root: Path | None = None) -> ModeDetectionResult:
         candidates.append((InstallMode.DOCKER, "Docker container detected"))
 
     if os.environ.get("DEVLOG_MODE"):
-        candidates.append((InstallMode(os.environ["DEVLOG_MODE"]), "DEVLOG_MODE env var"))
+        try:
+            env_mode = InstallMode(os.environ["DEVLOG_MODE"])
+        except ValueError:
+            logger.warning("Ignoring unknown DEVLOG_MODE value: %r", os.environ["DEVLOG_MODE"])
+        else:
+            candidates.append((env_mode, "DEVLOG_MODE env var"))
 
     system_paths = [Path("/etc/devlog/config.toml"), Path("/var/lib/devlog")]
     for sp in system_paths:

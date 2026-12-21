@@ -43,46 +43,7 @@ SITE_LAYOUT_SHELL = "shell"
 SITE_LAYOUTS: tuple[str, ...] = (SITE_LAYOUT_CLASSIC, SITE_LAYOUT_SHELL)
 DEFAULT_SITE_LAYOUT = SITE_LAYOUT_CLASSIC
 
-# The shell offers the original glass chrome, the restrained pixel skin,
-# Pixel Horizon: the same pixel chrome with a purpose-drawn game-world
-# backdrop, Lucid: the cybrcore design system, which brings one
-# monospaced typeface, cut corners, hairline frames and a lit ground,
-# and Aurora: the modern design system, which lays soft washes of violet,
-# magenta and rose over a deep ground and dresses the chrome in glass,
-# and Ember: the warm instrument panel, which lays one ember glow over a
-# deep espresso ground and dresses the chrome in matte plates,
-# and Cobalt: the instrumentation panel, which rules a midnight navy
-# ground with a blueprint grid and dresses the chrome in tinted laminate,
-# and Basalt: the carbon panel, which weaves a twill over a carbon-black
-# ground, smokes the chrome in graphite and lets one machine green signal
-# carry every action,
-# and Meridian: the sunrise panel, which lays a warm gold wash over a deep
-# petrol ground, dresses the chrome in glass with a warm seam along its top
-# edge, and draws every mark twice — a faint fill and a firm outline,
-# and Glacier: the ice panel, which lays one cold wash of glacier blue over
-# a deep abyss ground, dresses the chrome in glass with a cold seam along
-# its top edge, and draws every mark twice — a hairline and its own echo,
-# and Cardinal: the red panel, which lays one hot wash of cardinal red over
-# a blackened oxblood ground, dresses the chrome in glass with a hot seam
-# along its top edge, and draws every mark twice in the same place — a
-# sleeve and the filament inside it,
-# and Verdant: the greenhouse panel, which lays one living green over a
-# deep pine ground, dresses the chrome in glass with a green seam along its
-# top edge, and draws every mark as a trace that ends in a pad,
-# and Citron: the press, which lays a citron ink over a warm ink-black
-# ground, dresses the chrome in printed card rather than glass, and prints
-# every mark twice — once in the lead ink and once in a second ink, a
-# little out of register,
-# and Tidemark: the survey sheet, which lays a tide-water teal over a
-# ruled ground, dresses the chrome in chart paper framed with a hairline,
-# and cuts every mark at the waterline, so that the part of the mark below
-# the water is printed in the water's own colour,
-# and Bindery: the bound book, which lays a near-black morocco cover over
-# a blind-tooled ground, dresses the chrome in boards with a silver line
-# along their top edge, and cuts every mark by a tide line - one drawing
-# printed twice, the half below the line in the lead ink.
-# The skin dresses the shell, so the classic layout keeps its own chrome
-# either way.
+# Skins dress the shell; the classic layout keeps its own chrome.
 SITE_SKIN_GLASS = "glass"
 SITE_SKIN_PIXEL = "pixel"
 SITE_SKIN_PIXEL_HORIZON = "pixel-horizon"

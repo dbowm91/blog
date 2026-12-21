@@ -120,7 +120,7 @@ class TestStepBuildConfig:
         result = step_build_config(ctx)
 
         assert result.ok is True
-        assert ctx.config is not None
+        assert ctx.config.version == 1
         assert ctx.config.app.title == "My Blog"
         assert result.details["title"] == "My Blog"
         assert result.details["base_url"] == "http://localhost:5000"
@@ -131,7 +131,7 @@ class TestStepBuildConfig:
         result = step_build_config(ctx)
 
         assert result.ok is True
-        assert ctx.config is not None
+        assert ctx.config.version == 1
         assert ctx.config.server.host == "0.0.0.0"
         assert ctx.config.server.debug is False
 
@@ -158,10 +158,14 @@ class TestStepVerifyAssets:
 
         result = step_verify_assets(ctx)
 
-        assert result.ok is False or result.ok is True
-        assert "details" in result.__dict__ or hasattr(result, "details")
-        for key in ["vite_manifest", "base_template", "themes_bundled", "migrations"]:
-            assert key in result.details
+        assert set(result.details) == {
+            "vite_manifest",
+            "base_template",
+            "themes_bundled",
+            "migrations",
+        }
+        assert all(isinstance(exists, bool) for exists in result.details.values())
+        assert result.ok is all(result.details.values())
 
     def test_warns_on_missing_assets(self, monkeypatch):
         original_exists = Path.exists
@@ -331,7 +335,8 @@ class TestRunStepsCollectInputs:
 
         results = run_steps(inp)
 
-        assert not results[-1].ok or all(r.ok for r in results)
+        assert [result.ok for result in results] == [True, True, True, False]
+        assert "Admin password is required" in results[-1].message
 
 
 class TestStepContext:

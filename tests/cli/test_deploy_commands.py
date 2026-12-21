@@ -114,6 +114,32 @@ class TestDeployRenderExitCodes:
         result = runner.invoke(main, ["deploy", "render", "--mode", "system"])
         assert result.exit_code != 0
 
+    @patch("app.services.operations.deploy.deploy_render")
+    def test_print_writes_content_to_stdout_in_human_mode(self, mock_render, runner):
+        from app.services.operations.deploy import DeployRenderResult
+
+        mock_render.return_value = DeployRenderResult(
+            ok=True,
+            code="deploy.render.ok",
+            summary="Rendered 1 file(s)",
+            files=[
+                {
+                    "target": "compose",
+                    "filename": "docker-compose.yml",
+                    "description": "Compose configuration",
+                    "content": "services:\n",
+                }
+            ],
+        )
+        result = runner.invoke(
+            main,
+            ["deploy", "render", "--mode", "docker", "--target", "compose", "--print"],
+        )
+
+        assert result.exit_code == 0
+        assert result.stdout == "--- compose: docker-compose.yml ---\nservices:\n"
+        assert result.stderr == "1 file(s) rendered for docker\n"
+
 
 class TestDeployInstallExitCodes:
     @patch("app.services.operations.deploy.deploy_install")

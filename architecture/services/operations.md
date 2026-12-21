@@ -67,7 +67,7 @@ changes only with a deliberate edit.
 | Media | `media.` | `media.scan.complete`, `media.cleanup.complete` |
 | Transfer | `export.` / `import.` | `export.success`, `import.valid`, `import.dry_run`, `import.success`, `import.unsupported_version` |
 | Themes | `themes.` | `themes.list`, `themes.validate.ok`, `themes.validate.not_found`, `themes.validate.parse_error`, `themes.validate.translation_error`, `themes.validate.too_large`, `themes.inspect.ok`, `themes.inspect.not_found`, `themes.refresh.ok`, `themes.paths`, `themes.accessibility.ok`, `themes.accessibility.error` |
-| Backup | `backup.` | `backup.create.ok`, `backup.create.failed`, `backup.create.db_not_found`, `backup.create.encryption_unavailable`, `backup.verify.ok`, `backup.verify.readable`, `backup.inspect.ok` |
+| Backup | `backup.` | `backup.create.ok`, `backup.create.failed`, `backup.create.db_not_found`, `backup.create.encryption_unavailable`, `backup.verify.ok`, `backup.verify.empty`, `backup.verify.invalid`, `backup.verify.not_found`, `backup.verify.unreadable`, `backup.inspect.ok` |
 | Deploy | `deploy.` / `lifecycle.` | `deploy.render.ok`, `deploy.render.context_error`, `deploy.install.ok`, `deploy.install.failed`, `deploy.install.no_files`, `deploy.check.clean`, `deploy.check.drift`, `lifecycle.status.ok`, `lifecycle.start.error`, `lifecycle.logs.ok` |
 | Onboarding | `onboard.` | `onboard.detect`, `onboard.plan`, `onboard.applied`, `onboard.resumed`, `onboard.resume.complete`, `onboard.resume.failed`, `onboard.resume.no_metadata` |
 | Doctor | `doctor.` | `doctor.ok`, `doctor.degraded`, `doctor.failed`, `doctor.engine_error` |
@@ -210,8 +210,7 @@ calls `run_migrations()` and `create_admin()` as onboarding steps.
 
 ## Doctor in the Operations Layer
 
-`app/services/operations/doctor.py` is the largest module in the package
-(4,078 lines). It contributes four things to the layer:
+`app/services/operations/doctor.py` is the largest module in the package. It contributes four things to the layer:
 
 1. **A check registry.** `CheckRegistry` maps a `CheckDefinition`
    (`check_id`, `category`, `description`, `severity`, `production_required`,
@@ -239,20 +238,20 @@ check that warns or fails gives `doctor.degraded` (exit 8); otherwise
 
 ### Check Categories
 
-76 checks are registered across 20 categories.
+78 checks are registered across 20 categories.
 
 | Category | Checks | Check IDs |
 |---|---|---|
 | installation | 5 | `pkg.version`, `install.metadata`, `install.release_symlink`, `install.config_path`, `install.stale_metadata` |
 | configuration | 3 | `config.load`, `config.validate`, `install.deprecated_keys` |
 | secrets | 3 | `secrets.secret_key`, `secrets.admin_password`, `install.secret_permissions` |
-| filesystem | 8 | `fs.required_dirs`, `fs.symlink_safety`, `fs.ownership`, `fs.writable`, `fs.type`, `fs.docker_uid`, `fs.stale_files`, `fs.legacy_remnants` |
+| filesystem | 9 | `fs.required_dirs`, `fs.symlink_safety`, `fs.ownership`, `fs.writable`, `fs.type`, `fs.docker_uid`, `fs.service_account`, `fs.stale_files`, `fs.legacy_remnants` |
 | database | 8 | `db.connectivity`, `db.migration_head`, `db.sqlite_integrity`, `db.path_match`, `db.wal_checkpoint`, `db.ownership`, `db.orphaned_migration`, `db.backend_features` |
 | search | 2 | `db.fts5`, `db.fts_health` |
 | assets | 3 | `assets.frontend_manifest`, `assets.referenced`, `assets.upload_serving` |
 | themes | 5 | `themes.bundled`, `themes.selected`, `themes.accessibility`, `themes.attribution`, `themes.external_dir` |
 | storage | 3 | `dep.storage`, `dep.storage_writable`, `dep.storage_s3_probe` |
-| email | 2 | `dep.smtp`, `dep.smtp_connect` |
+| email | 3 | `dep.smtp`, `dep.smtp_connect`, `admin.email` |
 | redis | 3 | `dep.redis`, `dep.redis_auth`, `dep.redis_db` |
 | celery | 4 | `dep.celery`, `dep.celery_workers`, `dep.celery_routing`, `dep.celery_version` |
 | scheduler | 4 | `dep.scheduler`, `dep.scheduler_stale`, `dep.scheduler_runs`, `dep.scheduler_owner` |
@@ -264,7 +263,7 @@ check that warns or fails gives `doctor.degraded` (exit 8); otherwise
 | capacity | 2 | `fs.disk_space`, `fs.inodes` |
 | security | 3 | `security.session`, `security.secrets`, `security.cookie` |
 
-Severity distribution: 6 `REQUIRED`, 27 `RECOMMENDED`, 43 `OPTIONAL`. Ten
+Severity distribution: 6 `REQUIRED`, 29 `RECOMMENDED`, 43 `OPTIONAL`. Ten
 checks additionally carry `production_required=True`, and two are deep checks
 (`db.sqlite_integrity`, `db.wal_checkpoint`) that are excluded unless `--deep`
 is passed.
@@ -275,10 +274,10 @@ Four safe fixes are registered.
 
 | Fix ID | Description | Emitted by |
 |---|---|---|
-| `create_missing_dirs` | Create missing runtime directories | `fs.required_dirs`, `backup.readiness`, `dep.storage_writable` |
+| `create_missing_dirs` | Create missing runtime directories | `fs.required_dirs`, `backup.readiness` |
 | `cleanup_stale_pid` | Remove PID files for dead processes | `deploy.pid` |
 | `rebuild_fts` | Rebuild the FTS5 search index | `db.fts5` |
-| `correct_permissions` | Set `.env` file to mode 600 | — |
+| `correct_permissions` | Set `.env` file to mode 600 | No check emits this fix |
 
 The allowlist is enforced in two places: `get_safe_fix_plan()` only returns
 fixes present in `_SAFE_FIXES`, and `_apply_safe_fixes()` only runs a fix that
@@ -302,34 +301,24 @@ password is missing or a step fails. Callers must catch these — both `app/cli.
 and `devlog_cli/commands/admin.py` do. Note that `ConflictError` is defined at
 the bottom of `admin.py`, after the functions that raise it.
 
-**`pending_count` is always zero.** `get_migration_status()` and
-`run_migrations()` both construct `MigrationStatusResult` with
-`pending_count=0`. Nothing in the layer computes the number of pending
-migrations, so the field is currently uninformative.
+**`pending_count` counts the unapplied revisions.** `get_migration_status()`
+and `run_migrations()` read the revision graph through Alembic, so the field
+reports how many migrations the database has not applied: zero at the head,
+the whole chain on an unmigrated database. It is `None` when Alembic cannot
+read the state, so the CLI reports an unknown count instead of a zero.
 
-**Import does not populate the FTS index.** In `import_site_data()`, the
-`sync_fts()` loop runs only for posts that already existed before the import
-(`if existing and post_data.get("tags")`), and the whole block sits inside
-`if imported_posts > 0:`. Newly imported posts are therefore never synced.
-Run `devlog db rebuild-search` after an import to make the new posts
-searchable.
 
 **`media.py` bypasses `commit_with_rollback()`.** `apply_orphaned_media_cleanup()`
 calls `db.session.commit()` directly, so a failure during that commit leaves
 the session without the rollback the layer convention provides. This is the
 only mutating service that does so.
 
-**`verify_backup()` reports `valid=True` for an unverifiable file.** When
-`_quick_verify()` cannot open the file as SQLite — the normal case for a
-compressed or encrypted backup — the function returns `ok=True`, `valid=True`
-and the code `backup.verify.readable` with a warning. `valid` means "readable",
-not "integrity confirmed"; only `backup.verify.ok` means the integrity check
-ran and passed.
+**`verify_backup()` uses the format-aware verifier.** Missing and unreadable
+files return `backup.verify.not_found` and `backup.verify.unreadable`; empty and
+invalid files return `backup.verify.empty` and `backup.verify.invalid`. It
+returns `ok=True`, `valid=True` and `backup.verify.ok` only when
+`verify_database_backup()` succeeds.
 
-**`app/services/operations/__init__.py` duplicates the `deploy` import block.**
-The same `try: from app.services.operations.deploy import ...` block appears
-twice, so `__all__` lists the eight deploy names twice. The package also does
-not re-export `doctor` or `results`; callers import those by module path.
 
 **`deploy.py` keeps its result classes local.** `DeployRenderResult`,
 `DeployInstallResult`, `DeployCheckResult` and `LifecycleResult` are defined in
@@ -341,24 +330,23 @@ are separate frozen dataclasses. `DoctorResult.to_dict()` nests the per-check
 list under `details.checks`, so a doctor payload is not shaped like the other
 results.
 
-**`run_doctor(production=True)` currently changes nothing.** The `production`
-argument is accepted but never read: `run_doctor()` always calls
-`list_checks(..., production_only=False)`, and the failure criterion is
-`severity == REQUIRED` regardless of mode. The `production_required=True` flag
-on ten check definitions is reachable only through
-`list_checks(production_only=True)`, which `run_doctor()` never calls. The
-`devlog doctor --production` flag therefore only echoes the per-check field
-into the JSON payload.
+**`run_doctor(production=True)` filters the check set.** It passes `production`
+to `_registry.list_checks(category=category, production_only=production,
+deep=deep)`, so `devlog doctor --production` selects checks marked
+`production_required=True`. The failure criterion remains `severity == REQUIRED`
+regardless of mode.
 
 **Doctor ordering is currently inert.** No check declares `prerequisites`, so
 `_topological_sort()` preserves registry order and `_batch_by_level()` places
-all 76 checks in a single level — that is, one fully parallel batch. The
+all 78 checks in a single level — that is, one fully parallel batch. The
 dependency machinery works but has no graph to act on today.
 
-**`correct_permissions` is registered but unreachable.** No check ever returns
-`safe_fix_id="correct_permissions"`, so `get_safe_fix_plan()` and
-`_apply_safe_fixes()` can never select it. `install.secret_permissions` does
-not advertise it.
+**The `rebuild_fts` safe fix is emitted by `db.fts5`; `correct_permissions` has
+no triggering check.** `_check_fts5_availability()` returns
+`safe_fix_id="rebuild_fts"` when the FTS5 index is missing, and
+`get_safe_fix_plan()` selects it from check results. `install.secret_permissions`
+has no `safe_fix_id`, and `_check_secret_permissions()` does not emit one, so no
+check currently selects `correct_permissions`.
 
 **Redaction is key-name based.** `redact_details()` masks a value only when
 its *key* contains `secret`, `password`, `token`, `key` or `credential`. A
@@ -385,21 +373,47 @@ paired `uploads_archive_path` in its details, and warns when S3 storage means
 remote bucket objects are not included. Uploads archive verification, listing,
 and restore are exposed through the `devlog backup` commands.
 
-**Documentation drift in `architecture/services/doctor.md`.** The category
-table in that document lists installation 6, secrets 4 and deployment 9
-(68 checks in total) against the 5 / 3 / 8 actually registered (76). The same
-document states that every safe fix "creates an audit record" — no audit
-record is written by `_apply_safe_fixes()` — and its JSON example shows a
-`paths` array per check and `targets`/`actions` keys in `safe_fix_plan`
-entries, none of which the code emits. The root `AGENTS.md` describes the
-doctor service as "76 check implementations across 14 categories"; the
-registry uses 20.
+## Fixed in the quality pass (2026-12-20)
 
-**`architecture/services/overview.md` module table is incomplete.** It lists
-seven modules and omits `deploy.py`, `onboard.py` and `doctor.py`. The root
-`AGENTS.md` "Operations services" row lists the same seven and omits the same
-three, while its separate "Doctor service" row lists the doctor module
-correctly.
+**Import populates the FTS index.** `import_site_data()` syncs every
+imported post into the FTS index. The old code synced only the posts that
+already existed before the import and carried tags, so newly imported posts
+stayed invisible to search.
+
+**The duplicated `deploy` import block is gone.**
+`app/services/operations/__init__.py` imports the deploy operations once and
+lists each name in `__all__` once. The package still does not re-export
+`doctor` or `results`; callers import those by module path.
+
+**`architecture/services/doctor.md` now matches the registry.** The category
+table lists the measured 78 checks across 20 categories with one row per
+category, and the JSON example reproduces the envelope that `to_dict()`
+actually emits: `details.paths` is the resolved runtime path map,
+`safe_fix_plan` sits at the top level and holds `fix_id` / `description` /
+`check_id`, and there is no per-check `paths` array. The claim that every
+safe fix "creates an audit record" is gone — no audit record is written.
+
+**Safe fixes report what they did.** `_apply_safe_fixes()` returned a list
+of outcomes that `run_doctor()` discarded, so `devlog doctor --fix-safe`
+never told the operator which fixes ran or whether they succeeded.
+`DoctorResult.applied_fixes` now carries those outcomes (`fix_id`,
+`check_id`, `ok`, `detail`), `to_dict()` emits them, and the human output
+lists them instead of printing an unconditional "Safe fixes applied." The
+CLI no longer recomputes the plan itself.
+
+**`--dry-run` reaches the engine.** `run_doctor(dry_run=True)` was
+unreachable from the command line, so the documented dry-run preview could
+not be used. `devlog doctor --fix-safe --dry-run` now previews the plan
+without applying anything.
+
+**`db.migration_head` no longer passes on a stale database.** The check
+returned PASS whenever the Alembic state could be read, so a database with
+pending migrations passed and its "Run `devlog db migrate`" remediation was
+unreachable. It now fails when `pending_count` is greater than zero.
+
+**`architecture/services/overview.md` lists every operations module.** The
+table now names `deploy.py`, `onboard.py` and `doctor.py` alongside the seven
+it already covered.
 
 ## See Also
 

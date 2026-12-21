@@ -97,7 +97,9 @@ def test_add_comment_too_long(client, db, sample_post):
     assert b"no more than" in response.data
 
 
-def _comment(db, post, content="A comment from a reader", approved=True, parent_id=None, name="Reader"):
+def _comment(
+    db, post, content="A comment from a reader", approved=True, parent_id=None, name="Reader"
+):
     comment = Comment(
         post_id=post.id,
         parent_id=parent_id,
@@ -130,9 +132,7 @@ def test_a_reply_is_stored_under_the_comment_it_answers(client, db, sample_post)
         },
         follow_redirects=True,
     )
-    reply = db.session.execute(
-        db.select(Comment).where(Comment.id != parent.id)
-    ).scalar_one()
+    reply = db.session.execute(db.select(Comment).where(Comment.id != parent.id)).scalar_one()
     assert reply.parent_id == parent.id
 
 
@@ -192,9 +192,7 @@ def test_a_reply_to_a_pending_comment_starts_its_own_thread(client, db, sample_p
         },
         follow_redirects=True,
     )
-    reply = db.session.execute(
-        db.select(Comment).where(Comment.id != hidden.id)
-    ).scalar_one()
+    reply = db.session.execute(db.select(Comment).where(Comment.id != hidden.id)).scalar_one()
     assert reply.parent_id is None
 
 
@@ -315,9 +313,7 @@ def test_a_rejected_reply_returns_to_its_reply_form(client, db, sample_post):
         },
     )
     assert response.status_code == 302
-    assert response.headers["Location"].endswith(
-        f"?reply_to={parent.id}#comment-{parent.id}"
-    )
+    assert response.headers["Location"].endswith(f"?reply_to={parent.id}#comment-{parent.id}")
     stored = db.session.execute(
         db.select(Comment).where(Comment.id != parent.id)
     ).scalar_one_or_none()
@@ -352,4 +348,3 @@ def test_a_thread_deeper_than_the_cap_renders_only_three_levels(client, db, samp
     assert html.count('id="comment-') == 3
     assert "depth 2" in html
     assert "depth 3" not in html
-

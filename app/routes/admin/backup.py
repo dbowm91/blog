@@ -9,7 +9,7 @@ from flask.typing import ResponseReturnValue
 
 from app.extensions import db
 from app.routes.admin import admin, admin_required
-from app.routes.admin.helpers import _get_backup_dir, _resolve_database_path
+from app.routes.admin.helpers import _get_backup_dir, _resolve_database_path, logger
 from app.utils import safe_delete_file
 from app.routes.admin.helpers.shared import validate_backup_filename
 from sqlalchemy.exc import SQLAlchemyError
@@ -135,7 +135,8 @@ def restore_backup(filename) -> ResponseReturnValue:
             db.engine.dispose()
             restore_database(db_path, prepared_path)
     except (OSError, EOFError, ValueError, RuntimeError, SQLAlchemyError, sqlite3.Error) as error:
-        flash(f"Restore failed: {error}", "error")
+        logger.error("Restore failed for %s: %s", filename, type(error).__name__, exc_info=True)
+        flash("Restore failed. Please try again.", "error")
         return redirect(url_for("admin.backup"))
 
     flash(

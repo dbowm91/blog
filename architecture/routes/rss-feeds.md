@@ -239,13 +239,13 @@ All feed endpoints support efficient caching via `If-None-Match` / `304 Not Modi
 
 - Each response includes an `ETag` header derived from the latest post's `updated_at` timestamp.
 - When a client sends `If-None-Match` matching the current ETag, the endpoint returns `304 Not Modified` with no body, avoiding unnecessary re-rendering and data transfer.
-- Implemented in `app/routes/rss.py:190-192` (RSS), `240-242` (Atom), `292-294` (JSON), as well as the tag and series variants.
+- Implemented in `app/routes/rss.py` (`rss_feed()`) (RSS), `240-242` (Atom), `292-294` (JSON), as well as the tag and series variants.
 
 ## Caching
 
 Two layers of caching:
 - **Server-side cache**: 5 minutes via Flask-Caching (TTL 300s)
-- **HTTP Cache-Control**: `public, max-age=3600` (1 hour) set in `app/routes/rss.py:90`
+- **HTTP Cache-Control**: `public, max-age=3600` (1 hour) set in `_add_cache_headers()`
 
 ## See Also
 - [Public Routes](public-routes.md) - Public blog routes

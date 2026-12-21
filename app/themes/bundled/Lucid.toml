@@ -1,23 +1,8 @@
-# Lucid — the dark palette of the Lucid skin.
-#
-# Every value here is a published value of the cybrcore palette
-# (https://github.com/cybrcore/cybrcolors): eleven base colours, each
-# with three tiers, on a near-black ground. The comment on each line
-# names the palette's own code for it, so the file can be checked
-# against the palette without a lookup table.
-#
-# The accents carry the system's meaning rather than decoration — red
-# asks for attention and picks out the active state, cyan is the
-# secondary voice, green is the third, and blue is held back for hover
-# so it never competes with the three.
-#
-# The ink is the palette's white, which is #898D99 and never #FFFFFF:
-# the palette names "white" for its role and not for its value. It
-# clears six to one against the ground, so prose reads on it. The metal
-# is the metadata tier, and the metal's own greys are the quiet end.
-#
-# The skin and the theme are separate settings. The Lucid skin brings
-# the geometry and the type; this theme brings the surfaces and the ink.
+# Lucid uses cybrcore's published palette (https://github.com/cybrcore/cybrcolors):
+# eleven base colours in three tiers on a near-black ground.
+# Inline codes identify palette values; red, cyan and green carry state, while blue is reserved for hover.
+# Palette "white" is #898D99, not #FFFFFF; it clears 6:1 on the ground, while metal greys are metadata.
+# The Lucid skin owns geometry and type; this theme owns surfaces and ink.
 
 [general]
 background = "#030408"          # no0

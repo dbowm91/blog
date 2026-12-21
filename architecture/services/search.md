@@ -50,7 +50,7 @@ Current default implementation using SQLite FTS5.
 - **BM25 Ranking**: Results ordered by relevance score (lower = better)
 - **Snippet Highlighting**: Uses FTS5 `snippet()` function with `<mark>` tags
 - **Did You Mean**: Fuzzy matching via `difflib.get_close_matches` (cutoff=0.6)
-  - **Case Preservation**: When an exact case-insensitive match is found in the index, the function returns the original indexed term (preserving its original case), NOT the lowercased suggestion from `get_close_matches`. See `app/search.py:342-344`.
+  - **Case Preservation**: When an exact case-insensitive match is found in the index, the function returns the original indexed term (preserving its original case), NOT the lowercased suggestion from `get_close_matches`. See `app/search.py` (`get_did_you_mean()`).
 - **Caching**: 5-minute TTL for FTS table checks
 
 ## Module-Level Functions (`app/search.py`)
@@ -59,21 +59,21 @@ Current default implementation using SQLite FTS5.
 
 | Function | Location | Description |
 |----------|----------|-------------|
-| `reset_fts_available()` | `app/search.py:36` | Reset FTS availability cache (for testing and cache invalidation) |
-| `rebuild_fts()` | `app/search.py:101` | Rebuild entire index |
-| `sync_fts()` | `app/search.py:111` | Index/update a single post |
-| `sync_fts_batch()` | `app/search.py:133` | Batch index multiple posts |
-| `remove_fts()` | `app/search.py:174` | Remove post from index |
-| `search()` | `app/search.py:196` | FTS5 search with bm25 ranking |
-| `get_indexed_terms()` | `app/search.py:219` | Get all indexed terms via fts5vocab |
-| `get_indexed_terms_fallback()` | `app/search.py:230` | Fallback when fts5vocab unavailable; extracts terms from published post titles |
-| `_escape_fts_term()` | `app/search.py:188` | Escapes FTS5 special characters (`()*+:<>"-`) and whitespace for safe query construction |
-| `extract_snippet()` | `app/search.py:246` | Extract text snippet around match |
-| `get_search_snippets()` | `app/search.py:275` | Get highlighted snippets |
+| `reset_fts_available()` | `app/search.py` (`reset_fts_available()`) | Reset FTS availability cache (for testing and cache invalidation) |
+| `rebuild_fts()` | `app/search.py` (`rebuild_fts()`) | Rebuild entire index |
+| `sync_fts()` | `app/search.py` (`sync_fts()`) | Index/update a single post |
+| `sync_fts_batch()` | `app/search.py` (`sync_fts_batch()`) | Batch index multiple posts |
+| `remove_fts()` | `app/search.py` (`remove_fts()`) | Remove post from index |
+| `search()` | `app/search.py` (`search()`) | FTS5 search with bm25 ranking |
+| `get_indexed_terms()` | `app/search.py` (`get_indexed_terms()`) | Get all indexed terms via fts5vocab |
+| `get_indexed_terms_fallback()` | `app/search.py` (`get_indexed_terms_fallback()`) | Fallback when fts5vocab unavailable; extracts terms from published post titles |
+| `_escape_fts_term()` | `app/search.py` (`_escape_fts_term()`) | Escapes FTS5 special characters (`()*+:<>"-`) and whitespace for safe query construction |
+| `extract_snippet()` | `app/search.py` (`extract_snippet()`) | Extract text snippet around match |
+| `get_search_snippets()` | `app/search.py` (`get_search_snippets()`) | Get highlighted snippets |
 
 **Note**: `extract_snippet`, `get_search_snippets`, `_escape_fts_term`, and `get_indexed_terms_fallback` are **not** exported in `__all__` and are internal implementation details not intended for external use.
-| `get_did_you_mean()` | `app/search.py:320` | Fuzzy suggestion for failed queries |
-| `highlight_query()` | `app/search.py:349` | Add `<mark>` tags around query terms |
+| `get_did_you_mean()` | `app/search.py` (`get_did_you_mean()`) | Fuzzy suggestion for failed queries |
+| `highlight_query()` | `app/search.py` (`highlight_query()`) | Add `<mark>` tags around query terms |
 
 ### Exception Handling
 

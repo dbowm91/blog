@@ -76,7 +76,7 @@ standalone CLI, from the Flask CLI wrappers in `app/cli.py`, and from tests.
 | `backup.py` | `create_backup_operation`, `verify_backup` |
 | `deploy.py` | `deploy_render`, `deploy_install`, `deploy_check` |
 | `onboard.py` | `detect_installation`, `generate_plan`, `apply_onboarding` |
-| `doctor.py` | Diagnostic registry — **76 checks across 20 categories** |
+| `doctor.py` | Diagnostic registry — **78 checks across 20 categories** |
 
 Two consumer flows:
 

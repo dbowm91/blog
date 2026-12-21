@@ -7,7 +7,6 @@ set -euo pipefail
 #   curl -fsSL https://raw.githubusercontent.com/dbowm91/blog/main/scripts/install.sh | bash -s -- --docker
 #   curl -fsSL https://raw.githubusercontent.com/dbowm91/blog/main/scripts/install.sh | bash -s -- --native --user
 
-# ── Constants ──────────────────────────────────────────────────────────────────
 
 readonly REPO="dbowm91/blog"
 readonly REPO_URL="https://github.com/${REPO}"
@@ -17,7 +16,6 @@ readonly WHEEL_PATTERN="devlog-%s-py3-none-any.whl"
 readonly DOCKER_BUNDLE_PATTERN="docker-bundle-%s.tar.gz"
 readonly CHECKSUMS_FILE="checksums.txt"
 
-# ── Global state ───────────────────────────────────────────────────────────────
 
 INSTALL_MODE=""
 INSTALL_SCOPE=""
@@ -37,7 +35,6 @@ TEMP_DIR=""
 FAILURE_STAGE=""
 INSTALLED_VERSION=""
 
-# ── Logging ────────────────────────────────────────────────────────────────────
 
 log()   { printf '%s\n' "$*" >&2; }
 info()  { printf '\033[34m==>\033[0m %s\n' "$*" >&2; }
@@ -46,7 +43,6 @@ warn()  { printf '\033[33m  ⚠\033[0m %s\n' "$*" >&2; }
 fail()  { printf '\033[31m  ✗\033[0m %s\n' "$*" >&2; }
 die()   { fail "$1"; exit "${2:-1}"; }
 
-# ── Cleanup and error trap ─────────────────────────────────────────────────────
 
 cleanup() {
     local exit_code=$?
@@ -69,14 +65,12 @@ cleanup() {
 
 trap cleanup EXIT
 
-# ── Helpers ────────────────────────────────────────────────────────────────────
 
 require_cmd() {
     command -v "$1" >/dev/null 2>&1 || die "$2"
 }
 
-# Expand a "%s" pattern with the target version. The pattern is never used as
-# a format string, so a version containing a percent sign cannot misbehave.
+# Expand %s as a literal token, never as a format string.
 artifact_name() {
     local pattern="$1"
     printf '%s' "${pattern//%s/$TARGET_VERSION}"
@@ -133,7 +127,6 @@ detect_arch() {
     esac
 }
 
-# ── Phase 1: Parse options ─────────────────────────────────────────────────────
 
 parse_options() {
     while [ $# -gt 0 ]; do
@@ -224,7 +217,6 @@ Note for --native --system:
 EOF
 }
 
-# ── Phase 2: Detect OS/architecture ────────────────────────────────────────────
 
 detect_platform() {
     info "Detecting platform..."
@@ -233,7 +225,6 @@ detect_platform() {
     ok "Platform: ${OS_NAME}/${ARCH_NAME}"
 }
 
-# ── Phase 3: Select backend ────────────────────────────────────────────────────
 
 select_backend() {
     if [ "$INSTALL_MODE" = "docker" ]; then
@@ -245,7 +236,6 @@ select_backend() {
     fi
 }
 
-# ── Phase 4: Check prerequisites ───────────────────────────────────────────────
 
 check_native_prereqs() {
     info "Checking prerequisites..."
@@ -325,7 +315,6 @@ check_docker_prereqs() {
     fi
 }
 
-# ── Phase 5: Resolve version ───────────────────────────────────────────────────
 
 resolve_version() {
     if [ -n "$TARGET_VERSION" ]; then
@@ -376,7 +365,6 @@ print("")
     ok "Latest ${CHANNEL} version: ${TARGET_VERSION}"
 }
 
-# ── Phase 6: Download artifacts ────────────────────────────────────────────────
 
 download_artifacts() {
     info "Downloading release artifacts for v${TARGET_VERSION}..."
@@ -415,7 +403,6 @@ download_artifacts() {
     fi
 }
 
-# ── Phase 7: Verify checksums ──────────────────────────────────────────────────
 
 verify_checksums() {
     local checksums_path="${ARTIFACTS_DIR}/${CHECKSUMS_FILE}"
@@ -438,9 +425,6 @@ verify_checksums() {
         local filepath="${ARTIFACTS_DIR}/${filename}"
 
         if [ ! -f "$filepath" ]; then
-            # The manifest covers every release artefact; this install only
-            # downloaded some of them. Skipping is correct — a mismatch on a
-            # file we did fetch is what matters.
             warn "Checksum file references ${filename} but it was not downloaded — skipping."
             continue
         fi
@@ -464,7 +448,6 @@ verify_checksums() {
     ok "All checksums verified"
 }
 
-# ── Phase 8a: Native installation ──────────────────────────────────────────────
 
 native_install() {
     local releases_dir="${PREFIX}/releases"
@@ -495,25 +478,32 @@ native_install() {
     info "Installing DevLog v${TARGET_VERSION}..."
 
     mkdir -p "$releases_dir"
-    mkdir -p "$version_dir"
 
     TEMP_DIR="$(mktemp -d)"
-    local temp_venv="${TEMP_DIR}/venv"
 
+    if [ -d "$version_dir" ] && [ "$(ls -A "$version_dir" 2>/dev/null)" ]; then
+        rm -rf "$version_dir"
+    fi
+    mkdir -p "$version_dir"
+
+    # The virtual environment is created at its final path. A virtual
+    # environment carries the path to its interpreter in the shebang of every
+    # script it installs, so moving one leaves the console script pointing
+    # at a directory that no longer exists.
     info "Creating virtual environment..."
-    python3 -m venv "$temp_venv"
+    python3 -m venv "$venv_dir"
     ok "Virtual environment created"
 
     info "Installing wheel..."
-    "${temp_venv}/bin/pip" install --quiet --no-cache-dir \
+    "${venv_dir}/bin/pip" install --quiet --no-cache-dir \
         "${ARTIFACTS_DIR}/${wheel_name}"
     ok "Wheel installed"
 
     info "Verifying devlog binary..."
     local installed_version
-    installed_version="$(extract_version "${temp_venv}/bin/devlog")" || true
+    installed_version="$(extract_version "${venv_dir}/bin/devlog")" || true
     if [ -z "$installed_version" ]; then
-        installed_version="$("${temp_venv}/bin/python" -c "
+        installed_version="$("${venv_dir}/bin/python" -c "
 from importlib.metadata import version
 try:
     print(version('devlog'))
@@ -525,22 +515,17 @@ except Exception:
     if [ -z "$installed_version" ]; then
         fail "devlog binary produced no version output"
         FAILURE_STAGE="version verification"
-        rm -rf "$temp_venv"
+        rm -rf "$venv_dir"
         die "Installation verification failed."
     fi
     ok "Verified: devlog ${installed_version}"
     INSTALLED_VERSION="$installed_version"
 
-    if [ -d "$version_dir" ] && [ "$(ls -A "$version_dir" 2>/dev/null)" ]; then
-        rm -rf "$version_dir"
-    fi
-    mv "$temp_venv" "$venv_dir"
     ok "Release installed to ${version_dir}"
 
     activate_release "$version_dir" "$current_link" "$bin_dir"
 }
 
-# ── Phase 8b: Docker installation ──────────────────────────────────────────────
 
 docker_install() {
     local install_root="${PREFIX}"
@@ -564,13 +549,9 @@ docker_install() {
     fi
 
     info "Extracting bundle..."
-    # The bundle wraps its contents in a top-level "docker-bundle/" directory,
-    # so the leading path component is stripped to land the files at the root.
     tar -xzf "$bundle_path" -C "$install_root" --strip-components=1
     ok "Bundle extracted"
 
-    # The compose file uses named volumes for data, config and logs; these are
-    # the host paths it bind-mounts.
     local data_dirs=("backups" "logs/nginx")
     for dir in "${data_dirs[@]}"; do
         mkdir -p "${install_root}/${dir}"
@@ -599,7 +580,6 @@ docker_install() {
     log "  docker compose --profile production up -d"
 }
 
-# ── Detect existing installation state ─────────────────────────────────────────
 
 detect_existing_install() {
     local current_link="$1"
@@ -665,7 +645,6 @@ get_installed_version() {
     fi
 }
 
-# ── Phase 9: Atomic activation ─────────────────────────────────────────────────
 
 activate_release() {
     local version_dir="$1"
@@ -738,7 +717,6 @@ activate_release() {
     ok "Release activated"
 }
 
-# ── Phase 11: Onboarding ──────────────────────────────────────────────────────
 
 maybe_run_onboard() {
     if [ "$NO_ONBOARD" = true ]; then
@@ -777,7 +755,6 @@ print_success() {
     echo "" >&2
 }
 
-# ── Main ───────────────────────────────────────────────────────────────────────
 
 main() {
     parse_options "$@"

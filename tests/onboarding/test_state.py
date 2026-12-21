@@ -113,6 +113,40 @@ class TestDetectInstallation:
 
         assert info.metadata_exists is False
 
+    def test_env_path_reported_when_requested(self, tmp_path):
+        env_file = tmp_path / ".env"
+        env_file.write_text("SECRET_KEY=x\n")
+
+        info = detect_installation(
+            config_path=tmp_path / "missing.toml", data_path=tmp_path, env_path=env_file
+        )
+
+        assert info.env_exists is True
+        assert info.env_path == env_file
+
+    def test_env_path_reported_when_missing(self, tmp_path):
+        missing = tmp_path / "missing.env"
+
+        info = detect_installation(
+            config_path=tmp_path / "missing.toml", data_path=tmp_path, env_path=missing
+        )
+
+        assert info.env_exists is False
+        assert info.env_path == missing
+
+    def test_env_file_found_in_the_user_scope(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("DEVLOG_ENV_FILE", raising=False)
+        monkeypatch.setenv("HOME", str(tmp_path))
+        env_dir = tmp_path / ".config" / "devlog"
+        env_dir.mkdir(parents=True)
+        env_file = env_dir / ".env"
+        env_file.write_text("SECRET_KEY=x\n")
+
+        info = detect_installation(config_path=tmp_path / "missing.toml", data_path=tmp_path)
+
+        assert info.env_exists is True
+        assert info.env_path == env_file
+
 
 class TestSaveAndLoadMetadata:
     def test_roundtrip(self, tmp_path):

@@ -5,7 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from app.config.paths import resolve_config_path, resolve_env_file_path
+from app.config.paths import (
+    load_env_file_into_environment,
+    resolve_config_path,
+    resolve_env_file_path,
+)
 
 
 class TestResolveConfigPath:
@@ -140,6 +144,25 @@ class TestResolveEnvFilePath:
         result = resolve_env_file_path()
         assert result.selected is None
 
+    def test_system_scope_candidate_is_the_etc_env_file(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("DEVLOG_ENV_FILE", raising=False)
+        result = resolve_env_file_path(system_mode=True)
+        system = [c for c in result.candidates if c.source == "system"]
+        assert [c.path for c in system] == [Path("/etc/devlog/.env")]
+
+    def test_user_scope_candidates_use_the_dot_env_spelling(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("DEVLOG_ENV_FILE", raising=False)
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+        monkeypatch.setenv("HOME", str(tmp_path / "home"))
+        result = resolve_env_file_path()
+        candidates = {c.source: c.path for c in result.candidates}
+        assert candidates["xdg"] == tmp_path / "xdg" / "devlog" / ".env"
+        assert candidates["home"] == tmp_path / "home" / ".config" / "devlog" / ".env"
+
     def test_candidates_list_has_expected_sources(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -171,3 +194,56 @@ class TestPathCandidate:
         assert c.is_file is True
         assert c.readable is True
         assert c.writable is True
+
+
+class TestLoadEnvFileIntoEnvironment:
+    def test_loads_the_file_the_resolver_selects(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        env_file = tmp_path / "custom.env"
+        env_file.write_text("DEVOLG_TEST_LOADED=from-file\n")
+        monkeypatch.setenv("DEVLOG_ENV_FILE", str(env_file))
+        monkeypatch.delenv("DEVOLG_TEST_LOADED", raising=False)
+
+        loaded = load_env_file_into_environment()
+
+        assert loaded == env_file
+        assert os.environ["DEVOLG_TEST_LOADED"] == "from-file"
+
+    def test_an_exported_variable_wins_over_the_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        env_file = tmp_path / "custom.env"
+        env_file.write_text("DEVOLG_TEST_EXPORTED=from-file\n")
+        monkeypatch.setenv("DEVLOG_ENV_FILE", str(env_file))
+        monkeypatch.setenv("DEVOLG_TEST_EXPORTED", "from-environment")
+
+        load_env_file_into_environment()
+
+        assert os.environ["DEVOLG_TEST_EXPORTED"] == "from-environment"
+
+    def test_returns_none_when_no_env_file_resolves(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("DEVLOG_ENV_FILE", raising=False)
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
+        monkeypatch.setenv("HOME", str(tmp_path / "home"))
+        monkeypatch.chdir(tmp_path)
+
+        assert load_env_file_into_environment() is None
+
+    def test_the_working_directory_file_is_the_last_candidate(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("DEVLOG_ENV_FILE", raising=False)
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
+        monkeypatch.setenv("HOME", str(tmp_path / "home"))
+        (tmp_path / ".env").write_text("DEVOLG_TEST_CWD=from-cwd\n")
+        monkeypatch.delenv("DEVOLG_TEST_CWD", raising=False)
+        monkeypatch.chdir(tmp_path)
+
+        loaded = load_env_file_into_environment()
+
+        assert loaded is not None
+        assert loaded == Path(".env")
+        assert os.environ["DEVOLG_TEST_CWD"] == "from-cwd"

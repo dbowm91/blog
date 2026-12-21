@@ -417,7 +417,6 @@ class TestUserManagement:
         # Admin must still exist
         assert db.session.get(User, admin_user.id) is not None
 
-        # Also verify via a second admin scenario
         other_admin = User(username="otheradmin", is_admin=True)
         other_admin.set_password("pass1234")
         db.session.add(other_admin)

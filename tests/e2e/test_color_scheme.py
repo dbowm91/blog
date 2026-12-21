@@ -55,18 +55,14 @@ class TestColorSchemeToggle:
         label = toggle.get_attribute("aria-label")
         assert label and "Color scheme:" in label
 
-    def test_toggle_from_a_system_preference_lands_on_the_other_appearance(
-        self, page, app_server
-    ):
+    def test_toggle_from_a_system_preference_lands_on_the_other_appearance(self, page, app_server):
         """A stored "system" resolves to the OS appearance; the click moves to the other one."""
         page.goto(f"{app_server}/")
         page.evaluate("localStorage.setItem('blog-color-scheme', 'system')")
         page.reload()
         page.wait_for_timeout(500)
 
-        prefers_dark = page.evaluate(
-            "window.matchMedia('(prefers-color-scheme: dark)').matches"
-        )
+        prefers_dark = page.evaluate("window.matchMedia('(prefers-color-scheme: dark)').matches")
 
         page.locator("button.theme-toggle").click()
         page.wait_for_timeout(200)

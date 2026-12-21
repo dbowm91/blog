@@ -46,12 +46,9 @@ def login() -> Any:
           redirects to TOTP verification. Creates AdminSession on success.
     Requires: Admin user with valid credentials.
 
-    SECURITY (SEC-7): Session Fixation Protection
-    - session.clear() is called before login_user() to mitigate session fixation attacks
-    - This effectively creates a new session ID by clearing the old session data
-    - Alternative would be Flask-Session with Redis and session.regenerate_id()
-    - IP binding is implemented via AdminSession.ip_address field
-    - Limitation: IP binding may cause issues for users behind NAT/proxies/VPNs
+    Session fixation is mitigated by clearing session data before login.
+    IP binding uses ``AdminSession.ip_address`` and may inconvenience users
+    behind NAT, proxies, or VPNs.
 
     RATE LIMITING
     There is no application-layer rate limit on this route. The deployment is
@@ -76,10 +73,6 @@ def login() -> Any:
                 session["pending_2fa_user_id"] = user.id
                 return redirect(url_for("admin.login_2fa"))
 
-            # SEC-7: Session Fixation Protection
-            # Clear the session before logging in to regenerate session ID
-            # This prevents session fixation attacks where an attacker sets
-            # a known session ID before the user authenticates
             session.clear()
 
             login_user(user)
@@ -274,9 +267,6 @@ def reset_password(token: str) -> Any:
             flash("An error occurred. Please try again.", "error")
             return redirect(url_for("admin.reset_password", token=token))
 
-        # SEC-7: Session Fixation Protection
-        # Clear session after password reset to force re-authentication
-        # This ensures any old sessions are invalidated
         session.clear()
 
         logger.info(
@@ -514,7 +504,8 @@ def disable_2fa() -> Any:
                 flash("Database error occurred.", "error")
                 return redirect(url_for("admin.disable_2fa"))
             logger.info("2FA disabled: user_id=%d", user.id)
-        flash("Invalid code. Please try again.", "error")
+            flash("Two-factor authentication has been disabled.", "success")
+            return redirect(url_for("admin.dashboard"))
         flash("Invalid code. Please try again.", "error")
 
     return render_template("admin/disable_2fa.html")

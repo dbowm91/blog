@@ -26,8 +26,6 @@ logger = logging.getLogger(__name__)
 
 _SUSPICIOUS_NAME_CHARS = frozenset("/\\")
 
-# The responsive variants are named after the image they were made from:
-# 400_photo.jpg and 400_photo.webp for photo.jpg.
 _VARIANT_NAME = re.compile(r"^(?:400|800|1200)_(.+)$")
 
 

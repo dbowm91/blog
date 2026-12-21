@@ -17,6 +17,26 @@ from app.filesystem.layout import (
 )
 
 
+PATH_OVERRIDE_ENV_VARS = (
+    "DEVLOG_CONFIG",
+    "DEVLOG_CONFIG_FILE",
+    "DEVLOG_ENV_FILE",
+    "DEVLOG_DATA_DIR",
+    "DEVLOG_LOG_DIR",
+    "DEVLOG_RUNTIME_DIR",
+    "DEVLOG_RELEASE_DIR",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "XDG_STATE_HOME",
+    "XDG_RUNTIME_DIR",
+)
+
+
+def _clear_path_override_environment(monkeypatch):
+    for name in PATH_OVERRIDE_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
 class TestInstallMode:
     def test_all_modes_exist(self):
         modes = list(InstallMode)
@@ -62,7 +82,8 @@ class TestResolvedPath:
 
 
 class TestRuntimePathsSystem:
-    def test_default_paths(self):
+    def test_default_paths(self, monkeypatch):
+        _clear_path_override_environment(monkeypatch)
         paths = RuntimePaths.for_mode(InstallMode.SYSTEM)
         assert paths.config_file.path == Path("/etc/devlog/config.toml")
         assert paths.env_file.path == Path("/etc/devlog/.env")
@@ -171,7 +192,8 @@ class TestRuntimePathsSystem:
         assert paths.data_dir.path == explicit.resolve()
         assert paths.data_dir.provenance == PathProvenance.EXPLICIT
 
-    def test_install_root_override(self, tmp_path):
+    def test_install_root_override(self, tmp_path, monkeypatch):
+        _clear_path_override_environment(monkeypatch)
         root = tmp_path / "etc-devlog"
         paths = RuntimePaths.resolve(InstallMode.SYSTEM, install_root=root)
         assert paths.config_file.path == (root / "config.toml").resolve()
@@ -255,6 +277,7 @@ class TestRuntimePathsSystem:
 
 class TestRuntimePathsUser:
     def test_default_xdg_paths(self, tmp_path, monkeypatch):
+        _clear_path_override_environment(monkeypatch)
         xdg_config = tmp_path / "config"
         xdg_data = tmp_path / "data"
         xdg_state = tmp_path / "state"
@@ -328,7 +351,8 @@ class TestRuntimePathsUser:
 
 
 class TestRuntimePathsDocker:
-    def test_default_paths(self):
+    def test_default_paths(self, monkeypatch):
+        _clear_path_override_environment(monkeypatch)
         paths = RuntimePaths.for_mode(InstallMode.DOCKER)
         assert paths.config_file.path == Path("/etc/devlog/config.toml")
         assert paths.env_file.path == Path("/etc/devlog/.env")
@@ -358,7 +382,8 @@ class TestRuntimePathsDocker:
 
 
 class TestRuntimePathsDevelopment:
-    def test_default_paths(self):
+    def test_default_paths(self, monkeypatch):
+        _clear_path_override_environment(monkeypatch)
         cwd = Path.cwd()
         paths = RuntimePaths.for_mode(InstallMode.DEVELOPMENT)
         assert paths.config_file.path == (cwd / "config.toml").resolve()

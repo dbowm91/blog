@@ -200,3 +200,6 @@ def register_theme_commands(group: click.Group) -> None:
                 for name in rejected:
                     click.echo(f"  REJECTED: {name}")
                 raise SystemExit(ExitCode.GENERAL_FAILURE)
+
+        if not op_result.ok:
+            raise SystemExit(ExitCode.GENERAL_FAILURE)

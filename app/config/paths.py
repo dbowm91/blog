@@ -85,12 +85,12 @@ def _build_env_file_candidates(
         candidates.append(_make_candidate(Path(env_var), "env_var"))
 
     if system_mode:
-        candidates.append(_make_candidate(Path("/etc/devlog/devlog.env"), "system"))
+        candidates.append(_make_candidate(Path("/etc/devlog/.env"), "system"))
 
     xdg_base = _xdg_config_home()
-    candidates.append(_make_candidate(xdg_base / "devlog" / "devlog.env", "xdg"))
+    candidates.append(_make_candidate(xdg_base / "devlog" / ".env", "xdg"))
 
-    candidates.append(_make_candidate(Path.home() / ".config" / "devlog" / "devlog.env", "home"))
+    candidates.append(_make_candidate(Path.home() / ".config" / "devlog" / ".env", "home"))
 
     candidates.append(_make_candidate(Path(".env"), "cwd"))
 
@@ -133,3 +133,25 @@ def resolve_env_file_path(
 ) -> PathResolution:
     candidates = _build_env_file_candidates(cli_path, system_mode=system_mode)
     return _select_first_valid(candidates, "env file")
+
+
+def load_env_file_into_environment(
+    cli_path: Path | None = None,
+    *,
+    system_mode: bool = False,
+) -> Path | None:
+    """Populate the process environment from the resolved env file.
+
+    The resolver decides which file is read, so every entry point starts
+    from the same environment. A variable already present in the process
+    environment wins over the file, and the path of the file that was read
+    is returned.
+    """
+    from dotenv import load_dotenv
+
+    resolution = resolve_env_file_path(cli_path, system_mode=system_mode)
+    selected = resolution.selected
+    if selected is None or not selected.exists:
+        return None
+    load_dotenv(selected.path, override=False)
+    return selected.path

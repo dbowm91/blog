@@ -142,11 +142,15 @@ def send_daily_newsletter(app: Any) -> None:
                 app.logger.info("No subscribers to send newsletter to")
                 return
 
-            subscribers = db.session.execute(
-                select(Subscriber)
-                .filter_by(confirmed=True)
-                .filter(Subscriber.unsubscribed_at.is_(None))
-            ).scalars()
+            subscribers = (
+                db.session.execute(
+                    select(Subscriber)
+                    .filter_by(confirmed=True)
+                    .filter(Subscriber.unsubscribed_at.is_(None))
+                )
+                .scalars()
+                .all()
+            )
 
             success = send_newsletter(list(posts), subscribers, subscriber_count)
 

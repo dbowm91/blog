@@ -316,9 +316,9 @@ Findings below were verified against the source. They are recorded, not fixed.
 
 `step_run_migrations()` and `step_create_administrator()` call `create_app()`, which loads configuration through `load_effective_config()` → `resolve_config_path()` / `resolve_env_file_path()` in `app/config/paths.py`. Those candidates are `DEVLOG_CONFIG`, `DEVLOG_ENV_FILE`, the XDG and home `devlog.env` locations, and the working-directory `config.toml` / `.env`. The `StepContext` paths are never consulted, and the pipeline does not export `DEVLOG_*` variables for them. In a development-scope install the working-directory candidates happen to coincide with the resolved paths; in a system- or user-scope install they do not.
 
-### Env file naming differs between the two path authorities
+### Env file naming differed between the two path authorities
 
-`RuntimePaths` names the env file `<config_dir>/.env` in every mode (`/etc/devlog/.env`, `~/.config/devlog/.env`, `<cwd>/.env`). `resolve_env_file_path()` looks for `devlog.env` in the XDG, home and system locations and `.env` only in the working directory. `app/onboarding/state.py::_find_env_file()` uses the `devlog.env` spelling. A system- or user-scope install therefore finds its env file only when `DEVLOG_ENV_FILE` is exported.
+`RuntimePaths` names the env file `<config_dir>/.env` in every mode (`/etc/devlog/.env`, `~/.config/devlog/.env`, `<cwd>/.env`). `resolve_env_file_path()` looked for `devlog.env` in the XDG, home and system locations and `.env` only in the working directory. `app/onboarding/state.py::_find_env_file()` used the `devlog.env` spelling as well. A system- or user-scope install therefore found its env file only when `DEVLOG_ENV_FILE` was exported. The resolver now uses the `<config_dir>/.env` spelling in every scope, and the onboarding state lookup delegates to the resolver instead of searching for a second spelling of its own.
 
 ### Three of the generated secrets do not reach the typed configuration
 
@@ -334,7 +334,7 @@ Findings below were verified against the source. They are recorded, not fixed.
 
 ### The plan's env target is hard-coded
 
-`generate_plan()` uses `Path(".env")` regardless of the resolved env file, so a system-scope plan reports `.env` rather than `/etc/devlog/.env`.
+`generate_plan()` used `Path(".env")` regardless of the resolved env file, so a system-scope plan reported `.env` rather than `/etc/devlog/.env`. `detect_installation()` now carries the requested env path in `InstallationInfo.env_path`, and the plan reports that path.
 
 ### `step_verify_assets` can fail the whole pipeline
 

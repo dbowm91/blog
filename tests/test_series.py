@@ -1,4 +1,5 @@
 from app.models import Series, PostSeries
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 
 def test_series_list_authenticated(authenticated_client, db):
@@ -139,6 +140,68 @@ def test_series_posts_remove_post(authenticated_client, db, sample_post):
     assert b"removed from series" in response.data.lower()
     deleted = db.session.execute(db.select(PostSeries).filter_by(id=ps.id)).scalar_one_or_none()
     assert deleted is None
+
+
+def test_series_create_error_hides_database_detail(authenticated_client, db, monkeypatch):
+    """A failed write must not put the driver's exception text into the page."""
+
+    def boom():
+        raise IntegrityError("INSERT INTO series", {}, Exception("slug column detail"))
+
+    monkeypatch.setattr(db.session, "commit", boom)
+    response = authenticated_client.post(
+        "/admin/series/new",
+        data={"name": "Broken", "slug": "broken"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "slug column detail" not in body
+    assert "INSERT INTO" not in body
+    assert "already exists" in body.lower()
+
+
+def test_series_delete_error_hides_database_detail(authenticated_client, db, monkeypatch):
+    """A failed delete must not put the driver's exception text into the page."""
+    series = Series(name="Delete Me", slug="delete-me")
+    db.session.add(series)
+    db.session.commit()
+
+    def boom():
+        raise OperationalError("DELETE FROM series", {}, Exception("foreign key detail"))
+
+    monkeypatch.setattr(db.session, "commit", boom)
+    response = authenticated_client.post(
+        f"/admin/series/{series.id}/delete",
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "foreign key detail" not in body
+    assert "DELETE FROM" not in body
+    assert "database error occurred" in body.lower()
+
+
+def test_series_reorder_error_hides_database_detail(authenticated_client, db, monkeypatch):
+    """A failed reorder must not put the driver's exception text into the JSON body."""
+    series = Series(name="My Series", slug="my-series")
+    db.session.add(series)
+    db.session.commit()
+
+    def boom():
+        raise OperationalError("UPDATE post_series", {}, Exception("order column detail"))
+
+    monkeypatch.setattr(db.session, "commit", boom)
+    response = authenticated_client.post(
+        f"/admin/series/{series.id}/reorder",
+        json={"order": [{"id": 1, "order": 2}]},
+        content_type="application/json",
+    )
+    assert response.status_code == 500
+    body = response.get_data(as_text=True)
+    assert "order column detail" not in body
+    assert "UPDATE" not in body
+    assert "error" in body.lower()
 
 
 def test_series_reorder(authenticated_client, db, sample_post):

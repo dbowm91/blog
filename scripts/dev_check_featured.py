@@ -89,7 +89,6 @@ def main() -> int:
         print("no ADMIN_PASSWORD in .env")
         return 1
 
-    # A reader first: the button belongs to administrators alone.
     reader = get("/projects/eggsearch")
     check(
         "a reader is offered no Feature button",
@@ -135,7 +134,7 @@ def main() -> int:
         f"{len(after)} featured",
     )
 
-    # Put it back the way it was.
+    # Restore the shortlist to its original state.
     post(action.group(1), {"csrf_token": csrf_token(get("/projects/eggsearch"))})
     restored = featured_names(get("/"))
     check("the shortlist is restored", restored == before, f"{before} -> {restored}")

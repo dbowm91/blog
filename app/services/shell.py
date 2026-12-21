@@ -20,8 +20,8 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# The glyph a page is drawn with in the tree, by its slug. The names are the
-# ones the template knows; the template holds the paths themselves.
+_SHELL_PALETTE_POST_LIMIT = 300
+
 _PAGE_ICONS = {
     "about": "user",
     "contact": "mail",
@@ -337,9 +337,6 @@ def _build_nodes() -> tuple[ShellNode, ...]:
             )
         )
 
-    # The pages are not a group of their own. A page is a place the reader can
-    # go, so it sits in the list beside the other places rather than behind a
-    # "Pages" heading that has to be opened before it can be reached.
     for page in pages:
         try:
             page_url = url_for("public.page", slug=page.slug)
@@ -593,10 +590,6 @@ def _build_properties(
             )
 
     if _is_contact_page():
-        # The contact page's properties are the author's own details, and the
-        # panel draws them from the contact template's shared block. The
-        # site's own facts — the name, the role, the identifier — are not
-        # repeated here: the panel is saying something else.
         return (
             "Contact",
             "",
@@ -607,9 +600,6 @@ def _build_properties(
             (),
         )
 
-    # The site-level panel carries no counts of its own. The counts live on the
-    # status bar along the bottom of the frame, and the panel is given over to
-    # the shortlist — the one place the featured projects are drawn.
     actions = []
     try:
         actions.append(
@@ -638,9 +628,6 @@ def _build_status(projects: list[Any]) -> tuple[tuple[ShellStatus, ...], str]:
     endpoint = _endpoint()
     identifier = _site_identifier(projects)
 
-    # The bar says the site is online. It does not count the work — the
-    # counts are a fact the page already states elsewhere, and a status bar
-    # that repeats them reads as a second, older copy of the page.
     items = [
         ShellStatus(label="online", value="", is_led=True),
     ]
@@ -684,9 +671,17 @@ def _build_palette(nodes: tuple[ShellNode, ...]) -> tuple[ShellPaletteItem, ...]
             )
 
     try:
+        from sqlalchemy import select
+
+        from app.extensions import db
         from app.models import Post
 
-        posts = Post.query.filter_by(published=True).order_by(Post.created_at.desc()).all()
+        posts = db.session.execute(
+            select(Post.title, Post.slug, Post.created_at)
+            .where(Post.published.is_(True))
+            .order_by(Post.created_at.desc())
+            .limit(_SHELL_PALETTE_POST_LIMIT)
+        ).all()
     except Exception:
         logger.warning(
             "shell: could not list published posts for the command palette", exc_info=True
@@ -697,11 +692,11 @@ def _build_palette(nodes: tuple[ShellNode, ...]) -> tuple[ShellPaletteItem, ...]
 
     items.extend(
         ShellPaletteItem(
-            label=post.title,
-            url=url_for("public.post", slug=post.slug),
+            label=title,
+            url=url_for("public.post", slug=slug),
             kind="post",
         )
-        for post in posts
+        for title, slug, _created_at in posts
     )
     return tuple(items)
 
@@ -729,9 +724,6 @@ def resolve_shell_model() -> ShellModel:
         previous, following = _project_siblings(projects)
         return ShellModel(
             nodes=nodes,
-            # The focus areas are drawn on the toolbar now — they are the
-            # filters, and a filter belongs beside the section it narrows.
-            # The panel is given over to the featured shortlist instead.
             featured=_build_featured(projects),
             show_featured=_endpoint() in ("public.index", "public.projects_index"),
             toolbar_label=toolbar_label,

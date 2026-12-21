@@ -30,6 +30,7 @@ class StepContext:
     env_file: Path = field(default_factory=lambda: Path(".env"))
     dry_run: bool = False
     created_files: list[Path] = field(default_factory=list)
+    backed_up_files: list[tuple[Path, Path]] = field(default_factory=list)
     created_dirs: list[Path] = field(default_factory=list)
     step_index: int = 0
     runtime_paths: Any | None = None
@@ -152,16 +153,13 @@ def step_resolve_paths(ctx: StepContext) -> StepResult:
             ctx.data_dir = runtime_paths.data_dir.path
             ctx.env_file = runtime_paths.env_file.path
         elif ctx.env_file == Path(".env"):
-            # An explicit config directory was given, so the env file belongs
-            # beside it rather than in the working directory.
             ctx.env_file = ctx.config_dir / ".env"
 
-        ctx.config_dir.mkdir(parents=True, exist_ok=True)
-        ctx.data_dir.mkdir(parents=True, exist_ok=True)
+        if not ctx.dry_run:
+            ctx.config_dir.mkdir(parents=True, exist_ok=True)
+            ctx.data_dir.mkdir(parents=True, exist_ok=True)
 
-        # The backup directory follows the resolved runtime paths rather than
-        # the relative default, so a service started from any working
-        # directory writes its backups to the same place.
+        # Resolve backups from runtime paths so the working directory cannot redirect them.
         ctx.input = replace(ctx.input, backup_dir=str(runtime_paths.backups_dir.path))
     except ImportError:
         if inp.mode == "docker":
@@ -191,8 +189,9 @@ def step_resolve_paths(ctx: StepContext) -> StepResult:
         elif ctx.env_file == Path(".env"):
             ctx.env_file = ctx.config_dir / ".env"
 
-        config_dir.mkdir(parents=True, exist_ok=True)
-        data_dir.mkdir(parents=True, exist_ok=True)
+        if not ctx.dry_run:
+            config_dir.mkdir(parents=True, exist_ok=True)
+            data_dir.mkdir(parents=True, exist_ok=True)
         ctx.input = replace(ctx.input, backup_dir=str(data_dir / "backups"))
 
     return StepResult(
@@ -359,8 +358,7 @@ def step_validate_proposal(ctx: StepContext) -> StepResult:
     config_path = ctx.config_dir / "config.toml"
     effective = _validation_config(ctx.config, ctx.secrets or {})
 
-    # The config file is written by the next step, so its absence is not a
-    # defect. A pre-existing file is still checked for readability.
+    # A missing config is expected here; existing files still need readability checks.
     existing_path = config_path if config_path.exists() else None
     result = validate_all(effective, config_path=existing_path)
 
@@ -393,17 +391,23 @@ def step_write_config(ctx: StepContext) -> StepResult:
 
     config_path = ctx.config_dir / "config.toml"
 
-    if config_path.exists():
-        _backup_file(config_path)
+    backup = _backup_file(config_path)
 
     toml_content = config_to_toml(ctx.config)
     _atomic_write(config_path, toml_content)
-    ctx.created_files.append(config_path)
+    if backup is None:
+        ctx.created_files.append(config_path)
+    else:
+        ctx.backed_up_files.append((config_path, backup))
 
     return StepResult(
         ok=True,
         message=f"Config written to {config_path}",
-        details={"path": str(config_path)},
+        details={
+            "path": str(config_path),
+            "created": backup is None,
+            "backup": str(backup) if backup else None,
+        },
     )
 
 
@@ -413,16 +417,22 @@ def step_write_env(ctx: StepContext) -> StepResult:
 
     env_path = ctx.env_file
 
-    if env_path.exists():
-        _backup_file(env_path)
+    backup = _backup_file(env_path)
 
     write_env_file(env_path, ctx.secrets)
-    ctx.created_files.append(env_path)
+    if backup is None:
+        ctx.created_files.append(env_path)
+    else:
+        ctx.backed_up_files.append((env_path, backup))
 
     return StepResult(
         ok=True,
         message=f"Secrets written to {env_path}",
-        details={"path": str(env_path)},
+        details={
+            "path": str(env_path),
+            "created": backup is None,
+            "backup": str(backup) if backup else None,
+        },
     )
 
 
@@ -605,11 +615,18 @@ def step_create_administrator(ctx: StepContext) -> StepResult:
         with _onboarding_environment(ctx):
             app = create_app()
             with app.app_context():
-                from app.services.operations.admin import create_admin
+                from app.services.operations.admin import ConflictError, create_admin
 
-                result = create_admin(
-                    inp.admin_username, inp.admin_password, email=inp.admin_email or None
-                )
+                try:
+                    result = create_admin(
+                        inp.admin_username, inp.admin_password, email=inp.admin_email or None
+                    )
+                except ConflictError:
+                    return StepResult(
+                        ok=True,
+                        message=f"Admin user '{inp.admin_username}' already exists",
+                        details={"skipped": True},
+                    )
                 return StepResult(
                     ok=True,
                     message=result.summary,
@@ -770,6 +787,12 @@ def _compensate(ctx: StepContext) -> None:
         try:
             if f.exists():
                 f.unlink()
+        except OSError:
+            pass
+    for original, backup in reversed(ctx.backed_up_files):
+        try:
+            if backup.exists():
+                os.replace(backup, original)
         except OSError:
             pass
     for d in reversed(ctx.created_dirs):

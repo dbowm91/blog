@@ -1,6 +1,6 @@
 /* Public blog pages, reading views, and discovery UI. */
 
-/* --- Hero (homepage) --- */
+/* Hero (homepage) */
 .hero {
     padding: 64px 0 40px;
     text-align: center;
@@ -25,7 +25,7 @@
     margin: 0 auto;
 }
 
-/* --- Post Cards (with image) --- */
+/* Post Cards (with image) */
 /* The list is a grid rather than a column, so a wide viewport shows two cards
    per row instead of one. The tracks are minmax(0, 1fr) rather than 1fr: a
    long unbroken title then shrinks its own column instead of forcing the
@@ -157,7 +157,7 @@
     border-radius: 2px;
 }
 
-/* --- Archive --- */
+/* Archive */
 .archive-list {
     display: flex;
     flex-direction: column;
@@ -259,7 +259,7 @@
     }
 }
 
-/* --- Tags --- */
+/* Tags */
 .post-tags {
     display: flex;
     flex-wrap: wrap;
@@ -332,7 +332,7 @@ a.tag:hover {
     margin-right: 2px;
 }
 
-/* --- Subscribe Form --- */
+/* Subscribe Form */
 .subscribe-form {
     display: flex;
     gap: 8px;
@@ -354,7 +354,7 @@ a.tag:hover {
     border-color: var(--accent);
 }
 
-/* --- RSS Link --- */
+/* RSS Link */
 .rss-link {
     display: inline-flex;
     align-items: center;
@@ -369,7 +369,7 @@ a.tag:hover {
     color: var(--accent-text);
 }
 
-/* --- Post Tile (article page) --- */
+/* Post Tile (article page) */
 /* The article is one tile. The hero image is flush with its top edge and the
    prose sits on the tile surface, so the post reads as a single object rather
    than a column of loose blocks. The surface is translucent, so the page
@@ -430,7 +430,7 @@ a.tag:hover {
     color: var(--text);
 }
 
-/* --- Share Bar --- */
+/* Share Bar */
 /* The share bar, the TL;DR and the author card sit inside the post tile, so
    they take the elevated surface: on the tile's own surface they would be
    the same colour as the tile and would read as nothing at all.
@@ -508,7 +508,7 @@ a.tag:hover {
     }
 }
 
-/* --- Toast Notifications --- */
+/* Toast Notifications */
 .flash-container {
     position: fixed;
     top: 20px;
@@ -560,7 +560,7 @@ a.tag:hover {
 .share-email:hover { color: var(--green); border-color: var(--green); }
 .share-copy:hover { color: var(--accent-text); border-color: var(--accent); }
 
-/* --- TL;DR --- */
+/* TL;DR */
 .tldr {
     padding: 16px 20px;
     margin-bottom: 32px;
@@ -584,7 +584,7 @@ a.tag:hover {
     letter-spacing: 0.04em;
 }
 
-/* --- Author Card --- */
+/* Author Card */
 .author-card {
     display: flex;
     align-items: center;
@@ -623,7 +623,7 @@ a.tag:hover {
 .author-name { font-weight: 600; font-size: 16px; }
 .author-role { color: var(--text-caption); font-size: 14px; }
 
-/* --- Related Posts --- */
+/* Related Posts */
 .related-posts {
     margin-top: 48px;
     padding-top: 32px;
@@ -684,7 +684,7 @@ a.related-card {
     font-family: var(--font-mono);
 }
 
-/* --- Breadcrumb --- */
+/* Breadcrumb */
 .breadcrumb {
     display: flex;
     align-items: center;
@@ -713,7 +713,7 @@ a.related-card {
     max-width: 100%;
 }
 
-/* --- Last Updated --- */
+/* Last Updated */
 .last-updated {
     font-size: 0.8rem;
     color: var(--text-caption);
@@ -721,7 +721,7 @@ a.related-card {
     font-family: var(--font-mono);
 }
 
-/* --- Table of Contents --- */
+/* Table of Contents */
 /* The container sits inside the post tile, directly under the hero image, so
    the contents list shares the post's width and reads as part of the post
    rather than a floating panel above it. */
@@ -781,7 +781,7 @@ a.related-card {
     padding-left: 16px;
 }
 
-/* --- Lightbox --- */
+/* Lightbox */
 .lightbox {
     position: fixed;
     inset: 0;
@@ -914,7 +914,7 @@ a.related-card {
     max-height: none;
 }
 
-/* --- Post Footer --- */
+/* Post Footer */
 .post-footer {
     margin-top: 48px;
     padding-top: 24px;
@@ -932,7 +932,7 @@ a.related-card {
     color: var(--text-caption);
 }
 
-/* --- Tag Page --- */
+/* Tag Page */
 .tag-hero {
     padding: 32px 0 24px;
     text-align: center;
@@ -950,7 +950,7 @@ a.related-card {
     margin-top: 4px;
 }
 
-/* --- Pagination --- */
+/* Pagination */
 .pagination {
     display: flex;
     justify-content: center;
@@ -1016,7 +1016,7 @@ a.related-card {
     padding: 0 4px;
 }
 
-/* --- Archive Year Navigation --- */
+/* Archive Year Navigation */
 .archive-year-nav {
     display: flex;
     justify-content: center;
@@ -1044,7 +1044,7 @@ a.related-card {
     font-size: 0.875rem;
 }
 
-/* --- Error Page --- */
+/* Error Page */
 .error-page {
     text-align: center;
     padding: 80px 24px;
@@ -1138,7 +1138,7 @@ a.related-card {
     flex-wrap: wrap;
 }
 
-/* --- Image loading skeleton & fade-in --- */
+/* Image loading skeleton & fade-in */
 .js img[loading="lazy"] {
     opacity: 0;
     transition: opacity 0.4s ease;
@@ -1255,7 +1255,7 @@ a.related-card {
     animation: spin 0.6s linear infinite;
 }
 
-/* --- Search Suggestions --- */
+/* Search Suggestions */
 .search-wrapper {
     position: relative;
 }
@@ -1309,7 +1309,7 @@ a.related-card {
     margin-top: 2px;
 }
 
-/* --- Focus areas ---
+/* Focus areas
    The categories the work is grouped by, drawn as coloured rows. The shell
    draws its own chips for these on the toolbar, so these rules belong to the
    classic layout's page body alone. */
@@ -1403,7 +1403,7 @@ a.related-card {
     color: var(--text-caption);
 }
 
-/* --- The contact page ---
+/* The contact page
    The contact page is a form and a column of facts. The form is on the left
    and takes the wider half; the facts sit beside it on a card, the way the
    reference draws them.
@@ -1669,7 +1669,7 @@ a.related-card {
     }
 }
 
-/* --- Mobile breakpoint --- */
+/* Mobile breakpoint */
 /* The public pages own their own mobile rules. They used to live in base.css,
    which loads earlier than this sheet: a media query adds no specificity, so
    every one of them was being overridden by the base rule further down this
@@ -1839,7 +1839,7 @@ a.related-card {
     }
 }
 
-/* --- Comments --- */
+/* Comments */
 .comment-body {
     white-space: pre-line;
 }

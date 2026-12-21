@@ -1,10 +1,5 @@
 """Tests for REST API endpoints."""
 
-import os
-
-os.environ["API_KEY"] = "test-api-key-12345"
-
-
 from app.models import Post, Tag, Subscriber, PageView, ShareEvent
 from app.utils import utc_now
 

@@ -18,6 +18,28 @@ def runner():
     return CliRunner(env=_TEST_ENV)
 
 
+_PATH_OVERRIDE_ENV_VARS = (
+    "DEVLOG_CONFIG",
+    "DEVLOG_CONFIG_FILE",
+    "DEVLOG_ENV_FILE",
+    "DEVLOG_DATA_DIR",
+    "DEVLOG_LOG_DIR",
+    "DEVLOG_RUNTIME_DIR",
+    "DEVLOG_RELEASE_DIR",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "XDG_STATE_HOME",
+    "XDG_RUNTIME_DIR",
+)
+
+
+@pytest.fixture
+def isolated_path_environment(monkeypatch):
+    """Resolve the paths from the machine alone, not from the caller's shell."""
+    for name in _PATH_OVERRIDE_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
 class TestPathsStatus:
     def test_status_development(self, runner):
         result = runner.invoke(main, ["paths", "status", "--mode", "development"])
@@ -153,6 +175,7 @@ class TestPathsDiscoverLegacy:
         assert "--json" in result.output
 
 
+@pytest.mark.usefixtures("isolated_path_environment")
 class TestPathsMigrate:
     def test_migrate_plan_output(self, runner):
         result = runner.invoke(

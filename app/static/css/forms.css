@@ -47,7 +47,7 @@ textarea::placeholder {
     color: var(--text-dim);
 }
 
-/* --- Search / filter input ---
+/* Search / filter input
    Lives here rather than in public.css so the admin panel, which does not load
    public.css, renders the same control. */
 .search-input {
@@ -76,7 +76,7 @@ textarea::placeholder {
     opacity: 0.65;
 }
 
-/* --- Forms --- */
+/* Forms */
 .form-group {
     margin-bottom: 20px;
 }
@@ -215,7 +215,7 @@ textarea::placeholder {
     margin-top: var(--space-lg);
 }
 
-/* --- Image Preview (editor) --- */
+/* Image Preview (editor) */
 .image-preview {
     margin-bottom: 12px;
 }
@@ -242,7 +242,7 @@ textarea::placeholder {
     accent-color: var(--red);
 }
 
-/* --- Mobile --- */
+/* Mobile */
 /* Prevent iOS zoom on input focus (16px minimum). These live here because
    this sheet owns the controls and loads after base.css, so a rule in
    base.css would lose to the base rule below. */

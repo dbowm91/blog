@@ -73,7 +73,6 @@
    carries both schemes, so the skin is a complete design system in two
    grounds rather than a recolouring of someone else's. */
 
-/* --- The palette -------------------------------------------------------- */
 
 /* The dark ground. Deep tide-water teal rather than a true black: a wash
    over a flat black reads as a stain, and the same wash over a ground
@@ -118,7 +117,6 @@
        water. */
     --tm-lip: color-mix(in srgb, var(--tm-lead) 11%, transparent);
 
-    /* The ground's ink. */
     --bg: var(--tm-stock);
     --bg-surface: var(--tm-panel);
     --bg-elevated: var(--tm-panel-raised);
@@ -247,7 +245,6 @@
     --tm-on-cat: #F4F9F7;
 }
 
-/* --- The ground --------------------------------------------------------- */
 
 /* The dark ground: the water at night, with the chart ruled over it.
    One broad wash of foam in the corner, the water's own colour at the
@@ -280,7 +277,6 @@
     background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
 }
 
-/* --- The card ----------------------------------------------------------- */
 
 /* The chrome is a sheet of chart paper, not a pane of glass: it is
    opaque, it does not blur what is behind it, and its edge is a
@@ -307,7 +303,6 @@
     --glass-tile: var(--tm-panel-raised);
 }
 
-/* --- The type ----------------------------------------------------------- */
 
 /* Three voices: the interface, the display headings and the code. The
    interface is a face drawn for reading, the headings are a geometric
@@ -318,7 +313,6 @@
     --tm-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* --- The scrollbar ------------------------------------------------------ */
 
 /* Thin, and coloured to the wet ink. The colour has to be set on the
    elements rather than on the shell: the base sheet hands every element
@@ -351,7 +345,6 @@
     background-clip: padding-box;
 }
 
-/* --- The top bar -------------------------------------------------------- */
 
 /* The top bar is a sheet of chart paper, and the tide line runs along its
    lower edge: the lead ink at the left, the water's colour a third of the
@@ -474,7 +467,6 @@
     color: var(--tm-lead);
 }
 
-/* --- The toolbar -------------------------------------------------------- */
 
 /* The toolbar is a sheet of its own, ruled off from the page above it by
    a hairline. */
@@ -624,7 +616,6 @@
     transform: translateY(-1px);
 }
 
-/* --- The navigator ------------------------------------------------------ */
 
 /* The navigator is a sheet of chart paper: the project list is ruled off
    from the page beside it by a hairline. */
@@ -761,7 +752,6 @@
     color: var(--text-dim);
 }
 
-/* --- The properties panel ----------------------------------------------- */
 
 /* The panel is a sheet of its own, ruled off from the page on the other
    side by a hairline. */
@@ -934,7 +924,6 @@
     color: var(--text-caption);
 }
 
-/* --- The status bar ----------------------------------------------------- */
 
 /* The status bar is the last line of the sheet, and it is ruled off from
    the page above it. */
@@ -1001,7 +990,6 @@
     color: var(--text);
 }
 
-/* --- The overlays ------------------------------------------------------- */
 
 /* The scrim over the page when the navigator is out on a narrow window. */
 .public-shell.tidemark-skin .shell-drawer-scrim {
@@ -1019,7 +1007,6 @@
     -webkit-backdrop-filter: none;
 }
 
-/* --- The palette -------------------------------------------------------- */
 
 /* The command palette is the one surface that has to hide what is behind
    it, so it is opaque and it carries a shadow. */
@@ -1081,7 +1068,6 @@
     color: var(--text-dim);
 }
 
-/* --- The page ----------------------------------------------------------- */
 
 /* The headings are the display voice. */
 .public-shell.tidemark-skin .shell-main h1,
@@ -1328,7 +1314,6 @@
     color: var(--text-secondary);
 }
 
-/* --- The inventory ------------------------------------------------------ */
 
 /* A category chip wears its own colour as a block, with the ground's ink
    on top of it. */
@@ -1382,7 +1367,6 @@
     letter-spacing: 0.06em;
 }
 
-/* --- The project page --------------------------------------------------- */
 
 .public-shell.tidemark-skin .portfolio-chip {
     background: var(--tm-panel-raised);
@@ -1486,7 +1470,6 @@
     font-family: var(--font-sans);
 }
 
-/* --- The icons ---------------------------------------------------------- */
 
 /* The glyph is never larger than the row that holds it, and it is never
    larger than a finger's width of ink either.
@@ -1516,7 +1499,6 @@
     color: var(--text-dim);
 }
 
-/* --- The motion --------------------------------------------------------- */
 
 /* Small, eased, and never on anything that moves the layout. */
 .public-shell.tidemark-skin .shell-tree-item,

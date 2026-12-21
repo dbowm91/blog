@@ -103,8 +103,7 @@ def shoot(pw, out_dir: Path) -> None:
         print("drawer-dark.png")
         ctx.close()
 
-        # The project page as an administrator: the Feature button is only
-        # there for an administrator, so it needs its own signed-in context.
+        # The admin-only Feature button needs its own signed-in context.
         ctx = browser.new_context(
             viewport=VIEWPORT,
             color_scheme="dark",

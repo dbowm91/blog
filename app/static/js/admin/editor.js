@@ -18,7 +18,6 @@ export function initEditor() {
     initMarkdownToolbar();
     initMediaPickers();
 
-    // Collapsible preview, below the editor
     if (togglePreviewBtn && editorSplit) {
         const setPreviewVisible = (visible) => {
             editorSplit.classList.toggle('preview-visible', visible);
@@ -93,12 +92,10 @@ export function initEditor() {
         }
     }
 
-    // --- Draft Autosave ---
     if (bodyTextarea) {
         const draftKey = deriveDraftKey(window.location.pathname);
         let autosaveTimer;
 
-        // Restore draft on load
         const savedDraft = localStorage.getItem(draftKey);
         if (savedDraft && !bodyTextarea.value) {
             try {
@@ -118,7 +115,6 @@ export function initEditor() {
             }
         }
 
-        // Save draft on input (throttled every 5s)
         const autosaveStatus = document.getElementById('autosave-status');
         const saveDraft = () => {
             clearTimeout(autosaveTimer);
@@ -153,7 +149,6 @@ export function initEditor() {
         document.getElementById('summary')?.addEventListener('input', saveDraft);
         document.getElementById('tags')?.addEventListener('input', saveDraft);
 
-        // Clear draft on successful submit
         const editorForm = document.querySelector('.editor-form');
         if (editorForm) {
             editorForm.addEventListener('submit', () => {
@@ -161,7 +156,6 @@ export function initEditor() {
             });
         }
 
-        // --- Unsaved Changes Warning ---
         let isDirty = false;
         const initialValue = bodyTextarea.value;
         const titleInput = document.getElementById('title');
@@ -193,7 +187,6 @@ export function initEditor() {
             }
         });
 
-        // Clear warning on form submit
         if (editorForm) {
             editorForm.addEventListener('submit', () => {
                 isDirty = false;
@@ -317,7 +310,6 @@ export function initEditor() {
         });
     });
 
-    // --- Word/Character Count in Editor ---
     const wordCountEl = document.getElementById('word-count');
     const charCountEl = document.getElementById('char-count');
 

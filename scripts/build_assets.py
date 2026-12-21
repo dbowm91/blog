@@ -9,7 +9,6 @@ For production use, consider using proper tools like esbuild, terser, or cssnano
 
 Usage:
     python scripts/build_assets.py           # Minify all assets
-    python scripts/build_assets.py --watch  # Watch mode (not implemented)
 """
 
 import re
@@ -24,25 +23,18 @@ JS_DIR = STATIC_DIR / "js"
 
 def minify_css(content: str) -> str:
     """Remove whitespace and comments from CSS."""
-    # Remove comments
     content = re.sub(r"/\*.*?\*/", "", content, flags=re.DOTALL)
-    # Remove unnecessary whitespace
     content = re.sub(r"\s+", " ", content)
-    # Remove spaces around special characters
     content = re.sub(r"\s*([{}:;,>+~])\s*", r"\1", content)
-    # Remove trailing semicolons before closing braces
     content = re.sub(r";\s*}", "}", content)
-    # Remove empty rules
     content = re.sub(r"[^{}]*\s*{\s*}", "", content)
     return content.strip()
 
 
 def minify_js(content: str) -> str:
     """Remove whitespace and comments from JS (basic)."""
-    # Remove comments
     content = re.sub(r"//.*?$", "", content, flags=re.MULTILINE)
     content = re.sub(r"/\*.*?\*/", "", content, flags=re.DOTALL)
-    # Remove unnecessary whitespace
     content = re.sub(r"\s+", " ", content)
     return content.strip()
 
@@ -53,7 +45,6 @@ def process_file(filepath: Path, minifier) -> bool:
         original_content = filepath.read_text(encoding="utf-8")
         minified_content = minifier(original_content)
 
-        # Only write if content changed
         if minified_content != original_content:
             backup_path = filepath.with_suffix(filepath.suffix + ".orig")
             if not backup_path.exists():

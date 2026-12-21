@@ -328,8 +328,8 @@ and `advisory_warnings`, and exposes `passed` (no mandatory failures) and
 | `compatible-with-exceptions` | No unexpected mandatory failures |
 | `experimental` | At least one unexpected mandatory failure |
 
-The manifest's current summary for the bundled catalogue: 56 themes, 45 with
-exceptions, 28 recommended, 26 compatible-with-exceptions, 2 experimental.
+The manifest's current summary for the bundled catalogue: 56 themes, 52 with
+exceptions, 28 recommended, 28 compatible-with-exceptions, 0 experimental.
 
 ### The Automated Policy Gate
 

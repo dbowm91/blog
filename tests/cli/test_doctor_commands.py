@@ -124,6 +124,40 @@ class TestDoctorFixSafe:
         assert result.exit_code in (0, 8)
 
 
+class TestDoctorDryRun:
+    def test_dry_run_flag_is_accepted(self, runner, app):
+        result = runner.invoke(
+            main, ["doctor", "--fix-safe", "--dry-run", "--check", "pkg.version"]
+        )
+        assert result.exit_code in (0, 8)
+        lowered = result.output.lower()
+        assert "dry run" in lowered or "no applicable safe fixes" in lowered
+
+    def test_dry_run_json_reports_plan_and_nothing_applied(self, runner, app):
+        result = runner.invoke(
+            main, ["--json", "doctor", "--fix-safe", "--dry-run", "--check", "pkg.version"]
+        )
+        assert result.exit_code in (0, 8)
+        data = _extract_json(result.output)
+        assert data["applied_fixes"] == []
+        assert isinstance(data["safe_fix_plan"], list)
+
+
+class TestDoctorAppliedFixes:
+    def test_json_output_exposes_applied_fixes(self, runner, app):
+        result = runner.invoke(main, ["--json", "doctor", "--check", "pkg.version"])
+        assert result.exit_code in (0, 8)
+        data = _extract_json(result.output)
+        assert "applied_fixes" in data
+        assert data["applied_fixes"] == []
+
+    def test_json_output_has_no_duplicated_plan_key(self, runner, app):
+        result = runner.invoke(main, ["--json", "doctor", "--check", "pkg.version"])
+        assert result.exit_code in (0, 8)
+        data = _extract_json(result.output)
+        assert "safe_fixes_applied" not in data["details"]
+
+
 class TestDoctorNonexistentCheck:
     def test_nonexistent_check(self, runner, app):
         result = runner.invoke(main, ["doctor", "--check", "nonexistent.check"])

@@ -9,7 +9,6 @@ function parseJsonError(xhr, fallback) {
         const data = JSON.parse(xhr.responseText);
         if (data && data.error) return data.error;
     } catch (e) {
-        // fall through to the generic message
     }
     return fallback;
 }
@@ -29,7 +28,6 @@ function readStoredSession(key) {
         const data = JSON.parse(raw);
         if (data && data.uploadId) return data.uploadId;
     } catch (e) {
-        // corrupted entry: start over
     }
     return null;
 }

@@ -271,14 +271,16 @@ def plan_migration(
 
 The plan is built in a fixed order: config file, env file, database, uploads, themes,
 backups, exports, optionally logs, then installation metadata. Directory transfers are
-expanded recursively; a missing source yields `SKIP`, an existing target yields
-`CONFLICT`, and everything else yields `MOVE` (or `CREATE_DIR` for a missing target
-directory).
+expanded recursively. A missing file source yields `SKIP`. A file source and target that
+are the same path (including paths that resolve to the same location) yield `SKIP`; when
+the source and target are the same directory, the transfer yields one `SKIP` without
+recursing. An existing, different target file yields `CONFLICT`; otherwise a file transfer
+yields `MOVE` (or a directory transfer yields `CREATE_DIR` for a missing target directory).
 
 `requires_downtime` is `True` when any step is `MOVE` or `COPY`. Two warnings are
 raised: `"Source and target data directories are identical"` when the two `data_dir`
 values match, and `"One or more target paths already exist; manual resolution required"`
-when any step is a `CONFLICT`.
+only when any step is a real `CONFLICT`; a same-path `SKIP` does not raise that warning.
 
 ### `execute_migration()`
 

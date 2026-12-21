@@ -37,6 +37,20 @@ def test_create_user_weak_password(authenticated_client):
     assert b"must be at least" in response.data.lower()
 
 
+def test_admin_count_counts_administrator_accounts(db, admin_user):
+    """The administrator count reflects every account with the admin flag."""
+    from app.routes.admin.users import _admin_count
+
+    assert _admin_count() == 1
+
+    second = User(username="secondadmin", is_admin=True)
+    second.set_password("Password123!")
+    db.session.add(second)
+    db.session.commit()
+
+    assert _admin_count() == 2
+
+
 def test_delete_user(authenticated_client, db, admin_user):
     """Test deleting a user."""
     user = User(username="todelete", is_admin=False)

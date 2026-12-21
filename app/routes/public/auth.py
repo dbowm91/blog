@@ -262,8 +262,7 @@ def register_auth_routes(public: Blueprint) -> None:
                     time.sleep(LOGIN_FAILURE_DELAY)
                     return _render_login(next_url, identifier, requires_2fa)
 
-            # Session fixation protection: clear the session before logging
-            # in so the session identifier changes across the login.
+            # Clear session data before login to prevent session fixation.
             session.clear()
 
             login_user(user)

@@ -357,6 +357,27 @@ server {
 """
         assert validate_nginx_config(content) == []
 
+    def test_unquoted_location_regex_is_reported(self):
+        content = """server {
+    listen 80;
+    server_name example.com;
+    location ~ ^/static/([0-9a-f]{32}-x)$ {
+    }
+}
+"""
+        errors = validate_nginx_config(content)
+        assert any("Unquoted location regex" in e for e in errors)
+
+    def test_quoted_location_regex_is_accepted(self):
+        content = """server {
+    listen 80;
+    server_name example.com;
+    location ~ "^/static/([0-9a-f]{32}-x)$" {
+    }
+}
+"""
+        assert validate_nginx_config(content) == []
+
 
 class TestProxyWarnings:
     def test_localhost_with_0_0_0_bind_warns(self, app):

@@ -1,8 +1,16 @@
 """Docker Compose configuration renderers and structure validators.
 
 Generates a repository-compatible Compose stack for the Docker deployment
-target plus the non-secret environment file it loads. Output is plain text;
-validation is structural so it runs in environments without PyYAML.
+target plus the non-secret environment file it loads. The generated stack
+mirrors the published template `templates/docker/compose.yaml`: the same
+services, profiles, named volumes, `internal` network and published image.
+The repository root `docker-compose.yml` is that same stack built locally
+with `build: .`. Output is plain text; validation is structural so it runs
+in environments without PyYAML.
+
+The `caddy` service terminates TLS with automatic certificates and sits in the
+`reverse-proxy` profile. The `nginx` service carries hand-staged certificates
+and sits in its own `nginx` profile, so the two never claim port 80 together.
 """
 
 from __future__ import annotations
@@ -12,9 +20,11 @@ import re
 from app.deployment.model import DeploymentContext, RenderResult
 
 GENERATED_ENV_FILENAME = "docker-compose.env"
-REQUIRED_SERVICES = ("blog", "celery", "redis", "nginx", "backup")
+REQUIRED_SERVICES = ("blog", "celery", "redis", "caddy", "nginx", "backup")
 REQUIRED_VOLUMES = ("blog_data", "blog_config", "blog_logs")
-REQUIRED_PROFILES = ("production", "reverse-proxy", "backup")
+REQUIRED_PROFILES = ("production", "reverse-proxy", "nginx", "backup")
+REQUIRED_NETWORKS = ("internal",)
+NETWORKED_SERVICES = ("blog", "celery", "redis", "caddy", "nginx")
 SECRET_ENV_KEYS = frozenset(
     {
         "SECRET_KEY",
@@ -34,6 +44,37 @@ SECRET_ENV_KEYS = frozenset(
 
 def _bool_text(value: bool) -> str:
     return "true" if value else "false"
+
+
+def _service_block(lines: list[str], service: str) -> list[str]:
+    start = None
+    for index, line in enumerate(lines):
+        if re.match(rf"^  {re.escape(service)}:\s*$", line):
+            start = index + 1
+            break
+    if start is None:
+        return []
+    block: list[str] = []
+    for line in lines[start:]:
+        if re.match(r"^  \S", line) or (line and not line.startswith(" ")):
+            break
+        block.append(line)
+    return block
+
+
+def _network_attachments(block: list[str]) -> list[str]:
+    names: list[str] = []
+    collecting = False
+    for line in block:
+        if re.match(r"^\s+networks:\s*$", line):
+            collecting = True
+            continue
+        if collecting:
+            match = re.match(r"^\s+-\s+(\S+)\s*$", line)
+            if not match:
+                break
+            names.append(match.group(1))
+    return names
 
 
 def _generated_header(ctx: DeploymentContext, *, env_file: bool) -> list[str]:
@@ -170,6 +211,8 @@ def render_compose(ctx: DeploymentContext) -> RenderResult:
         "          memory: 512M",
         "        reservations:",
         "          memory: 256M",
+        "    networks:",
+        "      - internal",
         "    depends_on:",
         "      redis:",
         "        condition: service_healthy",
@@ -211,6 +254,8 @@ def render_compose(ctx: DeploymentContext) -> RenderResult:
         "      resources:",
         "        limits:",
         "          memory: 256M",
+        "    networks:",
+        "      - internal",
         "    depends_on:",
         "      redis:",
         "        condition: service_healthy",
@@ -232,8 +277,26 @@ def render_compose(ctx: DeploymentContext) -> RenderResult:
         "      resources:",
         "        limits:",
         "          memory: 128M",
+        "    networks:",
+        "      - internal",
         "    profiles:",
         "      - production",
+        "",
+        "  caddy:",
+        "    image: caddy:2-alpine",
+        "    restart: unless-stopped",
+        "    ports:",
+        '      - "80:80"',
+        '      - "443:443"',
+        "    environment:",
+        "      - CADDY_DOMAIN=${CADDY_DOMAIN:-localhost}",
+        "    command: caddy reverse-proxy --from https://${CADDY_DOMAIN:-localhost} --to blog:5000",
+        "    # No depends_on: the blog service lives in the production profile, and a",
+        "    # dependency on it would make the reverse-proxy profile unusable alone.",
+        "    networks:",
+        "      - internal",
+        "    profiles:",
+        "      - reverse-proxy",
         "",
         "  nginx:",
         "    image: nginx:alpine",
@@ -247,11 +310,10 @@ def render_compose(ctx: DeploymentContext) -> RenderResult:
         "      - ${NGINX_CERT_DIR:-./nginx/certs}:/etc/nginx/certs:ro",
         "      - ${BLOG_DATA_VOLUME:-blog_data}:/data:ro",
         "      - ./logs/nginx:/var/log/nginx",
-        "    depends_on:",
-        "      blog:",
-        "        condition: service_healthy",
+        "    networks:",
+        "      - internal",
         "    profiles:",
-        "      - reverse-proxy",
+        "      - nginx",
         "",
         "  # One-shot runner: schedule externally or use APScheduler in blog, never both.",
         "  backup:",
@@ -282,6 +344,10 @@ def render_compose(ctx: DeploymentContext) -> RenderResult:
         "    name: blog_config",
         "  blog_logs:",
         "    name: blog_logs",
+        "",
+        "networks:",
+        "  internal:",
+        "    driver: bridge",
     ]
     content = "\n".join(lines) + "\n"
 
@@ -325,7 +391,11 @@ def validate_compose(content: str) -> list[str]:
         if line.startswith("\t") or line.lstrip(" ").startswith("\t"):
             errors.append(f"Tab indentation at line {line_no}")
 
-    section_names: dict[str, set[str]] = {"services": set(), "volumes": set()}
+    section_names: dict[str, set[str]] = {
+        "services": set(),
+        "volumes": set(),
+        "networks": set(),
+    }
     current_section: str | None = None
     for line in lines:
         if line and not line.startswith(" ") and line.strip().endswith(":"):
@@ -347,6 +417,14 @@ def validate_compose(content: str) -> list[str]:
     for volume in REQUIRED_VOLUMES:
         if volume not in section_names["volumes"]:
             errors.append(f"Missing required volume: {volume}")
+    for network in REQUIRED_NETWORKS:
+        if network not in section_names["networks"]:
+            errors.append(f"Missing required network: {network}")
+    for service in NETWORKED_SERVICES:
+        attachments = _network_attachments(_service_block(lines, service))
+        for network in REQUIRED_NETWORKS:
+            if network not in attachments:
+                errors.append(f"Service {service} must attach to network {network}")
     for profile in REQUIRED_PROFILES:
         if not re.search(rf"^\s+- {re.escape(profile)}\s*$", content, re.MULTILINE):
             errors.append(f"Missing required profile: {profile}")

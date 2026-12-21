@@ -46,6 +46,10 @@ from app.routes.public import invalidate_archive_cache  # noqa: E402
 from sqlalchemy.exc import IntegrityError, OperationalError  # noqa: E402
 
 
+class FtsSyncError(RuntimeError):
+    """Raised when the full-text search index cannot be updated for a post."""
+
+
 def _create_post_object(
     *,
     title: str,
@@ -130,7 +134,7 @@ def _commit_post_with_rollback(
         db.session.flush()
         if not sync_fts(post.id, post.title, post.body, post.summary, post.published):
             db.session.rollback()
-            raise Exception(f"FTS sync failed for post {post.id}")
+            raise FtsSyncError(f"FTS sync failed for post {post.id}")
         db.session.commit()
         return post.slug, True
     except IntegrityError as e:
@@ -144,7 +148,7 @@ def _commit_post_with_rollback(
         db.session.flush()
         if not sync_fts(post.id, post.title, post.body, post.summary, post.published):
             db.session.rollback()
-            raise Exception(f"FTS sync failed for post {post.id}")
+            raise FtsSyncError(f"FTS sync failed for post {post.id}")
         db.session.commit()
         return post.slug, False
 
@@ -227,11 +231,17 @@ def register_editor_routes(admin):
                     scheduled_publish_at=scheduled_publish_at,
                     tag_names=tag_names,
                 )
-            except (IntegrityError, OperationalError) as e:
+            except FtsSyncError as e:
                 logger.warning("FTS sync failed during new post: %s", e)
                 if image:
                     safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
                 flash("Search index temporarily unavailable. Please try again.", "error")
+                return _render_editor(None, tag_names)
+            except (IntegrityError, OperationalError) as e:
+                logger.warning("Database error during new post: %s", e)
+                if image:
+                    safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
+                flash("Database error occurred. Please try again.", "error")
                 return _render_editor(None, tag_names)
             invalidate_tag_cache()
             invalidate_analytics_cache()

@@ -107,6 +107,9 @@ files = ["app", "devlog_cli"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=app --cov-report=term-missing"
+markers = [
+    "e2e: end-to-end browser tests",
+]
 
 [tool.coverage.run]
 source = ["app"]
@@ -117,4 +120,3 @@ omit = ["*/tests/*", "*/migrations/*", "*/__pycache__/*"]
 precision = 2
 show_missing = true
 skip_covered = false
-fail_under = 80

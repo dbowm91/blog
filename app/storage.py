@@ -33,12 +33,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional, TYPE_CHECKING, Any
 
-# Optional botocore imports - only needed for S3 storage backend
 try:
     from botocore.exceptions import ClientError
     from botocore.exceptions import BotoCoreError
 except ImportError:
-    # For type checking purposes when botocore is not installed
     if TYPE_CHECKING:
         from botocore.exceptions import ClientError
         from botocore.exceptions import BotoCoreError
@@ -544,7 +542,7 @@ def _delete_existing_variants(storage: StorageBackend, filename: str) -> None:
         upload_folder = storage.base_dir
         name, ext = os.path.splitext(filename)
         variant_patterns = [
-            filename,  # Original
+            filename,
             f"400_{filename}",
             f"800_{filename}",
             f"1200_{filename}",

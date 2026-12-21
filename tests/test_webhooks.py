@@ -258,16 +258,6 @@ class TestCreateWebhookEvent:
         assert event.event_type == "test_event"
 
 
-class TestInitWebhooks:
-    """Tests for init_webhooks function."""
-
-    def test_init_webhooks_no_op(self, app):
-        """Test that init_webhooks is a placeholder that does nothing."""
-        from app.webhooks import init_webhooks
-
-        init_webhooks(app)
-
-
 class TestWebhookEventDeliveryStatus:
     """Tests for WebhookEvent.delivery_status field."""
 

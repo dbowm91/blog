@@ -39,16 +39,16 @@ Tests are organized across ~39 test files covering models, routes, API, search, 
 ```
 tests/
 ├── conftest.py              # Pytest fixtures and configuration
-├── test_models.py          # User, Post, Tag, Subscriber models (test_ at line 6)
-├── test_2fa.py              # TOTP setup/verify, 2FA login (test_ at line 10)
-├── test_search.py          # FTS5 search, snippets (test_ at line 51)
-├── test_webhooks.py        # Webhook signing, delivery (test_ at line 14)
-├── test_tasks.py            # Celery tasks: newsletter, webhooks, email (test_ at line 8)
-├── test_scheduler.py       # APScheduler jobs, health checks (test_ at line 8)
-├── test_newsletter.py       # Newsletter scheduling, attempts (test_ at line 9)
-├── test_comments_admin.py   # Comment moderation (test_ at line 6)
-├── test_coverage.py         # 404/500 handlers, feeds, bulk ops, search (test_ at line 9)
-├── test_cli.py              # CLI commands (test_ at line 24)
+├── test_models.py          # User, Post, Tag, Subscriber models
+├── test_2fa.py              # TOTP setup/verify, 2FA login
+├── test_search.py          # FTS5 search, snippets
+├── test_webhooks.py        # Webhook signing, delivery
+├── test_tasks.py            # Celery tasks: newsletter, webhooks, email
+├── test_scheduler.py       # APScheduler jobs, health checks
+├── test_newsletter.py       # Newsletter scheduling, attempts
+├── test_comments_admin.py   # Comment moderation
+├── test_coverage.py         # 404/500 handlers, feeds, bulk ops, search
+├── test_cli.py              # CLI commands
 ├── test_*.py                # Other unit tests (admin, api, public, etc.)
 ├── shared_fixtures.py       # Shared fixtures (ensure_buffer_disabled here)
 ├── benchmarks/              # Benchmark tests
@@ -66,10 +66,10 @@ Note: There are ~39 test files total. Run `ADMIN_PASSWORD=test-password-123 SECR
 - `db` - Database fixture
 - `admin_user` - Admin user fixture
 - `sample_post`, `sample_tag`, `sample_subscriber` - From conftest.py
-- `clean_analytics_cache` - From shared_fixtures.py:17-24
-- `clean_db` - From benchmarks/conftest.py:52
-- `api_client` - From conftest.py:120-130 (functionally identical to authenticated_client)
-- `mock_email` - From conftest.py:188-194 (combines mock_render + mock_smtp)
+- `clean_analytics_cache` - From `tests/shared_fixtures.py` (`clean_analytics_cache()`)
+- `clean_db` - From `tests/benchmarks/conftest.py` (`clean_db()`)
+- `api_client` - From `tests/conftest.py` (`api_client()`; functionally identical to authenticated_client)
+- `mock_email` - From `tests/conftest.py` (`mock_email()`; combines `mock_render` + `mock_smtp`)
 
 ## Page View Buffer in Tests
 

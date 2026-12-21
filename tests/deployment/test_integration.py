@@ -140,7 +140,7 @@ class TestSystemdAnalyzeVerify:
             timeout=10,
             check=False,
         )
-        ignored_patterns = ("Unknown key name 'Umask'", "Unknown key name 'ProtectSystem'")
+        ignored_patterns = ("Unknown key name 'ProtectSystem'",)
         lines = [
             line
             for line in proc.stderr.splitlines()
