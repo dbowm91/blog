@@ -101,6 +101,11 @@ SECTION_FIELD_TYPES: dict[str, dict[str, type | tuple[type, ...]]] = {
         "rate_limit_per_post": str,
         "notify_pending": bool,
         "spam_words": str,
+        "captcha_provider": str,
+        "captcha_algorithm": str,
+        "captcha_cost": int,
+        "captcha_expiry_seconds": int,
+        "captcha_secret": str,
     },
     "themes": {
         "external_dir": str,
@@ -206,6 +211,8 @@ NUMERIC_RANGES: dict[str, tuple[int, int]] = {
     "newsletter.max_retry_attempts": (1, 50),
     "comments.min_length": (1, 1000),
     "comments.max_length": (10, 100_000),
+    "comments.captcha_cost": (100, 1_000_000),
+    "comments.captcha_expiry_seconds": (30, 86400),
     "database.pool_size": (1, 100),
     "database.max_overflow": (0, 100),
     "database.pool_recycle": (60, 86400),
@@ -508,6 +515,18 @@ def validate_schema(raw_toml: dict, *, strict: bool = False) -> list[Finding]:
                     remediation="Remove ai.api_key and set AI_API_KEY or OPENCODE_GO_API_KEY in the server environment or .env file",
                 )
             )
+
+    comments_section = raw_toml.get("comments")
+    if isinstance(comments_section, dict) and comments_section.get("captcha_secret"):
+        findings.append(
+            Finding(
+                severity=Severity.ERROR,
+                code="security.captcha_secret_in_config_file",
+                field="comments.captcha_secret",
+                message="The comment captcha secret must be supplied through the server environment, not config.toml",
+                remediation="Remove comments.captcha_secret and set COMMENT_CAPTCHA_SECRET in the server environment or .env file",
+            )
+        )
 
     return findings
 
@@ -941,6 +960,33 @@ def validate_secret_values(config: DevLogConfig) -> list[Finding]:
     return findings
 
 
+def validate_comments(config: DevLogConfig) -> list[Finding]:
+    """Check that the comment captcha is asked for and can be answered."""
+    findings: list[Finding] = []
+    provider = (config.comments.captcha_provider or "none").strip().lower()
+    if provider not in ("none", "altcha"):
+        findings.append(
+            Finding(
+                severity=Severity.ERROR,
+                code="comments.captcha_provider_unknown",
+                field="comments.captcha_provider",
+                message=f"Unknown comment captcha provider: {provider}",
+                remediation='Set comments.captcha_provider to "none" or "altcha"',
+            )
+        )
+    elif provider == "altcha" and not config.comments.captcha_secret:
+        findings.append(
+            Finding(
+                severity=Severity.ERROR,
+                code="comments.captcha_secret_missing",
+                field="comments.captcha_secret",
+                message="The comment captcha is enabled but has no signing secret",
+                remediation="Set COMMENT_CAPTCHA_SECRET in the server environment or .env file",
+            )
+        )
+    return findings
+
+
 def validate_all(
     config: DevLogConfig,
     *,
@@ -963,6 +1009,7 @@ def validate_all(
     all_findings.extend(validate_dependencies(config))
     all_findings.extend(validate_compatibility(config))
     all_findings.extend(validate_secret_values(config))
+    all_findings.extend(validate_comments(config))
 
     if production:
         elevated: list[Finding] = []

@@ -34,6 +34,7 @@
     {% endblock %}
     {% block article_schema %}{% endblock %}
     <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="csp-nonce" content="{{ csp_nonce }}">
     {% if is_pixel_skin %}
     <link rel="icon" type="image/svg+xml" href="{{ vite_asset('img/pixel/favicon.svg') }}">
     {% else %}

@@ -26,6 +26,7 @@ NO_TLS=false
 DRY_RUN=false
 SKIP_BUILD=false
 APP_PORT=5000
+CAPTCHA=false
 
 log()  { printf '%s\n' "$*"; }
 info() { printf '\033[34m==>\033[0m %s\n' "$*"; }
@@ -51,12 +52,14 @@ Options:
   --service-user NAME Native service account (default: devlog)
   --admin-username NAME  Admin account name (default: admin)
   --admin-email ADDRESS  Admin recovery address
+  --captcha           Require a proof of work before a comment is accepted
   --skip-build        Reuse existing images instead of rebuilding
   --dry-run           Print the plan without changing anything
   --help              Show this help
 
 Examples:
   scripts/deploy.sh --docker --domain blog.example.com
+  scripts/deploy.sh --docker --domain blog.example.com --captcha
   scripts/deploy.sh --native --domain blog.example.com --prefix /opt/devlog
 EOF
 }
@@ -88,6 +91,7 @@ parse_args() {
       --service-user) [ $# -ge 2 ] || die "--service-user requires a value"; SERVICE_USER="$2"; shift 2 ;;
       --admin-username) [ $# -ge 2 ] || die "--admin-username requires a value"; ADMIN_USERNAME="$2"; shift 2 ;;
       --admin-email) [ $# -ge 2 ] || die "--admin-email requires a value"; ADMIN_EMAIL="$2"; shift 2 ;;
+      --captcha) CAPTCHA=true; shift ;;
       --no-tls) NO_TLS=true; shift ;;
       --skip-build) SKIP_BUILD=true; shift ;;
       --dry-run) DRY_RUN=true; shift ;;
@@ -216,7 +220,10 @@ ensure_docker_env() {
   fi
 
   if [ "$DRY_RUN" = true ]; then
-    info "[dry-run] Would set SECRET_KEY, ADMIN_PASSWORD, BASE_URL and COMPOSE_PROFILES in .env"
+    info "[dry-run] Would set SECRET_KEY, ADMIN_PASSWORD, COMMENT_CAPTCHA_SECRET, BASE_URL and COMPOSE_PROFILES in .env"
+    if [ "$CAPTCHA" = true ]; then
+      info "[dry-run] Would require a proof of work before every comment is accepted"
+    fi
     return 0
   fi
 
@@ -228,7 +235,13 @@ ensure_docker_env() {
     set_env_value "$env_file" "ADMIN_PASSWORD" "$(random_password)"
     ok "Generated ADMIN_PASSWORD"
   fi
+  if [ -z "$(env_value "$env_file" COMMENT_CAPTCHA_SECRET)" ]; then
+    set_env_value "$env_file" "COMMENT_CAPTCHA_SECRET" "$(random_secret)"
+    ok "Generated COMMENT_CAPTCHA_SECRET"
+  fi
   set_env_value "$env_file" "ADMIN_USERNAME" "$ADMIN_USERNAME"
+
+  enable_captcha "$env_file"
 
   local base_url=""
   if [ -n "$DOMAIN" ]; then
@@ -243,6 +256,48 @@ ensure_docker_env() {
   fi
   set_env_value "$env_file" "COMPOSE_PROFILES" "$profiles"
   ok "Prepared .env (profiles: ${profiles})"
+}
+
+enable_captcha() {
+  local env_file="$1"
+  if [ "$CAPTCHA" != true ]; then
+    return 0
+  fi
+  if [ "$DRY_RUN" = true ]; then
+    info "[dry-run] Would require a proof of work before every comment is accepted"
+    return 0
+  fi
+  if [ ! -f "$env_file" ]; then
+    die "The environment file ${env_file} is missing, so the comment captcha cannot be enabled."
+  fi
+  set_env_value "$env_file" "COMMENT_CAPTCHA_PROVIDER" "altcha"
+  ok "Enabled the ALTCHA comment captcha in ${env_file}"
+}
+
+enable_native_captcha() {
+  local env_file="/etc/devlog/.env"
+  if [ "$CAPTCHA" != true ]; then
+    return 0
+  fi
+  if [ "$DRY_RUN" = true ]; then
+    info "[dry-run] Would require a proof of work before every comment is accepted"
+    return 0
+  fi
+  if [ ! -f "$env_file" ]; then
+    die "The environment file ${env_file} is missing, so the comment captcha cannot be enabled."
+  fi
+  run_privileged python3 - "$env_file" <<'PY'
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as handle:
+    lines = handle.read().splitlines()
+kept = [line for line in lines if not line.startswith("COMMENT_CAPTCHA_PROVIDER=")]
+kept.append("COMMENT_CAPTCHA_PROVIDER=altcha")
+with open(path, "w", encoding="utf-8") as handle:
+    handle.write("\n".join(kept) + "\n")
+PY
+  ok "Enabled the ALTCHA comment captcha in ${env_file}"
 }
 
 check_ports() {
@@ -316,6 +371,9 @@ print_summary() {
     log "  Credentials: ${REPO_ROOT}/.env (ADMIN_USERNAME, ADMIN_PASSWORD)"
   else
     log "  Credentials: /etc/devlog/.env (ADMIN_USERNAME, ADMIN_PASSWORD)"
+  fi
+  if [ "$CAPTCHA" = true ]; then
+    log "  Comment captcha: a proof of work is required before a comment is accepted"
   fi
   log ""
   log "Next steps:"
@@ -449,6 +507,9 @@ native_deploy() {
     info "[dry-run] Would install this checkout into ${venv_dir}"
     info "[dry-run] Would point ${PREFIX}/current at ${release_dir}"
     info "[dry-run] Would onboard the administrator and install systemd units"
+    if [ "$CAPTCHA" = true ]; then
+      info "[dry-run] Would require a proof of work before every comment is accepted"
+    fi
     info "[dry-run] Would enable and start devlog-web.service"
     return 0
   fi
@@ -464,6 +525,7 @@ native_deploy() {
   ensure_service_account
   run_privileged mkdir -p /var/lib/devlog /var/log/devlog /etc/devlog
   run_onboarding
+  enable_native_captcha
   install_units
 
   info "Starting devlog-web.service..."

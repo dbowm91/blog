@@ -83,6 +83,14 @@ rate_limit_per_ip = "5 per minute"
 rate_limit_per_post = "3 per minute"
 notify_pending = false
 spam_words = ""
+# The comment captcha. "none" takes every comment; "altcha" asks the browser
+# for a proof of work that this server verifies. The widget, the challenge and
+# the verification all run here, so no third party sees a reader. The signing
+# secret comes from COMMENT_CAPTCHA_SECRET in the environment, never here.
+captcha_provider = "none"
+captcha_algorithm = "PBKDF2/SHA-256"
+captcha_cost = 50000
+captcha_expiry_seconds = 600
 
 [themes]
 # Bundled themes require no configuration. To use custom themes,

@@ -96,6 +96,11 @@ __all__ = [
     "COMMENT_RATE_LIMIT_PER_POST",
     "COMMENT_NOTIFY_PENDING",
     "COMMENT_SPAM_WORDS",
+    "COMMENT_CAPTCHA_PROVIDER",
+    "COMMENT_CAPTCHA_SECRET",
+    "COMMENT_CAPTCHA_ALGORITHM",
+    "COMMENT_CAPTCHA_COST",
+    "COMMENT_CAPTCHA_EXPIRY_SECONDS",
     "SEARCH_PROVIDER",
     "SEARCH_CONFIG",
     "ENABLE_SCHEDULER",
@@ -211,6 +216,11 @@ if _typed_config is not None:
     COMMENT_RATE_LIMIT_PER_POST = _c.comments.rate_limit_per_post
     COMMENT_NOTIFY_PENDING = _c.comments.notify_pending
     COMMENT_SPAM_WORDS = _c.comments.spam_words
+    COMMENT_CAPTCHA_PROVIDER = _c.comments.captcha_provider
+    COMMENT_CAPTCHA_SECRET = _c.comments.captcha_secret
+    COMMENT_CAPTCHA_ALGORITHM = _c.comments.captcha_algorithm
+    COMMENT_CAPTCHA_COST = _c.comments.captcha_cost
+    COMMENT_CAPTCHA_EXPIRY_SECONDS = _c.comments.captcha_expiry_seconds
     SEARCH_PROVIDER = _c.search.provider
     SEARCH_CONFIG: dict[str, Any] = _c.search.config
     ENABLE_SCHEDULER = _c.scheduler.enabled
@@ -291,6 +301,11 @@ else:
     COMMENT_RATE_LIMIT_PER_POST = _env("COMMENT_RATE_LIMIT_PER_POST", "3 per minute")
     COMMENT_NOTIFY_PENDING = _env_bool("COMMENT_NOTIFY_PENDING")
     COMMENT_SPAM_WORDS = _env("COMMENT_SPAM_WORDS", "")
+    COMMENT_CAPTCHA_PROVIDER = _env("COMMENT_CAPTCHA_PROVIDER", "none")
+    COMMENT_CAPTCHA_SECRET = _env("COMMENT_CAPTCHA_SECRET", "")
+    COMMENT_CAPTCHA_ALGORITHM = _env("COMMENT_CAPTCHA_ALGORITHM", "PBKDF2/SHA-256")
+    COMMENT_CAPTCHA_COST = int(_env("COMMENT_CAPTCHA_COST", "50000"))
+    COMMENT_CAPTCHA_EXPIRY_SECONDS = int(_env("COMMENT_CAPTCHA_EXPIRY_SECONDS", "600"))
     SEARCH_PROVIDER = _env("SEARCH_PROVIDER", "sqlite")
     SEARCH_CONFIG = {}
     ENABLE_SCHEDULER = _env_bool("ENABLE_SCHEDULER")

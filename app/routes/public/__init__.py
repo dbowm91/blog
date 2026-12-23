@@ -19,6 +19,7 @@ from app.routes.public.projects import register_project_routes  # noqa: E402, F4
 from app.routes.public.project_docs import register_project_docs_routes  # noqa: E402, F401
 from app.routes.public.project_releases import register_project_release_routes  # noqa: E402, F401
 from app.routes.public.auth import register_auth_routes  # noqa: E402, F401
+from app.routes.public import captcha  # noqa: E401, E402, F401
 from app.routes.public import comments  # noqa: E401, E402, F401
 from app.routes.public.media import register_media_routes  # noqa: E402, F401
 from app.routes.public.skin_preview import register_skin_preview_routes  # noqa: E402, F401

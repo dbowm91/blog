@@ -308,6 +308,19 @@ remains controlled by `MAX_FAILED_ATTEMPTS` and `LOCKOUT_DURATION_MINUTES`.
 | `COMMENT_RATE_LIMIT_PER_POST` | - | `3 per minute` | Rate limit per post |
 | `COMMENT_NOTIFY_PENDING` | - | `false` | Notify admin of pending comments |
 | `COMMENT_SPAM_WORDS` | - | (empty) | Comma-separated spam trigger words |
+| `COMMENT_CAPTCHA_PROVIDER` | `COMMENT_CAPTCHA_PROVIDER` | `none` | `none` takes every comment; `altcha` asks the browser for a proof of work |
+| `COMMENT_CAPTCHA_SECRET` | `COMMENT_CAPTCHA_SECRET` | (empty) | Signing secret for the challenge; the environment only, never `config.toml` |
+| `COMMENT_CAPTCHA_ALGORITHM` | `COMMENT_CAPTCHA_ALGORITHM` | `PBKDF2/SHA-256` | Key derivation the challenge is built on |
+| `COMMENT_CAPTCHA_COST` | `COMMENT_CAPTCHA_COST` | `50000` | Rounds of the key derivation that one attempt costs |
+| `COMMENT_CAPTCHA_EXPIRY_SECONDS` | `COMMENT_CAPTCHA_EXPIRY_SECONDS` | `600` | How long a challenge stays solvable |
+
+The captcha is off unless a provider is named, and an unknown provider counts
+as off. When it is on, the widget, the challenge and the verification all run
+on this host: the widget is a vendored file, the challenge is minted by
+`GET /captcha/challenge`, and the solution is judged in
+`app/services/captcha.py`. The signing secret comes from the environment;
+`config.toml` may carry the provider and the difficulty but never the secret
+(`security.captcha_secret_in_config_file`).
 
 ### Analytics Settings
 

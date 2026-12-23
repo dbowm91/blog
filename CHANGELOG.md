@@ -20,6 +20,15 @@ accumulated for the current version. When the first release is tagged, move the
 
 ### Added
 
+**Self-hosted comment captcha**
+- Commenting can require a proof of work, and the widget, the challenge
+  (`GET /captcha/challenge`) and the verification all run on this host, so no
+  reader reaches a third party and no cookie is set
+- Off by default. `COMMENT_CAPTCHA_PROVIDER=altcha` together with a
+  `COMMENT_CAPTCHA_SECRET` turns it on; `scripts/deploy.sh --captcha` does
+  both and generates the secret
+- A verified solution is claimed once, so it cannot be posted twice
+
 **One-command deployment**
 - `scripts/deploy.sh` deploys the current checkout onto a server. `--docker`
   builds and starts the Compose stack, `--native` installs a virtualenv, the

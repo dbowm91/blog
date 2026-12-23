@@ -77,6 +77,9 @@
 </div>
 {% endif %}
 
+{% if captcha_enabled %}
+<script async defer src="{{ vite_asset('js/lib/altcha.min.js') }}" type="module"></script>
+{% endif %}
 {% if comments_enabled %}
 <section class="comments" id="comments" aria-label="Comments">
     <h2 class="comments-title">Comments</h2>

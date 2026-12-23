@@ -550,6 +550,19 @@ token that spans lines keeps its colour on every line. It deliberately does not
 name the `code-line` class — the renderer remains the only producer of those
 spans.
 
+### The Comment Captcha Widget
+
+`app/static/js/lib/altcha.min.js` is a vendored copy of the ALTCHA widget
+(3.9.1, MIT). It is neither an npm dependency nor a Vite entry: the file is
+served straight from `app/static/` through `vite_asset('js/lib/altcha.min.js')`,
+which gives it a content hash in the query string. `post.html` loads it once,
+and only when the captcha is enabled.
+
+The widget solves the proof of work in a Web Worker it builds from a blob URL,
+so the content security policy allows `worker-src 'self' blob:`. It injects
+its own stylesheet into the document and takes the nonce from the
+`<meta name="csp-nonce">` tag that `base.html` publishes.
+
 ### Dark Mode
 
 Dark mode follows OS preference by default via `prefers-color-scheme: dark`. The visitor color-scheme system uses a 3-state model (system/dark/light) with the `data-color-scheme` attribute (migrated from `data-theme` in Phase 08). The `color-scheme.js` module:

@@ -55,6 +55,7 @@ SECRET_FIELDS = frozenset(
         "webhook_encryption_key",
         "check_secret",
         "secret",
+        "captcha_secret",
         "encryption_key",
         "s3_access_key",
         "s3_secret_key",
@@ -170,6 +171,11 @@ class CommentsConfig:
     rate_limit_per_post: str = "3 per minute"
     notify_pending: bool = False
     spam_words: str = ""
+    captcha_provider: str = "none"
+    captcha_algorithm: str = "PBKDF2/SHA-256"
+    captcha_cost: int = 50000
+    captcha_expiry_seconds: int = 600
+    captcha_secret: str = ""
 
 
 @dataclass(frozen=True)

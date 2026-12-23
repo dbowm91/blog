@@ -15,6 +15,7 @@ Public routes serve the blog's public-facing pages.
 | `contact.py` | `/contact` (POST) | The contact form's submission |
 | `meta.py` | `/sitemap.xml`, `/robots.txt`, `/health`, `/metrics`, `/favicon.ico` | Sitemap, robots, health check, metrics |
 | `comments.py` | `/post/<slug>/comment` (POST) | Comment submission |
+| `captcha.py` | `/captcha/challenge` (GET) | Mints a proof-of-work challenge for the comment captcha |
 | `media.py` | `/static/uploads/<path:filename>` | Serves uploaded media from the configured upload folder |
 
 ## Browse Routes (`browse.py`)
@@ -190,7 +191,17 @@ endpoint.
   - Mostly uppercase content (>70% of alpha chars: +0.2)
   - Score capped at 1.0; threshold 0.7 triggers auto-quarantine (`is_spam=True`)
 - **Honeypot**: Hidden `website_url` field — if filled, comment is silently accepted but not processed
+- **Captcha**: When `COMMENT_CAPTCHA_PROVIDER` is `altcha`, the form carries an `altcha-widget` and the submission must carry a solved payload in the `altcha` field. `captcha.verify()` (`app/services/captcha.py`) judges it. The form's own errors are reported first, so a typo does not spend the reader's proof of work. A comment without a valid payload is refused with "Please complete the verification before posting your comment."
 - **Form guidance**: The comment form states that comments are held for moderation and email is not published, links the privacy notice, and sets `minlength`/`maxlength` from `COMMENT_MIN_LENGTH`/`COMMENT_MAX_LENGTH`. Stored comment bodies render line breaks through shared `white-space: pre-line` styling in every layout.
+
+## Captcha Route (`captcha.py`)
+
+### Challenge
+- **Route**: `GET /captcha/challenge`
+- **Purpose**: Mint a signed proof-of-work challenge for the comment captcha
+- **Rate Limit**: `CAPTCHA_CHALLENGE_LIMIT` (default: 30/min) from `app/middleware/rate_limit.py`
+- **Answers**: `404` when the captcha is off, `503` when the provider is enabled but the signing secret is missing or the challenge cannot be minted, `200` with the signed challenge and `Cache-Control: no-store` otherwise
+- **Owner**: `app/services/captcha.py` mints and judges; the route only hands the challenge out
 
 ## Subscribe Routes (`subscribe.py`)
 

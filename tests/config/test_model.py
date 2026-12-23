@@ -240,6 +240,7 @@ class TestSecretFields:
             "s3_access_key",
             "s3_secret_key",
             "api_key",
+            "captcha_secret",
         }
         assert SECRET_FIELDS == expected
 

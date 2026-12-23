@@ -33,6 +33,9 @@ def resolve_secrets(inp: object, existing: dict[str, str] | None = None) -> dict
         result["SMTP_PASSWORD"] = existing.get("SMTP_PASSWORD") or str(smtp_pw)
 
     result["HEALTH_CHECK_SECRET"] = existing.get("HEALTH_CHECK_SECRET") or generate_health_secret()
+    result["COMMENT_CAPTCHA_SECRET"] = (
+        existing.get("COMMENT_CAPTCHA_SECRET") or generate_secret_key()
+    )
     result["METRICS_SECRET"] = existing.get("METRICS_SECRET") or generate_metrics_secret()
 
     if getattr(inp, "enable_backup_encryption", False):

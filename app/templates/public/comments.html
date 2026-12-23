@@ -16,6 +16,11 @@
         <label for="{{ field_prefix }}content">Comment</label>
         <textarea id="{{ field_prefix }}content" name="content" rows="4" minlength="{{ comment_min_length | default(3) }}" maxlength="{{ comment_max_length | default(5000) }}" required></textarea>
     </div>
+    {% if captcha_enabled %}
+    <div class="comment-captcha">
+        <altcha-widget challenge="{{ url_for('public.captcha_challenge') }}" name="altcha" auto="onsubmit"></altcha-widget>
+    </div>
+    {% endif %}
     <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
 </form>
 {% endmacro %}

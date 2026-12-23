@@ -83,6 +83,11 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "COMMENT_RATE_LIMIT_PER_POST": "comments.rate_limit_per_post",
     "COMMENT_NOTIFY_PENDING": "comments.notify_pending",
     "COMMENT_SPAM_WORDS": "comments.spam_words",
+    "COMMENT_CAPTCHA_PROVIDER": "comments.captcha_provider",
+    "COMMENT_CAPTCHA_ALGORITHM": "comments.captcha_algorithm",
+    "COMMENT_CAPTCHA_COST": "comments.captcha_cost",
+    "COMMENT_CAPTCHA_EXPIRY_SECONDS": "comments.captcha_expiry_seconds",
+    "COMMENT_CAPTCHA_SECRET": "comments.captcha_secret",
     "SEARCH_PROVIDER": "search.provider",
     "SEARCH_CONFIG": "search.config",
     "THEME_EXTERNAL_DIR": "themes.external_dir",
@@ -171,6 +176,11 @@ _SECTION_DEFAULTS: dict[str, Any] = {
         "rate_limit_per_post": "3 per minute",
         "notify_pending": False,
         "spam_words": "",
+        "captcha_provider": "none",
+        "captcha_algorithm": "PBKDF2/SHA-256",
+        "captcha_cost": 50000,
+        "captcha_expiry_seconds": 600,
+        "captcha_secret": "",
     },
     "themes": {
         "external_dir": "",
@@ -237,6 +247,7 @@ _SECRET_FIELDS = frozenset(
         "storage.s3_access_key",
         "storage.s3_secret_key",
         "ai.api_key",
+        "comments.captcha_secret",
         # This alias maps to ai.api_key; it is not an independent config field.
         "ai.opencode_go_api_key",
     }

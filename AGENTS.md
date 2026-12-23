@@ -175,6 +175,7 @@ These are the seams where a second producer is the defect. Each has one owner.
 | Filesystem paths | `RuntimePaths` in `app/filesystem/layout.py` |
 | Operational logic | `app/services/operations/` — never in a CLI handler |
 | Route → JS module mapping | `app/static/js/main.js` — path-segment boundary, longest match first |
+| The comment captcha | `app/services/captcha.py` — the challenge, the verdict and the replay claim. The widget is the vendored `app/static/js/lib/altcha.min.js`, the challenge route is `GET /captcha/challenge`, and the form field is `altcha` |
 
 `tests/test_css_contracts.py` enforces the CSS halves of these.
 

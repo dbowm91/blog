@@ -31,6 +31,7 @@ from app.config import (
     BASE_URL,
 )
 from app.csrf import generate_csrf_token, CSRF_HEADER_NAME
+from app.services import captcha
 from app.services.skin_preview import read_session_preview
 from app.services.site_settings import (
     SITE_SKIN_PIXEL,
@@ -341,6 +342,10 @@ def register_context_processors(app: Any) -> None:
     @app.context_processor
     def inject_site_settings() -> dict[str, Any]:
         return get_site_settings()
+
+    @app.context_processor
+    def inject_captcha() -> dict[str, bool]:
+        return {"captcha_enabled": captcha.enabled()}
 
     @app.context_processor
     def inject_admin_pending_comment_count() -> dict[str, int]:

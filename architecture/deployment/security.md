@@ -69,7 +69,32 @@ Both Flask and nginx set these headers. nginx headers are defined in `nginx/conf
 
 Flask (`app/__init__.py`) is the single CSP owner. It emits the nonce-based policy and adds only the configured CDN/storage origins required by rendering. The bundled nginx configuration does not emit a second CSP, avoiding accidental policy intersections or broad media-source allowances. `frame-src` permits only `https://www.youtube-nocookie.com`.
 
+The policy allows `worker-src 'self' blob:` because the comment captcha's widget solves the proof of work in a worker it builds from a blob URL. The worker's code is a literal string inside the vendored widget, so it trusts no third party, and no other worker source is allowed.
+
 The Markdown renderer permits a narrow set of safe HTML and `<video>/<source>` tags. `:::html` blocks are always sanitized; iframes must use the exact HTTPS YouTube-nocookie embed host/path and receive forced sandbox, lazy-loading, and no-referrer attributes. Arbitrary uploaded files are served through `/media/download/<key>` as `application/octet-stream` with `Content-Disposition: attachment` and `nosniff`; local proxy aliases also force attachment handling for generated `.attachment` keys.
+
+## Comment Captcha
+
+Commenting can require a proof of work that this application serves and
+judges (`app/services/captcha.py`). The widget is a vendored file, the
+challenge is minted by `GET /captcha/challenge`, and the solution is verified
+in this process, so no reader's request reaches a third party and no cookie is
+set.
+
+- The provider is `none` unless `COMMENT_CAPTCHA_PROVIDER` names one. An
+  unknown provider is treated as `none`, and a provider of `altcha` without
+  a secret fails configuration validation (`comments.captcha_secret_missing`).
+- The signing secret comes from the environment. `config.toml` may not carry
+  it (`security.captcha_secret_in_config_file`).
+- A challenge is signed with HMAC-SHA-256 and expires after
+  `COMMENT_CAPTCHA_EXPIRY_SECONDS`. The verification re-derives the key, so
+  a forged or edited challenge is refused before any work is done.
+- A verified payload is claimed once through the cache, so the same solution
+  cannot be posted twice. When the cache cannot be reached the payload is
+  accepted: the proof of work was already paid for, and a cache outage must
+  not cost a reader their comment.
+- The captcha prices the form; it does not replace the moderation queue.
+  Every comment is still held for approval.
 
 ## Nginx Rate Limiting
 

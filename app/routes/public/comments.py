@@ -19,6 +19,7 @@ from app.config import (
     COMMENT_NOTIFY_PENDING,
     COMMENT_SPAM_WORDS,
 )
+from app.services import captcha
 from app.services.comment_moderation import evaluate_comment
 from flask.typing import ResponseReturnValue
 
@@ -166,6 +167,11 @@ def add_comment(slug: str) -> ResponseReturnValue:
         return redirect(post_for_reply_error_url(slug, parent))
     if len(content) > COMMENT_MAX_LENGTH:
         flash(f"Comment must be no more than {COMMENT_MAX_LENGTH} characters.", "error")
+        return redirect(post_for_reply_error_url(slug, parent))
+
+    captcha_result = captcha.verify(request.form.get(captcha.FORM_FIELD, ""))
+    if not captcha_result.verified:
+        flash("Please complete the verification before posting your comment.", "error")
         return redirect(post_for_reply_error_url(slug, parent))
 
     spam_score = compute_spam_score(content, author_name, author_email)
