@@ -76,3 +76,5 @@ class AdminRateLimiter:
 
 
 admin_rate_limiter = AdminRateLimiter()
+
+CAPTCHA_CHALLENGE_LIMIT = "30 per minute"

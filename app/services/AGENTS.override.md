@@ -12,6 +12,7 @@ Centralized service layer for shared logic between CLI, API, and Admin routes.
 - `projects.py` - Project validation, published queries, repository metadata, scoped themes
 - `navigation.py` - Public navigation projection for published pages and projects
 - `site_settings.py` - Homepage-target validation and navigation settings parsing
+- `captcha.py` - The self-hosted proof-of-work captcha for comments: mints the signed challenge, judges the submitted solution, and claims a verified payload once so it cannot be posted twice
 
 ## Optional AI Authoring Service
 
