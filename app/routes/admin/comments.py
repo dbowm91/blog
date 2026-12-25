@@ -36,7 +36,11 @@ BULK_ACTIONS: dict[str, str] = {
 def _filters() -> dict[str, Any]:
     """Return the list filters, preferring the submitted form to the query string."""
     approved = request.form.get("approved") or request.args.get("approved") or "no"
-    spam = request.form.get("spam") or request.args.get("spam") or "all"
+    spam = (
+        request.form.get("spam")
+        or request.args.get("spam")
+        or ("no" if approved == "no" else "all")
+    )
     page = request.form.get("page", type=int) or request.args.get("page", type=int) or 1
     return {"approved": approved, "spam": spam, "page": page}
 
@@ -169,7 +173,7 @@ def comments_list() -> Any:
     Requires: Admin authentication.
     """
     approved_filter = request.args.get("approved", "no")
-    spam_filter = request.args.get("spam", "all")
+    spam_filter = request.args.get("spam") or ("no" if approved_filter == "no" else "all")
     page = request.args.get("page", 1, type=int)
 
     query = (

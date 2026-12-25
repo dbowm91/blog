@@ -15,6 +15,7 @@ def _get_columns(engine, table_name):
 
 
 def _create_table_with_preset(engine):
+    engine.dispose()
     with engine.begin() as conn:
         conn.execute(sa.text("DROP TABLE IF EXISTS site_settings"))
         conn.execute(
@@ -29,6 +30,7 @@ def _create_table_with_preset(engine):
 
 
 def _create_table_without_preset(engine):
+    engine.dispose()
     with engine.begin() as conn:
         conn.execute(sa.text("DROP TABLE IF EXISTS site_settings"))
         conn.execute(

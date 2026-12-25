@@ -29,20 +29,15 @@ from app.routes.admin.helpers import (
     _apply_post_updates,
     _cleanup_orphan_tags,
     _get_or_create_tags,
-    invalidate_analytics_cache,
-    invalidate_dashboard_cache,
     logger,
 )
 from app.services.authors import list_authors, resolve_author_id
 
 
 from app.routes.admin.posts.revisions import _save_revision  # noqa: E402
-from app.context_processors import invalidate_footer_cache  # noqa: E402
+from app.cache_invalidation import invalidate_post_caches  # noqa: E402
 from app.utils import utc_now, safe_delete_file  # noqa: E402
-from app.tag_cache import invalidate_tag_cache  # noqa: E402
 from app.search import sync_fts  # noqa: E402
-from app.routes.rss import invalidate_rss_cache  # noqa: E402
-from app.routes.public import invalidate_archive_cache  # noqa: E402
 from sqlalchemy.exc import IntegrityError, OperationalError  # noqa: E402
 
 
@@ -107,12 +102,7 @@ def _apply_cache_and_fts_updates(post: Post, searchable_changed: bool) -> bool:
     fts_ok = True
     if searchable_changed:
         fts_ok = sync_fts(post.id, post.title, post.body, post.summary, post.published)
-    invalidate_tag_cache()
-    invalidate_analytics_cache()
-    invalidate_dashboard_cache()
-    invalidate_footer_cache()
-    invalidate_rss_cache()
-    invalidate_archive_cache()
+    invalidate_post_caches()
     _cleanup_orphan_tags()
     return fts_ok
 
@@ -243,10 +233,7 @@ def register_editor_routes(admin):
                     safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
                 flash("Database error occurred. Please try again.", "error")
                 return _render_editor(None, tag_names)
-            invalidate_tag_cache()
-            invalidate_analytics_cache()
-            invalidate_dashboard_cache()
-            invalidate_footer_cache()
+            invalidate_post_caches()
             flash("Post created.", "success")
             return redirect(url_for("admin.dashboard"))
 
@@ -272,17 +259,21 @@ def register_editor_routes(admin):
             body = request.form.get("body", "").strip()
             summary = request.form.get("summary", "").strip()[:500]
             tag_names = [t.strip() for t in request.form.get("tags", "").split(",") if t.strip()]
-            published = "published" in request.form and is_admin
-            scheduled_str = request.form.get("scheduled_publish_at", "").strip()
-            scheduled_publish_at = None
-            if scheduled_str and is_admin:
-                try:
-                    scheduled_publish_at = datetime.fromisoformat(scheduled_str)
-                    if scheduled_publish_at.tzinfo is None:
-                        scheduled_publish_at = scheduled_publish_at.replace(tzinfo=timezone.utc)
-                except (ValueError, TypeError):
-                    flash("Invalid schedule date format.", "error")
-                    return _render_editor(post, tag_names)
+            if is_admin:
+                published = "published" in request.form
+                scheduled_str = request.form.get("scheduled_publish_at", "").strip()
+                scheduled_publish_at = None
+                if scheduled_str:
+                    try:
+                        scheduled_publish_at = datetime.fromisoformat(scheduled_str)
+                        if scheduled_publish_at.tzinfo is None:
+                            scheduled_publish_at = scheduled_publish_at.replace(tzinfo=timezone.utc)
+                    except (ValueError, TypeError):
+                        flash("Invalid schedule date format.", "error")
+                        return _render_editor(post, tag_names)
+            else:
+                published = post.published
+                scheduled_publish_at = post.scheduled_publish_at
 
             if not title or not body:
                 flash("Title and body are required.", "error")

@@ -16,7 +16,15 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from app.extensions import db
-from app.models import Page, Post
+from app.models import (
+    Page,
+    Post,
+    Project,
+    ProjectDocument,
+    ProjectDocumentAsset,
+    Series,
+    User,
+)
 from app.services.operations.results import MediaCleanupResult
 
 if TYPE_CHECKING:
@@ -66,7 +74,7 @@ def _is_image_media(storage: StorageBackend, name: str) -> bool:
 
 
 def _post_image_references_and_content() -> tuple[set[str], list[str]]:
-    """Collect featured-image keys and bodies that may reference uploaded media."""
+    """Collect image keys and bodies that may reference uploaded media."""
     referenced: set[str] = set()
     bodies: list[str] = []
     rows = db.session.execute(select(Post.image, Post.body)).all()
@@ -77,6 +85,28 @@ def _post_image_references_and_content() -> tuple[set[str], list[str]]:
             bodies.append(body)
     page_bodies = db.session.execute(select(Page.body)).scalars().all()
     bodies.extend(body for body in page_bodies if body)
+    project_rows = db.session.execute(
+        select(Project.hero_image, Project.screenshots, Project.body)
+    ).all()
+    for hero_image, screenshots, body in project_rows:
+        if hero_image:
+            referenced.add(hero_image)
+        if isinstance(screenshots, list):
+            for key in screenshots:
+                if isinstance(key, str) and key:
+                    referenced.add(key)
+        elif isinstance(screenshots, str) and screenshots:
+            referenced.add(screenshots)
+        if body:
+            bodies.append(body)
+    avatar_paths = db.session.execute(select(User.avatar_path)).scalars().all()
+    referenced.update(path for path in avatar_paths if path)
+    asset_keys = db.session.execute(select(ProjectDocumentAsset.storage_key)).scalars().all()
+    referenced.update(key for key in asset_keys if key)
+    document_bodies = db.session.execute(select(ProjectDocument.body)).scalars().all()
+    bodies.extend(body for body in document_bodies if body)
+    series_images = db.session.execute(select(Series.image)).scalars().all()
+    referenced.update(image for image in series_images if image)
     return referenced, bodies
 
 

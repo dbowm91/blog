@@ -12,7 +12,7 @@ from flask import (
     jsonify,
 )
 from flask.typing import ResponseReturnValue
-from sqlalchemy import func, or_, select, case
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import joinedload, defer, QueryableAttribute
 from typing import cast
 
@@ -183,11 +183,35 @@ def register_browse_routes(public):
             year_filter = None
 
         cursor_dt = None
+        cursor_id = None
         if cursor:
+            cursor_name, _, cursor_suffix = cursor.partition("|")
             try:
-                cursor_dt = datetime.fromisoformat(cursor)
+                cursor_dt = datetime.fromisoformat(cursor_name)
             except ValueError:
                 cursor = None
+            else:
+                if cursor_suffix.isdigit():
+                    cursor_id = int(cursor_suffix)
+                elif cursor_suffix:
+                    cursor = None
+                    cursor_dt = None
+
+        next_cursor_clause = None
+        prev_cursor_clause = None
+        if cursor_dt is not None:
+            if cursor_id is not None:
+                next_cursor_clause = or_(
+                    Post.created_at < cursor_dt,
+                    and_(Post.created_at == cursor_dt, Post.id < cursor_id),
+                )
+                prev_cursor_clause = or_(
+                    Post.created_at > cursor_dt,
+                    and_(Post.created_at == cursor_dt, Post.id > cursor_id),
+                )
+            else:
+                next_cursor_clause = Post.created_at < cursor_dt
+                prev_cursor_clause = Post.created_at > cursor_dt
 
         posts_query = (
             select(Post)
@@ -198,28 +222,24 @@ def register_browse_routes(public):
         if year_filter:
             year_start = datetime(year_filter, 1, 1)
             year_end = datetime(year_filter + 1, 1, 1)
-            if direction == "prev" and cursor_dt:
-                posts_query = posts_query.filter(
-                    Post.created_at > cursor_dt, Post.created_at < year_end
-                )
+            if direction == "prev" and prev_cursor_clause is not None:
+                posts_query = posts_query.filter(prev_cursor_clause, Post.created_at < year_end)
             elif direction == "prev":
                 posts_query = posts_query.filter(
                     Post.created_at >= year_start, Post.created_at < year_end
                 )
-            elif cursor_dt:
-                posts_query = posts_query.filter(
-                    Post.created_at < cursor_dt, Post.created_at >= year_start
-                )
+            elif next_cursor_clause is not None:
+                posts_query = posts_query.filter(next_cursor_clause, Post.created_at >= year_start)
             else:
                 posts_query = posts_query.filter(
                     Post.created_at >= year_start, Post.created_at < year_end
                 )
-        elif cursor_dt:
-            posts_query = posts_query.filter(
-                Post.created_at < cursor_dt if direction == "next" else Post.created_at > cursor_dt
-            )
+        elif direction == "prev" and prev_cursor_clause is not None:
+            posts_query = posts_query.filter(prev_cursor_clause)
+        elif next_cursor_clause is not None:
+            posts_query = posts_query.filter(next_cursor_clause)
 
-        posts_query = posts_query.order_by(Post.created_at.desc())
+        posts_query = posts_query.order_by(Post.created_at.desc(), Post.id.desc())
 
         if direction == "next":
             posts_query = posts_query.limit(ARCHIVE_PER_PAGE)
@@ -246,8 +266,12 @@ def register_browse_routes(public):
             not year_filter or (year_filter and posts and posts[-1].created_at.year >= year_filter)
         )
         has_prev = cursor is not None and direction == "next"
-        next_cursor = posts[-1].created_at.isoformat() if posts and has_next else None
-        prev_cursor = posts[0].created_at.isoformat() if posts and has_prev else None
+        next_cursor = (
+            f"{posts[-1].created_at.isoformat()}|{posts[-1].id}" if posts and has_next else None
+        )
+        prev_cursor = (
+            f"{posts[0].created_at.isoformat()}|{posts[0].id}" if posts and has_prev else None
+        )
 
         pagination_info = {
             "has_next": has_next,

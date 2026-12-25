@@ -6,6 +6,10 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key-test-secret-key-1234")
 os.environ.setdefault("ADMIN_PASSWORD", "test-password-123")
 os.environ["PAGE_VIEW_BUFFER_SIZE"] = "0"
 
+import re
+from datetime import datetime
+from email.utils import parsedate_to_datetime
+
 import pytest
 from sqlalchemy import update
 
@@ -276,8 +280,10 @@ class TestMainFeeds:
         response = client.get("/json")
         assert response.status_code == 200
         item = response.get_json()["items"][0]
-        assert item["date_published"] == undated_post.created_at.isoformat() + "Z"
-        assert item["date_modified"] == undated_post.created_at.isoformat() + "Z"
+        expected = undated_post.created_at.isoformat().replace("+00:00", "Z")
+        assert item["date_published"] == expected
+        assert item["date_modified"] == expected
+        assert "+00:00" not in item["date_published"]
 
     def test_rss_feed_uses_cached_posts_outside_testing(self, app, client, sample_post):
         app.config["TESTING"] = False
@@ -296,3 +302,62 @@ class TestMainFeeds:
             app.config["TESTING"] = True
         assert response.status_code == 200
         assert response.get_json()["items"][0]["title"] == "Test Post"
+
+
+class TestFeedTimestamps:
+    def test_json_feed_dates_are_rfc3339_utc(self, client, sample_post):
+        item = client.get("/json").get_json()["items"][0]
+
+        for field in ("date_published", "date_modified"):
+            value = item[field]
+            assert value.endswith("Z")
+            assert "+00:00" not in value
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+    def test_atom_feed_dates_are_rfc3339_utc(self, client, sample_post):
+        body = client.get("/atom").get_data(as_text=True)
+
+        assert "+00:00Z" not in body
+        match = re.search(r"<updated>(.*?)</updated>", body)
+        assert match is not None
+        datetime.fromisoformat(match.group(1).replace("Z", "+00:00"))
+
+    def test_rss_feed_dates_are_rfc822(self, client, sample_post):
+        body = client.get("/rss").get_data(as_text=True)
+
+        for tag in ("pubDate", "lastBuildDate"):
+            match = re.search(rf"<{tag}>(.*?)</{tag}>", body)
+            assert match is not None
+            assert match.group(1).endswith("GMT")
+            assert parsedate_to_datetime(match.group(1)).tzinfo is not None
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/tag/python/atom",
+            "/tag/python/rss",
+            "/tag/python/json",
+            "/series/guide-series/atom",
+            "/series/guide-series/rss",
+            "/series/guide-series/json",
+        ],
+    )
+    def test_variant_feed_dates_are_well_formed(self, client, tagged_post, series_with_posts, path):
+        response = client.get(path)
+        body = response.get_data(as_text=True)
+
+        assert response.status_code == 200
+        assert "+00:00Z" not in body
+        if path.endswith("/json"):
+            for item in response.get_json()["items"]:
+                datetime.fromisoformat(item["date_published"].replace("Z", "+00:00"))
+        elif path.endswith("/rss"):
+            match = re.search(r"<pubDate>(.*?)</pubDate>", body)
+            assert match is not None
+            assert match.group(1).endswith("GMT")
+            parsedate_to_datetime(match.group(1))
+        else:
+            match = re.search(r"<updated>(.*?)</updated>", body)
+            assert match is not None
+            assert match.group(1).endswith("Z")
+            datetime.fromisoformat(match.group(1).replace("Z", "+00:00"))

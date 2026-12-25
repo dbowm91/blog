@@ -275,6 +275,8 @@ def edit_project(project_id: int) -> ResponseReturnValue:
     project.summary = payload.summary
     project.body = payload.body
     project.published = payload.published
+    if not project.published:
+        reset_homepage_target_if_needed(HOME_KIND_PROJECT, project.id)
     project.sort_order = payload.sort_order
     project.repo_url = payload.repo_url
     project.landing_style = payload.landing_style

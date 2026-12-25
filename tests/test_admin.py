@@ -342,6 +342,32 @@ def test_delete_media_authenticated(authenticated_client, db):
     assert not os.path.exists(filepath)
 
 
+def test_delete_media_removes_responsive_variants(authenticated_client, app):
+    """Test deleting media removes the responsive variants generated from it."""
+    import os
+
+    upload_folder = app.config["UPLOAD_FOLDER"]
+    names = (
+        "variant_photo.png",
+        "400_variant_photo.png",
+        "400_variant_photo.webp",
+        "800_variant_photo.png",
+        "800_variant_photo.webp",
+        "1200_variant_photo.webp",
+    )
+    for name in names:
+        with open(os.path.join(upload_folder, name), "wb") as handle:
+            handle.write(b"data")
+
+    response = authenticated_client.post(
+        "/admin/media/delete/variant_photo.png", follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    for name in names:
+        assert not os.path.exists(os.path.join(upload_folder, name))
+
+
 def test_export_subscribers_requires_auth(client):
     """Test subscribers export requires authentication."""
     response = client.get("/admin/subscribers/export")

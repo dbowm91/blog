@@ -231,7 +231,7 @@ def publish_scheduled_posts(app: Any) -> None:
             from app.extensions import db
             from app.utils import utc_now
             from app.search import sync_fts_batch
-            from app.tag_cache import invalidate_tag_cache
+            from app.cache_invalidation import invalidate_post_caches
 
             now = utc_now()
             posts = (
@@ -263,7 +263,7 @@ def publish_scheduled_posts(app: Any) -> None:
                 return
 
             db.session.commit()
-            invalidate_tag_cache()
+            invalidate_post_caches()
             app.logger.info("Auto-published %d scheduled post(s)", len(posts))
     finally:
         lock.release()

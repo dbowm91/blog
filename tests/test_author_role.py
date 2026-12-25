@@ -8,6 +8,7 @@ author of.
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 from unittest.mock import Mock
 
 import pytest
@@ -15,6 +16,7 @@ import pytest
 from app.config.model import AiConfig
 from app.models import Post, User
 from app.services import ai_assist
+from app.utils import utc_now
 
 TEST_PASSWORD = "test-password-123"
 
@@ -222,3 +224,75 @@ def test_author_cannot_request_ai_for_another_authors_post(
     assert post.author_id != author_user.id
     assert response.status_code == 403
     provider.assert_not_called()
+
+
+def test_editing_a_published_post_keeps_it_published(client, db, author_user):
+    post = Post(
+        title="My published post",
+        slug="my-published-post",
+        body="Original body",
+        summary="",
+        published=True,
+        published_at=utc_now(),
+        author_id=author_user.id,
+    )
+    db.session.add(post)
+    db.session.commit()
+
+    _login(client, "author1")
+    response = client.post(
+        f"/admin/edit/{post.id}",
+        data={"title": "My published post", "body": "Updated body"},
+    )
+
+    assert response.status_code == 302
+    refreshed = db.session.get(Post, post.id)
+    assert refreshed.published is True
+    assert refreshed.body == "Updated body"
+
+
+def test_an_author_editing_a_draft_cannot_publish_it(client, db, author_user):
+    post = Post(
+        title="My draft",
+        slug="my-draft",
+        body="Draft body",
+        summary="",
+        published=False,
+        author_id=author_user.id,
+    )
+    db.session.add(post)
+    db.session.commit()
+
+    _login(client, "author1")
+    client.post(
+        f"/admin/edit/{post.id}",
+        data={"title": "My draft", "body": "Draft body", "published": "on"},
+    )
+
+    refreshed = db.session.get(Post, post.id)
+    assert refreshed.published is False
+
+
+def test_editing_a_scheduled_post_keeps_its_schedule(client, db, author_user):
+    due = utc_now() + timedelta(hours=3)
+    post = Post(
+        title="Scheduled post",
+        slug="scheduled-post",
+        body="Scheduled body",
+        summary="",
+        published=False,
+        scheduled_publish_at=due,
+        author_id=author_user.id,
+    )
+    db.session.add(post)
+    db.session.commit()
+
+    _login(client, "author1")
+    client.post(
+        f"/admin/edit/{post.id}",
+        data={"title": "Scheduled post", "body": "Scheduled body updated"},
+    )
+
+    refreshed = db.session.get(Post, post.id)
+    assert refreshed.scheduled_publish_at is not None
+    assert refreshed.scheduled_publish_at.replace(microsecond=0) == due.replace(microsecond=0)

@@ -30,6 +30,7 @@ def _get_columns(engine, table_name):
 
 def _create_pre_halloy_schema(engine):
     """Create the site_settings table at the state just before Halloy migrations."""
+    engine.dispose()
     with engine.begin() as conn:
         conn.execute(sa.text("DROP TABLE IF EXISTS site_settings"))
         conn.execute(
@@ -556,6 +557,7 @@ def test_fresh_install_creates_correct_schema(app):
         from app.extensions import db
 
         engine = db.engine
+        engine.dispose()
         with engine.begin() as conn:
             conn.execute(sa.text("DROP TABLE IF EXISTS site_settings"))
             conn.execute(

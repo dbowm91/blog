@@ -343,3 +343,62 @@ def test_save_path_moves_large_files_without_loading_them(authenticated_client, 
     assert get_storage().save_path("moved.bin", str(source)) == "moved.bin"
     assert (upload_folder / "moved.bin").is_file()
     assert not source.exists()
+
+
+def test_storage_failure_keeps_the_session_for_a_retry(
+    authenticated_client, upload_folder, monkeypatch
+):
+    from app.storage import get_storage
+
+    payload = MP4_HEADER + b"\x00" * 100
+    plan = _start(authenticated_client, len(payload)).get_json()
+    upload_id = plan["upload_id"]
+    put = authenticated_client.put(
+        f"/admin/media/chunked/{upload_id}/0",
+        data=payload,
+        content_type="application/octet-stream",
+    )
+    assert put.status_code == 200
+
+    storage = get_storage()
+    original = storage.save_path
+    attempts = []
+
+    def flaky_save_path(name, path):
+        attempts.append(name)
+        if len(attempts) == 1:
+            raise OSError("disk full")
+        return original(name, path)
+
+    monkeypatch.setattr(storage, "save_path", flaky_save_path)
+
+    failed = authenticated_client.post(f"/admin/media/chunked/{upload_id}/complete")
+    assert failed.status_code == 400
+    assert (upload_folder / SESSION_DIRNAME / upload_id).is_dir()
+
+    retried = authenticated_client.post(f"/admin/media/chunked/{upload_id}/complete")
+    assert retried.status_code == 201
+    item = retried.get_json()["item"]
+    assert (upload_folder / item["name"]).read_bytes() == payload
+
+
+def test_chunk_writes_use_distinct_temp_files(app, upload_folder, monkeypatch):
+    from app.routes.admin.helpers.chunked import create_session, write_chunk
+
+    payload = MP4_HEADER + b"\x00" * 100
+    seen = []
+    real_replace = os.replace
+
+    def recording_replace(src, dst):
+        seen.append(src)
+        return real_replace(src, dst)
+
+    with app.app_context():
+        info, error = create_session("movie.mp4", len(payload), "video")
+        assert error is None
+        monkeypatch.setattr(os, "replace", recording_replace)
+        assert write_chunk(info["upload_id"], 0, payload)[1] is None
+        assert write_chunk(info["upload_id"], 0, payload)[1] is None
+
+    assert len(seen) == 2
+    assert len(set(seen)) == 2

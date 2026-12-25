@@ -158,6 +158,10 @@ def add_comment(slug: str) -> ResponseReturnValue:
         flash("All fields are required.", "error")
         return redirect(post_for_reply_error_url(slug, parent))
 
+    if len(author_name) > 100:
+        flash("Name must be 100 characters or fewer.", "error")
+        return redirect(post_for_reply_error_url(slug, parent))
+
     if "@" not in author_email or "." not in author_email.split("@")[-1] or len(author_email) > 254:
         flash("Please provide a valid email address.", "error")
         return redirect(post_for_reply_error_url(slug, parent))

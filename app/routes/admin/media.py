@@ -271,12 +271,12 @@ def delete_media(filename: str) -> ResponseReturnValue:
     filename = secure_filename(filename)
     if not filename:
         abort(400)
-    from app.storage import get_storage
+    from app.storage import delete_media_with_variants, get_storage
 
     storage = get_storage()
     if not storage.exists(filename):
         abort(404)
-    if not storage.delete(filename):
+    if not delete_media_with_variants(storage, filename):
         flash("Failed to delete file.", "error")
         return redirect(url_for("admin.media"))
     _invalidate_media_cache()

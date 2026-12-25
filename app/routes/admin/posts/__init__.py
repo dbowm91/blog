@@ -24,14 +24,10 @@ from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import (
     _get_posts_query,
     _cleanup_orphan_tags,
-    invalidate_analytics_cache,
 )
-from app.context_processors import invalidate_footer_cache
 from app.routes.admin.helpers.dashboard import _get_dashboard_metrics
 from app.config import DASHBOARD_PER_PAGE
-from app.tag_cache import invalidate_tag_cache
-from app.routes.rss import invalidate_rss_cache
-from app.routes.public import invalidate_archive_cache
+from app.cache_invalidation import invalidate_post_caches
 from app.search import sync_fts_batch
 from app.search import remove_fts
 from app.routes.admin.posts.revisions import _save_revision
@@ -152,11 +148,7 @@ def bulk_operations() -> ResponseReturnValue:
                 post.published = True
                 post.published_at = now
             fts_items.append((post.id, post.title, post.body, post.summary, post.published))
-        invalidate_tag_cache()
-        invalidate_analytics_cache()
-        invalidate_footer_cache()
-        invalidate_rss_cache()
-        invalidate_archive_cache()
+        invalidate_post_caches()
         if not sync_fts_batch(fts_items):
             db.session.rollback()
             flash("Search index temporarily unavailable. Please try again.", "error")
@@ -173,11 +165,7 @@ def bulk_operations() -> ResponseReturnValue:
         for post in posts:
             post.published = False
             fts_items.append((post.id, post.title, post.body, post.summary, post.published))
-        invalidate_tag_cache()
-        invalidate_analytics_cache()
-        invalidate_footer_cache()
-        invalidate_rss_cache()
-        invalidate_archive_cache()
+        invalidate_post_caches()
         if not sync_fts_batch(fts_items):
             db.session.rollback()
             flash("Search index temporarily unavailable. Please try again.", "error")
@@ -192,9 +180,7 @@ def bulk_operations() -> ResponseReturnValue:
     elif action == "unschedule":
         for post in posts:
             post.scheduled_publish_at = None
-        invalidate_tag_cache()
-        invalidate_analytics_cache()
-        invalidate_footer_cache()
+        invalidate_post_caches()
         try:
             db.session.commit()
         except (IntegrityError, OperationalError):
@@ -210,9 +196,7 @@ def bulk_operations() -> ResponseReturnValue:
                 images_to_delete.append(post.image)
             deleted_post_ids.append(post.id)
             db.session.delete(post)
-        invalidate_tag_cache()
-        invalidate_analytics_cache()
-        invalidate_footer_cache()
+        invalidate_post_caches()
         _cleanup_orphan_tags()
         try:
             db.session.commit()
@@ -220,8 +204,20 @@ def bulk_operations() -> ResponseReturnValue:
             db.session.rollback()
             flash("Database error occurred. Please try again.", "error")
             return redirect(url_for("admin.dashboard"))
+        removed_any = False
         for pid in deleted_post_ids:
-            remove_fts(pid)
+            if remove_fts(pid):
+                removed_any = True
+        if removed_any:
+            try:
+                db.session.commit()
+            except (IntegrityError, OperationalError) as e:
+                db.session.rollback()
+                current_app.logger.warning(
+                    "Failed to commit FTS removal for %d deleted post(s): %s",
+                    len(deleted_post_ids),
+                    e,
+                )
         for img in images_to_delete:
             safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], img))
         flash(f"Deleted {len(posts)} post(s).", "success")

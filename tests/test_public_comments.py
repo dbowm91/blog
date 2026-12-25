@@ -97,6 +97,43 @@ def test_add_comment_too_long(client, db, sample_post):
     assert b"no more than" in response.data
 
 
+def test_add_comment_rejects_a_name_over_100_characters(client, db, sample_post):
+    response = client.post(
+        f"/post/{sample_post.slug}/comment",
+        data={
+            "author_name": "N" * 101,
+            "author_email": "reader@example.com",
+            "content": "A perfectly ordinary comment.",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Name must be 100 characters or fewer." in response.data
+    comment = db.session.execute(
+        db.select(Comment).filter_by(post_id=sample_post.id)
+    ).scalar_one_or_none()
+    assert comment is None
+
+
+def test_add_comment_accepts_a_name_of_100_characters(client, db, sample_post):
+    response = client.post(
+        f"/post/{sample_post.slug}/comment",
+        data={
+            "author_name": "N" * 100,
+            "author_email": "reader@example.com",
+            "content": "A perfectly ordinary comment.",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Comment submitted" in response.data
+    comment = db.session.execute(
+        db.select(Comment).filter_by(post_id=sample_post.id)
+    ).scalar_one_or_none()
+    assert comment is not None
+    assert comment.author_name == "N" * 100
+
+
 def _comment(
     db, post, content="A comment from a reader", approved=True, parent_id=None, name="Reader"
 ):

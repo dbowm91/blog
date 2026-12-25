@@ -389,6 +389,23 @@ class TestCSVExportCorrectness:
         for email in dangerous_emails:
             assert f"'{email}" in csv_text
 
+    def test_export_writes_one_header_across_batches(self, authenticated_client, db, monkeypatch):
+        import importlib
+
+        subscribers_module = importlib.import_module("app.routes.admin.subscribers")
+        monkeypatch.setattr(subscribers_module, "EXPORT_BATCH_SIZE", 2)
+        for index in range(3):
+            db.session.add(Subscriber(email=f"batch{index}@example.com", confirmed=True))
+        db.session.commit()
+
+        response = authenticated_client.get("/admin/subscribers/export")
+
+        assert response.status_code == 200
+        lines = response.data.decode("utf-8").replace("\r\n", "\n").strip().split("\n")
+        assert lines[0] == "email,confirmed,created_at,expires_at"
+        assert lines.count("email,confirmed,created_at,expires_at") == 1
+        assert len(lines) == 4
+
 
 class TestCompressedBackupRestore:
     """Tests for compressed backup and restore functionality."""

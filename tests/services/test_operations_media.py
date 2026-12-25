@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.models import Page, Post
+from app.models import Page, Post, Project, ProjectDocumentAsset, Series, User
 from app.services.operations.media import (
     scan_orphaned_media,
     apply_orphaned_media_cleanup,
@@ -184,6 +184,79 @@ class TestTheVariantsBelongToTheirImage:
             published=True,
         )
         db.session.add(post)
+        db.session.commit()
+
+        with patch("app.storage.get_storage", return_value=mock_storage):
+            result = apply_orphaned_media_cleanup()
+
+        assert result.orphaned_deleted == 1
+        mock_storage.delete.assert_called_once_with("orphan.png")
+
+
+class TestTheOtherMediaBelongsToItsOwner:
+    """Media owned by projects, profiles and documentation is not an orphan."""
+
+    def test_the_scan_keeps_project_avatar_and_document_media(self, app, db) -> None:
+        mock_storage = MagicMock()
+        mock_storage.read_header.side_effect = _mock_image_header
+        mock_storage.list_files.return_value = [
+            "hero.jpg",
+            "400_hero.jpg",
+            "shot.png",
+            "inline.jpg",
+            "avatar.png",
+            "doc-asset.png",
+            "series-cover.jpg",
+            "orphan.png",
+        ]
+        mock_storage.exists.return_value = True
+
+        owner = User(username="owner", email="owner@example.com")
+        owner.set_password("test-password-123")
+        owner.avatar_path = "avatar.png"
+        project = Project(
+            title="Project",
+            slug="project",
+            summary="",
+            body="![inline](/static/uploads/inline.jpg)",
+            hero_image="hero.jpg",
+            screenshots=["shot.png"],
+        )
+        series = Series(name="Series", slug="series", image="series-cover.jpg")
+        db.session.add_all([owner, project, series])
+        db.session.flush()
+        db.session.add(
+            ProjectDocumentAsset(
+                project_id=project.id,
+                path="assets/diagram.png",
+                storage_key="doc-asset.png",
+                content_type="image/png",
+                file_size=10,
+                sha256="digest",
+            )
+        )
+        db.session.commit()
+
+        with patch("app.storage.get_storage", return_value=mock_storage):
+            result = scan_orphaned_media()
+
+        assert result.details["orphaned_files"] == ["orphan.png"]
+
+    def test_the_cleanup_keeps_project_media_and_variants(self, app, db) -> None:
+        mock_storage = MagicMock()
+        mock_storage.read_header.side_effect = _mock_image_header
+        mock_storage.list_files.return_value = ["hero.jpg", "400_hero.jpg", "orphan.png"]
+        mock_storage.exists.return_value = True
+        mock_storage.delete.return_value = True
+
+        project = Project(
+            title="Project",
+            slug="project",
+            summary="",
+            body="",
+            hero_image="hero.jpg",
+        )
+        db.session.add(project)
         db.session.commit()
 
         with patch("app.storage.get_storage", return_value=mock_storage):
