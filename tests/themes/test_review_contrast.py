@@ -195,12 +195,16 @@ def test_the_filter_chip_does_not_shrink_in_the_strip() -> None:
     assert rules[".shell-chip"].get("flex") == "0 0 auto"
 
 
-def test_the_light_category_chip_mixes_the_hue_with_the_caption() -> None:
-    """The light chip keeps its category hue but never drops under the
-    floor: the hue takes 40%, the derived caption carries the rest."""
-    mine = "color-mix(in srgb, var(--cat, var(--text-caption)) 40%, var(--text-caption))"
+def test_the_category_chip_keeps_its_hue_without_dropping_under_the_floor() -> None:
+    """The base chip carries the theme's text ink and names the category
+    through its frame; the light-ground skin overrides keep a hue mix that
+    never drops under the floor: the hue takes 40%, the derived caption
+    carries the rest."""
     base = _declarations("projects.css")
-    assert base[".portfolio-bom-chip.is-category"].get("color") == mine
+    chip = base[".portfolio-bom-chip.is-category"]
+    assert chip.get("color") == "var(--text)"
+    assert "var(--cat" in chip.get("border-color", "")
+    mine = "color-mix(in srgb, var(--cat, var(--text-caption)) 40%, var(--text-caption))"
     for skin in (
         "aurora",
         "cardinal",

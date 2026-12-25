@@ -1594,9 +1594,10 @@ the dark and 5.01:1 in the light.
 
 ## The Skin Preview
 
-The skin picker in the admin carries a toggle that wears a skin the site is
-not saved with. The saved setting is not touched: the preview lives in the
-session of whoever opened it, and the site itself is left exactly as it was.
+The skin picker in the admin carries a selector for any of the site's
+fifteen skins and a toggle that wears the chosen skin without saving it. The
+saved setting is not touched: the preview lives in the session of whoever
+opened it, and the site itself is left exactly as it was.
 
 The toggle asks the server for a **signed link** — an HMAC over the skin and
 the expiry under the application's secret key, the same shape as the post
@@ -1605,11 +1606,14 @@ link expires or the reader stops it. The link can be handed to somebody
 else, which is the point: a preview only the operator can see is not a demo.
 
 The public chrome says when a preview is on. The status bar carries a chip
-at its left — `PREVIEW: MERIDIAN` with a **Stop** button — because a reader
+at its left — `PREVIEW: <SKIN>` with a **Stop** button — because a reader
 who is being shown a preview should know that they are being shown one, and
-should be able to leave it. The stop ends the preview for that session; the
-link itself is good for two hours, because a signed token is stateless and
-is not on a list to be struck from.
+should be able to leave it. On narrower screens the closing line steps out
+of the bar and the secondary status items make room for the chip, so its
+Stop button stays reachable; the chip's skin name ellipsizes if it must. The
+stop ends the preview for that session; the link itself is good for two
+hours, because a signed token is stateless and is not on a list to be
+struck from.
 
 Nothing about the preview reaches the classic layout: the skin dresses the
 shell, and the classic chrome is the blog's own.

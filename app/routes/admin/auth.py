@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from app.extensions import db
 from app.models import User, AdminSession, Post
 from app.routes.admin import admin, admin_required
-from app.routes.admin.helpers import logger
+from app.routes.admin.helpers import logger, prune_stale_admin_sessions
 
 from app.tasks import send_password_reset_task
 from app.routes.admin.helpers import _check_password_complexity
@@ -84,6 +84,7 @@ def login() -> Any:
                 ip_address=request.remote_addr,
                 user_agent=request.headers.get("User-Agent", "")[:256],
             )
+            prune_stale_admin_sessions(commit=False)
             db.session.add(admin_session)
             db.session.commit()
             session["admin_session_id"] = sid
@@ -413,6 +414,7 @@ def login_2fa() -> Any:
                 ip_address=request.remote_addr,
                 user_agent=request.headers.get("User-Agent", "")[:256],
             )
+            prune_stale_admin_sessions(commit=False)
             db.session.add(admin_session)
             db.session.commit()
             session["admin_session_id"] = sid
@@ -436,6 +438,7 @@ def login_2fa() -> Any:
                 ip_address=request.remote_addr,
                 user_agent=request.headers.get("User-Agent", "")[:256],
             )
+            prune_stale_admin_sessions(commit=False)
             db.session.add(admin_session)
             db.session.commit()
             session["admin_session_id"] = sid

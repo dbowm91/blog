@@ -2172,8 +2172,9 @@ browser's viewport is fixed.
 
 ## The skin preview (2026-12-10)
 
-The skin picker carries a preview toggle for the Meridian skin. Three things
-are worth knowing before it is touched.
+The skin picker carries a selector and a preview toggle; any skin in
+`SITE_SKINS` can be worn without saving it. Four things are worth knowing
+before it is touched.
 
 **A preview is worn, not saved.** `site_skin` is not changed by it. The
 preview lives in the session — `session["skin_preview"]` — and the context
@@ -2188,9 +2189,17 @@ check out is answered with a 404 rather than with the skin, and the link
 lives two hours.
 
 **The stop is in the chrome.** The status bar carries the chip
-(`PREVIEW: MERIDIAN`) and the **Stop** button, which posts to
+(`PREVIEW: <SKIN>`) and the **Stop** button, which posts to
 `/preview/skin/stop`. A preview only the operator can see is not a demo; a
 preview a reader cannot leave is a trap.
+
+**The chip owns the bar when room is short.** The status bar switches to two
+tracks at 1180px and drops its closing line below 1440px while a preview is
+on; below 900px the chip takes the left side with only the feed link beside
+it, and its label ellipsizes rather than pushing the Stop button under
+another item. The bar's two-track rule must name `.public-shell
+.shell-statusbar` so it outranks the `1fr auto 1fr` rule in
+`critical.css`.
 
 The stop ends the preview for that session. The link itself keeps working
 until it expires, because the signature is stateless and the token is not on

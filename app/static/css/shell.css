@@ -1472,12 +1472,20 @@ input[type="search"].shell-tree-filter-input::placeholder {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
 
+.shell-status-preview-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .shell-status-preview-form {
     display: inline;
+    flex: none;
     margin: 0;
 }
 
@@ -1715,9 +1723,43 @@ input[type="search"].shell-tree-filter-input::placeholder {
 
 /* The narrower viewports */
 
+@media (max-width: 1439px) {
+    /* A preview chip is wider than the ordinary status items, so below the
+       widest desktop the closing line steps out of the bar when a preview
+       is on; the left keeps the chip and the right keeps its own end. */
+    .public-shell .shell-statusbar.has-preview {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .shell-statusbar.has-preview .shell-status-center {
+        display: none;
+    }
+}
+
 @media (max-width: 1180px) {
     .shell-frame {
         grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    /* The closing line does not fit between the ends at this width — the
+       right end alone is wider than a third of the bar — so the bar keeps
+       its two ends and lets the middle line go. */
+    .public-shell .shell-statusbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .shell-statusbar .shell-status-center {
+        display: none;
+    }
+
+    /* While a preview runs here the right side keeps only the feed icon:
+       the preview chip and its Stop button have to fit beside it. */
+    .shell-statusbar.has-preview .shell-status-right > *:not(.shell-status-feed) {
+        display: none;
+    }
+
+    .shell-statusbar.has-preview .shell-status-preview {
+        max-width: 100%;
     }
 
     .shell-properties {
@@ -1795,12 +1837,22 @@ input[type="search"].shell-tree-filter-input::placeholder {
     /* The bar is one line and it is always on screen, so the closing line
        is the first thing to go: the page itself no longer scrolls, and the
        bar is the only bottom there is. The middle track goes with it, so the
-       two that are left keep their own ends of the bar. */
-    .shell-statusbar {
+       two that are left keep their own ends of the bar. The selector matches
+       critical.css's .public-shell .shell-statusbar so this rule wins the
+       cascade; a bare .shell-statusbar loses to it on specificity. */
+    .public-shell .shell-statusbar {
         grid-template-columns: 1fr auto;
     }
 
     .shell-status-center {
+        display: none;
+    }
+
+    /* A preview chip carries the one control in the bar a reader has to
+       act on, so on a phone the secondary items step aside for it instead
+       of painting over its Stop button. The chip keeps the left and
+       truncates its skin name if the screen cannot hold it. */
+    .shell-statusbar.has-preview .shell-status-left > .shell-status-item:not(.shell-status-preview) {
         display: none;
     }
 }
@@ -1855,6 +1907,44 @@ input[type="search"].shell-tree-filter-input::placeholder {
 
     .public-shell .nav-container {
         flex-wrap: nowrap;
+    }
+
+    /* Once the bar stops wrapping, the brand is the only item with any give:
+       the buttons keep their 44px targets. A long name truncates rather than
+       pushing the search button past the edge of the window. */
+    .public-shell .nav-logo.shell-brand {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .shell-brand-text {
+        overflow: hidden;
+    }
+
+    .shell-brand-name,
+    .shell-brand-doc {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+/* At the narrowest phones even the brand's role line does not fit beside
+   three 44px controls, so it goes and the gaps tighten. The name stays
+   whole, including on skins that inset the bar for their own frame; the
+   role is the descriptor, not the way home. The breakpoint is one pixel
+   under the 360px devices, where the line still fits with its normal
+   gaps. */
+@media (max-width: 359px) {
+    .public-shell .nav-container {
+        gap: 5px;
+    }
+
+    .public-shell .nav-logo.shell-brand {
+        gap: 8px;
+    }
+
+    .public-shell .shell-brand-doc {
+        display: none;
     }
 }
 

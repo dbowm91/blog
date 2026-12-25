@@ -26,7 +26,7 @@
             <div class="theme-preview-loading">Select a theme below and press its Preview button to see it here.</div>
         </div>
         <div style="margin-top: 12px; text-align: right;">
-            <button type="button" class="btn btn-ghost" id="clear-preview">Clear Preview</button>
+            <button type="button" class="btn btn-ghost" id="clear-preview" disabled>Clear Preview</button>
         </div>
     </div>
 
@@ -369,14 +369,54 @@
                     <option value="tidemark"{% if settings.site_skin == 'tidemark' %} selected{% endif %}>Tidemark — tide-water teal over a ruled ground, chart paper instead of glass, every mark cut at the waterline</option>
                     <option value="bindery"{% if settings.site_skin == 'bindery' %} selected{% endif %}>Bindery — a near-black cover with an azure ink over a blind-tooled ground, boards instead of glass, every mark cut by a tide line</option>
                 </select>
-                <p class="form-help">The skin the engineering shell wears. Pixel and Pixel Horizon share hard-edged chrome, sprite icons and stepped motion; Pixel Horizon adds a quiet illustrated backdrop. Lucid is the cybrcore design system: one monospaced face, corners cut at forty-five degrees, hairline frames instead of shadows, and a ground lit from behind. Aurora is the modern design system: violet, magenta and rose washed over a deep ground, glass that carries the light through it, and three voices — Inter for the interface, Space Grotesk for headings, JetBrains Mono for code. Aurora carries both its own light and dark grounds, so it follows the color scheme. Ember is the warm instrument panel: copper on a deep espresso ground, matte plates rather than glass, a single ember glow behind the chrome, and a set of marks drawn with straight lines and mitred corners. Ember carries both its own light and dark grounds too, so it follows the color scheme. Cobalt is the instrumentation panel: azure on a midnight navy ground ruled with a fine blueprint grid, chrome in tinted laminate panes with an azure seam, a set of marks drawn as filled silhouettes, and three voices — Atkinson Hyperlegible for the interface, Cascadia Code for headings, Fira Code for code. Cobalt carries both its own light and dark grounds too, so it follows the color scheme. Basalt is the carbon panel: a carbon-black ground under a woven twill, chrome of smoked graphite that greys what is behind it, and one machine-green signal that fills every control the reader can act on. Its chrome speaks in a single monospaced voice — IBM Plex Mono, set as a machine stencil — and its marks are machine parts taken apart into solid straight-edged pieces. Basalt carries both its own light and dark grounds too, so it follows the color scheme. Meridian is the sunrise panel: a warm gold wash over a deep petrol ground, glass panes with a warm seam along their top edge, one gradient running gold to aqua to seafoam, and a set of marks drawn twice over — a faint fill of the category's own colour with a firm outline on top of it. Its three voices are IBM Plex Sans for the interface, Cascadia Code for the display type and JetBrains Mono for the code. Meridian carries both its own light and dark grounds too, so it follows the color scheme. Glacier is the ice panel: one cold wash of glacier blue over a deep abyss ground, chrome of glass with a frost-white seam along its top edge, one gradient running frost to glacier blue to meltwater, and a set of marks drawn twice over — a hairline and its own echo a pixel away, the way a prism leaves a second copy of a beam beside the first. Its three voices are Space Grotesk for the interface, Cascadia Code for the display type and Fira Code for the code. Glacier carries both its own light and dark grounds too, so it follows the color scheme. Cardinal is the red panel: one hot wash of cardinal red over a blackened oxblood ground, chrome of glass with a hot seam along its top edge, one gradient running from the brightest red through the signal to the deep scarlet, and a set of marks drawn twice in the same place — a sleeve taken down to a fraction of its strength, and the bright filament inside it. Its three voices are IBM Plex Sans for the interface, Spline Sans Mono for the display type and Fira Code for the code. Cardinal carries both its own light and dark grounds too, so it follows the color scheme. Verdant is the greenhouse panel: one living green washed over a deep pine ground, chrome of glass with a green seam along its top edge, one gradient running from a young bright leaf through the green to the deep shade at the root, and a set of marks drawn as a single trace on a board that ends in a pad. Its three voices are Space Grotesk for the interface, Spline Sans Mono for the display type and JetBrains Mono for the code. Verdant carries both its own light and dark grounds too, so it follows the color scheme. Citron is the press: a citron ink laid over a warm ink-black ground, chrome of printed card rather than glass, a registration crosshair at the head of the navigator, and a set of marks printed twice — once in the lead ink and once in a second ink, a couple of units out of register. Its three voices are IBM Plex Sans for the interface, Meslo for the display type and JetBrains Mono for the code. Citron carries both its own light and dark grounds too, so it follows the color scheme. Tidemark is the survey sheet: a tide-water teal ground ruled with a fine grid, chrome of chart paper framed with a hairline rather than a pane of glass, a band of the lead ink under the top bar that runs out to nothing across the page, and a set of marks that are one shape cut by the waterline — the part below the water printed in the water's own colour. Its three voices are Atkinson Hyperlegible for the interface, Space Grotesk for the display type and IBM Plex Mono for the code. Tidemark carries both its own light and dark grounds too, so it follows the color scheme. Bindery is the bound book: a near-black morocco cover over a blind-tooled ground, chrome of boards with a silver line along their top edge and a headband of silver and azure that runs out to nothing along the foot of the top bar, and a set of marks cut by a tide line - one drawing printed twice, the half below the line in the lead ink. Its three voices are IBM Plex Sans for the interface, IBM Plex Mono for the display type and Cascadia Code for the code. Bindery carries both its own light and dark grounds too, so it follows the color scheme. Skin and color scheme are independent; Glass remains the default, and skins do not affect the classic layout.</p>
+                <p class="form-help">The skin the engineering shell wears. Skins change the chrome only — the classic layout ignores them, and skin and color scheme are independent. Glass is the default.</p>
+                <details class="skin-help">
+                    <summary>Compare the 15 skins</summary>
+                    <ul class="skin-help-list">
+                        <li><strong>Glass</strong> — frosted panes, rounded corners, eased motion.</li>
+                        <li><strong>Pixel</strong> — hard edges, block shadows, sprite icons, stepped motion.</li>
+                        <li><strong>Pixel Horizon</strong> — pixel chrome with a twilight game-world backdrop.</li>
+                        <li><strong>Lucid</strong> — cut corners, one monospaced face, hairline frames over a lit ground.</li>
+                        <li><strong>Aurora</strong> — violet, magenta and rose washes, glass that carries the light, three voices.</li>
+                        <li><strong>Ember</strong> — copper on espresso, matte plates, one ember glow, drafting marks.</li>
+                        <li><strong>Cobalt</strong> — azure on midnight navy, tinted laminate panes, a blueprint grid.</li>
+                        <li><strong>Basalt</strong> — machine green on carbon, smoked graphite panes, woven twill.</li>
+                        <li><strong>Meridian</strong> — warm gold wash on deep petrol, glass with a warm seam.</li>
+                        <li><strong>Glacier</strong> — cold ice-blue over a deep abyss, glass with a frost seam.</li>
+                        <li><strong>Cardinal</strong> — cardinal red over blackened oxblood, glass with a hot seam.</li>
+                        <li><strong>Verdant</strong> — living green over deep pine, glass with a green seam.</li>
+                        <li><strong>Citron</strong> — citron ink on warm ink-black, printed card, marks out of register.</li>
+                        <li><strong>Tidemark</strong> — tide-water teal on chart paper, marks cut at the waterline.</li>
+                        <li><strong>Bindery</strong> — near-black bound cover with azure ink, boards instead of glass.</li>
+                    </ul>
+                    <p class="form-help">Each skin carries its own light and dark grounds, so it follows the color scheme.</p>
+                </details>
+                {% set preview_choice = skin_preview_skin or settings.site_skin or 'glass' %}
                 <div class="skin-preview-control">
+                    <label for="skin-preview-select">Skin to preview</label>
+                    <select id="skin-preview-select" class="search-input skin-preview-select">
+                        <option value="glass"{% if preview_choice == 'glass' %} selected{% endif %}>Glass</option>
+                        <option value="pixel"{% if preview_choice == 'pixel' %} selected{% endif %}>Pixel</option>
+                        <option value="pixel-horizon"{% if preview_choice == 'pixel-horizon' %} selected{% endif %}>Pixel Horizon</option>
+                        <option value="lucid"{% if preview_choice == 'lucid' %} selected{% endif %}>Lucid</option>
+                        <option value="aurora"{% if preview_choice == 'aurora' %} selected{% endif %}>Aurora</option>
+                        <option value="ember"{% if preview_choice == 'ember' %} selected{% endif %}>Ember</option>
+                        <option value="cobalt"{% if preview_choice == 'cobalt' %} selected{% endif %}>Cobalt</option>
+                        <option value="basalt"{% if preview_choice == 'basalt' %} selected{% endif %}>Basalt</option>
+                        <option value="meridian"{% if preview_choice == 'meridian' %} selected{% endif %}>Meridian</option>
+                        <option value="glacier"{% if preview_choice == 'glacier' %} selected{% endif %}>Glacier</option>
+                        <option value="cardinal"{% if preview_choice == 'cardinal' %} selected{% endif %}>Cardinal</option>
+                        <option value="verdant"{% if preview_choice == 'verdant' %} selected{% endif %}>Verdant</option>
+                        <option value="citron"{% if preview_choice == 'citron' %} selected{% endif %}>Citron</option>
+                        <option value="tidemark"{% if preview_choice == 'tidemark' %} selected{% endif %}>Tidemark</option>
+                        <option value="bindery"{% if preview_choice == 'bindery' %} selected{% endif %}>Bindery</option>
+                    </select>
                     <label class="checkbox-label skin-preview-switch">
-                        <input type="checkbox" id="skin-preview-toggle"{% if skin_preview_skin == 'meridian' %} checked{% endif %}>
-                        <span>Preview Meridian on the public site</span>
+                        <input type="checkbox" id="skin-preview-toggle"{% if skin_preview_skin %} checked{% endif %}>
+                        <span>Preview this skin on the public site</span>
                     </label>
-                    <p class="form-help">Wears the Meridian skin in this browser without saving it. The saved skin is left as it is. Stopping the preview ends it here; the link keeps working for whoever opens it until it expires.</p>
-                    <div class="skin-preview-panel" id="skin-preview-panel"{% if skin_preview_skin != 'meridian' %} hidden{% endif %}>
+                    <p class="form-help">Wears the chosen skin in this browser without saving it. The saved skin is left as it is. Stopping the preview ends it here; the link keeps working for whoever opens it until it expires.</p>
+                    <div class="skin-preview-panel" id="skin-preview-panel"{% if not skin_preview_skin %} hidden{% endif %}>
                         <a class="btn btn-ghost" id="skin-preview-open" href="#" target="_blank" rel="noopener">Open the preview</a>
                         <input type="text" id="skin-preview-url" class="search-input skin-preview-url" readonly aria-label="The preview link">
                         <button type="button" class="btn btn-ghost" id="skin-preview-copy">Copy the link</button>
@@ -527,6 +567,24 @@
         background: var(--bg-surface);
         color: var(--text);
     }
+    .skin-help {
+        margin: 8px 0 0;
+        font-size: 0.85rem;
+        color: var(--text-caption);
+    }
+    .skin-help summary {
+        cursor: pointer;
+        color: var(--text-caption);
+        font-weight: 500;
+    }
+    .skin-help-list {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        line-height: 1.55;
+    }
+    .skin-help-list li {
+        margin-bottom: 4px;
+    }
     @media (max-width: 768px) {
         .theme-preview-container {
             min-height: 300px;
@@ -660,9 +718,14 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
     darkSelect.addEventListener('change', function() { updateMetaBadges(darkSelect, themeDarkMeta); });
     lightSelect.addEventListener('change', function() { updateMetaBadges(lightSelect, themeLightMeta); });
 
+    function setPreviewActive(active) {
+        if (clearBtn) clearBtn.disabled = !active;
+    }
+
     function showLoading() {
         previewContainer.innerHTML = '<div class="theme-preview-loading">Loading preview...</div>';
         previewSection.style.display = 'block';
+        setPreviewActive(false);
     }
 
     function showError(message) {
@@ -673,6 +736,7 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
         previewContainer.replaceChildren(errorEl);
         previewSection.style.display = 'block';
         warningsContainer.style.display = 'none';
+        setPreviewActive(true);
     }
 
     function renderWarnings(warnings, darkWarnings, lightWarnings) {
@@ -760,6 +824,7 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
             previewContainer.setAttribute('data-color-scheme', target);
             previewContainer.innerHTML = document.getElementById('theme-preview-content-restore').innerHTML;
             previewSection.style.display = 'block';
+            setPreviewActive(true);
 
             renderWarnings(data.warnings, data.dark_warnings, data.light_warnings);
 
@@ -794,7 +859,9 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
             if (previewPlaceholder) {
                 previewContainer.replaceChildren(previewPlaceholder.cloneNode(true));
             }
+            previewContainer.removeAttribute('data-color-scheme');
             warningsContainer.style.display = 'none';
+            setPreviewActive(false);
         });
     }
 })();
@@ -868,6 +935,7 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
     var panel = document.getElementById('skin-preview-panel');
     if (!toggle || !panel) return;
 
+    var select = document.getElementById('skin-preview-select');
     var openLink = document.getElementById('skin-preview-open');
     var urlField = document.getElementById('skin-preview-url');
     var copyBtn = document.getElementById('skin-preview-copy');
@@ -900,7 +968,7 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
 
     function mintPreview() {
         var data = new FormData();
-        data.append('skin', 'meridian');
+        data.append('skin', select && select.value ? select.value : 'glass');
         fetch(previewUrl, { method: 'POST', body: data, headers: headers() })
             .then(function(resp) {
                 return resp.json().catch(function() { return {}; }).then(function(payload) {
@@ -937,6 +1005,14 @@ document.querySelector('input[name="custom_css_enabled"]').addEventListener('cha
             .catch(function() {
                 showError('The preview could not be stopped.');
             });
+    }
+
+    if (select) {
+        select.addEventListener('change', function() {
+            if (toggle.checked) {
+                mintPreview();
+            }
+        });
     }
 
     toggle.addEventListener('change', function() {

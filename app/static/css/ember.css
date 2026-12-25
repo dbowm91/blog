@@ -1126,7 +1126,7 @@
 }
 
 .public-shell.ember-skin .share-label {
-    color: var(--text-dim);
+    color: var(--text-caption);
     font-family: var(--font-mono);
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1257,7 +1257,7 @@
 }
 
 .public-shell.ember-skin .portfolio-bom-state {
-    color: var(--status, var(--text-caption));
+    color: var(--text);
 }
 
 .public-shell.ember-skin .portfolio-chip {

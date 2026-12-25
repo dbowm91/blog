@@ -3,13 +3,13 @@
    The left side says the site is online and where you are, the middle
    carries the closing line, and the right side carries who is behind the
    site, the feed, and the way back into the newsletter. #}
-<div class="shell-statusbar">
+<div class="shell-statusbar{% if skin_preview_skin %} has-preview{% endif %}">
     <div class="shell-status-left">
         {% if skin_preview_skin %}
         {# A preview is a skin the site is not saved with. The bar says so,
            because a reader who is being shown a preview should know it. #}
         <span class="shell-status-item shell-status-preview" title="This browser is previewing a skin that is not saved.">
-            preview: {{ skin_preview_skin }}
+            <span class="shell-status-preview-label">preview: {{ skin_preview_skin }}</span>
             <form method="POST" action="{{ url_for('public.skin_preview_stop') }}" class="shell-status-preview-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <button type="submit" class="shell-status-preview-stop">Stop</button>

@@ -5,7 +5,7 @@ from flask.typing import ResponseReturnValue
 from app.extensions import db
 from app.models import AdminSession
 from app.routes.admin import admin, admin_required
-from app.routes.admin.helpers import logger
+from app.routes.admin.helpers import logger, prune_stale_admin_sessions
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, QueryableAttribute
 from typing import cast
@@ -22,6 +22,10 @@ def sessions_list() -> ResponseReturnValue:
     GET: Renders session management page showing all AdminSession records.
     Requires: Admin authentication.
     """
+    pruned = prune_stale_admin_sessions()
+    if pruned:
+        logger.info("Pruned %d stale admin sessions", pruned)
+
     sessions = (
         db.session.execute(
             select(AdminSession)

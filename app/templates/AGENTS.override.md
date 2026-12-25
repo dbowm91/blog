@@ -212,7 +212,8 @@ is linked only when its skin is on, so a reader who never wears the skin
 never fetches it.
 
 A preview wears a skin the site is not saved with. The admin's skin picker
-carries the toggle that mints the link, and the status bar carries the chip
+carries a selector for any site skin and the toggle that mints the link, and
+the status bar carries the chip
 that says a preview is on and the way out of it. Both reach the templates
 through `app/context_processors.py`: `skin_preview_skin` and
 `skin_preview_expires`. The chip is drawn only when a preview is running,

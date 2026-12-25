@@ -1237,7 +1237,7 @@
     font-size: 0.64rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.tidemark-skin .share-bar .share-btn {

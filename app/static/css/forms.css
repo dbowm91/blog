@@ -171,7 +171,7 @@ textarea::placeholder {
     box-shadow: 0 0 0 3px var(--red-dim);
 }
 .form-error {
-    color: var(--red);
+    color: color-mix(in srgb, var(--red) 20%, var(--text));
     font-size: 13px;
     margin-top: 4px;
     display: flex;
@@ -234,7 +234,7 @@ textarea::placeholder {
     align-items: center;
     gap: 6px;
     font-size: 0.8rem;
-    color: var(--red);
+    color: color-mix(in srgb, var(--red) 20%, var(--text));
     cursor: pointer;
 }
 

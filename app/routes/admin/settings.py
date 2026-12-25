@@ -378,7 +378,7 @@ def settings_skin_preview() -> ResponseReturnValue:
     POST: Returns JSON with the preview URL, the skin and the expiry.
     Requires: Admin authentication.
     Form params:
-        skin: The skin to preview (must be previewable)
+        skin: The skin to preview (must be a site-defined skin)
     """
     skin = request.form.get("skin", "").strip()
 

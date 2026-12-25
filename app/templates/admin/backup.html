@@ -8,13 +8,15 @@
 <div class="dashboard animate-in">
     <div class="dashboard-header">
         <h1>Backups</h1>
-        <form method="POST" action="{{ url_for('admin.create_backup') }}" class="inline-form flex-row gap-sm" data-loading data-loading-text="Creating backup...">
+        <form method="POST" action="{{ url_for('admin.create_backup') }}" class="inline-form backup-create-form" data-loading data-loading-text="Creating backup...">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <label class="flex-row items-center gap-xs text-muted">
-                <input type="checkbox" name="compress"> Compress
+            <label class="backup-option">
+                <input type="checkbox" name="compress">
+                <span>Compress</span>
             </label>
-            <label class="flex-row items-center gap-xs text-muted">
-                <input type="checkbox" name="encrypt" value="yes"> Encrypt backup (requires BACKUP_ENCRYPTION_KEY env var)
+            <label class="backup-option">
+                <input type="checkbox" name="encrypt" value="yes">
+                <span>Encrypt backup <span class="backup-option-hint">(requires BACKUP_ENCRYPTION_KEY env var)</span></span>
             </label>
             <button type="submit" class="btn btn-primary">Create Backup</button>
         </form>

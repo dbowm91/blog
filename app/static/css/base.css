@@ -626,9 +626,12 @@ textarea {
 }
 
 .btn-danger {
-    background: var(--red-dim);
-    color: var(--red);
-    border: 1px solid transparent;
+    /* Mixing the tint toward the surface keeps the danger cue while the
+       label uses the theme's primary text ink; --red on --red-dim fails
+       4.5:1 in most bundled palettes. */
+    background: color-mix(in srgb, var(--red-dim) 70%, var(--bg-surface));
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--red) 55%, transparent);
 }
 
 .btn-danger:hover {
@@ -636,8 +639,10 @@ textarea {
 }
 
 .btn-danger-primed {
-    background: var(--red);
-    color: var(--bg);
+    background: color-mix(in srgb, var(--red-dim) 75%, var(--bg-surface));
+    color: var(--text);
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 40%, transparent);
     font-weight: bold;
     animation: pulse-danger 1s ease-in-out infinite;
 }
@@ -843,15 +848,15 @@ textarea {
 }
 
 .toast-success {
-    background: var(--green-dim);
-    color: var(--green);
-    border-color: var(--success-bg);
+    background: color-mix(in srgb, var(--green-dim) 70%, var(--bg-surface));
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--green) 45%, var(--success-bg));
 }
 
 .toast-error {
-    background: var(--red-dim);
-    color: var(--red);
-    border-color: var(--error-bg);
+    background: color-mix(in srgb, var(--red-dim) 70%, var(--bg-surface));
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--red) 45%, var(--error-bg));
 }
 
 .toast-warning {

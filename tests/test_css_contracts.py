@@ -6460,6 +6460,39 @@ class TestThePublicUXReview:
         assert rule is not None, "the topbar is left free to wrap below 480px"
         assert rule.declarations().get("flex-wrap") == "nowrap", rule.declarations()
 
+    def test_the_brand_truncates_instead_of_pushing_the_bar_past_the_edge(self) -> None:
+        rule = self._rule("shell.css", ".public-shell .nav-logo.shell-brand", "max-width: 480px")
+        assert rule is not None, "the brand has no rule to give ground below 480px"
+        declarations = rule.declarations()
+        assert declarations.get("min-width") == "0", declarations
+        assert declarations.get("flex") == "0 1 auto", declarations
+
+        found: dict[str, dict[str, str]] = {}
+        for existing in _parse_rules(_read("shell.css")):
+            if not any("max-width: 480px" in q for q in existing.media_queries):
+                continue
+            for part in existing.selector.split(","):
+                found[" ".join(part.split())] = existing.declarations()
+
+        text = found.get(".shell-brand-text")
+        assert text and text.get("overflow") == "hidden", text
+        for selector in (".shell-brand-name", ".shell-brand-doc"):
+            declarations = found.get(selector)
+            assert declarations, f"{selector} has no rule to truncate below 480px"
+            assert declarations.get("overflow") == "hidden", (selector, declarations)
+            assert declarations.get("text-overflow") == "ellipsis", (selector, declarations)
+
+    def test_the_role_line_steps_aside_on_the_narrowest_phones(self) -> None:
+        rule = self._rule("shell.css", ".public-shell .shell-brand-doc", "max-width: 359px")
+        assert rule is not None, "the role line still takes the bar below 360px"
+        assert rule.declarations().get("display") == "none", rule.declarations()
+        gap = self._rule("shell.css", ".public-shell .nav-container", "max-width: 359px")
+        assert gap is not None, "the narrowest topbar has no tightened gap"
+        assert gap.declarations().get("gap") == "5px", gap.declarations()
+        brand = self._rule("shell.css", ".public-shell .nav-logo.shell-brand", "max-width: 359px")
+        assert brand is not None, "the narrowest brand keeps its wider internal gap"
+        assert brand.declarations().get("gap") == "8px", brand.declarations()
+
     def test_the_toolbar_gives_the_chips_the_whole_row_below_640(self) -> None:
         rule = self._rule("shell.css", ".shell-toolbar-right", "max-width: 640px")
         assert rule is not None, "the toolbar still keeps the count and GitHub beside the chips"

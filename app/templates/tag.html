@@ -12,7 +12,7 @@
 {% block content %}
 <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{{ url_for('public.index') }}">Home</a>
-    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-sep" aria-hidden="true">/</span>
     <span class="breadcrumb-current">#{{ tag.name | escape }}</span>
 </nav>
 

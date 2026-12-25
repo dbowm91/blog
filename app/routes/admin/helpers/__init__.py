@@ -35,6 +35,7 @@ from app.routes.admin.helpers.shared import (
     _check_password_complexity,
     _get_backup_dir,
     _resolve_database_path,
+    prune_stale_admin_sessions,
 )
 
 __all__ = [
@@ -46,6 +47,7 @@ __all__ = [
     "_check_password_complexity",
     "_get_backup_dir",
     "_resolve_database_path",
+    "prune_stale_admin_sessions",
     "invalidate_analytics_cache",
     "invalidate_dashboard_cache",
     "_get_posts_query",

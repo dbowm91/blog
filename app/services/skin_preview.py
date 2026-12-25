@@ -18,10 +18,10 @@ import hmac
 import time
 from typing import Any
 
-from app.services.site_settings import SITE_SKIN_MERIDIAN
+from app.services.site_settings import SITE_SKINS
 
-#: Preview only site-defined skins listed here.
-PREVIEWABLE_SKINS: tuple[str, ...] = (SITE_SKIN_MERIDIAN,)
+#: Every site-defined shell skin can be previewed on the public site.
+PREVIEWABLE_SKINS: tuple[str, ...] = tuple(SITE_SKINS)
 
 PREVIEW_TTL_SECONDS = 2 * 60 * 60
 

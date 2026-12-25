@@ -94,3 +94,29 @@ def _get_backup_dir() -> str:
     from app.services.backup import resolve_backup_dir
 
     return resolve_backup_dir(current_app)
+
+
+def prune_stale_admin_sessions(*, commit: bool = True) -> int:
+    """Delete admin sessions idle longer than the configured lifetime.
+
+    The per-request expiry check only removes the row belonging to the
+    browser making the request, so sessions abandoned in other browsers
+    otherwise linger forever and fill the active-sessions page. Prune them
+    when a session list is opened and when a new login is recorded.
+    """
+    from datetime import timedelta
+    from sqlalchemy import delete, or_
+    from app.extensions import db
+    from app.models import AdminSession
+    from app.utils import utc_now
+
+    lifetime = int(current_app.config.get("SESSION_LIFETIME_SECONDS", 24 * 3600))
+    cutoff = utc_now() - timedelta(seconds=lifetime)
+    result = db.session.execute(
+        delete(AdminSession).where(
+            or_(AdminSession.last_activity < cutoff, AdminSession.last_activity.is_(None))
+        )
+    )
+    if commit:
+        db.session.commit()
+    return int(result.rowcount or 0)

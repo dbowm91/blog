@@ -184,9 +184,9 @@
     <footer class="admin-footer">
         <div class="container">
             <a href="{{ url_for('public.index') }}">View Site</a>
-            <span class="admin-footer-sep">|</span>
+            <span class="admin-footer-sep" aria-hidden="true">|</span>
             <a href="{{ url_for('rss.atom_feed') }}">Atom Feed</a>
-            <span class="admin-footer-sep">|</span>
+            <span class="admin-footer-sep" aria-hidden="true">|</span>
             <span>&copy; {{ current_year }} {{ site_title }}</span>
         </div>
     </footer>

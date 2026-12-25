@@ -1303,7 +1303,7 @@
     font-size: 0.62rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--text-dim);
+    color: var(--text-caption);
 }
 
 .public-shell.bindery-skin .share-bar .share-btn {

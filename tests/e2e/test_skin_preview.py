@@ -89,3 +89,40 @@ def test_the_saved_skin_is_untouched(preview, app):
     with app.app_context():
         settings = SiteSettings.get_instance()
         assert settings.site_skin == "glass", "the preview saved a skin"
+
+
+def test_a_link_can_wear_any_site_skin(app, app_server, browser):
+    """The preview link is not limited to one skin."""
+    with app.app_context():
+        settings = SiteSettings.get_instance()
+        previous_layout = settings.site_layout
+        previous_skin = settings.site_skin
+        settings.site_layout = "shell"
+        settings.site_skin = "glass"
+        db.session.commit()
+
+    expires = int(time.time()) + 600
+    token = generate_token("basalt", expires, app.config["SECRET_KEY"])
+    link = f"{app_server}/preview/skin/basalt?token={token}&expires={expires}"
+
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    try:
+        page.goto(link)
+        page.wait_for_selector("body.basalt-skin", timeout=10000)
+
+        sheet = page.evaluate(
+            """() => Array.from(document.querySelectorAll('link[rel=stylesheet]'))
+                 .map((link) => link.getAttribute('href'))
+                 .filter((href) => href && href.indexOf('basalt') >= 0)"""
+        )
+        assert sheet, "the preview did not load the skin's sheet"
+        chip = page.text_content(".shell-status-preview")
+        assert "basalt" in chip.lower(), chip
+    finally:
+        context.close()
+        with app.app_context():
+            settings = SiteSettings.get_instance()
+            settings.site_layout = previous_layout
+            settings.site_skin = previous_skin
+            db.session.commit()

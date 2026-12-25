@@ -139,7 +139,7 @@
         </div>
         {% for post in posts %}
             <div class="post-list-item">
-                <input type="checkbox" name="post_ids" value="{{ post.id }}" class="bulk-checkbox" form="bulk-form">
+                <input type="checkbox" name="post_ids" value="{{ post.id }}" class="bulk-checkbox" form="bulk-form" aria-label="Select {{ post.title }}">
                 <div class="post-list-info">
                     <h3><a href="{{ url_for('admin.edit_post', post_id=post.id) }}">{{ post.title }}</a></h3>
                     <div class="post-list-meta">

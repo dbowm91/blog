@@ -1297,7 +1297,7 @@
 }
 
 .public-shell.basalt-skin .portfolio-bom-state {
-    color: var(--status, var(--text-caption));
+    color: var(--text);
 }
 
 .public-shell.basalt-skin .portfolio-chip {

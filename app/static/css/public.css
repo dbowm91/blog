@@ -534,10 +534,22 @@ a.tag:hover {
     box-shadow: 0 8px 24px var(--shadow-color);
 }
 
-.flash-success { background: var(--green-dim); border: 1px solid var(--green); color: var(--green); }
-.flash-error { background: var(--red-dim); border: 1px solid var(--red); color: var(--red); }
+.flash-success {
+    background: color-mix(in srgb, var(--green-dim) 70%, var(--bg-surface));
+    border: 1px solid color-mix(in srgb, var(--green) 45%, var(--success-bg));
+    color: var(--text);
+}
+.flash-error {
+    background: color-mix(in srgb, var(--red-dim) 70%, var(--bg-surface));
+    border: 1px solid color-mix(in srgb, var(--red) 45%, var(--error-bg));
+    color: var(--text);
+}
 .flash-warning { background: var(--yellow-dim); border: 1px solid var(--warning-fg); color: var(--warning-fg); }
-.flash-info { background: var(--accent-dim); border: 1px solid var(--accent); color: var(--accent-text); }
+.flash-info {
+    background: color-mix(in srgb, var(--accent-dim) 70%, var(--bg-surface));
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    color: var(--text);
+}
 
 .flash-message { flex: 1; font-size: 0.9rem; }
 .flash-close { background: none; border: none; color: inherit; cursor: pointer; font-size: 1.2rem; padding: 0 4px; }
@@ -1448,7 +1460,7 @@ a.related-card {
 .contact-lead p {
     font-size: 0.95rem;
     line-height: 1.65;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     margin: 0 0 12px;
     max-width: 62ch;
 }
@@ -1522,7 +1534,7 @@ a.related-card {
     align-items: flex-start;
     gap: 8px;
     font-size: 0.82rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     cursor: pointer;
 }
 
@@ -1625,7 +1637,7 @@ a.related-card {
 .contact-status {
     font-size: 0.8rem;
     line-height: 1.6;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     margin: 0 0 12px;
 }
 
@@ -1649,7 +1661,7 @@ a.related-card {
 }
 
 .contact-fact dd {
-    color: var(--text-secondary);
+    color: var(--text-caption);
     margin: 0;
     text-align: right;
 }
@@ -1817,12 +1829,15 @@ a.related-card {
     /* The heading anchor is a "#" that copies the section's link, and it is
        drawn on hover. A phone has no hover, so the mark would never appear:
        an invisible target in the middle of a paragraph. It is given a
-       permanent, faint mark and room for a finger. */
+       permanent mark and room for a finger. The mark uses the derived
+       caption ink at full opacity: the old 35% --text-dim mark measured
+       2.86:1 against the dark ground. */
     .prose .anchor-link {
         position: static;
         top: auto;
         inset-inline-end: auto;
-        opacity: 0.35;
+        opacity: 1;
+        color: var(--text-caption);
         font-size: 0.9em;
         margin-inline: 8px 0;
         padding: 4px 3px;
@@ -1847,7 +1862,7 @@ a.related-card {
 .comment-form-guidance {
     grid-column: 1 / -1;
     margin: 0;
-    color: var(--text-secondary);
+    color: var(--text-caption);
     font-size: 0.85rem;
 }
 
@@ -1866,7 +1881,7 @@ a.related-card {
     margin-top: var(--space-sm-md);
     padding: 4px 0;
     font-size: 0.82rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
 }
 
 .comment-reply-link:hover {
@@ -1884,5 +1899,5 @@ a.related-card {
 .comment-reply-heading {
     margin: 0 0 var(--space-sm-md);
     font-size: 0.85rem;
-    color: var(--text-secondary);
+    color: var(--text-caption);
 }

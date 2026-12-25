@@ -1270,7 +1270,7 @@
 }
 
 .public-shell.cobalt-skin .portfolio-bom-state {
-    color: var(--status, var(--text-caption));
+    color: var(--text);
 }
 
 .public-shell.cobalt-skin .portfolio-chip {
