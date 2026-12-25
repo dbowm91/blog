@@ -156,6 +156,9 @@ def register_subscribe_routes(public):
             )
             flash("Subscription confirmed! You'll receive our newsletter.", "success")
             return redirect("/")
+        if sub.confirmed:
+            flash("Already confirmed.", "info")
+            return redirect("/")
         if sub.expires_at and sub.expires_at < utc_now():
             expired_sub_id = sub.id
             try:
@@ -166,10 +169,8 @@ def register_subscribe_routes(public):
             logger.info("Removed expired unconfirmed subscriber: sub_id=%d", expired_sub_id)
             flash("This confirmation link has expired. Please subscribe again.", "warning")
             return redirect("/")
-        if sub.confirmed:
-            flash("Already confirmed.", "info")
-            return redirect("/")
         sub.confirmed = True
+        sub.expires_at = None
         try:
             db.session.commit()
         except (IntegrityError, OperationalError):

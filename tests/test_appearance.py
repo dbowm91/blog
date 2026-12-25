@@ -348,6 +348,23 @@ def test_sanitize_svg_rejects_broken_xml():
         sanitize_svg("<svg><rect>")
 
 
+def test_sanitize_svg_removes_camel_case_forbidden_elements():
+    cleaned = sanitize_svg(
+        '<svg xmlns="http://www.w3.org/2000/svg">'
+        '<foreignObject width="10" height="10">'
+        '<div xmlns="http://www.w3.org/1999/xhtml">html</div>'
+        "</foreignObject>"
+        '<animateMotion dur="1s"/><animateTransform attributeName="transform"/>'
+        "<rect/></svg>"
+    )
+
+    lowered = cleaned.lower()
+    assert "foreignobject" not in lowered
+    assert "animatemotion" not in lowered
+    assert "animatetransform" not in lowered
+    assert "<rect" in cleaned
+
+
 # --- uploads ------------------------------------------------------------------
 
 

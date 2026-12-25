@@ -519,7 +519,11 @@ def run_doctor(
             threads: list[threading.Thread] = []
             batch_results: list[CheckResult | None] = [None] * len(batch)
 
-            def _worker(idx: int, defn: CheckDefinition) -> None:
+            def _worker(
+                idx: int,
+                defn: CheckDefinition,
+                batch_results: list[CheckResult | None] = batch_results,
+            ) -> None:
                 batch_results[idx] = _run_single_check(defn)
 
             for i, defn in enumerate(batch):

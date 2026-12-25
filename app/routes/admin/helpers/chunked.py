@@ -234,7 +234,10 @@ def assemble_session(upload_id: str) -> tuple[str, dict, str | None]:
         except OSError:
             pass
         return "", {}, "Assembled size does not match the upload plan."
-    if classify_media(meta["filename"], header) != category:
+    classify_name = (
+        f"{'0' * 32}-{meta['filename']}.attachment" if category == "other" else meta["filename"]
+    )
+    if classify_media(classify_name, header) != category:
         try:
             os.unlink(tmp_path)
         except OSError:

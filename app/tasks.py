@@ -1,5 +1,6 @@
 """Celery tasks for heavy operations."""
 
+import html
 import logging
 import os
 from typing import List, Any, TYPE_CHECKING
@@ -485,19 +486,27 @@ def notify_pending_comment_task(self: Any, comment_id: int) -> bool:
 
         post_title = comment.post.title if comment.post else "Unknown post"
         subject = f"New pending comment on '{post_title}'"
-        body = (
-            f"A new comment is awaiting moderation:\n\n"
+        text_body = (
+            "A new comment is awaiting moderation:\n\n"
             f"Author: {comment.author_name} <{comment.author_email}>\n"
             f"Post: {post_title}\n\n"
             f"{comment.content}\n\n"
-            f"Approve or delete it at /admin/comments"
+            "Approve or delete it at /admin/comments"
+        )
+        html_body = (
+            "<p>A new comment is awaiting moderation:</p>"
+            f"<p>Author: {html.escape(comment.author_name)} "
+            f"&lt;{html.escape(comment.author_email)}&gt;<br>"
+            f"Post: {html.escape(post_title)}</p>"
+            f"<pre>{html.escape(comment.content)}</pre>"
+            "<p>Approve or delete it at /admin/comments</p>"
         )
 
         admins = db.session.execute(select(User).filter_by(is_admin=True)).scalars().all()
         for admin in admins:
             recipient = (admin.email or "").strip()
             if recipient:
-                _send_email(recipient, subject, body)
+                _send_email(recipient, subject, html_body, text_body)
 
         return True
     except (SQLAlchemyError, OSError, ImportError) as e:

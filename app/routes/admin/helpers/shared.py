@@ -6,8 +6,10 @@ Extracted from admin/helpers.py into a subpackage for better organization.
 import os
 import re
 import logging
+from typing import Any, cast
 
 from flask import current_app
+from sqlalchemy.engine import CursorResult
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 TAG_NAME_REGEX = re.compile(r"^[a-zA-Z0-9\s\-]+$")
@@ -112,10 +114,13 @@ def prune_stale_admin_sessions(*, commit: bool = True) -> int:
 
     lifetime = int(current_app.config.get("SESSION_LIFETIME_SECONDS", 24 * 3600))
     cutoff = utc_now() - timedelta(seconds=lifetime)
-    result = db.session.execute(
-        delete(AdminSession).where(
-            or_(AdminSession.last_activity < cutoff, AdminSession.last_activity.is_(None))
-        )
+    result = cast(
+        "CursorResult[Any]",
+        db.session.execute(
+            delete(AdminSession).where(
+                or_(AdminSession.last_activity < cutoff, AdminSession.last_activity.is_(None))
+            )
+        ),
     )
     if commit:
         db.session.commit()

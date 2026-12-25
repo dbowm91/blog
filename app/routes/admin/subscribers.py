@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import uuid
+from datetime import timedelta
+
 from flask import render_template, redirect, url_for, request, flash, Response, abort
 from flask.typing import ResponseReturnValue
 
@@ -8,8 +11,9 @@ from app.models import Subscriber
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import logger
 from app.csv_utils import generate_subscribers_csv
-from app.config import SUBSCRIBERS_PER_PAGE, EXPORT_BATCH_SIZE
+from app.config import SUBSCRIBERS_PER_PAGE, EXPORT_BATCH_SIZE, CONFIRMATION_EXPIRY_HOURS
 from app.tasks import send_confirmation_task
+from app.utils import utc_now
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -186,10 +190,21 @@ def subscribers_bulk() -> ResponseReturnValue:
                 .scalars()
                 .all()
             )
+            targets = [sub for sub in subs if not (sub.confirmed and not sub.unsubscribed_at)]
+            for sub in targets:
+                sub.token = uuid.uuid4().hex
+                sub.expires_at = utc_now() + timedelta(hours=CONFIRMATION_EXPIRY_HOURS)
+                sub.confirmed = False
+                sub.unsubscribed_at = None
+            if targets:
+                try:
+                    db.session.commit()
+                except (IntegrityError, OperationalError):
+                    db.session.rollback()
+                    flash("Database error occurred. Please try again.", "error")
+                    return redirect(url_for("admin.subscribers", status=filter_status))
             sent_count = 0
-            for sub in subs:
-                if sub.confirmed and not sub.unsubscribed_at:
-                    continue
+            for sub in targets:
                 try:
                     send_confirmation_task.delay(sub.id)
                     sent_count += 1

@@ -309,6 +309,27 @@ def test_other_category_roundtrip(authenticated_client, upload_folder):
     assert (upload_folder / item["name"]).read_bytes() == payload
 
 
+def test_other_category_accepts_a_media_extension(authenticated_client, upload_folder):
+    payload = MP4_HEADER + b"\x00" * 100
+    plan = _start(
+        authenticated_client, len(payload), category="other", filename="clip.mp4"
+    ).get_json()
+    upload_id = plan["upload_id"]
+    authenticated_client.put(
+        f"/admin/media/chunked/{upload_id}/0",
+        data=payload,
+        content_type="application/octet-stream",
+    )
+
+    response = authenticated_client.post(f"/admin/media/chunked/{upload_id}/complete")
+
+    assert response.status_code == 201
+    item = response.get_json()["item"]
+    assert item["category"] == "other"
+    assert item["name"].endswith(".attachment")
+    assert (upload_folder / item["name"]).read_bytes() == payload
+
+
 def test_chunked_cap_is_configured():
     assert CHUNKED_UPLOAD_MAX_SIZE == 1073741824
 

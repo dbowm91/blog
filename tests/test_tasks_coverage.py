@@ -454,6 +454,31 @@ def test_notify_pending_comment_task_notifies_the_admins(db, sample_post, admin_
     assert "Nice post" in mock_send.call_args.args[2]
 
 
+def test_notify_pending_comment_task_escapes_the_comment_in_html(db, sample_post, admin_user):
+    from app.models import Comment
+    from app.tasks import notify_pending_comment_task
+
+    comment = Comment(
+        post_id=sample_post.id,
+        author_name="<b>Mallory</b>",
+        author_email="mallory@example.com",
+        content="<script>alert(1)</script> hello",
+    )
+    db.session.add(comment)
+    db.session.commit()
+
+    with patch("app.email._send_email") as mock_send:
+        result = notify_pending_comment_task.apply(args=(comment.id,))
+
+    assert result.get() is True
+    html_body = mock_send.call_args.args[2]
+    text_body = mock_send.call_args.args[3]
+    assert "<b>Mallory</b>" not in html_body
+    assert "&lt;b&gt;Mallory&lt;/b&gt;" in html_body
+    assert "<script>" not in html_body
+    assert "<b>Mallory</b>" in text_body
+
+
 def test_notify_pending_comment_task_returns_false_without_a_comment(db):
     from app.tasks import notify_pending_comment_task
 

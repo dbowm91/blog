@@ -54,11 +54,16 @@ def newsletter_test() -> ResponseReturnValue:
         return redirect(url_for("admin.dashboard"))
     fake_sub = FakeSubscriber(email=test_email)
     try:
-        send_newsletter(posts, [fake_sub], total_subscribers=1)
-        flash(f"Test newsletter sent to {test_email}.", "success")
+        sent = send_newsletter(posts, [fake_sub], total_subscribers=1)
     except (smtplib.SMTPException, OSError) as e:
         logger.error("Failed to send test newsletter: %s", e)
         flash("Failed to send test newsletter. Please try again later.", "error")
+    else:
+        if sent:
+            flash(f"Test newsletter sent to {test_email}.", "success")
+        else:
+            logger.error("Test newsletter could not be sent")
+            flash("Failed to send test newsletter. Please try again later.", "error")
     return redirect(url_for("admin.dashboard"))
 
 
