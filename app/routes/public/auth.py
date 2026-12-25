@@ -266,6 +266,7 @@ def register_auth_routes(public: Blueprint) -> None:
             session.clear()
 
             login_user(user)
+            session["pw_fp"] = user.session_fingerprint()
             user.reset_failed_login()
             db.session.commit()
             flash("Signed in.", "success")

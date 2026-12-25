@@ -336,7 +336,7 @@ def make_owner(user_id: int) -> ResponseReturnValue:
     session["csrf_tokens"] = [generate_csrf_token()]
     logger.info("Ownership transferred: from user_id=%d to user_id=%d", current_user.id, user_id)
     flash(f"Ownership transferred to '{user.username}'.", "success")
-    return redirect(url_for("admin.users_list"))
+    return redirect(url_for("public.index"))
 
 
 @admin.route("/users/password/<int:user_id>", methods=["POST"])

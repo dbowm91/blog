@@ -74,6 +74,32 @@ class Test2FALogin:
             assert response.status_code == 302
             assert "/admin/login-2fa" in response.location
 
+    def test_login_requires_2fa_when_secret_is_missing(self, client, admin_user):
+        """An enabled 2FA account must not fall back to password-only login."""
+        admin_user.totp_enabled = True
+        admin_user.totp_secret_encrypted = None
+        from app.extensions import db
+
+        db.session.commit()
+
+        response = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+            follow_redirects=False,
+        )
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith("/admin/login")
+        with client.session_transaction() as sess:
+            assert "_user_id" not in sess
+            assert "pending_2fa_user_id" not in sess
+
+        page = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+            follow_redirects=True,
+        )
+        assert b"Two-factor authentication is not set up" in page.data
+
     def test_login_with_totp(self, client, admin_user):
         """Test login with valid TOTP token."""
         admin_user.set_totp_secret("TESTSECRET123456")

@@ -121,6 +121,58 @@ class TestBrowserCSRFProtection:
         finally:
             _disable_csrf(app)
 
+    def test_browser_put_without_csrf_returns_403(self, app, client, admin_user):
+        """PUT /admin/media/chunked/... without CSRF returns 403."""
+        from tests.conftest import TEST_PASSWORD
+
+        client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+        )
+        _enable_csrf(app)
+        try:
+            response = client.put("/admin/media/chunked/missing/0", data=b"abc")
+            assert response.status_code == 403
+        finally:
+            _disable_csrf(app)
+
+    def test_browser_delete_without_csrf_returns_403(self, app, client, admin_user):
+        """DELETE /admin/media/chunked/... without CSRF returns 403."""
+        from tests.conftest import TEST_PASSWORD
+
+        client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+        )
+        _enable_csrf(app)
+        try:
+            response = client.delete("/admin/media/chunked/missing")
+            assert response.status_code == 403
+        finally:
+            _disable_csrf(app)
+
+    def test_browser_put_with_csrf_token_passes_validation(self, app, client, admin_user):
+        """A valid X-CSRF-Token lets a PUT reach the chunked upload view."""
+        from tests.conftest import TEST_PASSWORD
+
+        client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+        )
+        _enable_csrf(app)
+        try:
+            token = "a" * 64
+            with client.session_transaction() as sess:
+                sess["csrf_tokens"] = [token]
+            response = client.put(
+                "/admin/media/chunked/missing/0",
+                data=b"abc",
+                headers={"X-CSRF-Token": token},
+            )
+            assert response.status_code == 400
+        finally:
+            _disable_csrf(app)
+
 
 class TestAPINoCSRFRequired:
     """API POST/PUT/DELETE should succeed without CSRF tokens."""

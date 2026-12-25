@@ -531,6 +531,13 @@ def test_prune_stale_admin_sessions_removes_idle_and_null_rows(db, admin_user):
     assert remaining == ["fresh-session"]
 
 
+def test_app_config_publishes_the_configured_session_lifetime(app):
+    """The pruning helper reads this key, so the factory must populate it."""
+    from app.config import SESSION_LIFETIME_HOURS
+
+    assert app.config.get("SESSION_LIFETIME_SECONDS") == SESSION_LIFETIME_HOURS * 3600
+
+
 def test_sessions_page_prunes_abandoned_sessions(authenticated_client, db, admin_user, app):
     from app.models import AdminSession
     from app.utils import utc_now

@@ -364,3 +364,47 @@ def test_public_logout_works_for_non_admin(client, author_user):
     assert response.headers["Location"] == "/"
     with client.session_transaction() as sess:
         assert "_user_id" not in sess
+
+
+def test_expired_lockout_restarts_the_failure_count(client, author_user):
+    """One wrong password after a lockout expires must not re-lock immediately."""
+    from datetime import timedelta
+
+    from app.utils import utc_now
+
+    author_user.failed_login_count = MAX_FAILED_ATTEMPTS
+    author_user.locked_until = utc_now() - timedelta(minutes=1)
+    db.session.commit()
+
+    with patch("app.routes.public.auth.time.sleep"):
+        response = _sign_in(client, password="wrong-password")
+
+    assert b"Invalid credentials." in response.data
+    user = _reload(author_user)
+    assert user.failed_login_count == 1
+    assert user.locked_until is None
+    assert not user.is_locked()
+
+
+def test_password_change_invalidates_public_session(app, authenticated_client, author_user):
+    """A password reset ends sessions opened with the old password."""
+    author_id = author_user.id
+    reader = app.test_client()
+    assert _sign_in(reader).status_code == 302
+    assert reader.get("/account").status_code == 200
+
+    response = authenticated_client.post(
+        f"/admin/users/password/{author_id}",
+        data={"password": "NewAuthorPass1!"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+
+    response = reader.get("/account", follow_redirects=False)
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+    with reader.session_transaction() as sess:
+        assert "_user_id" not in sess
+
+    assert _sign_in(reader, password="NewAuthorPass1!").status_code == 302
+    assert reader.get("/account").status_code == 200

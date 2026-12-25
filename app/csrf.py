@@ -1,7 +1,7 @@
 """CSRF token generation and validation.
 
-Tokens are stored in the Flask session and checked on every POST request
-except API-key authenticated endpoints. The token is available both as a
+Tokens are stored in the Flask session and checked on every unsafe request
+(POST, PUT, PATCH, DELETE) except API-key authenticated endpoints. The token is available both as a
 form field (csrf_token) and as an HTTP header (X-CSRF-Token) for JSON
 API calls. Validation is skipped when TESTING=True and CSRF_ENABLED=False.
 

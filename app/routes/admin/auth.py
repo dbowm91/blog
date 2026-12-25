@@ -69,13 +69,24 @@ def login() -> Any:
             flash("Account is locked due to too many failed attempts. Try again later.", "error")
             return redirect(url_for("admin.login"))
         if user and user.check_password(password) and user.is_admin:
-            if user.totp_enabled and user.totp_secret:
+            if user.totp_enabled:
+                if not user.totp_secret:
+                    logger.warning(
+                        "2FA is enabled but no usable TOTP secret is stored: user_id=%d", user.id
+                    )
+                    flash(
+                        "Two-factor authentication is not set up for this account. "
+                        "Please contact an administrator.",
+                        "error",
+                    )
+                    return redirect(url_for("admin.login"))
                 session["pending_2fa_user_id"] = user.id
                 return redirect(url_for("admin.login_2fa"))
 
             session.clear()
 
             login_user(user)
+            session["pw_fp"] = user.session_fingerprint()
             user.reset_failed_login()
             sid = secrets.token_hex(32)
             admin_session = AdminSession(
@@ -406,6 +417,7 @@ def login_2fa() -> Any:
             session.clear()
 
             login_user(user)
+            session["pw_fp"] = user.session_fingerprint()
             user.reset_failed_login()
             sid = secrets.token_hex(32)
             admin_session = AdminSession(
@@ -430,6 +442,7 @@ def login_2fa() -> Any:
             session.clear()
 
             login_user(user)
+            session["pw_fp"] = user.session_fingerprint()
             user.reset_failed_login()
             sid = secrets.token_hex(32)
             admin_session = AdminSession(

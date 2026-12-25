@@ -129,6 +129,12 @@ class User(UserMixin, db.Model):  # type: ignore[name-defined]
     def check_password(self, password: str) -> bool:
         return bool(check_password_hash(self.password_hash, password))
 
+    def session_fingerprint(self) -> str:
+        """Fingerprint the current password hash for login-session binding."""
+        import hashlib
+
+        return hashlib.sha256((self.password_hash or "").encode("utf-8")).hexdigest()
+
     def is_locked(self) -> bool:
         """Check if account is currently locked."""
         if self.locked_until is None:
@@ -137,9 +143,13 @@ class User(UserMixin, db.Model):  # type: ignore[name-defined]
 
     def record_failed_login(self, max_attempts: int, lockout_minutes: int) -> None:
         """Record a failed login attempt."""
+        now = utc_now()
+        if self.locked_until is not None and now >= self.locked_until:
+            self.failed_login_count = 0
+            self.locked_until = None
         self.failed_login_count += 1
         if self.failed_login_count >= max_attempts:
-            self.locked_until = utc_now() + timedelta(minutes=lockout_minutes)
+            self.locked_until = now + timedelta(minutes=lockout_minutes)
 
     def reset_failed_login(self) -> None:
         """Reset failed login counter on successful login."""

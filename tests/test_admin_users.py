@@ -126,15 +126,64 @@ def test_make_owner(authenticated_client, db, admin_user):
     response = authenticated_client.post(
         f"/admin/users/{new_owner.id}/make-owner",
         data={"password": TEST_PASSWORD},
-        follow_redirects=False,
+        follow_redirects=True,
     )
-    assert response.status_code == 302
+    assert response.status_code == 200
+    assert b"Ownership transferred" in response.data
     db.session.expire(admin_user)
     db.session.expire(new_owner)
     admin_user = db.session.get(User, admin_user.id)
     new_owner = db.session.get(User, new_owner.id)
     assert new_owner.is_admin is True
     assert admin_user.is_admin is False
+
+
+def test_promoted_public_user_must_sign_in_to_admin(app, authenticated_client, db, admin_user):
+    """A promoted public login has no AdminSession and cannot reuse its cookie."""
+    reader = User(username="promoted_reader", email="promoted_reader@example.com", is_admin=False)
+    reader.set_password(TEST_PASSWORD)
+    db.session.add(reader)
+    db.session.commit()
+    reader_id = reader.id
+
+    public = app.test_client()
+    response = public.post(
+        "/login", data={"identifier": "promoted_reader", "password": TEST_PASSWORD}
+    )
+    assert response.status_code == 302
+
+    response = authenticated_client.post(
+        f"/admin/users/{reader_id}/promote", follow_redirects=False
+    )
+    assert response.status_code == 302
+
+    response = public.get("/admin/", follow_redirects=False)
+    assert response.status_code == 302
+    assert "/admin/login" in response.headers["Location"]
+
+
+def test_admin_session_must_belong_to_the_signed_in_user(authenticated_client, db, admin_user):
+    """An AdminSession row owned by another user does not grant admin access."""
+    other = User(username="other_admin", email="other_admin@example.com", is_admin=True)
+    other.set_password(TEST_PASSWORD)
+    db.session.add(other)
+    db.session.commit()
+    db.session.add(
+        AdminSession(
+            user_id=other.id,
+            session_id="someone-elses-session",
+            ip_address="127.0.0.1",
+            user_agent="Test Browser",
+        )
+    )
+    db.session.commit()
+
+    with authenticated_client.session_transaction() as sess:
+        sess["admin_session_id"] = "someone-elses-session"
+
+    response = authenticated_client.get("/admin/", follow_redirects=False)
+    assert response.status_code == 302
+    assert "/admin/login" in response.headers["Location"]
 
 
 def test_change_password(authenticated_client, db, admin_user):

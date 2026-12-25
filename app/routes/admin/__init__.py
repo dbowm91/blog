@@ -14,11 +14,12 @@ admin: Blueprint = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 def _enforce_admin_session() -> Any | None:
-    """Validate the admin session row and the IP binding.
+    """Validate the admin session row, its owner, and the IP binding.
 
     Returns a response to send instead of calling the view, or None when the
-    admin session is in order. A session without an ``admin_session_id`` is
-    not an admin session and is left alone.
+    admin session is in order. A session without an ``admin_session_id`` has
+    not passed through the admin login and is rejected, so a public session
+    promoted to admin later cannot reuse its cookie in the admin panel.
     """
     from app.extensions import db
     from app.models import AdminSession
@@ -27,12 +28,15 @@ def _enforce_admin_session() -> Any | None:
 
     sid = session.get("admin_session_id")
     if not sid:
-        return None
+        logout_user()
+        session.clear()
+        flash("Please sign in to the admin panel.", "error")
+        return redirect(url_for("admin.login"))
 
     admin_session = db.session.execute(
         select(AdminSession).filter_by(session_id=sid)
     ).scalar_one_or_none()
-    if not admin_session:
+    if not admin_session or admin_session.user_id != getattr(current_user, "id", None):
         logout_user()
         session.clear()
         flash("Session has been revoked. Please log in again.", "error")
