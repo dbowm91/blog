@@ -337,6 +337,46 @@ class TestEditProject:
         assert response.status_code == 302
         assert "/admin/projects" in response.headers["Location"]
 
+    def test_it_resets_the_homepage_when_the_project_is_unpublished_by_edit(
+        self, authenticated_client, db
+    ):
+        project = _make_project(db, published=True)
+        settings = SiteSettings.get_instance()
+        settings.homepage_kind = "project"
+        settings.homepage_target_id = project.id
+        db.session.commit()
+
+        response = authenticated_client.post(
+            f"/admin/projects/edit/{project.id}",
+            data={"title": "DevLog", "body": "Hello"},
+        )
+
+        assert response.status_code == 302
+        db.session.expire_all()
+        refreshed = db.session.execute(db.select(SiteSettings)).scalar_one()
+        assert refreshed.homepage_kind == "blog"
+        assert refreshed.homepage_target_id is None
+
+    def test_editing_a_published_project_keeps_the_homepage_selection(
+        self, authenticated_client, db
+    ):
+        project = _make_project(db, published=True)
+        settings = SiteSettings.get_instance()
+        settings.homepage_kind = "project"
+        settings.homepage_target_id = project.id
+        db.session.commit()
+
+        response = authenticated_client.post(
+            f"/admin/projects/edit/{project.id}",
+            data={"title": "DevLog", "body": "Hello", "published": "on"},
+        )
+
+        assert response.status_code == 302
+        db.session.expire_all()
+        refreshed = db.session.execute(db.select(SiteSettings)).scalar_one()
+        assert refreshed.homepage_kind == "project"
+        assert refreshed.homepage_target_id == project.id
+
     def test_it_reports_a_database_error(self, authenticated_client, db, monkeypatch):
         project = _make_project(db)
         calls = _fail_session_call(monkeypatch, db, "commit", _operational_error, failures=1000)

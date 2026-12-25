@@ -31,7 +31,9 @@ same payload is refused.
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import json
 import logging
 import time
 from dataclasses import dataclass
@@ -151,8 +153,30 @@ def verify(payload: str) -> CaptchaResult:
     return CaptchaResult(verified=True)
 
 
+def _payload_signature(payload: str) -> str | None:
+    """Return the signed challenge signature a verified payload carries."""
+    try:
+        normalized = payload.replace("-", "+").replace("_", "/")
+        padded = normalized + "=" * (-len(normalized) % 4)
+        decoded = base64.b64decode(padded)
+        data = json.loads(decoded)
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    challenge = data.get("challenge")
+    if not isinstance(challenge, dict):
+        return None
+    signature = challenge.get("signature")
+    if isinstance(signature, str) and signature:
+        return signature
+    return None
+
+
 def _claim_key(payload: str) -> str:
-    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    signature = _payload_signature(payload)
+    material = signature or payload
+    digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
     return f"captcha:spent:{digest}"
 
 

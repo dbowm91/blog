@@ -102,7 +102,7 @@ def export_subscribers() -> ResponseReturnValue:
             rows = (
                 db.session.execute(
                     select(Subscriber)
-                    .order_by(Subscriber.created_at.desc())
+                    .order_by(Subscriber.created_at.desc(), Subscriber.id.desc())
                     .offset(offset)
                     .limit(batch_size)
                 )
@@ -111,7 +111,7 @@ def export_subscribers() -> ResponseReturnValue:
             )
             if not rows:
                 break
-            yield from generate_subscribers_csv(rows)
+            yield from generate_subscribers_csv(rows, include_header=offset == 0)
             offset += batch_size
 
     return Response(

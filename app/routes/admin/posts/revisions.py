@@ -15,15 +15,10 @@ from app.models import Post, PostRevision
 from app.routes.admin import admin_required
 from app.routes.admin.helpers import (
     _cleanup_orphan_tags,
-    invalidate_analytics_cache,
-    invalidate_dashboard_cache,
     logger,
 )
-from app.context_processors import invalidate_footer_cache
-from app.tag_cache import invalidate_tag_cache
+from app.cache_invalidation import invalidate_post_caches
 from app.search import sync_fts
-from app.routes.rss import invalidate_rss_cache
-from app.routes.public import invalidate_archive_cache
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, QueryableAttribute
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -94,12 +89,7 @@ def register_revisions_routes(admin: Any) -> None:
         fts_ok = True
         if searchable_changed:
             fts_ok = sync_fts(post.id, post.title, post.body, post.summary, post.published)
-        invalidate_tag_cache()
-        invalidate_analytics_cache()
-        invalidate_dashboard_cache()
-        invalidate_footer_cache()
-        invalidate_rss_cache()
-        invalidate_archive_cache()
+        invalidate_post_caches()
         _cleanup_orphan_tags()
 
         if not fts_ok:

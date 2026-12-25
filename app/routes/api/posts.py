@@ -16,6 +16,7 @@ from app.validators import validate_string, validate_boolean
 from app import limiter
 from app.routes.api import api
 from app.routes.api.auth import require_api_key, require_scope, scope_allows
+from app.cache_invalidation import invalidate_post_caches
 from app.services.authors import author_url, default_author_id
 
 logger = logging.getLogger(__name__)
@@ -261,6 +262,7 @@ def create_post() -> Any:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
 
+    invalidate_post_caches()
     return jsonify(_post_to_dict(post)), 201
 
 
@@ -346,9 +348,10 @@ def update_post(post_id: int) -> Any:
         post.author_id = author_id
 
     if "tags" in data:
-        from app.routes.admin.helpers.tags import _get_or_create_tags
+        from app.routes.admin.helpers.tags import _cleanup_orphan_tags, _get_or_create_tags
 
         setattr(post, "tags", _get_or_create_tags(data["tags"]))
+        _cleanup_orphan_tags()
 
     from app.search import sync_fts
 
@@ -366,6 +369,8 @@ def update_post(post_id: int) -> Any:
     except OperationalError:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
+
+    invalidate_post_caches()
 
     if "published" in data and was_published != post.published:
         try:
@@ -409,6 +414,9 @@ def delete_post(post_id: int) -> Any:
     list(post.tags)
 
     db.session.delete(post)
+    from app.routes.admin.helpers.tags import _cleanup_orphan_tags
+
+    _cleanup_orphan_tags()
     try:
         db.session.commit()
     except IntegrityError:
@@ -418,11 +426,18 @@ def delete_post(post_id: int) -> Any:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
 
+    invalidate_post_caches()
+
     if old_image:
         safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
 
     from app.search import remove_fts
 
-    remove_fts(post_id)
+    if remove_fts(post_id):
+        try:
+            db.session.commit()
+        except (IntegrityError, OperationalError) as e:
+            db.session.rollback()
+            logger.warning("Failed to commit FTS removal for post %s: %s", post_id, e)
 
     return jsonify({"message": "Post deleted successfully"})

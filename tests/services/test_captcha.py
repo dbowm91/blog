@@ -93,6 +93,15 @@ def test_a_payload_cannot_be_spent_twice(enabled):
     assert captcha.verify(payload).verified is False
 
 
+def test_a_re_encoded_payload_cannot_be_spent_twice(enabled):
+    payload = solve(captcha.create_challenge())
+    assert captcha.verify(payload).verified is True
+    decoded = json.loads(base64.b64decode(payload))
+    variant = base64.b64encode(json.dumps(decoded, indent=1, sort_keys=True).encode()).decode()
+    assert variant != payload
+    assert captcha.verify(variant).verified is False
+
+
 def test_a_cache_outage_does_not_refuse_a_challenge_that_was_paid_for(enabled, monkeypatch):
     """The proof of work is already paid for, so an outage must not refuse it."""
 

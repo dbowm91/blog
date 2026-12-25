@@ -13,7 +13,7 @@
     </div>
 
     <div class="comments-filters">
-        <a href="{{ url_for('admin.comments_list', approved='no', spam='all') }}" class="btn btn-small {% if approved_filter == 'no' %}btn-primary{% else %}btn-ghost{% endif %}">Pending</a>
+        <a href="{{ url_for('admin.comments_list', approved='no', spam='no') }}" class="btn btn-small {% if approved_filter == 'no' %}btn-primary{% else %}btn-ghost{% endif %}">Pending</a>
         <a href="{{ url_for('admin.comments_list', approved='yes', spam='all') }}" class="btn btn-small {% if approved_filter == 'yes' %}btn-primary{% else %}btn-ghost{% endif %}">Approved</a>
         <a href="{{ url_for('admin.comments_list', approved='all', spam='yes') }}" class="btn btn-small {% if spam_filter == 'yes' %}btn-primary{% else %}btn-ghost{% endif %}">Spam</a>
         <a href="{{ url_for('admin.comments_list', approved='all', spam='all') }}" class="btn btn-small {% if approved_filter == 'all' and spam_filter == 'all' %}btn-primary{% else %}btn-ghost{% endif %}">All</a>

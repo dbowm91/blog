@@ -19,15 +19,11 @@ from app.models import Post
 from app.routes.admin import admin_required
 from app.routes.admin.helpers import (
     _cleanup_orphan_tags,
-    invalidate_analytics_cache,
     logger,
 )
-from app.context_processors import invalidate_footer_cache
+from app.cache_invalidation import invalidate_post_caches
 from app.utils import safe_delete_file
-from app.tag_cache import invalidate_tag_cache
 from app.search import remove_fts
-from app.routes.rss import invalidate_rss_cache
-from app.routes.public import invalidate_archive_cache
 from app.config import BASE_URL, PREVIEW_TOKEN_EXPIRY_DAYS
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -67,11 +63,7 @@ def register_manage_routes(admin: Any) -> None:
         post_id_for_fts = post.id
         post_title = post.title
         db.session.delete(post)
-        invalidate_tag_cache()
-        invalidate_analytics_cache()
-        invalidate_footer_cache()
-        invalidate_rss_cache()
-        invalidate_archive_cache()
+        invalidate_post_caches()
         _cleanup_orphan_tags()
         try:
             db.session.commit()
@@ -79,7 +71,12 @@ def register_manage_routes(admin: Any) -> None:
             db.session.rollback()
             flash("Database error occurred while deleting post.", "error")
             return redirect(url_for("admin.dashboard"))
-        remove_fts(post_id_for_fts)
+        if remove_fts(post_id_for_fts):
+            try:
+                db.session.commit()
+            except (IntegrityError, OperationalError) as e:
+                db.session.rollback()
+                logger.warning("Failed to commit FTS removal for post %d: %s", post_id_for_fts, e)
         if old_image:
             safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
         logger.info("Post deleted: id=%d title=%s", post_id, post_title)
