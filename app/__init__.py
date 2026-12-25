@@ -282,6 +282,10 @@ def create_app() -> Flask:
     login_manager.init_app(app)
     migrate.init_app(app, db, directory=resolve_migrations_directory())
 
+    @app.teardown_request
+    def clear_login_user_cache(_exc: BaseException | None = None) -> None:
+        g.pop("_login_user", None)
+
     from app.routes.public import public  # noqa: E402
     from app.routes.admin import admin  # noqa: E402
     from app.routes.admin import posts  # noqa: F401 # Triggers route registration via posts/__init__.py
@@ -311,6 +315,7 @@ def create_app() -> Flask:
     register_filters(app)
 
     SESSION_LIFETIME_SECONDS = cfg.app.session_lifetime_hours * 3600
+    app.config["SESSION_LIFETIME_SECONDS"] = SESSION_LIFETIME_SECONDS
 
     @app.before_request
     def before_request_handler() -> Response | None:
@@ -332,14 +337,24 @@ def create_app() -> Flask:
         get_theme_service().invalidate_settings_cache()
         get_appearance_service().invalidate_settings_cache()
 
-        # CSRF validation for POST requests (skips API blueprint)
-        if req.method == "POST" and not should_skip_csrf():
+        # CSRF validation for state-changing requests (skips API blueprint)
+        if req.method in {"POST", "PUT", "PATCH", "DELETE"} and not should_skip_csrf():
             validate_csrf_token()
 
         # Session timeout check for authenticated users
         # Uses custom sliding expiration based on last_activity stored in session.
         # Each request updates last_activity if within SESSION_LIFETIME_SECONDS.
         # If more than SESSION_LIFETIME_SECONDS pass without activity, user is logged out.
+        if current_user.is_authenticated:
+            fingerprint = session.get("pw_fp")
+            expected_fingerprint = current_user.session_fingerprint()
+            if fingerprint is None:
+                session["pw_fp"] = expected_fingerprint
+            elif not secrets.compare_digest(str(fingerprint), expected_fingerprint):
+                logout_user()
+                session.clear()
+                flash("Your password was changed. Please sign in again.", "info")
+
         if current_user.is_authenticated:
             last_activity = session.get("last_activity")
             now = time.time()
