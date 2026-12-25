@@ -89,6 +89,58 @@ class TestSubscribersBulk:
         )
         assert response.status_code == 200
 
+    def test_bulk_resend_refreshes_an_expired_unsubscribed_subscriber(
+        self, authenticated_client, db
+    ):
+        """Resending to an unsubscribed, expired subscriber gives a usable link."""
+        from unittest.mock import patch
+        from app.utils import utc_now
+
+        sub = Subscriber(
+            email="resend@example.com",
+            confirmed=False,
+            unsubscribed_at=utc_now(),
+            expires_at=utc_now() - timedelta(days=1),
+        )
+        db.session.add(sub)
+        db.session.commit()
+        sub_id = sub.id
+        old_token = sub.token
+
+        with patch("app.routes.admin.subscribers.send_confirmation_task.delay") as delay:
+            response = authenticated_client.post(
+                "/admin/subscribers/bulk",
+                data={"action": "resend", "sub_ids": [str(sub_id)]},
+                follow_redirects=True,
+            )
+
+        assert response.status_code == 200
+        assert b"Queued 1 confirmation(s)." in response.data
+        assert delay.called
+        row = db.session.execute(
+            db.select(
+                Subscriber.token,
+                Subscriber.expires_at,
+                Subscriber.unsubscribed_at,
+                Subscriber.confirmed,
+            ).where(Subscriber.id == sub_id)
+        ).one()
+        assert row.token != old_token
+        assert row.expires_at is not None
+        assert row.expires_at > utc_now()
+        assert row.unsubscribed_at is None
+        assert row.confirmed is False
+
+        confirm = authenticated_client.get(f"/confirm/{row.token}")
+        assert confirm.status_code == 302
+        done = db.session.execute(
+            db.select(Subscriber.confirmed, Subscriber.unsubscribed_at).where(
+                Subscriber.id == sub_id
+            )
+        ).one()
+        assert done.confirmed is True
+        assert done.unsubscribed_at is None
+
 
 class TestAdminSessionManagement:
     """Tests for admin session management."""

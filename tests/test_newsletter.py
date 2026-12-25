@@ -68,6 +68,31 @@ def test_newsletter_test_endpoint(authenticated_client, db, sample_post):
     assert response.status_code == 200
 
 
+def test_newsletter_test_endpoint_reports_a_failed_send(authenticated_client, db, sample_post):
+    """A failed send is not announced as success."""
+    with patch("app.routes.admin.newsletter.send_newsletter", return_value=False):
+        response = authenticated_client.post(
+            "/admin/newsletter-test",
+            data={"test_email": "reader@example.com"},
+            follow_redirects=True,
+        )
+    assert response.status_code == 200
+    assert b"Failed to send test newsletter" in response.data
+    assert b"Test newsletter sent to" not in response.data
+
+
+def test_newsletter_test_endpoint_reports_a_successful_send(authenticated_client, db, sample_post):
+    """A successful send keeps the success message."""
+    with patch("app.routes.admin.newsletter.send_newsletter", return_value=True):
+        response = authenticated_client.post(
+            "/admin/newsletter-test",
+            data={"test_email": "reader@example.com"},
+            follow_redirects=True,
+        )
+    assert response.status_code == 200
+    assert b"Test newsletter sent to reader@example.com" in response.data
+
+
 def test_newsletter_reset_endpoint(authenticated_client, db, sample_post):
     """Test POST /admin/newsletter-reset/<id> clears flag."""
     sample_post.newsletter_sent_at = utc_now()
