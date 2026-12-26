@@ -34,10 +34,11 @@ MARKDOWN_ALLOWED_TAGS = {
     "hr",
     "span",
     "div",
+    "sup",
 }
 
 MARKDOWN_ALLOWED_ATTRIBUTES = {
-    "a": {"href", "title"},
+    "a": {"href", "title", "id"},
     "img": {"src", "alt", "title", "width", "height"},
     "video": {"src", "controls", "preload", "width", "height", "poster"},
     "audio": {"src", "controls", "preload"},
@@ -55,6 +56,8 @@ MARKDOWN_ALLOWED_ATTRIBUTES = {
     },
     "span": {"class"},
     "div": {"class"},
+    "sup": {"id"},
+    "li": {"id"},
 }
 
 YOUTUBE_EMBED_HOST = "www.youtube-nocookie.com"

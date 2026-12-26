@@ -317,6 +317,33 @@ def test_short_url_invalid_code(client):
     assert response.status_code == 302
 
 
+def test_short_url_oversized_code_redirects(client, db):
+    """A code that decodes outside SQLite's integer range redirects home."""
+    from app.base62 import encode
+
+    response = client.get("/s/" + encode(1 << 70))
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+
+
+def test_public_preview_has_a_real_share_url(client, db, sample_post):
+    """The preview share bar carries the preview URL, never the text None."""
+    from time import time
+
+    from app.routes.admin.posts.manage import _generate_preview_token
+
+    expires = int(time()) + 600
+    token = _generate_preview_token(sample_post.id, expires)
+    response = client.get(
+        f"/preview/{sample_post.id}",
+        query_string={"token": token, "expires": expires},
+    )
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'data-share-url="None"' not in html
+    assert f"/preview/{sample_post.id}?token={token}" in html
+
+
 def test_page_view_deduplication(client, db, sample_post):
     """Test that same session, same post = 1 view only."""
     from app.models import PageView

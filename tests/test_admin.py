@@ -406,6 +406,53 @@ def test_export_subscribers_csv(authenticated_client, db):
     assert any("test2@example.com" in row for row in emails)
 
 
+def test_export_subscribers_csv_streams_without_ambient_app_context(
+    app, db, admin_user, sample_subscriber
+):
+    """The subscriber CSV export streams after the ambient application context is gone."""
+    from flask.globals import _cv_app
+    from werkzeug.test import EnvironBuilder
+
+    subscriber_email = sample_subscriber.email
+    user_agent = "cycle4-export-test-agent"
+    environ_base = {"REMOTE_ADDR": "127.0.0.1"}
+    login_client = app.test_client()
+    login = login_client.post(
+        "/admin/login",
+        data={"username": "admin", "password": TEST_PASSWORD},
+        headers={"User-Agent": user_agent},
+        environ_base=environ_base,
+    )
+    assert login.status_code == 302
+    cookie = login_client.get_cookie("session")
+    assert cookie is not None
+
+    captured = {}
+
+    def start_response(status, headers, exc_info=None):
+        captured.setdefault("status", status)
+
+    outer = _cv_app.get(None)
+    if outer is not None:
+        outer.pop()
+    try:
+        builder = EnvironBuilder(
+            path="/admin/subscribers/export",
+            method="GET",
+            headers={"Cookie": f"session={cookie.value}", "User-Agent": user_agent},
+            environ_base=environ_base,
+        )
+        iterable = app.wsgi_app(builder.get_environ(), start_response)
+        body = b"".join(iterable)
+    finally:
+        if outer is not None:
+            outer.push()
+
+    assert captured["status"].startswith("200")
+    assert body.startswith(b"email,confirmed,created_at,expires_at")
+    assert subscriber_email.encode() in body
+
+
 def test_delete_subscriber_requires_auth(client):
     """Test subscriber delete requires authentication."""
     response = client.post("/admin/subscribers/delete/1")

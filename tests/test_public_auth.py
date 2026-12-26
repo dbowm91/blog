@@ -217,6 +217,52 @@ def test_public_session_cannot_reach_admin_dashboard(client, author_user):
     assert client.get("/admin/dashboard").status_code != 200
 
 
+def test_admin_login_form_renders_for_a_public_session(client, author_user, admin_user):
+    """A signed-in visitor can open the admin login form and sign in as an administrator."""
+    assert _sign_in(client).status_code == 302
+    with client.session_transaction() as sess:
+        assert sess.get("_user_id") == str(author_user.id)
+
+    page = client.get("/admin/login")
+    assert page.status_code == 200
+    assert b'name="username"' in page.data
+    assert b'name="password"' in page.data
+    assert b"Sign In" in page.data
+
+    login = client.post(
+        "/admin/login",
+        data={"username": "admin", "password": TEST_PASSWORD},
+    )
+    assert login.status_code == 302
+    assert login.headers["Location"].endswith("/admin/")
+    with client.session_transaction() as sess:
+        assert sess.get("_user_id") == str(admin_user.id)
+        assert sess.get("admin_session_id")
+    assert client.get("/admin/").status_code == 200
+
+
+def test_admin_login_redirects_an_admin_session_to_the_dashboard(client, admin_user):
+    """An administrator who opens the login page goes to the dashboard."""
+    login = client.post(
+        "/admin/login",
+        data={"username": "admin", "password": TEST_PASSWORD},
+    )
+    assert login.status_code == 302
+
+    response = client.get("/admin/login", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/admin/")
+
+
+def test_forgot_password_form_renders_for_a_public_session(client, author_user):
+    """The admin forgot-password form opens for a signed-in non-admin visitor."""
+    assert _sign_in(client).status_code == 302
+    response = client.get("/admin/forgot-password")
+    assert response.status_code == 200
+    assert b'name="identifier"' in response.data
+    assert b"Reset Password" in response.data
+
+
 def test_admin_account_cannot_sign_in_through_public_login(client, admin_user):
     """An administrator must use the admin login, so a public session is never an admin session."""
     response = client.post("/login", data={"identifier": "admin", "password": TEST_PASSWORD})

@@ -2,10 +2,11 @@
 
 import io
 import os
+from unittest.mock import patch
 
 from sqlalchemy import select, func
 
-from app.models import Post, Tag, Subscriber, User
+from app.models import NewsletterDelivery, Post, Tag, Subscriber, User
 from app.utils import utc_now
 
 
@@ -434,3 +435,208 @@ class TestUserManagement:
             f"/admin/users/delete/{admin_user.id}", follow_redirects=True
         )
         assert db.session.get(User, admin_user.id) is not None
+
+
+class TestAdminPublishWebhookEvents:
+    def test_admin_create_emits_only_for_published_posts(
+        self, authenticated_client, db, admin_user
+    ):
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            draft_response = authenticated_client.post(
+                "/admin/new",
+                data={"title": "Admin Draft", "body": "Draft body"},
+                follow_redirects=True,
+            )
+            assert draft_response.status_code == 200
+            assert b"Post created" in draft_response.data
+            create_event.assert_not_called()
+
+            published_response = authenticated_client.post(
+                "/admin/new",
+                data={"title": "Admin Published", "body": "Published body", "published": "on"},
+                follow_redirects=True,
+            )
+            assert published_response.status_code == 200
+            assert b"Post created" in published_response.data
+            create_event.assert_called_once()
+            kwargs = create_event.call_args.kwargs
+            assert kwargs["event_type"] == "post.published"
+            post = db.session.execute(select(Post).filter_by(title="Admin Published")).scalar_one()
+            assert kwargs["payload"] == {
+                "post_id": post.id,
+                "title": post.title,
+                "slug": post.slug,
+            }
+            assert kwargs["target_id"] == post.id
+            assert kwargs["target_type"] == "post"
+
+    def test_admin_edit_emits_only_on_publish_state_transitions(
+        self, authenticated_client, db, admin_user
+    ):
+        post = Post(
+            title="Admin State",
+            slug="admin-state",
+            body="Body",
+            published=False,
+        )
+        db.session.add(post)
+        db.session.commit()
+        post_id = post.id
+
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            publish_response = authenticated_client.post(
+                f"/admin/edit/{post_id}",
+                data={"title": "Admin State", "body": "Body", "published": "on"},
+                follow_redirects=True,
+            )
+            assert publish_response.status_code == 200
+            assert b"Post updated" in publish_response.data
+            create_event.assert_called_once()
+            assert create_event.call_args.kwargs["event_type"] == "post.published"
+            assert create_event.call_args.kwargs["payload"]["post_id"] == post_id
+
+            create_event.reset_mock()
+            no_change_response = authenticated_client.post(
+                f"/admin/edit/{post_id}",
+                data={"title": "Admin State", "body": "Changed body", "published": "on"},
+                follow_redirects=True,
+            )
+            assert no_change_response.status_code == 200
+            assert b"Post updated" in no_change_response.data
+            create_event.assert_not_called()
+
+            unpublish_response = authenticated_client.post(
+                f"/admin/edit/{post_id}",
+                data={"title": "Admin State", "body": "Changed body"},
+                follow_redirects=True,
+            )
+            assert unpublish_response.status_code == 200
+            assert b"Post updated" in unpublish_response.data
+            create_event.assert_called_once()
+            assert create_event.call_args.kwargs["event_type"] == "post.unpublished"
+            assert create_event.call_args.kwargs["payload"]["post_id"] == post_id
+
+            create_event.reset_mock()
+            still_draft_response = authenticated_client.post(
+                f"/admin/edit/{post_id}",
+                data={"title": "Admin State", "body": "Changed again"},
+                follow_redirects=True,
+            )
+            assert still_draft_response.status_code == 200
+            assert b"Post updated" in still_draft_response.data
+            create_event.assert_not_called()
+
+    def test_admin_bulk_publish_and_unpublish_emit_only_transitions(
+        self, authenticated_client, db, admin_user
+    ):
+        draft = Post(title="Bulk Draft", slug="bulk-draft", body="Body", published=False)
+        live = Post(
+            title="Bulk Live",
+            slug="bulk-live",
+            body="Body",
+            published=True,
+            published_at=utc_now(),
+        )
+        db.session.add_all([draft, live])
+        db.session.commit()
+        draft_id = draft.id
+        live_id = live.id
+
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            publish_response = authenticated_client.post(
+                "/admin/bulk",
+                data={"action": "publish", "post_ids": [str(draft_id), str(live_id)]},
+                follow_redirects=True,
+            )
+            assert publish_response.status_code == 200
+            assert b"Published 2 post(s)" in publish_response.data
+            create_event.assert_called_once()
+            assert create_event.call_args.kwargs["event_type"] == "post.published"
+            assert create_event.call_args.kwargs["target_id"] == draft_id
+
+            create_event.reset_mock()
+            repeat_publish = authenticated_client.post(
+                "/admin/bulk",
+                data={"action": "publish", "post_ids": [str(draft_id), str(live_id)]},
+                follow_redirects=True,
+            )
+            assert repeat_publish.status_code == 200
+            create_event.assert_not_called()
+
+            create_event.reset_mock()
+            unpublish_response = authenticated_client.post(
+                "/admin/bulk",
+                data={"action": "unpublish", "post_ids": [str(draft_id), str(live_id)]},
+                follow_redirects=True,
+            )
+            assert unpublish_response.status_code == 200
+            assert b"Unpublished 2 post(s)" in unpublish_response.data
+            calls = create_event.call_args_list
+            assert len(calls) == 2
+            assert {call.kwargs["event_type"] for call in calls} == {"post.unpublished"}
+            assert {call.kwargs["target_id"] for call in calls} == {draft_id, live_id}
+
+            create_event.reset_mock()
+            repeat_unpublish = authenticated_client.post(
+                "/admin/bulk",
+                data={"action": "unpublish", "post_ids": [str(draft_id), str(live_id)]},
+                follow_redirects=True,
+            )
+            assert repeat_unpublish.status_code == 200
+            create_event.assert_not_called()
+
+
+class TestAdminPostDeliveryCleanup:
+    def test_admin_delete_post_removes_delivery_rows(self, authenticated_client, db, admin_user):
+        deleted_post = Post(title="Cleanup Delete", slug="cleanup-delete", body="Body")
+        kept_post = Post(title="Cleanup Keep", slug="cleanup-keep", body="Body")
+        subscriber = Subscriber(email="cleanup@example.com", confirmed=True)
+        db.session.add_all([deleted_post, kept_post, subscriber])
+        db.session.commit()
+        deleted_id = deleted_post.id
+        kept_id = kept_post.id
+        subscriber_id = subscriber.id
+        db.session.add_all(
+            [
+                NewsletterDelivery(post_id=deleted_id, subscriber_id=subscriber_id),
+                NewsletterDelivery(post_id=kept_id, subscriber_id=subscriber_id),
+            ]
+        )
+        db.session.commit()
+
+        response = authenticated_client.post(f"/admin/delete/{deleted_id}", follow_redirects=True)
+
+        assert response.status_code == 200
+        assert b"Post deleted" in response.data
+        db.session.expire_all()
+        remaining = db.session.execute(select(NewsletterDelivery)).scalars().all()
+        assert [(row.post_id, row.subscriber_id) for row in remaining] == [(kept_id, subscriber_id)]
+
+    def test_admin_bulk_delete_posts_removes_delivery_rows(
+        self, authenticated_client, db, admin_user
+    ):
+        deleted_posts = [
+            Post(title=f"Bulk Cleanup {i}", slug=f"bulk-cleanup-{i}", body="Body") for i in range(2)
+        ]
+        kept_post = Post(title="Bulk Cleanup Keep", slug="bulk-cleanup-keep", body="Body")
+        subscriber = Subscriber(email="bulk-cleanup@example.com", confirmed=True)
+        db.session.add_all([*deleted_posts, kept_post, subscriber])
+        db.session.commit()
+        deleted_ids = [post.id for post in deleted_posts]
+        kept_id = kept_post.id
+        subscriber_id = subscriber.id
+        for post_id in [*deleted_ids, kept_id]:
+            db.session.add(NewsletterDelivery(post_id=post_id, subscriber_id=subscriber_id))
+        db.session.commit()
+
+        response = authenticated_client.post(
+            "/admin/bulk",
+            data={"action": "delete", "post_ids": [str(value) for value in deleted_ids]},
+            follow_redirects=True,
+        )
+
+        assert response.status_code == 200
+        assert b"Deleted 2 post(s)" in response.data
+        db.session.expire_all()
+        remaining = db.session.execute(select(NewsletterDelivery)).scalars().all()
+        assert [(row.post_id, row.subscriber_id) for row in remaining] == [(kept_id, subscriber_id)]

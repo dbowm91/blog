@@ -25,7 +25,7 @@ export function initShare() {
 
                 if (platform === "copy") {
                     e.preventDefault();
-                    const shareUrl = shareBar.dataset.shareUrl;
+                    const shareUrl = shareBar.dataset.shareUrl || window.location.href;
                     const original = btn.innerHTML;
                     const copyToClipboard = (text) => {
                         if (navigator.clipboard && navigator.clipboard.writeText) {

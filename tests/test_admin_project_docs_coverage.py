@@ -15,7 +15,12 @@ from sqlalchemy import select  # noqa: E402
 from sqlalchemy.exc import IntegrityError  # noqa: E402
 
 from app.extensions import db  # noqa: E402
-from app.models import Project, ProjectDocument, ProjectDocumentAsset  # noqa: E402
+from app.models import (  # noqa: E402
+    Project,
+    ProjectDocument,
+    ProjectDocumentAsset,
+    ProjectDocsSnapshot,
+)
 from app.services.project_docs_sync import ProjectDocsSyncError  # noqa: E402
 
 PNG_BYTES = (
@@ -715,3 +720,158 @@ class TestDocumentPreview:
 
         assert response.status_code == 400
         assert b"A document title is required" in response.data
+
+    def test_an_existing_document_is_previewed(self, authenticated_client, project, document):
+        response = authenticated_client.post(
+            f"/admin/projects/{project.id}/docs/preview",
+            data={
+                "document_id": str(document.id),
+                "path": "guide/start.md",
+                "title": "Start",
+                "body": "# Start",
+            },
+        )
+
+        assert response.status_code == 200
+        assert b"Draft preview" in response.data
+
+    def test_an_invalid_preview_of_an_existing_document_keeps_the_editor(
+        self, authenticated_client, project, document
+    ):
+        edit_url = f"/admin/projects/{project.id}/docs/{document.id}/edit"
+        response = authenticated_client.post(
+            f"/admin/projects/{project.id}/docs/preview",
+            data={
+                "document_id": str(document.id),
+                "path": "guide/start.md",
+                "title": "",
+                "body": "# Start",
+            },
+        )
+
+        assert response.status_code == 400
+        assert b"A document title is required" in response.data
+        assert b"Edit document:" in response.data
+        assert f'action="{edit_url}"'.encode() in response.data
+        assert f'name="document_id" value="{document.id}"'.encode() in response.data
+
+    def test_an_unknown_document_id_preview_is_not_found(self, authenticated_client, project):
+        response = authenticated_client.post(
+            f"/admin/projects/{project.id}/docs/preview",
+            data={
+                "document_id": "999999",
+                "path": "guide/new.md",
+                "title": "New",
+                "body": "# New",
+            },
+        )
+
+        assert response.status_code == 404
+
+    def test_a_foreign_document_id_preview_is_not_found(self, authenticated_client, db, project):
+        other_project = Project(
+            title="Other docs project",
+            slug="other-docs-project",
+            body="",
+            summary="",
+            published=True,
+        )
+        db.session.add(other_project)
+        db.session.commit()
+        other_document = ProjectDocument(
+            project_id=other_project.id,
+            version_key="current",
+            path="guide/other.md",
+            title="Other",
+            body="# Other",
+            published=True,
+        )
+        db.session.add(other_document)
+        db.session.commit()
+
+        response = authenticated_client.post(
+            f"/admin/projects/{project.id}/docs/preview",
+            data={
+                "document_id": str(other_document.id),
+                "path": "guide/new.md",
+                "title": "New",
+                "body": "# New",
+            },
+        )
+
+        assert response.status_code == 404
+
+
+class TestDocumentListControls:
+    def test_a_github_snapshot_project_hides_editing_controls(
+        self, authenticated_client, db, project
+    ):
+        snapshot = ProjectDocsSnapshot(
+            project_id=project.id,
+            source_ref="main",
+            commit_sha="a" * 40,
+            manifest_sha256="b" * 64,
+            file_count=1,
+        )
+        db.session.add(snapshot)
+        db.session.commit()
+        project.docs_enabled = True
+        project.docs_source_kind = "github"
+        project.github_owner = "owner"
+        project.github_repository = "repo"
+        project.active_docs_snapshot_id = snapshot.id
+        snapshot_document = ProjectDocument(
+            project_id=project.id,
+            version_key="github-" + "a" * 40,
+            snapshot_id=snapshot.id,
+            path="README.md",
+            title="Readme",
+            body="# Hi",
+            published=True,
+        )
+        db.session.add(snapshot_document)
+        db.session.commit()
+
+        response = authenticated_client.get(f"/admin/projects/{project.id}/docs")
+
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert "Documents are read-only and come from the active GitHub snapshot" in html
+        assert "a" * 12 in html
+        assert "(main)" in html
+        assert "README.md" in html
+        assert "Add document" not in html
+        assert f'href="/admin/projects/{project.id}/docs/new"' not in html
+        assert f"/admin/projects/{project.id}/docs/{snapshot_document.id}/edit" not in html
+        assert f"/admin/projects/{project.id}/docs/{snapshot_document.id}/move" not in html
+        assert f"/admin/projects/{project.id}/docs/{snapshot_document.id}/delete" not in html
+        assert "Delete this project document?" not in html
+
+    def test_local_documents_show_editing_controls_and_edit_still_works(
+        self, authenticated_client, db, project, document
+    ):
+        response = authenticated_client.get(f"/admin/projects/{project.id}/docs")
+
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert "Markdown documents are stored locally in the database" in html
+        assert "Documents are read-only" not in html
+        assert "Add document" in html
+        assert f'href="/admin/projects/{project.id}/docs/new"' in html
+        assert f"/admin/projects/{project.id}/docs/{document.id}/edit" in html
+        assert f"/admin/projects/{project.id}/docs/{document.id}/move" in html
+        assert f"/admin/projects/{project.id}/docs/{document.id}/delete" in html
+
+        edit_url = f"/admin/projects/{project.id}/docs/{document.id}/edit"
+        editor = authenticated_client.get(edit_url)
+        assert editor.status_code == 200
+        assert b"guide/start.md" in editor.data
+
+        saved = authenticated_client.post(
+            edit_url,
+            data={"path": "guide/start.md", "title": "Renamed", "body": "# Start"},
+            follow_redirects=True,
+        )
+        assert saved.status_code == 200
+        assert b"Project document saved." in saved.data
+        assert db.session.get(ProjectDocument, document.id).title == "Renamed"

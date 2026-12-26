@@ -3,7 +3,7 @@ import ssl
 import logging
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from typing import Optional, Any
+from typing import Optional, Any, Callable
 from flask import render_template
 from smtplib import SMTP
 
@@ -185,7 +185,11 @@ def _send_email_with_retry(
 
 
 def send_newsletter(
-    posts: list[Any], subscribers: Any, total_subscribers: Optional[int] = None
+    posts: list[Any],
+    subscribers: Any,
+    total_subscribers: Optional[int] = None,
+    delivered_post_ids: Optional[dict[int, set[int]]] = None,
+    on_delivered: Optional[Callable[[Any, list[Any]], None]] = None,
 ) -> bool:
     """Send newsletter to all subscribers.
 
@@ -193,12 +197,26 @@ def send_newsletter(
         posts: List of posts to include in the newsletter
         subscribers: Generator or list of Subscriber objects
         total_subscribers: Optional count of subscribers for progress logging
+        delivered_post_ids: Per-subscriber ids of posts already delivered
+        on_delivered: Callback invoked with (subscriber, posts_sent) after a send succeeds
 
     Returns True if all sent successfully, False otherwise.
     """
     from app.config import NEWSLETTER_MAX_RETRY_ATTEMPTS
 
     if not posts or not subscribers:
+        return True
+
+    delivered_by_subscriber = delivered_post_ids or {}
+    pending_plans: list[tuple[Any, list[Any]]] = []
+    for sub in subscribers:
+        sub_id = getattr(sub, "id", None)
+        delivered = delivered_by_subscriber.get(sub_id, set()) if sub_id is not None else set()
+        sub_posts = [post for post in posts if getattr(post, "id", None) not in delivered]
+        if sub_posts:
+            pending_plans.append((sub, sub_posts))
+
+    if not pending_plans:
         return True
 
     server = _connect_smtp()
@@ -208,22 +226,32 @@ def send_newsletter(
 
     unsub_url_base = f"{BASE_URL}/unsubscribe/"
     unsub_placeholder = "%%UNSUB_PLACEHOLDER%%"
-    pre_rendered_html = render_template(
-        "email/newsletter.html",
-        posts=posts,
-        site_title=APP_TITLE,
-        base_url=BASE_URL,
-        unsubscribe_url=unsub_placeholder,
-    )
-    pre_rendered_text = (
-        f"Latest from {APP_TITLE}\n\n"
-        + "\n\n".join(f"{p.title}\n{BASE_URL}/post/{p.slug}\n{p.summary}" for p in posts)
-        + f"\n\nUnsubscribe: {unsub_placeholder}"
-    )
+    render_cache: dict[tuple[Any, ...], tuple[str, str]] = {}
+
+    def _render_batch(batch: list[Any]) -> tuple[str, str]:
+        key = tuple(getattr(post, "id", None) for post in batch)
+        cached = render_cache.get(key)
+        if cached is not None:
+            return cached
+        html = render_template(
+            "email/newsletter.html",
+            posts=batch,
+            site_title=APP_TITLE,
+            base_url=BASE_URL,
+            unsubscribe_url=unsub_placeholder,
+        )
+        text = (
+            f"Latest from {APP_TITLE}\n\n"
+            + "\n\n".join(f"{p.title}\n{BASE_URL}/post/{p.slug}\n{p.summary}" for p in batch)
+            + f"\n\nUnsubscribe: {unsub_placeholder}"
+        )
+        render_cache[key] = (html, text)
+        return html, text
 
     all_sent = True
     try:
-        for i, sub in enumerate(subscribers, 1):
+        for i, (sub, sub_posts) in enumerate(pending_plans, 1):
+            pre_rendered_html, pre_rendered_text = _render_batch(sub_posts)
             unsub_url = unsub_url_base + sub.token
             html = pre_rendered_html.replace(unsub_placeholder, unsub_url)
             text = pre_rendered_text.replace(unsub_placeholder, unsub_url)
@@ -251,6 +279,15 @@ def send_newsletter(
                     error,
                 )
                 all_sent = False
+            elif on_delivered is not None:
+                try:
+                    on_delivered(sub, sub_posts)
+                except Exception:
+                    logger.warning(
+                        "Failed to record newsletter delivery for %s",
+                        getattr(sub, "email", "?"),
+                        exc_info=True,
+                    )
 
             if total_subscribers and i % 50 == 0:
                 logger.info("Newsletter progress: %d/%d sent", i, total_subscribers)

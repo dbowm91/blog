@@ -1,10 +1,23 @@
 from unittest.mock import patch, MagicMock
 from sqlalchemy import select
-from app.models import Post, Subscriber
+from app.models import NewsletterDelivery, Post, Subscriber
 from app.utils import utc_now
 import pytest
 
 pytestmark = pytest.mark.slow
+
+
+@pytest.fixture
+def csrf_enabled(app):
+    original_csrf = app.config.get("CSRF_ENABLED", True)
+    original_testing = app.config.get("TESTING", False)
+    app.config["CSRF_ENABLED"] = True
+    app.config["TESTING"] = False
+    try:
+        yield
+    finally:
+        app.config["CSRF_ENABLED"] = original_csrf
+        app.config["TESTING"] = original_testing
 
 
 def test_scheduler_filters_unsent_posts(app, db):
@@ -229,3 +242,169 @@ def test_newsletter_returns_true_after_reconnect(app, db):
             result = send_newsletter([post], [sub])
 
     assert result is True
+
+
+def test_unsubscribe_one_click_post_skips_csrf(app, client, db, csrf_enabled):
+    sub = Subscriber(email="oneclick@example.com", confirmed=True, token="oneclick-token")
+    db.session.add(sub)
+    db.session.commit()
+    sub_id = sub.id
+
+    response = client.post("/unsubscribe/oneclick-token")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/plain"
+    assert response.get_data(as_text=True) == "Unsubscribed"
+    db.session.expire_all()
+    updated = db.session.get(Subscriber, sub_id)
+    assert updated.confirmed is False
+    assert updated.unsubscribed_at is not None
+
+
+def test_unsubscribe_get_keeps_redirect_and_flash(app, client, db, csrf_enabled):
+    sub = Subscriber(email="getunsub@example.com", confirmed=True, token="get-unsub-token")
+    db.session.add(sub)
+    db.session.commit()
+    sub_id = sub.id
+
+    response = client.get("/unsubscribe/get-unsub-token", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert response.history[0].status_code == 302
+    assert b"You have been unsubscribed." in response.data
+    db.session.expire_all()
+    updated = db.session.get(Subscriber, sub_id)
+    assert updated.confirmed is False
+    assert updated.unsubscribed_at is not None
+
+
+def test_other_post_endpoints_still_require_csrf(app, client, db, csrf_enabled):
+    response = client.post("/subscribe", data={"email": "csrf-check@example.com"})
+
+    assert response.status_code == 403
+    created = db.session.execute(
+        select(Subscriber).filter_by(email="csrf-check@example.com")
+    ).scalar_one_or_none()
+    assert created is None
+
+
+def test_unsubscribe_invalid_token_post_is_plain_2xx(app, client, csrf_enabled):
+    response = client.post("/unsubscribe/not-a-real-token")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/plain"
+    assert response.get_data(as_text=True) == "Unsubscribed"
+
+
+def test_confirm_after_unsubscribe_clears_unsubscribed_at(client, db):
+    sub = Subscriber(email="stale@example.com", confirmed=True, token="stale-token")
+    db.session.add(sub)
+    db.session.commit()
+    sub_id = sub.id
+
+    client.get("/unsubscribe/stale-token")
+    response = client.get("/confirm/stale-token", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Subscription confirmed" in response.data
+    db.session.expire_all()
+    updated = db.session.get(Subscriber, sub_id)
+    assert updated.confirmed is True
+    assert updated.unsubscribed_at is None
+    assert updated.expires_at is None
+
+
+def test_confirm_repairs_confirmed_and_unsubscribed_subscriber(client, db):
+    sub = Subscriber(
+        email="legacy-stale@example.com",
+        confirmed=True,
+        unsubscribed_at=utc_now(),
+        token="legacy-stale-token",
+    )
+    db.session.add(sub)
+    db.session.commit()
+    sub_id = sub.id
+
+    response = client.get("/confirm/legacy-stale-token", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Subscription confirmed" in response.data
+    assert b"Already confirmed." not in response.data
+    db.session.expire_all()
+    updated = db.session.get(Subscriber, sub_id)
+    assert updated.confirmed is True
+    assert updated.unsubscribed_at is None
+
+
+def test_newsletter_reset_removes_delivery_rows(
+    authenticated_client, db, sample_post, sample_subscriber
+):
+    post_id = sample_post.id
+    db.session.add(NewsletterDelivery(post_id=post_id, subscriber_id=sample_subscriber.id))
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/newsletter-reset/{post_id}", follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    assert b"newsletter flag reset" in response.data.lower()
+    db.session.expire_all()
+    updated_post = db.session.get(Post, post_id)
+    assert updated_post.newsletter_sent_at is None
+    assert updated_post.newsletter_attempts == 0
+    rows = db.session.execute(select(NewsletterDelivery).filter_by(post_id=post_id)).scalars().all()
+    assert rows == []
+
+
+def test_delete_subscriber_removes_delivery_rows(
+    authenticated_client, db, sample_post, sample_subscriber
+):
+    post_id = sample_post.id
+    sub_id = sample_subscriber.id
+    db.session.add(NewsletterDelivery(post_id=post_id, subscriber_id=sub_id))
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/subscribers/delete/{sub_id}", follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    db.session.expire_all()
+    assert db.session.get(Subscriber, sub_id) is None
+    rows = (
+        db.session.execute(select(NewsletterDelivery).filter_by(subscriber_id=sub_id))
+        .scalars()
+        .all()
+    )
+    assert rows == []
+
+
+def test_bulk_delete_subscribers_removes_delivery_rows(authenticated_client, db, sample_post):
+    post_id = sample_post.id
+    deleted = [
+        Subscriber(email="bulk-delete-1@example.com", confirmed=True),
+        Subscriber(email="bulk-delete-2@example.com", confirmed=True),
+    ]
+    kept = Subscriber(email="bulk-keep@example.com", confirmed=True)
+    db.session.add_all([*deleted, kept])
+    db.session.commit()
+    deleted_ids = [subscriber.id for subscriber in deleted]
+    kept_id = kept.id
+    for subscriber_id in [*deleted_ids, kept_id]:
+        db.session.add(NewsletterDelivery(post_id=post_id, subscriber_id=subscriber_id))
+    db.session.commit()
+
+    response = authenticated_client.post(
+        "/admin/subscribers/bulk",
+        data={"action": "delete", "sub_ids": [str(value) for value in deleted_ids]},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    db.session.expire_all()
+    assert db.session.get(Subscriber, deleted_ids[0]) is None
+    assert db.session.get(Subscriber, deleted_ids[1]) is None
+    assert db.session.get(Subscriber, kept_id) is not None
+    remaining = db.session.execute(select(NewsletterDelivery)).scalars().all()
+    assert [(row.post_id, row.subscriber_id) for row in remaining] == [(post_id, kept_id)]

@@ -681,6 +681,224 @@ def test_the_whole_list_is_not_kept_for_the_next_page():
             assert "revealed" not in line, "the reveal is being kept between pages"
 
 
+CLASSIC_PORTFOLIO_SCRIPT = """const store = new Map();
+globalThis.localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
+};
+globalThis.window = { localStorage: globalThis.localStorage, location: { href: '' } };
+
+function makeClassList(initial = []) {
+    const names = new Set(initial);
+    return {
+        names,
+        toggle(name, on) {
+            if (on === undefined) {
+                if (names.has(name)) names.delete(name); else names.add(name);
+            } else if (on) names.add(name); else names.delete(name);
+        },
+        contains(name) { return names.has(name); },
+    };
+}
+
+function makeEl(options = {}) {
+    const el = {
+        attrs: { ...(options.attrs || {}) },
+        dataset: { ...(options.dataset || {}) },
+        listeners: {},
+        hidden: false,
+        classList: makeClassList(options.classes || []),
+        addEventListener(name, fn) {
+            (el.listeners[name] = el.listeners[name] || []).push(fn);
+        },
+        setAttribute(name, value) { el.attrs[name] = String(value); },
+        getAttribute(name) { return name in el.attrs ? el.attrs[name] : null; },
+        dispatchEvent(event) {
+            (el.listeners[event.type] || []).forEach((fn) => fn(event));
+        },
+    };
+    return el;
+}
+
+const rows = [
+    makeEl({
+        dataset: {
+            portfolioSearch: 'gamma networking',
+            portfolioHref: '/projects/gamma',
+            portfolioName: 'gamma',
+            portfolioStars: '1',
+            portfolioUpdated: '20240101000000',
+        },
+    }),
+    makeEl({
+        dataset: {
+            portfolioSearch: 'beta platform',
+            portfolioHref: '/projects/beta',
+            portfolioName: 'beta',
+            portfolioStars: '20',
+            portfolioUpdated: '20250101000000',
+        },
+    }),
+    makeEl({
+        dataset: {
+            portfolioSearch: 'alpha networking',
+            portfolioHref: '/projects/alpha',
+            portfolioName: 'alpha',
+            portfolioStars: '5',
+            portfolioUpdated: '20230101000000',
+        },
+    }),
+];
+
+const filters = [
+    makeEl({ dataset: { portfolioFilter: 'Networking' } }),
+    makeEl({ dataset: { portfolioFilter: 'Platform' } }),
+];
+
+const sorts = [
+    makeEl({ dataset: { portfolioSort: 'recent' }, classes: ['is-active'] }),
+    makeEl({ dataset: { portfolioSort: 'stars' } }),
+    makeEl({ dataset: { portfolioSort: 'name' } }),
+];
+
+const empty = makeEl();
+const children = rows.slice();
+const tbody = {
+    children,
+    appendChild(row) {
+        const index = children.indexOf(row);
+        if (index >= 0) children.splice(index, 1);
+        children.push(row);
+    },
+};
+
+globalThis.document = {
+    body: makeEl({ classes: ['public-body'] }),
+    getElementById: (id) => (id === 'portfolio-bom-empty' ? empty : null),
+    querySelectorAll: (selector) => {
+        if (selector === '[data-portfolio-row]') return rows;
+        if (selector === '[data-portfolio-filter]') return filters;
+        if (selector === '[data-portfolio-sort]') return sorts;
+        return [];
+    },
+    querySelector: (selector) => (selector === '.portfolio-bom tbody' ? tbody : null),
+    addEventListener: () => {},
+};
+
+const initShell = (await import('./app/static/js/public/shell.js')).default;
+initShell();
+
+function snapshot() {
+    return {
+        hasPublicShell: document.body.classList.contains('public-shell'),
+        visible: rows
+            .filter((row) => !row.hidden)
+            .map((row) => row.dataset.portfolioName)
+            .sort(),
+        order: tbody.children.map((row) => row.dataset.portfolioName),
+        pressed: Object.fromEntries(
+            filters.map((filter) => [
+                filter.dataset.portfolioFilter,
+                filter.getAttribute('aria-pressed'),
+            ])
+        ),
+        activeFilters: filters
+            .filter((filter) => filter.classList.contains('is-active'))
+            .map((filter) => filter.dataset.portfolioFilter),
+        activeSorts: sorts
+            .filter((button) => button.classList.contains('is-active'))
+            .map((button) => button.dataset.portfolioSort),
+        emptyHidden: empty.hidden,
+        href: globalThis.window.location.href,
+    };
+}
+
+const click = (element, target) => element.dispatchEvent({ type: 'click', target });
+
+const initial = snapshot();
+
+click(filters[0]);
+const networking = snapshot();
+
+click(filters[1]);
+const platform = snapshot();
+
+click(filters[1]);
+const cleared = snapshot();
+
+globalThis.window.location.href = '';
+click(rows[1], { closest: (selector) => null });
+const afterRowClick = snapshot();
+
+globalThis.window.location.href = '';
+click(rows[0], { closest: (selector) => (selector === 'a' ? rows[0] : null) });
+const afterLinkClick = snapshot();
+
+click(sorts[0]);
+const byRecent = snapshot();
+
+click(sorts[1]);
+const byStars = snapshot();
+
+click(sorts[2]);
+const byName = snapshot();
+
+console.log(JSON.stringify({
+    initial,
+    networking,
+    platform,
+    cleared,
+    afterRowClick,
+    afterLinkClick,
+    byRecent,
+    byStars,
+    byName,
+}));
+"""
+
+
+@requires_node
+def test_the_classic_portfolio_controls_are_wired_without_the_shell():
+    """The classic layout has no public-shell body class and still gets its controls.
+
+    The portfolio table's focus-area chips filter the rows and say they are
+    held, the sort chips reorder the rows, a row opens its project and a
+    click on its own link is left to the anchor.
+    """
+    out = json.loads(run_node(CLASSIC_PORTFOLIO_SCRIPT))
+
+    assert out["initial"]["hasPublicShell"] is False
+    assert out["initial"]["visible"] == ["alpha", "beta", "gamma"]
+    assert out["initial"]["order"] == ["gamma", "beta", "alpha"]
+    assert out["initial"]["pressed"] == {"Networking": "false", "Platform": "false"}
+    assert out["initial"]["activeFilters"] == []
+    assert out["initial"]["activeSorts"] == ["recent"]
+    assert out["initial"]["emptyHidden"] is True
+
+    assert out["networking"]["visible"] == ["alpha", "gamma"]
+    assert out["networking"]["pressed"] == {"Networking": "true", "Platform": "false"}
+    assert out["networking"]["activeFilters"] == ["Networking"]
+
+    assert out["platform"]["visible"] == ["beta"]
+    assert out["platform"]["pressed"] == {"Networking": "false", "Platform": "true"}
+    assert out["platform"]["activeFilters"] == ["Platform"]
+
+    assert out["cleared"]["visible"] == ["alpha", "beta", "gamma"]
+    assert out["cleared"]["pressed"] == {"Networking": "false", "Platform": "false"}
+    assert out["cleared"]["activeFilters"] == []
+
+    assert out["afterRowClick"]["href"] == "/projects/beta"
+    assert out["afterLinkClick"]["href"] == ""
+
+    assert out["byRecent"]["order"] == ["beta", "gamma", "alpha"]
+    assert out["byRecent"]["activeSorts"] == ["recent"]
+    assert out["byStars"]["order"] == ["beta", "alpha", "gamma"]
+    assert out["byStars"]["activeSorts"] == ["stars"]
+    assert out["byName"]["order"] == ["alpha", "beta", "gamma"]
+    assert out["byName"]["activeSorts"] == ["name"]
+
+
 def test_color_scheme_toggle_is_not_placed_inside_nav_links():
     src = read_js("shared", "color-scheme.js")
 

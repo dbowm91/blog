@@ -1,4 +1,7 @@
-from app.models import Series, PostSeries
+import pytest
+
+from app.models import Post, PostSeries, Series
+from app.utils import utc_now
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 
@@ -222,3 +225,180 @@ def test_series_reorder(authenticated_client, db, sample_post):
     db.session.expire(ps)
     ps = db.session.get(PostSeries, ps.id)
     assert ps.order_index == 2
+
+
+def test_post_in_series_with_zero_order_renders_part_one(client, db):
+    """A series entry numbered from zero is still the first part to the reader."""
+    series = Series(name="Zero Series", slug="zero-series")
+    post = Post(
+        title="Zero Part",
+        slug="zero-part",
+        body="Body.",
+        summary="",
+        published=True,
+        published_at=utc_now(),
+    )
+    db.session.add_all([series, post])
+    db.session.commit()
+    db.session.add(PostSeries(series_id=series.id, post_id=post.id, order_index=0))
+    db.session.commit()
+
+    response = client.get("/post/zero-part")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Part 1 of" in html
+    assert "Part 0 of" not in html
+    assert "Zero Series" in html
+
+
+def test_post_series_parts_follow_order_when_order_indexes_have_gaps(client, db):
+    """Gaps in order_index do not leak into the part numbers readers see."""
+    series = Series(name="Gap Series", slug="gap-series")
+    posts = []
+    order_indexes = (0, 5, 10)
+    for position in range(1, len(order_indexes) + 1):
+        post = Post(
+            title=f"Gap Part {position}",
+            slug=f"gap-part-{position}",
+            body="Body.",
+            summary="",
+            published=True,
+            published_at=utc_now(),
+        )
+        posts.append(post)
+        db.session.add(post)
+    db.session.add(series)
+    db.session.commit()
+    db.session.add_all(
+        [
+            PostSeries(series_id=series.id, post_id=post.id, order_index=order_index)
+            for post, order_index in zip(posts, order_indexes)
+        ]
+    )
+    db.session.commit()
+
+    for position, post in enumerate(posts, start=1):
+        response = client.get(f"/post/{post.slug}")
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert f"Part {position} of" in html
+        assert "Gap Series" in html
+
+
+def test_series_posts_reorder_malformed_value_redirects(authenticated_client, db):
+    """A non-numeric reorder value flashes an error and redirects instead of raising."""
+    series = Series(name="My Series", slug="my-series")
+    db.session.add(series)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/series/{series.id}/posts",
+        data={"action": "reorder", "post_order[]": ["not-an-int"]},
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(f"/admin/series/{series.id}/posts")
+
+
+def test_series_posts_add_nonexistent_post_leaves_no_orphan(authenticated_client, db):
+    """A post that no longer exists is refused and the management page still renders."""
+    series = Series(name="My Series", slug="my-series")
+    db.session.add(series)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/series/{series.id}/posts",
+        data={"action": "add", "post_id": "999999"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Manage Posts" in response.data
+    assert b"That post no longer exists." in response.data
+    entries = (
+        db.session.execute(db.select(PostSeries).filter_by(series_id=series.id)).scalars().all()
+    )
+    assert entries == []
+
+
+def test_series_posts_duplicate_add_is_handled(authenticated_client, db, sample_post):
+    """Adding a post already in the series warns instead of duplicating or failing."""
+    series = Series(name="My Series", slug="my-series")
+    db.session.add(series)
+    db.session.commit()
+    db.session.add(PostSeries(series_id=series.id, post_id=sample_post.id, order_index=1))
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/series/{series.id}/posts",
+        data={"action": "add", "post_id": sample_post.id},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"already in this series" in response.data.lower()
+    entries = (
+        db.session.execute(
+            db.select(PostSeries).filter_by(series_id=series.id, post_id=sample_post.id)
+        )
+        .scalars()
+        .all()
+    )
+    assert len(entries) == 1
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        "not-a-dict",
+        {},
+        {"order": None},
+        {"order": "not-a-list"},
+        {"order": {}},
+        {"order": ["not-a-dict"]},
+        {"order": [None]},
+        {"order": [{}]},
+        {"order": [{"id": None, "order": 1}]},
+        {"order": [{"id": 1, "order": None}]},
+        {"order": [{"id": True, "order": 1}]},
+        {"order": [{"id": 1, "order": False}]},
+        {"order": [{"id": "not-an-int", "order": 1}]},
+        {"order": [{"id": 1, "order": "not-an-int"}]},
+        {"order": [{"id": [], "order": 1}]},
+        {"order": [{"id": {}, "order": 1}]},
+        {"order": [{"id": 1, "order": []}]},
+        {"order": [{"id": 1, "order": {}}]},
+    ],
+)
+def test_series_reorder_json_rejects_invalid_shapes(authenticated_client, db, payload):
+    """Malformed JSON reorder payloads are rejected as bad requests."""
+    series = Series(name="My Series", slug="my-series")
+    db.session.add(series)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/series/{series.id}/reorder",
+        json=payload,
+        content_type="application/json",
+    )
+
+    assert response.status_code == 400
+    assert response.json == {"error": "Invalid request"}
+
+
+def test_series_posts_page_renders_with_a_missing_post(authenticated_client, db):
+    """A PostSeries row whose post is gone does not break the management page."""
+    series = Series(name="Orphan Series", slug="orphan-series")
+    db.session.add(series)
+    db.session.commit()
+    db.session.add(PostSeries(series_id=series.id, post_id=999999, order_index=1))
+    db.session.commit()
+
+    response = authenticated_client.get(f"/admin/series/{series.id}/posts")
+
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "Orphan Series" in body
+    assert "Missing post" in body

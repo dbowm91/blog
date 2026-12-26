@@ -15,6 +15,7 @@
   {% endif %}
   <form method="post" action="{{ url_for('admin.project_doc_edit', project_id=project.id, document_id=document.id) if document else url_for('admin.project_doc_new', project_id=project.id) }}" class="editor-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if document %}<input type="hidden" name="document_id" value="{{ document.id }}">{% endif %}
     <div class="form-group">
       <label for="path">Document path</label>
       <input id="path" name="path" required maxlength="512" value="{{ request.form.get('path', document.path if document else '') }}" placeholder="guide/installation.md">

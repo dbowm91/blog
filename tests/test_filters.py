@@ -151,6 +151,31 @@ Some text with a footnote[^1].
         assert "<h1" in result
 
 
+def test_markdown_safe_filter_keeps_footnote_anchors():
+    """Footnote ids, superscripts and back-links survive sanitising."""
+    app = Flask(__name__)
+    register_filters(app)
+    with app.app_context():
+        md_text = "Some text with a footnote[^1].\n\n[^1]: The footnote content.\n"
+        result = app.jinja_env.filters["markdown_safe"](md_text)
+        assert '<sup id="fnref:1">' in result
+        assert 'id="fn:1"' in result
+        assert 'href="#fn:1"' in result
+        assert 'href="#fnref:1"' in result
+
+
+def test_markdown_safe_filter_strips_non_footnote_ids():
+    """Only footnote-shaped ids are allowed through the sanitizer."""
+    app = Flask(__name__)
+    register_filters(app)
+    with app.app_context():
+        md_text = '<a href="https://example.com" id="custom">link</a> and text[^1]\n\n[^1]: note\n'
+        result = app.jinja_env.filters["markdown_safe"](md_text)
+        assert 'id="custom"' not in result
+        assert 'id="fnref:1"' in result
+        assert 'id="fn:1"' in result
+
+
 def test_reading_time_empty_text():
     """Test reading_time_filter with empty text."""
     app = Flask(__name__)

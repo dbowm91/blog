@@ -65,7 +65,9 @@ All endpoints require authentication via `X-API-Key` header. Scoped tokens (`Api
 
 ## Webhook Events
 
-Post publish/unpublish via `PUT /api/posts/<id>` with `{"published": true/false}` triggers:
+Any publish state transition — admin editor create/edit, admin bulk publish/unpublish,
+scheduled auto-publish, `POST /api/posts` when created published, or `PUT /api/posts/<id>`
+with `{"published": true/false}` — triggers:
 - `post.published` event when a post is published
 - `post.unpublished` event when a post is unpublished
 

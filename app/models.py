@@ -600,6 +600,29 @@ class Subscriber(db.Model):  # type: ignore[name-defined]
         return f"<Subscriber id={self.id} confirmed={self.confirmed}>"
 
 
+class NewsletterDelivery(db.Model):  # type: ignore[name-defined]
+    """One newsletter batch delivered to one subscriber for one post."""
+
+    __tablename__ = "newsletter_deliveries"
+
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("posts.id", ondelete="CASCADE"), nullable=False)
+    subscriber_id = db.Column(
+        db.Integer, db.ForeignKey("subscribers.id", ondelete="CASCADE"), nullable=False
+    )
+    delivered_at = db.Column(UTCDateTime, default=utc_now, nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "post_id", "subscriber_id", name="uq_newsletter_delivery_post_subscriber"
+        ),
+        db.Index("ix_newsletter_deliveries_subscriber_id", "subscriber_id"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<NewsletterDelivery post_id={self.post_id} subscriber_id={self.subscriber_id}>"
+
+
 class ContactMessage(db.Model):  # type: ignore[name-defined]
     """One message sent through the contact form.
 

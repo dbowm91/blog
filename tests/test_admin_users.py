@@ -65,6 +65,39 @@ def test_delete_user(authenticated_client, db, admin_user):
     assert deleted is None
 
 
+def test_delete_user_handles_operational_error(authenticated_client, db, admin_user):
+    """A database error while deleting a user rolls back and reports the failure."""
+    from unittest.mock import patch
+
+    from sqlalchemy.exc import OperationalError
+
+    other = User(username="todelete", email="todelete@example.com", is_admin=False)
+    other.set_password(TEST_PASSWORD)
+    db.session.add(other)
+    db.session.commit()
+    other_id = other.id
+    original_commit = db.session.commit
+    raised_for_target = []
+
+    def failing_commit():
+        if any(item.id == other_id for item in db.session.deleted):
+            raised_for_target.append(True)
+            raise OperationalError("DELETE", {}, Exception("database is locked"))
+        return original_commit()
+
+    with patch.object(db.session, "commit", side_effect=failing_commit):
+        response = authenticated_client.post(f"/admin/users/delete/{other_id}")
+
+    assert raised_for_target
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/admin/users")
+    page = authenticated_client.get("/admin/users")
+    assert b"Database error occurred. Please try again." in page.data
+    preserved = db.session.get(User, other_id)
+    assert preserved is not None
+    assert preserved.username == "todelete"
+
+
 def test_delete_self(authenticated_client, admin_user):
     """Test cannot delete self."""
     response = authenticated_client.post(

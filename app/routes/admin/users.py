@@ -137,7 +137,7 @@ def delete_user(user_id: int) -> ResponseReturnValue:
     db.session.delete(user)
     try:
         db.session.commit()
-    except IntegrityError:
+    except (IntegrityError, OperationalError):
         db.session.rollback()
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.users_list"))

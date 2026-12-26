@@ -11,7 +11,13 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.config import MAX_UPLOAD_SIZE
 from app.extensions import db
-from app.models import AdminAuditLog, Project, ProjectDocument, ProjectDocumentAsset
+from app.models import (
+    AdminAuditLog,
+    Project,
+    ProjectDocument,
+    ProjectDocumentAsset,
+    ProjectDocsSnapshot,
+)
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import _save_image, logger
 from app.services import project_docs
@@ -152,6 +158,14 @@ def _save_document(
 def project_docs_admin(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
     documents = project_docs.list_documents(project.id, published_only=False)
+    docs_read_only = bool(
+        project.docs_source_kind == "github" and project.active_docs_snapshot_id is not None
+    )
+    docs_snapshot = (
+        db.session.get(ProjectDocsSnapshot, project.active_docs_snapshot_id)
+        if docs_read_only and project.active_docs_snapshot_id is not None
+        else None
+    )
     assets = db.session.execute(
         select(ProjectDocumentAsset)
         .where(ProjectDocumentAsset.project_id == project.id)
@@ -162,6 +176,8 @@ def project_docs_admin(project_id: int) -> ResponseReturnValue:
         project=project,
         documents=documents,
         assets=list(assets),
+        docs_read_only=docs_read_only,
+        docs_snapshot=docs_snapshot,
     )
 
 
@@ -417,9 +433,17 @@ def project_doc_delete(project_id: int, document_id: int) -> ResponseReturnValue
 @admin_required
 def project_docs_preview(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
-    values, errors = _document_values(project, None)
+    document: ProjectDocument | None = None
+    raw_document_id = request.form.get("document_id", "").strip()
+    if raw_document_id:
+        try:
+            document_id = int(raw_document_id)
+        except ValueError:
+            abort(400)
+        document = _document(project.id, document_id)
+    values, errors = _document_values(project, document.id if document else None)
     if errors or values is None:
-        return _render_editor(project, None, errors, status=400)
+        return _render_editor(project, document, errors, status=400)
     draft = ProjectDocument(
         project_id=project.id,
         version_key="current",

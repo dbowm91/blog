@@ -258,8 +258,14 @@ function setupInventory() {
     const empty = document.getElementById('portfolio-bom-empty');
     const body = document.querySelector('.portfolio-bom tbody');
 
+    // The classic layout has no navigator filter box; its focus areas narrow the table directly.
+    const classicFilters = input
+        ? []
+        : Array.from(document.querySelectorAll('[data-portfolio-filter]'));
+    let heldFilter = '';
+
     const apply = () => {
-        const query = input ? input.value.trim().toLowerCase() : '';
+        const query = (input ? input.value : heldFilter).trim().toLowerCase();
         let visible = 0;
 
         rows.forEach((row) => {
@@ -277,6 +283,22 @@ function setupInventory() {
         input.addEventListener('search', apply);
         input.addEventListener('inventory-filter', apply);
     }
+
+    classicFilters.forEach((filter) => {
+        filter.setAttribute('aria-pressed', 'false');
+        filter.addEventListener('click', () => {
+            const value = (filter.dataset.portfolioFilter || '').trim();
+            heldFilter = heldFilter === value ? '' : value;
+            classicFilters.forEach((other) => {
+                const active =
+                    Boolean(heldFilter) &&
+                    (other.dataset.portfolioFilter || '').trim() === heldFilter;
+                other.classList.toggle('is-active', active);
+                other.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            apply();
+        });
+    });
 
     rows.forEach((row) => {
         row.addEventListener('click', (event) => {
@@ -314,13 +336,13 @@ function setupInventory() {
 }
 
 export default function initShell() {
-    if (!document.body.classList.contains('public-shell')) {
+    if (document.body.classList.contains('public-shell')) {
+        setupToggles();
+        setupNavigatorDrawer();
+        setupToolbarOverflow();
+        setupTreeFilter();
+    } else {
         removePreference(FILTER_PREFERENCE);
-        return;
     }
-    setupToggles();
-    setupNavigatorDrawer();
-    setupToolbarOverflow();
-    setupTreeFilter();
     setupInventory();
 }

@@ -10,11 +10,11 @@ from typing import Any
 
 from flask import redirect, url_for, request, flash, session, abort, render_template
 from flask_login import login_user, logout_user, login_required, current_user
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
-from app.models import User, AdminSession, Post
+from app.models import User, AdminSession, Post, NewsletterDelivery
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import logger, prune_stale_admin_sessions
 
@@ -58,7 +58,7 @@ def login() -> Any:
     per-account lockout, which is a column on the user row and costs no extra
     request.
     """
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and current_user.is_admin:
         return redirect(url_for("admin.dashboard"))
 
     if request.method == "POST":
@@ -154,6 +154,7 @@ def newsletter_reset(post_id: int) -> Any:
         abort(404)
     post.newsletter_sent_at = None
     post.newsletter_attempts = 0
+    db.session.execute(delete(NewsletterDelivery).where(NewsletterDelivery.post_id == post.id))
     try:
         db.session.commit()
     except (IntegrityError, OperationalError):
@@ -179,7 +180,7 @@ def forgot_password() -> Any:
     identical whether or not the account exists, so it cannot be used to
     enumerate accounts.
     """
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and current_user.is_admin:
         return redirect(url_for("admin.dashboard"))
 
     if request.method == "POST":

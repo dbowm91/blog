@@ -195,6 +195,8 @@ def edit_page(page_id) -> ResponseReturnValue:
         page.body = body
         page.published = published
         page.show_in_menu = show_in_menu
+        if not published:
+            reset_homepage_target_if_needed(HOME_KIND_PAGE, page_id)
         db.session.commit()
     except OperationalError:
         db.session.rollback()

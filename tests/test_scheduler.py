@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch, MagicMock
 from app.utils import utc_now
 from filelock import Timeout as FileLockTimeout
+from sqlalchemy import select
 
 
 def test_get_scheduler_status_not_running():
@@ -380,3 +381,107 @@ def test_init_scheduler_respects_enable_flag():
         app_module.__dict__.clear()
         app_module.__dict__.update(original_module_state)
         config.ENABLE_SCHEDULER = original
+
+
+def test_send_daily_newsletter_retries_only_failed_subscriber_after_partial_failure(
+    db, mock_render, tmp_path
+):
+    import smtplib
+    from contextlib import nullcontext
+
+    from app.config import NEWSLETTER_MAX_RETRY_ATTEMPTS
+    from app.models import NewsletterDelivery, Post, Subscriber
+    from app.scheduler import send_daily_newsletter
+
+    post = Post(
+        title="Partial Newsletter",
+        slug="partial-newsletter",
+        body="Body",
+        published=True,
+        published_at=utc_now(),
+        newsletter_sent_at=None,
+        newsletter_attempts=0,
+    )
+    ok_subscriber = Subscriber(email="ok@example.com", confirmed=True)
+    bad_subscriber = Subscriber(email="bad@example.com", confirmed=True)
+    db.session.add_all([post, ok_subscriber, bad_subscriber])
+    db.session.commit()
+    post_id = post.id
+    ok_id = ok_subscriber.id
+
+    mock_server = MagicMock()
+    remaining_bad_failures = {"count": NEWSLETTER_MAX_RETRY_ATTEMPTS}
+    successful_recipients = []
+
+    def sendmail(_from, to, _msg):
+        if to == "bad@example.com" and remaining_bad_failures["count"] > 0:
+            remaining_bad_failures["count"] -= 1
+            raise smtplib.SMTPException("recipient rejected")
+        successful_recipients.append(to)
+        return {}
+
+    mock_server.sendmail.side_effect = sendmail
+    fake_app = MagicMock()
+    fake_app.instance_path = str(tmp_path)
+    fake_app.app_context.return_value = nullcontext()
+
+    with (
+        patch("app.scheduler.FileLock") as mock_lock,
+        patch("app.email._connect_smtp", return_value=mock_server),
+    ):
+        mock_lock.return_value.acquire.return_value = True
+        send_daily_newsletter(fake_app)
+        db.session.expire_all()
+        failed_post = db.session.get(Post, post_id)
+        assert failed_post.newsletter_sent_at is None
+        assert failed_post.newsletter_attempts == 1
+        pending_deliveries = (
+            db.session.execute(select(NewsletterDelivery).filter_by(post_id=post_id))
+            .scalars()
+            .all()
+        )
+        assert [(row.post_id, row.subscriber_id) for row in pending_deliveries] == [
+            (post_id, ok_id)
+        ]
+
+        send_daily_newsletter(fake_app)
+
+    db.session.expire_all()
+    final_post = db.session.get(Post, post_id)
+    assert final_post.newsletter_sent_at is not None
+    assert final_post.newsletter_attempts == 0
+    assert (
+        db.session.execute(select(NewsletterDelivery).filter_by(post_id=post_id)).scalars().all()
+        == []
+    )
+    assert successful_recipients.count("ok@example.com") == 1
+    assert successful_recipients.count("bad@example.com") == 1
+
+
+def test_publish_scheduled_posts_emits_webhook_event(db, sample_post):
+    from app.models import WebhookEvent
+    from app.scheduler import publish_scheduled_posts
+
+    sample_post.published = False
+    sample_post.scheduled_publish_at = utc_now() - timedelta(days=1)
+    db.session.commit()
+    app = MagicMock()
+
+    with patch("app.scheduler.FileLock") as mock_lock:
+        mock_lock.return_value.acquire.return_value = True
+        publish_scheduled_posts(app)
+
+    events = (
+        db.session.execute(
+            select(WebhookEvent).filter_by(event_type="post.published", target_id=sample_post.id)
+        )
+        .scalars()
+        .all()
+    )
+    assert len(events) == 1
+    assert events[0].target_type == "post"
+    assert events[0].payload == {
+        "post_id": sample_post.id,
+        "title": sample_post.title,
+        "slug": sample_post.slug,
+    }

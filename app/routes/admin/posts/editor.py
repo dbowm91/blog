@@ -234,6 +234,10 @@ def register_editor_routes(admin):
                 flash("Database error occurred. Please try again.", "error")
                 return _render_editor(None, tag_names)
             invalidate_post_caches()
+            if post.published:
+                from app.webhooks import emit_post_publish_event
+
+                emit_post_publish_event(post, False)
             flash("Post created.", "success")
             return redirect(url_for("admin.dashboard"))
 
@@ -356,6 +360,9 @@ def register_editor_routes(admin):
                 )
                 _apply_cache_and_fts_updates(post, True)
                 db.session.commit()
+            from app.webhooks import emit_post_publish_event
+
+            emit_post_publish_event(post, was_published)
             if old_image:
                 safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
             flash("Post updated.", "success")

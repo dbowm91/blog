@@ -5,12 +5,12 @@ import os
 from typing import Any, cast
 
 from flask import current_app, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import joinedload, QueryableAttribute
 
 from app.extensions import db
-from app.models import Post, Tag, User
+from app.models import NewsletterDelivery, Post, Tag, User
 from app.utils import utc_now, safe_delete_file, generate_slug
 from app.validators import validate_string, validate_boolean
 from app import limiter
@@ -263,6 +263,10 @@ def create_post() -> Any:
         return jsonify({"error": "Database operational error"}), 500
 
     invalidate_post_caches()
+    if post.published:
+        from app.webhooks import emit_post_publish_event
+
+        emit_post_publish_event(post, False)
     return jsonify(_post_to_dict(post)), 201
 
 
@@ -302,6 +306,8 @@ def update_post(post_id: int) -> Any:
     if data is None:
         return jsonify({"error": "Invalid JSON body"}), 400
 
+    was_published = post.published
+
     if "title" in data:
         title, err = validate_string(data["title"], 200, "title")
         if err:
@@ -334,7 +340,6 @@ def update_post(post_id: int) -> Any:
         published, err = validate_boolean(data["published"], "published")
         if err:
             return jsonify({"error": err}), 400
-        was_published = post.published
         post.published = published
         if published and not post.published_at:
             post.published_at = utc_now()
@@ -372,18 +377,9 @@ def update_post(post_id: int) -> Any:
 
     invalidate_post_caches()
 
-    if "published" in data and was_published != post.published:
-        try:
-            from app.webhooks import create_webhook_event
+    from app.webhooks import emit_post_publish_event
 
-            create_webhook_event(
-                event_type="post.published" if post.published else "post.unpublished",
-                payload={"post_id": post.id, "title": post.title, "slug": post.slug},
-                target_id=post.id,
-                target_type="post",
-            )
-        except Exception:
-            logger.warning("Webhook event creation failed", exc_info=True)
+    emit_post_publish_event(post, was_published)
 
     return jsonify(response_data)
 
@@ -413,6 +409,7 @@ def delete_post(post_id: int) -> Any:
     old_image = post.image
     list(post.tags)
 
+    db.session.execute(delete(NewsletterDelivery).where(NewsletterDelivery.post_id == post_id))
     db.session.delete(post)
     from app.routes.admin.helpers.tags import _cleanup_orphan_tags
 

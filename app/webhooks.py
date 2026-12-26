@@ -11,9 +11,12 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "WebhookDeliveryError",
+    "serialize_webhook_payload",
+    "sign_webhook_bytes",
     "sign_webhook_payload",
     "deliver_webhook",
     "create_webhook_event",
+    "emit_post_publish_event",
 ]
 
 WEBHOOK_TIMEOUT = 10
@@ -25,11 +28,20 @@ class WebhookDeliveryError(Exception):
     pass
 
 
-def sign_webhook_payload(payload: Dict[str, Any], secret: str) -> str:
-    """Generate HMAC-SHA256 signature for webhook payload."""
-    payload_bytes = json.dumps(payload, sort_keys=True).encode("utf-8")
+def serialize_webhook_payload(payload: Dict[str, Any]) -> bytes:
+    """Serialize a webhook payload to the exact bytes that are signed and sent."""
+    return json.dumps(payload, sort_keys=True).encode("utf-8")
+
+
+def sign_webhook_bytes(payload_bytes: bytes, secret: str) -> str:
+    """Generate HMAC-SHA256 signature for webhook payload bytes."""
     signature = hmac.new(secret.encode("utf-8"), payload_bytes, hashlib.sha256).hexdigest()
     return f"sha256={signature}"
+
+
+def sign_webhook_payload(payload: Dict[str, Any], secret: str) -> str:
+    """Generate HMAC-SHA256 signature for webhook payload."""
+    return sign_webhook_bytes(serialize_webhook_payload(payload), secret)
 
 
 def deliver_webhook(webhook_url: str, payload: Dict[str, Any], secret: str) -> Tuple[bool, str]:
@@ -60,22 +72,23 @@ def deliver_webhook(webhook_url: str, payload: Dict[str, Any], secret: str) -> T
     if not is_safe:
         return False, f"SSRF protection: {reason}"
 
+    payload_bytes = serialize_webhook_payload(payload)
     headers = {
         "Content-Type": "application/json",
         "User-Agent": "Blog-CMS-Webhook/1.0",
-        "X-Webhook-Signature": sign_webhook_payload(payload, secret),
+        "X-Webhook-Signature": sign_webhook_bytes(payload_bytes, secret),
     }
 
     try:
         response = http_client.post(
             webhook_url,
-            json=payload,
+            content=payload_bytes,
             headers=headers,
             timeout=WEBHOOK_TIMEOUT,
             allow_redirects=False,
         )
         try:
-            return response.status_code < 400, f"HTTP {response.status_code}"
+            return 200 <= response.status_code < 300, f"HTTP {response.status_code}"
         finally:
             response.close()
     except http_client.RequestException as e:
@@ -111,3 +124,21 @@ def create_webhook_event(
         logger.error("Failed to queue webhook event %d for delivery: %s", event_id, e)
 
     return event_id
+
+
+def emit_post_publish_event(post: Any, was_published: bool) -> None:
+    """Emit post.published or post.unpublished when a post changes published state."""
+    if bool(was_published) == bool(post.published):
+        return
+    try:
+        create_webhook_event(
+            event_type="post.published" if post.published else "post.unpublished",
+            payload={"post_id": post.id, "title": post.title, "slug": post.slug},
+            target_id=post.id,
+            target_type="post",
+        )
+    except Exception:
+        from app.extensions import db
+
+        db.session.rollback()
+        logger.warning("Webhook event creation failed", exc_info=True)

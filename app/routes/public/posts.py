@@ -51,6 +51,7 @@ class SeriesNav:
 
     series_title: str
     series_slug: str
+    position: int
     prev: SeriesNavLink | None
     next: SeriesNavLink | None
 
@@ -97,6 +98,7 @@ def _build_series_nav(post_obj: Post) -> SeriesNav | None:
     return SeriesNav(
         series_title=series.name,
         series_slug=series.slug,
+        position=position + 1,
         prev=_link(published[position - 1] if position > 0 else None),
         next=_link(published[position + 1] if position + 1 < len(published) else None),
     )
@@ -245,11 +247,12 @@ def register_post_routes(public: Any) -> None:
         if not post_obj:
             abort(404)
 
+        share_url = f"{BASE_URL}/preview/{post_obj.id}?token={token}&expires={expires_str}"
         return render_template(
             "public_preview.html",
             post=post_obj,
             related=[],
-            share_url=None,
+            share_url=share_url,
             short_code=None,
         )
 
@@ -262,6 +265,8 @@ def register_post_routes(public: Any) -> None:
         try:
             post_id = decode(code)
         except (ValueError, KeyError):
+            return redirect("/")
+        if post_id < 0 or post_id > 2**63 - 1:
             return redirect("/")
         post_obj = db.session.get(Post, post_id)
         if not post_obj or not post_obj.published:

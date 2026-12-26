@@ -927,26 +927,9 @@ def config_migrate(ctx: click.Context, dry_run: bool, config_path: Path | None) 
     backup_path = backup_config(config_path)
     updated = apply_migration(raw, config_path)
 
-    lines = [f"config_version = {updated['config_version']}"]
-    for section_name, section_data in updated.items():
-        if section_name == "config_version":
-            continue
-        if isinstance(section_data, dict):
-            lines.append("")
-            lines.append(f"[{section_name}]")
-            for key, value in section_data.items():
-                if isinstance(value, str):
-                    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-                    lines.append(f'{key} = "{escaped}"')
-                elif isinstance(value, bool):
-                    lines.append(f"{key} = {'true' if value else 'false'}")
-                elif isinstance(value, dict):
-                    for k, v in value.items():
-                        lines.append(f"{k} = {v!r}")
-                else:
-                    lines.append(f"{key} = {value}")
+    from app.config.serialization import raw_config_to_toml
 
-    _write_config_atomic(config_path, "\n".join(lines) + "\n")
+    _write_config_atomic(config_path, raw_config_to_toml(updated))
 
     summary = (
         f"Migrated config from v{plan['current_version'] or '?'} to v{plan['target_version']} "

@@ -12,13 +12,13 @@ from flask import (
 )
 from flask.typing import ResponseReturnValue
 from flask_login import current_user
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import joinedload, QueryableAttribute
 from typing import cast
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
-from app.models import Post, PageView, ShareEvent
+from app.models import NewsletterDelivery, Post, PageView, ShareEvent
 from app.utils import utc_now, safe_delete_file
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import (
@@ -141,12 +141,14 @@ def bulk_operations() -> ResponseReturnValue:
     if action == "publish":
         now = utc_now()
         fts_items = []
+        newly_published = []
         for post in posts:
             if post.published:
                 _save_revision(post, current_user.id)
             else:
                 post.published = True
                 post.published_at = now
+                newly_published.append(post)
             fts_items.append((post.id, post.title, post.body, post.summary, post.published))
         invalidate_post_caches()
         if not sync_fts_batch(fts_items):
@@ -159,11 +161,19 @@ def bulk_operations() -> ResponseReturnValue:
             db.session.rollback()
             flash("Database error occurred. Please try again.", "error")
             return redirect(url_for("admin.dashboard"))
+        for post in newly_published:
+            from app.webhooks import emit_post_publish_event
+
+            emit_post_publish_event(post, False)
         flash(f"Published {len(posts)} post(s).", "success")
     elif action == "unpublish":
         fts_items = []
+        newly_unpublished = []
         for post in posts:
+            was_published = post.published
             post.published = False
+            if was_published:
+                newly_unpublished.append(post)
             fts_items.append((post.id, post.title, post.body, post.summary, post.published))
         invalidate_post_caches()
         if not sync_fts_batch(fts_items):
@@ -176,6 +186,10 @@ def bulk_operations() -> ResponseReturnValue:
             db.session.rollback()
             flash("Database error occurred. Please try again.", "error")
             return redirect(url_for("admin.dashboard"))
+        for post in newly_unpublished:
+            from app.webhooks import emit_post_publish_event
+
+            emit_post_publish_event(post, True)
         flash(f"Unpublished {len(posts)} post(s).", "success")
     elif action == "unschedule":
         for post in posts:
@@ -196,6 +210,9 @@ def bulk_operations() -> ResponseReturnValue:
                 images_to_delete.append(post.image)
             deleted_post_ids.append(post.id)
             db.session.delete(post)
+        db.session.execute(
+            delete(NewsletterDelivery).where(NewsletterDelivery.post_id.in_(deleted_post_ids))
+        )
         invalidate_post_caches()
         _cleanup_orphan_tags()
         try:

@@ -172,6 +172,10 @@ def series_posts(series_id: int) -> ResponseReturnValue:
         if action == "add":
             post_id = request.form.get("post_id", type=int)
             if post_id:
+                post = db.session.get(Post, post_id)
+                if post is None:
+                    flash("That post no longer exists.", "error")
+                    return redirect(url_for("admin.series_posts", series_id=series_id))
                 existing = db.session.execute(
                     select(PostSeries).filter_by(series_id=series_id, post_id=post_id)
                 ).scalar_one_or_none()
@@ -219,9 +223,14 @@ def series_posts(series_id: int) -> ResponseReturnValue:
                         )
 
         elif action == "reorder":
-            post_order = request.form.getlist("post_order[]")
+            raw_order = request.form.getlist("post_order[]")
+            try:
+                post_order = [int(value) for value in raw_order]
+            except (TypeError, ValueError):
+                flash("Invalid series order.", "error")
+                return redirect(url_for("admin.series_posts", series_id=series_id))
             for index, ps_id in enumerate(post_order, 1):
-                ps = db.session.get(PostSeries, int(ps_id))
+                ps = db.session.get(PostSeries, ps_id)
                 if ps and ps.series_id == series_id:
                     ps.order_index = index
             try:
@@ -271,14 +280,27 @@ def series_reorder(series_id: int) -> ResponseReturnValue:
     if not series:
         return jsonify({"error": "Series not found"}), 404
 
-    data = request.get_json()
-    if not data or "order" not in data:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("order"), list):
         return jsonify({"error": "Invalid request"}), 400
 
+    entries: list[tuple[int, int]] = []
+    for item in data["order"]:
+        if not isinstance(item, dict):
+            return jsonify({"error": "Invalid request"}), 400
+        raw_id = item.get("id")
+        raw_order = item.get("order")
+        if raw_id is None or raw_order is None:
+            return jsonify({"error": "Invalid request"}), 400
+        if isinstance(raw_id, bool) or isinstance(raw_order, bool):
+            return jsonify({"error": "Invalid request"}), 400
+        try:
+            entries.append((int(raw_id), int(raw_order)))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid request"}), 400
+
     try:
-        for item in data["order"]:
-            ps_id = item.get("id")
-            order = item.get("order")
+        for ps_id, order in entries:
             ps = db.session.get(PostSeries, ps_id)
             if ps and ps.series_id == series_id:
                 ps.order_index = order

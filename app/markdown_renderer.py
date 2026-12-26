@@ -57,6 +57,7 @@ _LANGUAGE_SLUG_RE = re.compile(r"^[a-z0-9_+-]{1,32}$")
 _CLASS_ATTRIBUTE_RE = re.compile(r'\s+class="[^"]*"')
 _IFRAME_WITHOUT_SRC_RE = re.compile(r"<iframe\b(?![^>]*\bsrc=)[^>]*>.*?</iframe\s*>", re.DOTALL)
 _AUDIO_BLOCK_RE = re.compile(r"<audio\b[^>]*>.*?</audio\s*>", re.DOTALL)
+_FOOTNOTE_ID_RE = re.compile(r"fn(?:ref)?:\d+(?::\d+)?")
 
 
 def wrap_code_lines(html: str) -> str:
@@ -210,6 +211,10 @@ def _safe_attribute_filter(allowed_media_origins: set[tuple[str, str]]):
             )
         if tag == "audio" and attr == "preload":
             return value if value in {"none", "metadata", "auto"} else None
+        if attr == "id":
+            if tag in {"sup", "a", "li"} and _FOOTNOTE_ID_RE.fullmatch(value):
+                return value
+            return None
         if tag == "iframe":
             if attr == "src":
                 try:

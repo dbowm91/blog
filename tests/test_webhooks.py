@@ -385,3 +385,121 @@ class TestWebhookEventDeliveryStatus:
 
         event = db.session.get(WebhookEvent, event_id)
         assert event.delivery_status is None
+
+
+class TestDeliverWebhookSuccessBoundaries:
+    def test_only_2xx_statuses_are_successful(self):
+        from app.webhooks import deliver_webhook
+
+        for status_code, expected in [
+            (199, False),
+            (200, True),
+            (299, True),
+            (300, False),
+            (302, False),
+            (399, False),
+        ]:
+            mock_response = MagicMock()
+            mock_response.status_code = status_code
+
+            with (
+                patch("app.utils.is_safe_webhook_url", return_value=(True, "")),
+                patch("app.webhooks.http_client.post", return_value=mock_response),
+            ):
+                success, message = deliver_webhook(
+                    "https://example.com/webhook", {"event": "test"}, "secret"
+                )
+
+            assert success is expected, status_code
+            assert str(status_code) in message
+
+    def test_deliver_webhook_signs_the_exact_bytes_it_sends(self):
+        import hashlib
+        import hmac
+
+        from app.webhooks import deliver_webhook
+
+        payload = {"b": 2, "a": 1}
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+
+        with (
+            patch("app.utils.is_safe_webhook_url", return_value=(True, "")),
+            patch("app.webhooks.http_client.post", return_value=mock_response) as mock_post,
+        ):
+            success, _ = deliver_webhook("https://example.com/webhook", payload, "secret")
+
+        assert success is True
+        kwargs = mock_post.call_args.kwargs
+        assert "json" not in kwargs
+        body = kwargs["content"]
+        assert body == b'{"a": 1, "b": 2}'
+        expected_signature = "sha256=" + hmac.new(b"secret", body, hashlib.sha256).hexdigest()
+        assert kwargs["headers"]["X-Webhook-Signature"] == expected_signature
+        assert kwargs["headers"]["Content-Type"] == "application/json"
+
+
+class TestEmitPostPublishEvent:
+    def test_emits_post_published_on_publish_transition(self):
+        from types import SimpleNamespace
+
+        from app.webhooks import emit_post_publish_event
+
+        post = SimpleNamespace(id=42, title="Hello", slug="hello", published=True)
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            emit_post_publish_event(post, False)
+
+        create_event.assert_called_once_with(
+            event_type="post.published",
+            payload={"post_id": 42, "title": "Hello", "slug": "hello"},
+            target_id=42,
+            target_type="post",
+        )
+
+    def test_emits_post_unpublished_on_unpublish_transition(self):
+        from types import SimpleNamespace
+
+        from app.webhooks import emit_post_publish_event
+
+        post = SimpleNamespace(id=7, title="Bye", slug="bye", published=False)
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            emit_post_publish_event(post, True)
+
+        create_event.assert_called_once_with(
+            event_type="post.unpublished",
+            payload={"post_id": 7, "title": "Bye", "slug": "bye"},
+            target_id=7,
+            target_type="post",
+        )
+
+    def test_skips_unchanged_published_state(self):
+        from types import SimpleNamespace
+
+        from app.webhooks import emit_post_publish_event
+
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            emit_post_publish_event(
+                SimpleNamespace(id=1, title="A", slug="a", published=True), True
+            )
+            emit_post_publish_event(
+                SimpleNamespace(id=2, title="B", slug="b", published=False), False
+            )
+
+        create_event.assert_not_called()
+
+    def test_rolls_back_and_logs_when_event_creation_fails(self, db, caplog):
+        import logging
+        from types import SimpleNamespace
+
+        from app.webhooks import emit_post_publish_event
+
+        post = SimpleNamespace(id=3, title="Oops", slug="oops", published=True)
+        with (
+            patch("app.webhooks.create_webhook_event", side_effect=RuntimeError("boom")),
+            patch.object(db.session, "rollback") as rollback,
+        ):
+            with caplog.at_level(logging.WARNING):
+                emit_post_publish_event(post, False)
+
+        rollback.assert_called_once()
+        assert "Webhook event creation failed" in caplog.text

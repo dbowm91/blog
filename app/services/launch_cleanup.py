@@ -11,6 +11,7 @@ from sqlalchemy import delete, func, select
 from app.extensions import db
 from app.models import (
     Comment,
+    NewsletterDelivery,
     PageView,
     Post,
     PostRevision,
@@ -319,6 +320,18 @@ def cleanup_launch_data(*, apply: bool = False, clear_analytics: bool = False) -
         deleted_tag_ids: set[int] = set()
         details = _details(plan, apply=apply, clear_analytics=clear_analytics)
         if apply:
+            post_ids = [post.id for post in plan.posts]
+            subscriber_ids = [subscriber.id for subscriber in plan.subscribers]
+            if post_ids:
+                db.session.execute(
+                    delete(NewsletterDelivery).where(NewsletterDelivery.post_id.in_(post_ids))
+                )
+            if subscriber_ids:
+                db.session.execute(
+                    delete(NewsletterDelivery).where(
+                        NewsletterDelivery.subscriber_id.in_(subscriber_ids)
+                    )
+                )
             for post in plan.posts:
                 if not remove_fts(post.id):
                     raise RuntimeError(

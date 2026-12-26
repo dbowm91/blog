@@ -15,7 +15,7 @@ from flask import (
 from typing import Any
 
 from app.extensions import db
-from app.models import Post
+from app.models import NewsletterDelivery, Post
 from app.routes.admin import admin_required
 from app.routes.admin.helpers import (
     _cleanup_orphan_tags,
@@ -25,6 +25,7 @@ from app.cache_invalidation import invalidate_post_caches
 from app.utils import safe_delete_file
 from app.search import remove_fts
 from app.config import BASE_URL, PREVIEW_TOKEN_EXPIRY_DAYS
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 
@@ -62,6 +63,9 @@ def register_manage_routes(admin: Any) -> None:
         old_image = post.image
         post_id_for_fts = post.id
         post_title = post.title
+        db.session.execute(
+            delete(NewsletterDelivery).where(NewsletterDelivery.post_id == post_id_for_fts)
+        )
         db.session.delete(post)
         invalidate_post_caches()
         _cleanup_orphan_tags()

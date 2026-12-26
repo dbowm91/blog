@@ -6,6 +6,7 @@ from sqlalchemy import event, func, select, text
 
 from app.models import (
     Comment,
+    NewsletterDelivery,
     PageView,
     Post,
     PostRevision,
@@ -302,3 +303,33 @@ def test_cli_cleanup_launch_defaults_to_preview_and_renders_json(app, db):
     assert payload["details"]["applied"] is False
     assert payload["details"]["posts"]["items"][0]["slug"] == "sample-post-1"
     assert db.session.scalar(select(Post.id).where(Post.slug == "sample-post-1")) is not None
+
+
+def test_apply_removes_delivery_rows_for_seed_posts_and_subscribers(app, db):
+    from app.services.launch_cleanup import cleanup_launch_data
+
+    seed_post = _post(db, "Sample Post 1: Testing the Blog", "sample-post-1")
+    real_post = _post(db, "Real post", "real-post")
+    seed_subscriber = Subscriber(email="subscriber1@example.com", confirmed=True)
+    real_subscriber = Subscriber(email="member@example.com", confirmed=True)
+    db.session.add_all([seed_subscriber, real_subscriber])
+    db.session.commit()
+    db.session.add_all(
+        [
+            NewsletterDelivery(post_id=seed_post.id, subscriber_id=seed_subscriber.id),
+            NewsletterDelivery(post_id=seed_post.id, subscriber_id=real_subscriber.id),
+            NewsletterDelivery(post_id=real_post.id, subscriber_id=seed_subscriber.id),
+            NewsletterDelivery(post_id=real_post.id, subscriber_id=real_subscriber.id),
+        ]
+    )
+    db.session.commit()
+
+    result = cleanup_launch_data(apply=True)
+
+    assert result.ok
+    assert result.details["posts"]["deleted_count"] == 1
+    assert result.details["subscribers"]["deleted_count"] == 1
+    remaining = db.session.execute(select(NewsletterDelivery)).scalars().all()
+    assert [(row.post_id, row.subscriber_id) for row in remaining] == [
+        (real_post.id, real_subscriber.id)
+    ]

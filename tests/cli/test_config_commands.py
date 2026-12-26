@@ -661,6 +661,43 @@ class TestConfigMigrate:
         assert result.exit_code == 0
         assert "no migration needed" in result.output or "current" in result.output
 
+    def test_migrate_stamps_version_and_preserves_values(self, runner, tmp_path):
+        import tomllib
+
+        from app.config.model import CONFIG_VERSION
+
+        toml = _minimal_toml().replace("config_version = 1\n", "")
+        prefix = textwrap.dedent("""\
+            secret_key = "migrated-secret-key-value"
+            admin_password = "migrated-admin-password"
+            session_cookie_secure = false
+            proxy_count = 3
+            flask_env = "production"
+            nested_meta = { owner = "ops", enabled = true }
+            allowed_hosts = ["example.com", "www.example.com"]
+
+        """)
+        config_file = _write_config(tmp_path / "config.toml", prefix + toml)
+
+        result = runner.invoke(
+            main,
+            ["config", "migrate", "--config", str(config_file)],
+        )
+
+        assert result.exit_code == 0, result.output
+        migrated = tomllib.loads(config_file.read_text())
+        assert migrated["config_version"] == CONFIG_VERSION
+        assert migrated["secret_key"] == "migrated-secret-key-value"
+        assert migrated["admin_password"] == "migrated-admin-password"
+        assert migrated["session_cookie_secure"] is False
+        assert migrated["proxy_count"] == 3
+        assert migrated["flask_env"] == "production"
+        assert migrated["nested_meta"] == {"owner": "ops", "enabled": True}
+        assert migrated["allowed_hosts"] == ["example.com", "www.example.com"]
+        assert migrated["app"]["title"] == "Test Blog"
+        assert migrated["newsletter"]["max_retry_attempts"] == 5
+        assert list(tmp_path.glob("config.toml.backup.*"))
+
     def test_migrate_no_config_specified(self, runner, tmp_path):
         result = runner.invoke(
             main,

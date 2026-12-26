@@ -323,16 +323,30 @@ def test_drop_syntax_theme_removes_the_column(app):
             conn.execute(sa.text("DROP TABLE site_settings"))
 
 
-def test_the_comment_rules_migration_is_the_head(app):
-    """The comment-rules revision is the single head of the graph.
+def test_the_newsletter_delivery_migration_is_the_head(app):
+    """The newsletter-delivery revision is the single head of the graph.
 
     The head moves with every new revision: the rules table and the
-    moderation reason hang off the GitHub-stars revision, and the graph has
-    to stay linear — a second
-    head would leave an upgrade path that no revision claims, and
-    `flask db upgrade` would refuse to run.
+    moderation reason hang off the GitHub-stars revision, the delivery
+    tracking table hangs off the rules revision, and the graph has to stay
+    linear — a second head would leave an upgrade path that no revision
+    claims, and `flask db upgrade` would refuse to run.
     """
-    assert _expected_head() == "add_comment_rules_and_reasons"
+    assert _expected_head() == "add_newsletter_deliveries"
+
+
+def test_the_newsletter_delivery_migration_follows_the_comment_rules(app):
+    """The delivery-tracking revision hangs off the comment-rules revision."""
+    revisions = {}
+    for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
+        text = path.read_text()
+        revision = re.search(r'^revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        if not revision:
+            continue
+        down = re.search(r'^down_revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        revisions[revision.group(1)] = down.group(1) if down else None
+
+    assert revisions["add_newsletter_deliveries"] == "add_comment_rules_and_reasons"
 
 
 def test_the_comment_rules_migration_follows_the_github_stars(app):
@@ -418,6 +432,37 @@ def test_the_contact_messages_migration_is_reversible(tmp_path):
 
     _run_migration(engine, upgrade_messages)
     assert sa.inspect(engine).has_table("contact_messages")
+    engine.dispose()
+
+
+def test_the_newsletter_delivery_migration_is_reversible(tmp_path):
+    """The delivery-tracking table can be created, dropped, and created again."""
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'newsletter-delivery-migration.sqlite3'}")
+
+    from migrations.versions.add_newsletter_deliveries import (
+        downgrade as downgrade_deliveries,
+        upgrade as upgrade_deliveries,
+    )
+
+    _run_migration(engine, upgrade_deliveries)
+
+    inspector = sa.inspect(engine)
+    assert inspector.has_table("newsletter_deliveries")
+    columns = {column["name"] for column in inspector.get_columns("newsletter_deliveries")}
+    assert {"id", "post_id", "subscriber_id", "delivered_at"} <= columns
+    unique_names = {
+        constraint["name"]
+        for constraint in inspector.get_unique_constraints("newsletter_deliveries")
+    }
+    assert "uq_newsletter_delivery_post_subscriber" in unique_names
+    index_names = {index["name"] for index in inspector.get_indexes("newsletter_deliveries")}
+    assert "ix_newsletter_deliveries_subscriber_id" in index_names
+
+    _run_migration(engine, downgrade_deliveries)
+    assert not sa.inspect(engine).has_table("newsletter_deliveries")
+
+    _run_migration(engine, upgrade_deliveries)
+    assert sa.inspect(engine).has_table("newsletter_deliveries")
     engine.dispose()
 
 

@@ -159,3 +159,67 @@ def test_send_confirmation_email_failure(app, db):
                 html_body="<p>Test</p>",
                 text_body="Test",
             )
+
+
+def test_send_newsletter_skips_delivered_posts_and_reports_pending(app, db, mock_render, mock_smtp):
+    post_one = Post(
+        title="First Post",
+        slug="first-newsletter-post",
+        body="First body",
+        summary="First summary",
+        published=True,
+        published_at=utc_now(),
+    )
+    post_two = Post(
+        title="Second Post",
+        slug="second-newsletter-post",
+        body="Second body",
+        summary="Second summary",
+        published=True,
+        published_at=utc_now(),
+    )
+    pending_one = Subscriber(email="pending-one@example.com", confirmed=True)
+    duplicate_pending = Subscriber(email="duplicate-pending@example.com", confirmed=True)
+    both_pending = Subscriber(email="both-pending@example.com", confirmed=True)
+    all_delivered = Subscriber(email="all-delivered@example.com", confirmed=True)
+    db.session.add_all(
+        [post_one, post_two, pending_one, duplicate_pending, both_pending, all_delivered]
+    )
+    db.session.commit()
+
+    delivered_post_ids = {
+        pending_one.id: {post_one.id},
+        duplicate_pending.id: {post_one.id},
+        all_delivered.id: {post_one.id, post_two.id},
+    }
+    delivered_calls = []
+
+    def record_delivery(subscriber, sent_posts):
+        delivered_calls.append((subscriber.email, [post.id for post in sent_posts]))
+
+    result = send_newsletter(
+        [post_one, post_two],
+        [pending_one, duplicate_pending, both_pending, all_delivered],
+        delivered_post_ids=delivered_post_ids,
+        on_delivered=record_delivery,
+    )
+
+    assert result is True
+    assert [call.args[1] for call in mock_smtp.sendmail.call_args_list] == [
+        "pending-one@example.com",
+        "duplicate-pending@example.com",
+        "both-pending@example.com",
+    ]
+    assert delivered_calls == [
+        ("pending-one@example.com", [post_two.id]),
+        ("duplicate-pending@example.com", [post_two.id]),
+        ("both-pending@example.com", [post_one.id, post_two.id]),
+    ]
+    assert mock_render.call_count == 2
+    rendered_post_sets = [
+        tuple(post.id for post in call.kwargs["posts"]) for call in mock_render.call_args_list
+    ]
+    assert rendered_post_sets == [
+        (post_two.id,),
+        (post_one.id, post_two.id),
+    ]

@@ -44,6 +44,8 @@ def should_skip_csrf() -> bool:
         return True
     if request.path == "/csp-violation":
         return True
+    if request.method == "POST" and request.endpoint == "public.unsubscribe":
+        return True
     return False
 
 

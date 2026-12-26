@@ -9,6 +9,7 @@ from flask import (
     redirect,
     request,
     flash,
+    Response,
 )
 from flask.typing import ResponseReturnValue
 from sqlalchemy import select
@@ -157,7 +158,17 @@ def register_subscribe_routes(public):
             flash("Subscription confirmed! You'll receive our newsletter.", "success")
             return redirect("/")
         if sub.confirmed:
-            flash("Already confirmed.", "info")
+            if sub.unsubscribed_at is None:
+                flash("Already confirmed.", "info")
+                return redirect("/")
+            sub.unsubscribed_at = None
+            try:
+                db.session.commit()
+            except (IntegrityError, OperationalError):
+                db.session.rollback()
+                flash("An error occurred. Please try again.", "error")
+                return redirect("/")
+            flash("Subscription confirmed! You'll receive our newsletter.", "success")
             return redirect("/")
         if sub.expires_at and sub.expires_at < utc_now():
             expired_sub_id = sub.id
@@ -171,6 +182,7 @@ def register_subscribe_routes(public):
             return redirect("/")
         sub.confirmed = True
         sub.expires_at = None
+        sub.unsubscribed_at = None
         try:
             db.session.commit()
         except (IntegrityError, OperationalError):
@@ -191,10 +203,11 @@ def register_subscribe_routes(public):
         flash("Subscription confirmed! You'll receive our newsletter.", "success")
         return redirect("/")
 
-    @public.route("/unsubscribe/<token>")
+    @public.route("/unsubscribe/<token>", methods=["GET", "POST"])
     @limiter.limit("5 per minute")
     def unsubscribe(token: str) -> ResponseReturnValue:
-        """Unsubscribe from the newsletter via token."""
+        """Unsubscribe from the newsletter via token (link GET or RFC 8058 one-click POST)."""
+        one_click = request.method == "POST"
         time.sleep(TOKEN_ENUMERATION_DELAY)
         sub = db.session.execute(select(Subscriber).filter_by(token=token)).scalar_one_or_none()
         if not sub:
@@ -202,6 +215,8 @@ def register_subscribe_routes(public):
                 "Unsubscribe enumeration attempt with invalid token from %s",
                 request.remote_addr,
             )
+            if one_click:
+                return Response("Unsubscribed", status=200, mimetype="text/plain")
             flash("You have been unsubscribed.", "success")
             return redirect("/")
         unsub_sub_id = sub.id
@@ -211,8 +226,12 @@ def register_subscribe_routes(public):
             db.session.commit()
         except (IntegrityError, OperationalError):
             db.session.rollback()
+            if one_click:
+                return Response("Unsubscribe failed", status=500, mimetype="text/plain")
             flash("An error occurred. Please try again.", "error")
             return redirect("/")
         logger.info("Unsubscribed: sub_id=%d", unsub_sub_id)
+        if one_click:
+            return Response("Unsubscribed", status=200, mimetype="text/plain")
         flash("You have been unsubscribed.", "success")
         return redirect("/")

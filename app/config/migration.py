@@ -68,6 +68,8 @@ def backup_config(config_path: Path) -> Path:
 def apply_migration(raw: dict[str, Any], config_path: Path | None = None) -> dict[str, Any]:
     """Apply migration steps to raw config dict. Returns updated dict."""
     result = dict(raw)
+    if needs_migration(raw):
+        result["config_version"] = CONFIG_VERSION
     steps = get_migration_plan(raw)
     for step in steps:
         if step.from_version == 0 and step.to_version == 1:

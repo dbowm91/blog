@@ -571,7 +571,15 @@ class TestUpdatePost:
 
         assert response.status_code == 200
         create_event.assert_called_once()
-        assert create_event.call_args.kwargs["event_type"] == "post.unpublished"
+        call_kwargs = create_event.call_args.kwargs
+        assert call_kwargs["event_type"] == "post.unpublished"
+        assert call_kwargs["payload"] == {
+            "post_id": sample_post.id,
+            "title": sample_post.title,
+            "slug": sample_post.slug,
+        }
+        assert call_kwargs["target_id"] == sample_post.id
+        assert call_kwargs["target_type"] == "post"
 
     def test_a_failing_webhook_does_not_break_the_update(
         self, client, auth_headers, sample_post, caplog
@@ -637,3 +645,106 @@ class TestDeletePost:
 
         assert response.status_code == 500
         assert response.get_json()["error"] == "Database operational error"
+
+
+class TestPostPublishWebhookEvents:
+    def test_create_published_post_emits_one_event(self, client, auth_headers):
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            response = client.post(
+                "/api/posts",
+                headers=auth_headers,
+                json={
+                    "title": "API Published",
+                    "body": "Body",
+                    "published": True,
+                    "slug": "api-published",
+                },
+            )
+
+        assert response.status_code == 201
+        payload = response.get_json()
+        create_event.assert_called_once()
+        call_kwargs = create_event.call_args.kwargs
+        assert call_kwargs["event_type"] == "post.published"
+        assert call_kwargs["payload"] == {
+            "post_id": payload["id"],
+            "title": "API Published",
+            "slug": "api-published",
+        }
+        assert call_kwargs["target_id"] == payload["id"]
+        assert call_kwargs["target_type"] == "post"
+
+    def test_create_draft_post_emits_no_event(self, client, auth_headers):
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            response = client.post(
+                "/api/posts",
+                headers=auth_headers,
+                json={
+                    "title": "API Draft",
+                    "body": "Body",
+                    "published": False,
+                    "slug": "api-draft",
+                },
+            )
+
+        assert response.status_code == 201
+        create_event.assert_not_called()
+
+    def test_publishing_a_draft_emits_one_event_and_repeats_emit_none(
+        self, client, auth_headers, db
+    ):
+        post = Post(
+            title="Draft To Publish",
+            slug="draft-to-publish",
+            body="Body",
+            published=False,
+        )
+        db.session.add(post)
+        db.session.commit()
+        post_id = post.id
+
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            first = client.put(
+                f"/api/posts/{post_id}",
+                headers=auth_headers,
+                json={"published": True},
+            )
+            assert first.status_code == 200
+            create_event.assert_called_once()
+            call_kwargs = create_event.call_args.kwargs
+            assert call_kwargs["event_type"] == "post.published"
+            assert call_kwargs["payload"] == {
+                "post_id": post_id,
+                "title": "Draft To Publish",
+                "slug": "draft-to-publish",
+            }
+            assert call_kwargs["target_id"] == post_id
+            assert call_kwargs["target_type"] == "post"
+
+            second = client.put(
+                f"/api/posts/{post_id}",
+                headers=auth_headers,
+                json={"published": True},
+            )
+            third = client.put(
+                f"/api/posts/{post_id}",
+                headers=auth_headers,
+                json={"title": "Draft To Publish Renamed"},
+            )
+
+        assert second.status_code == 200
+        assert third.status_code == 200
+        assert create_event.call_count == 1
+
+    def test_updating_a_published_post_without_transition_emits_no_event(
+        self, client, auth_headers, sample_post
+    ):
+        with patch("app.webhooks.create_webhook_event") as create_event:
+            response = client.put(
+                f"/api/posts/{sample_post.id}",
+                headers=auth_headers,
+                json={"title": "Still Published", "published": True},
+            )
+
+        assert response.status_code == 200
+        create_event.assert_not_called()
