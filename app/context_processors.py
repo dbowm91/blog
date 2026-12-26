@@ -153,8 +153,21 @@ def resolve_canonical_path(path: str, view_args: dict[str, Any] | None = None) -
         if target.is_blog:
             return path
         slug = (view_args or {}).get("slug")
-        if slug and target.slug == slug:
-            return "/"
+        if slug:
+            if (
+                path.startswith("/page/")
+                and target.page is not None
+                and target.page.slug == slug
+                and path == f"/page/{slug}"
+            ):
+                return "/"
+            if (
+                path.startswith("/projects/")
+                and target.project is not None
+                and target.project.slug == slug
+                and path == f"/projects/{slug}"
+            ):
+                return "/"
 
     return path
 

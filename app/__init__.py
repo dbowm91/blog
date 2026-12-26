@@ -220,20 +220,20 @@ def create_app() -> Flask:
                 "SESSION_COOKIE_SECURE must be True in production. This is a security requirement."
             )
 
-    db.init_app(app)
-
     if not app.debug and not app.testing:
         # Only apply connection pool settings for non-SQLite databases
         db_uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
         parsed_uri = urlparse(db_uri)
         if parsed_uri.scheme != "sqlite":
             app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-                "pool_size": 10,
-                "max_overflow": 20,
-                "pool_recycle": 3600,
+                "pool_size": cfg.database.pool_size,
+                "max_overflow": cfg.database.max_overflow,
+                "pool_recycle": cfg.database.pool_recycle,
                 "pool_pre_ping": True,
                 "pool_timeout": 30,
             }
+
+    db.init_app(app)
 
     app.config["RATELIMIT_STORAGE_URI"] = cfg.redis.rate_limit_url
     app.config["RATELIMIT_HEADERS_ENABLED"] = False
@@ -366,6 +366,7 @@ def create_app() -> Flask:
                 if (now - last) > SESSION_LIFETIME_SECONDS:
                     # Clean up admin session tracking
                     sid = session.pop("admin_session_id", None)
+                    expired_admin_session = bool(sid)
                     if sid:
                         from app.models import AdminSession  # noqa: E402
                         from sqlalchemy.exc import IntegrityError, OperationalError  # noqa: E402
@@ -380,7 +381,12 @@ def create_app() -> Flask:
                             logger.warning("Failed to delete expired admin session: %s", sid)
                     logout_user()
                     flash("Session expired. Please log in again.", "info")
-                    return redirect(url_for("admin.login"))  # type: ignore[return-value]
+                    if expired_admin_session or req.path.startswith("/admin"):
+                        return redirect(url_for("admin.login"))  # type: ignore[return-value]
+                    next_target = ""
+                    if req.method in {"GET", "HEAD"}:
+                        next_target = req.full_path if req.query_string else req.path
+                    return redirect(url_for("public.login", next=next_target))  # type: ignore[return-value]
             session["last_activity"] = now
             sid = session.get("admin_session_id")
             if sid:

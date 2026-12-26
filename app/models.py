@@ -906,7 +906,7 @@ class CommentRule(db.Model):  # type: ignore[name-defined]
     action = db.Column(db.String(16), default="hold", nullable=False)
     enabled = db.Column(db.Boolean, default=True, nullable=False)
     note = db.Column(db.String(200), default="", nullable=False)
-    created_at = db.Column(UTCDateTime, default=utc_now)
+    created_at = db.Column(UTCDateTime, default=utc_now, nullable=False)
 
     __table_args__ = (db.Index("ix_comment_rules_enabled", "enabled"),)
 

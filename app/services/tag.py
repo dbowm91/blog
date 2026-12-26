@@ -19,8 +19,12 @@ def get_or_create_tags(tag_names: List[str]) -> List[Tag]:
         List of Tag model instances
     """
     tags: List[Tag] = []
+    seen_slugs: set[str] = set()
     for name in tag_names:
         slug = generate_slug(name)
+        if slug in seen_slugs:
+            continue
+        seen_slugs.add(slug)
         tag = db.session.execute(select(Tag).filter_by(slug=slug)).scalar_one_or_none()
         if not tag:
             tag = Tag(name=name, slug=slug)

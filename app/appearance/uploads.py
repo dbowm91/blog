@@ -87,7 +87,7 @@ def save_custom_backdrop(storage: Any, upload: Any) -> tuple[str | None, str | N
         return None, "The backdrop file is larger than the 1 MB limit."
 
     try:
-        cleaned = sanitize_svg(data.decode("utf-8", errors="replace"))
+        cleaned = sanitize_svg(data.decode("utf-8"))
     except SvgSanitisationError as exc:
         return None, f"The backdrop could not be sanitised: {exc}"
     except UnicodeDecodeError:

@@ -405,6 +405,8 @@ def login_2fa() -> Any:
                 db.session.commit()
             except (IntegrityError, OperationalError):
                 db.session.rollback()
+                flash("Database error occurred. Please try again.", "error")
+                return redirect(url_for("admin.login_2fa"))
             session.pop("pending_2fa_user_id", None)
             session.clear()
 

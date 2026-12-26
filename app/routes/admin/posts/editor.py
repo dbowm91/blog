@@ -336,7 +336,7 @@ def register_editor_routes(admin):
                 post = db.session.get(Post, post_id)
                 if not post:
                     flash("Post not found.", "error")
-                    return redirect(url_for("admin.posts_list"))
+                    return redirect(url_for("admin.dashboard"))
                 post.slug = _generate_unique_slug(Post, title, exclude_id=post.id)
                 _apply_post_updates(
                     post,
