@@ -19,7 +19,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="form-group">
             <label for="title">Title</label>
-            <input type="text" id="title" name="title" value="{{ page.title if page else '' }}" required placeholder="Page title"{{ ' aria-invalid="true" aria-describedby="title-error"' if errors and errors.title else '' }}>
+            <input type="text" id="title" name="title" value="{{ request.form.get('title', page.title if page else '') }}" required placeholder="Page title"{{ ' aria-invalid="true" aria-describedby="title-error"' if errors and errors.title else '' }}>
             {% if errors and errors.title %}
                 <span class="field-error" id="title-error" role="alert">{{ errors.title }}</span>
             {% endif %}
@@ -28,16 +28,16 @@
         <div class="form-group">
             <label for="slug">Slug</label>
             <span id="slug-hint" class="label-hint">Leave empty to auto-generate from title</span>
-            <input type="text" id="slug" name="slug" value="{{ page.slug if page else '' }}" placeholder="/page/your-slug" aria-describedby="slug-hint{{ '-error' if errors and errors.slug else '' }}">
+            <input type="text" id="slug" name="slug" value="{{ request.form.get('slug', page.slug if page else '') }}" placeholder="/page/your-slug" aria-describedby="slug-hint{{ '-error' if errors and errors.slug else '' }}">
             {% if errors and errors.slug %}
                 <span class="field-error" id="slug-error" role="alert">{{ errors.slug }}</span>
             {% endif %}
         </div>
 
-        {{ markdown_editor(value=page.body if page else '', label='Content', hint='Markdown formatting supported', placeholder='Write your page content in Markdown...', error=errors.body if errors and errors.body else None) }}
+        {{ markdown_editor(value=request.form.get('body', page.body if page else ''), label='Content', hint='Markdown formatting supported', placeholder='Write your page content in Markdown...', error=errors.body if errors and errors.body else None) }}
 
         <div class="form-group form-checkbox">
-            <input type="checkbox" id="published" name="published" {{ 'checked' if page and page.published }}>
+            <input type="checkbox" id="published" name="published" {{ 'checked' if request.form.get('published') == 'on' or (not request.form and page and page.published) }}>
             <label for="published">Published</label>
         </div>
 

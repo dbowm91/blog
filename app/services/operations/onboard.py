@@ -106,10 +106,36 @@ def apply_onboarding(
     )
 
 
+def _resume_input(metadata: Any, admin_password: str) -> OnboardingInput:
+    from dataclasses import fields as dataclass_fields
+
+    from app.onboarding.metadata import INPUT_EXCLUDED_FIELDS
+
+    allowed = {entry.name for entry in dataclass_fields(OnboardingInput)} - INPUT_EXCLUDED_FIELDS
+    values: dict[str, Any] = {}
+    if isinstance(metadata.inputs, dict):
+        for key, value in metadata.inputs.items():
+            if key in allowed:
+                values[key] = value
+    if metadata.mode:
+        values["mode"] = metadata.mode
+    if metadata.profile:
+        values["profile"] = metadata.profile
+    if metadata.admin_username:
+        values["admin_username"] = metadata.admin_username
+    if metadata.admin_email:
+        values["admin_email"] = metadata.admin_email
+    values["non_interactive"] = True
+    values["admin_password"] = admin_password
+    return OnboardingInput(**values)
+
+
 def resume_onboarding(
     data_path: Path | None = None,
+    admin_password: str = "",
 ) -> OnboardResumeResult:
-    from app.onboarding.metadata import load_metadata, is_complete
+    from app.onboarding.metadata import is_complete, load_metadata
+    from app.onboarding.secrets import read_env_file
 
     target = data_path or Path("data")
     metadata = load_metadata(target)
@@ -140,32 +166,33 @@ def resume_onboarding(
             completed=True,
         )
 
-    start_step = metadata.last_completed_step + 1
-    if start_step >= len(STEP_NAMES):
-        start_step = len(STEP_NAMES) - 1
+    config_path = Path(metadata.config_path) if metadata.config_path else None
+    resolved_data_path = Path(metadata.data_path) if metadata.data_path else target
+    if not admin_password and config_path is not None:
+        admin_password = read_env_file(config_path.parent / ".env").get("ADMIN_PASSWORD", "")
 
-    inp = OnboardingInput(
-        mode=metadata.mode,
-        profile=metadata.profile,
-        non_interactive=True,
+    inp = _resume_input(metadata, admin_password)
+    step_results = run_steps(
+        inp,
+        config_path=config_path,
+        data_path=resolved_data_path,
+        start_step=0,
     )
-
-    step_results = run_steps(inp, start_step=start_step)
 
     total = len(step_results)
     completed = sum(1 for r in step_results if r.ok)
 
     if step_results and not step_results[-1].ok:
+        failed_index = len(step_results) - 1
         failed_step = step_results[-1]
+        failed_name = STEP_NAMES[failed_index] if failed_index < len(STEP_NAMES) else ""
         return OnboardResumeResult(
             ok=False,
             code="onboard.resume.failed",
             summary=f"Resume failed at step: {failed_step.message}",
-            last_step=failed_step.message,
-            last_step_index=metadata.last_completed_step + 1,
-            stopped_at=STEP_NAMES[metadata.last_completed_step + 1]
-            if metadata.last_completed_step + 1 < len(STEP_NAMES)
-            else "",
+            last_step=failed_name,
+            last_step_index=failed_index,
+            stopped_at=failed_name,
             stopped_reason=failed_step.message,
             completed=False,
         )

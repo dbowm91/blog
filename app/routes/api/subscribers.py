@@ -4,11 +4,11 @@ from datetime import timedelta
 from typing import Any
 
 from flask import jsonify, request
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
-from app.models import Subscriber
+from app.models import NewsletterDelivery, Subscriber
 from app.utils import utc_now
 from app.validators import validate_email
 from app import limiter
@@ -139,6 +139,9 @@ def delete_subscriber(subscriber_id: int) -> Any:
     if not subscriber:
         return jsonify({"error": "Subscriber not found"}), 404
 
+    db.session.execute(
+        delete(NewsletterDelivery).where(NewsletterDelivery.subscriber_id == subscriber.id)
+    )
     db.session.delete(subscriber)
     try:
         db.session.commit()

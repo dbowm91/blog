@@ -26,11 +26,12 @@ export function initShortcuts() {
 
         // gd = Dashboard, gp = Posts, gs = Subscribers, gt = Tags
         if (vimKey === 'g') {
+            const adminRoutes = window.ADMIN_ROUTES || {};
             const routes = {
-                d: window.ADMIN_ROUTES.dashboard,
-                p: window.ADMIN_ROUTES.posts,
-                s: window.ADMIN_ROUTES.subscribers,
-                t: window.ADMIN_ROUTES.tags,
+                d: adminRoutes.dashboard,
+                p: adminRoutes.posts,
+                s: adminRoutes.subscribers,
+                t: adminRoutes.tags,
             };
             if (routes[e.key]) {
                 window.location.href = routes[e.key];
@@ -49,7 +50,10 @@ export function initShortcuts() {
 
         // Ctrl/Cmd+S: Save draft
         if (mod && e.key === 's' && !isInput) {
-            const saveBtn = document.querySelector('button[name="action"][value="save"]');
+            const editorForm = document.querySelector('.editor-form');
+            const saveBtn = editorForm
+                ? editorForm.querySelector('button[type="submit"]:not([formaction])')
+                : document.querySelector('button[name="action"][value="save"]');
             if (saveBtn) {
                 e.preventDefault();
                 saveBtn.click();
@@ -58,10 +62,21 @@ export function initShortcuts() {
 
         // Ctrl/Cmd+Enter: Publish
         if (mod && e.key === 'Enter' && !isInput) {
-            const publishBtn = document.querySelector('button[name="action"][value="publish"]');
-            if (publishBtn) {
-                e.preventDefault();
-                publishBtn.click();
+            const editorForm = document.querySelector('.editor-form');
+            if (editorForm) {
+                const published = editorForm.querySelector('input[name="published"][type="checkbox"]');
+                const saveBtn = editorForm.querySelector('button[type="submit"]:not([formaction])');
+                if (published && saveBtn) {
+                    e.preventDefault();
+                    published.checked = true;
+                    saveBtn.click();
+                }
+            } else {
+                const publishBtn = document.querySelector('button[name="action"][value="publish"]');
+                if (publishBtn) {
+                    e.preventDefault();
+                    publishBtn.click();
+                }
             }
         }
 
