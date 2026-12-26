@@ -212,6 +212,78 @@ class TestPagesAPI:
         deleted = db.session.get(Page, page_id)
         assert deleted is None
 
+    def test_unpublishing_the_homepage_page_resets_the_homepage(self, client, db, admin_user):
+        from app.models import Page, SiteSettings
+
+        page = Page(title="Home", slug="home", body="Content", published=True)
+        db.session.add(page)
+        db.session.flush()
+        db.session.add(SiteSettings(homepage_kind="page", homepage_target_id=page.id))
+        db.session.commit()
+
+        response = client.put(
+            f"/api/pages/{page.id}",
+            headers={"X-API-Key": "test-api-key-12345"},
+            json={"published": False},
+        )
+
+        assert response.status_code == 200
+        db.session.expire_all()
+        settings = db.session.execute(db.select(SiteSettings)).scalar_one()
+        assert settings.homepage_kind == "blog"
+        assert settings.homepage_target_id is None
+
+    def test_deleting_the_homepage_page_resets_the_homepage(self, client, db, admin_user):
+        from app.models import Page, SiteSettings
+
+        page = Page(title="Home", slug="home", body="Content", published=True)
+        db.session.add(page)
+        db.session.flush()
+        db.session.add(SiteSettings(homepage_kind="page", homepage_target_id=page.id))
+        db.session.commit()
+
+        response = client.delete(
+            f"/api/pages/{page.id}",
+            headers={"X-API-Key": "test-api-key-12345"},
+        )
+
+        assert response.status_code == 200
+        db.session.expire_all()
+        settings = db.session.execute(db.select(SiteSettings)).scalar_one()
+        assert settings.homepage_kind == "blog"
+        assert settings.homepage_target_id is None
+
+    def test_changes_to_another_page_leave_the_homepage_target(self, client, db, admin_user):
+        from app.models import Page, SiteSettings
+
+        home = Page(title="Home", slug="home", body="Content", published=True)
+        other = Page(title="Other", slug="other", body="Content", published=True)
+        db.session.add_all([home, other])
+        db.session.flush()
+        db.session.add(SiteSettings(homepage_kind="page", homepage_target_id=home.id))
+        db.session.commit()
+
+        unpublish = client.put(
+            f"/api/pages/{other.id}",
+            headers={"X-API-Key": "test-api-key-12345"},
+            json={"published": False},
+        )
+        assert unpublish.status_code == 200
+        db.session.expire_all()
+        settings = db.session.execute(db.select(SiteSettings)).scalar_one()
+        assert settings.homepage_kind == "page"
+        assert settings.homepage_target_id == home.id
+
+        delete = client.delete(
+            f"/api/pages/{other.id}",
+            headers={"X-API-Key": "test-api-key-12345"},
+        )
+        assert delete.status_code == 200
+        db.session.expire_all()
+        settings = db.session.execute(db.select(SiteSettings)).scalar_one()
+        assert settings.homepage_kind == "page"
+        assert settings.homepage_target_id == home.id
+
 
 class TestSeriesAPI:
     """Tests for Series API endpoints."""

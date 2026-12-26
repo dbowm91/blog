@@ -2,11 +2,27 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
+from typing import Any
 
 
 METADATA_VERSION = 1
+
+INPUT_SECRET_FIELDS = frozenset(
+    {"admin_password", "smtp_password", "s3_access_key", "s3_secret_key"}
+)
+INPUT_TRANSIENT_FIELDS = frozenset({"dry_run", "non_interactive", "accept_defaults"})
+INPUT_EXCLUDED_FIELDS = INPUT_SECRET_FIELDS | INPUT_TRANSIENT_FIELDS
+
+
+def input_snapshot(inp: Any) -> dict[str, Any]:
+    """Return the non-secret onboarding answers stored for a later resume."""
+    return {
+        entry.name: getattr(inp, entry.name)
+        for entry in fields(inp)
+        if entry.name not in INPUT_EXCLUDED_FIELDS
+    }
 
 
 @dataclass(frozen=True)
@@ -24,6 +40,7 @@ class OnboardingMetadata:
     last_completed_step: int = -1
     stopped_at: str = ""
     stopped_reason: str = ""
+    inputs: dict[str, Any] = field(default_factory=dict)
 
 
 def load_metadata(data_path: Path) -> OnboardingMetadata | None:
@@ -49,6 +66,7 @@ def load_metadata(data_path: Path) -> OnboardingMetadata | None:
             last_completed_step=data.get("last_completed_step", -1),
             stopped_at=data.get("stopped_at", ""),
             stopped_reason=data.get("stopped_reason", ""),
+            inputs=data.get("inputs") if isinstance(data.get("inputs"), dict) else {},
         )
     except (OSError, json.JSONDecodeError, KeyError):
         return None

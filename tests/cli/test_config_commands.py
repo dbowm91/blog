@@ -20,6 +20,21 @@ def runner():
     return CliRunner(env=_TEST_ENV)
 
 
+@pytest.fixture
+def isolated_config_environment(monkeypatch, tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    for name in ("DEVLOG_CONFIG", "DEVLOG_CONFIG_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("devlog_cli.context._system_install_detected", lambda: False)
+    monkeypatch.chdir(work)
+    return tmp_path
+
+
 def _write_config(path: Path, content: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content)
@@ -698,12 +713,70 @@ class TestConfigMigrate:
         assert migrated["newsletter"]["max_retry_attempts"] == 5
         assert list(tmp_path.glob("config.toml.backup.*"))
 
-    def test_migrate_no_config_specified(self, runner, tmp_path):
+    def test_migrate_no_config_specified(self, runner, isolated_config_environment):
         result = runner.invoke(
             main,
             ["config", "migrate"],
         )
         assert result.exit_code != 0
+
+    def test_migrate_missing_config_reports_structured_failure(
+        self, runner, isolated_config_environment
+    ):
+        result = runner.invoke(main, ["--json", "config", "migrate"])
+
+        assert result.exit_code != 0
+        data = json.loads(result.output)
+        assert data["ok"] is False
+        assert data["code"] == "config.migrate.no_config"
+
+    def test_migrate_uses_resolved_default_config_path(self, runner, isolated_config_environment):
+        import tomllib
+
+        from app.config.model import CONFIG_VERSION
+
+        root = isolated_config_environment
+        config_file = _write_config(
+            root / "xdg" / "devlog" / "config.toml",
+            _minimal_toml().replace("config_version = 1\n", ""),
+        )
+
+        result = runner.invoke(main, ["--json", "config", "migrate"])
+
+        assert result.exit_code == 0, result.output
+        data = json.loads(result.output)
+        assert data["ok"] is True
+        assert data["code"] == "config.migrate.ok"
+        assert data["details"]["path"] == str(config_file)
+        migrated = tomllib.loads(config_file.read_text())
+        assert migrated["config_version"] == CONFIG_VERSION
+        assert list(config_file.parent.glob("config.toml.backup.*"))
+
+    def test_migrate_explicit_config_wins_over_default_path(
+        self, runner, isolated_config_environment
+    ):
+        import tomllib
+
+        from app.config.model import CONFIG_VERSION
+
+        root = isolated_config_environment
+        toml = _minimal_toml().replace("config_version = 1\n", "")
+        default_file = _write_config(root / "xdg" / "devlog" / "config.toml", toml)
+        explicit_file = _write_config(root / "explicit.toml", toml)
+
+        result = runner.invoke(
+            main,
+            ["--json", "config", "migrate", "--config", str(explicit_file)],
+        )
+
+        assert result.exit_code == 0, result.output
+        data = json.loads(result.output)
+        assert data["ok"] is True
+        assert data["code"] == "config.migrate.ok"
+        assert data["details"]["path"] == str(explicit_file)
+        migrated = tomllib.loads(explicit_file.read_text())
+        assert migrated["config_version"] == CONFIG_VERSION
+        assert "config_version" not in tomllib.loads(default_file.read_text())
 
     def test_migrate_config_not_found(self, runner, tmp_path):
         result = runner.invoke(

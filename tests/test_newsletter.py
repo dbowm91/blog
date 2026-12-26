@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import patch, MagicMock
 from sqlalchemy import select
 from app.models import NewsletterDelivery, Post, Subscriber
@@ -408,3 +409,113 @@ def test_bulk_delete_subscribers_removes_delivery_rows(authenticated_client, db,
     assert db.session.get(Subscriber, kept_id) is not None
     remaining = db.session.execute(select(NewsletterDelivery)).scalars().all()
     assert [(row.post_id, row.subscriber_id) for row in remaining] == [(post_id, kept_id)]
+
+
+def test_api_delete_subscriber_removes_delivery_rows(client, db, sample_post, sample_subscriber):
+    post_id = sample_post.id
+    sub_id = sample_subscriber.id
+    db.session.add(NewsletterDelivery(post_id=post_id, subscriber_id=sub_id))
+    db.session.commit()
+
+    response = client.delete(
+        f"/api/subscribers/{sub_id}",
+        headers={"X-API-Key": "test-api-key-12345"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["message"] == "Subscriber deleted successfully"
+    db.session.expire_all()
+    assert db.session.get(Subscriber, sub_id) is None
+    rows = (
+        db.session.execute(select(NewsletterDelivery).filter_by(subscriber_id=sub_id))
+        .scalars()
+        .all()
+    )
+    assert rows == []
+
+
+def test_api_delete_missing_subscriber_is_still_404(client, db):
+    response = client.delete(
+        "/api/subscribers/9999",
+        headers={"X-API-Key": "test-api-key-12345"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_confirm_expired_token_removes_subscriber_and_deliveries(client, db, sample_post):
+    sub = Subscriber(
+        email="expired-confirm@example.com",
+        confirmed=False,
+        token="expired-confirm-token",
+        expires_at=utc_now() - timedelta(hours=1),
+    )
+    db.session.add(sub)
+    db.session.commit()
+    sub_id = sub.id
+    db.session.add(NewsletterDelivery(post_id=sample_post.id, subscriber_id=sub_id))
+    db.session.commit()
+
+    response = client.get("/confirm/expired-confirm-token", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"This confirmation link has expired" in response.data
+    db.session.expire_all()
+    assert db.session.get(Subscriber, sub_id) is None
+    rows = (
+        db.session.execute(select(NewsletterDelivery).filter_by(subscriber_id=sub_id))
+        .scalars()
+        .all()
+    )
+    assert rows == []
+
+
+def test_subscribe_resubscribe_race_removes_expired_subscriber_and_deliveries(
+    client, db, sample_post, monkeypatch
+):
+    old_sub = Subscriber(
+        email="race@example.com",
+        confirmed=False,
+        token="old-race-token",
+        expires_at=utc_now() - timedelta(hours=1),
+    )
+    db.session.add(old_sub)
+    db.session.commit()
+    old_id = old_sub.id
+    old_token = old_sub.token
+    db.session.add(NewsletterDelivery(post_id=sample_post.id, subscriber_id=old_id))
+    db.session.commit()
+
+    real_execute = db.session.execute
+    state = {"skipped": False}
+
+    class _MissingResult:
+        def scalar_one_or_none(self):
+            return None
+
+    def skip_first_subscriber_lookup(statement, *args, **kwargs):
+        descriptions = getattr(statement, "column_descriptions", ()) or ()
+        entities = [item.get("entity") for item in descriptions if isinstance(item, dict)]
+        if not state["skipped"] and Subscriber in entities:
+            state["skipped"] = True
+            return _MissingResult()
+        return real_execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(db.session, "execute", skip_first_subscriber_lookup)
+
+    with patch("app.routes.public.subscribe.send_confirmation_task"):
+        response = client.post(
+            "/subscribe", data={"email": "race@example.com"}, follow_redirects=True
+        )
+
+    assert response.status_code == 200
+    assert state["skipped"] is True
+    db.session.expire_all()
+    remaining = (
+        db.session.execute(select(Subscriber).filter_by(email="race@example.com")).scalars().all()
+    )
+    assert len(remaining) == 1
+    assert remaining[0].token != old_token
+    assert remaining[0].confirmed is False
+    deliveries = db.session.execute(select(NewsletterDelivery)).scalars().all()
+    assert deliveries == []

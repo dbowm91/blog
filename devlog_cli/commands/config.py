@@ -871,7 +871,8 @@ def config_init(ctx: click.Context, profile: str, force: bool, output_path: Path
 @click.pass_context
 def config_migrate(ctx: click.Context, dry_run: bool, config_path: Path | None) -> None:
     cli_ctx: CliContext = ctx.obj
-    config_path = config_path or cli_ctx.config_path
+    resolved_config_path, _ = cli_ctx.selected_paths()
+    config_path = config_path or resolved_config_path
 
     if config_path is None:
         r = Result.failure(

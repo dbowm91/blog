@@ -118,6 +118,17 @@ def _subtree_ids(comment: Comment) -> set[int]:
     return seen
 
 
+def _parse_selected_ids(values: list[str]) -> list[int]:
+    """Parse submitted row ids, skipping values that are not integers."""
+    selected: list[int] = []
+    for value in values:
+        try:
+            selected.append(int(value))
+        except (TypeError, ValueError):
+            continue
+    return selected
+
+
 def _listed_ids(values: list[int] | set[int], limit: int = 15) -> str:
     """Format a bounded list of row ids for an audit detail string."""
     ordered = sorted(values)
@@ -308,7 +319,7 @@ def bulk_comments() -> Any:
         flash("Choose one of the available actions.", "error")
         return _back_to_list()
 
-    selected = [int(value) for value in request.form.getlist("comment_ids") if str(value).isdigit()]
+    selected = _parse_selected_ids(request.form.getlist("comment_ids"))
     if not selected:
         flash("Select at least one comment.", "error")
         return _back_to_list()
@@ -520,7 +531,7 @@ def delete_comment_rule(rule_id: int) -> Any:
 @admin_required
 def delete_comment_rules() -> Any:
     """Delete the rules selected in the list."""
-    selected = [int(value) for value in request.form.getlist("rule_ids") if str(value).isdigit()]
+    selected = _parse_selected_ids(request.form.getlist("rule_ids"))
     if not selected:
         flash("Select at least one rule.", "error")
         return redirect(url_for("admin.comment_rules"))

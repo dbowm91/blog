@@ -473,7 +473,7 @@ def register_editor_routes(admin):
         if request.content_length and request.content_length > 1024 * 1024:
             return jsonify({"error": "payload too large"}), 413
         data = request.get_json(silent=True)
-        if not data or "text" not in data:
+        if not isinstance(data, dict) or not isinstance(data.get("text"), str):
             return jsonify({"error": "invalid"}), 400
 
         clean = render_markdown(data["text"])

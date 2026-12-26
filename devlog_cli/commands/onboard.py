@@ -179,16 +179,21 @@ def _handle_onboard_run(
 def _handle_onboard_resume(
     ctx: click.Context,
     data_path: str | None,
+    admin_password_file: str | None,
     json_mode: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
     effective_json = json_mode or cli_ctx.json_mode
 
+    admin_password = ""
+    if admin_password_file:
+        admin_password = _read_password_from_file(admin_password_file)
+
     resolved_data = Path(data_path) if data_path else None
 
     from app.services.operations.onboard import resume_onboarding
 
-    result = resume_onboarding(data_path=resolved_data)
+    result = resume_onboarding(data_path=resolved_data, admin_password=admin_password)
 
     details: dict[str, Any] = {
         "last_step": result.last_step,
@@ -346,12 +351,19 @@ def register_onboard_commands(onboard_group: click.Group) -> None:
         default=None,
         help="Path to data directory with onboarding metadata.",
     )
+    @click.option(
+        "--admin-password-file",
+        type=click.Path(exists=True),
+        default=None,
+        help="Read admin password from file (non-interactive).",
+    )
     @click.option("--json", "json_mode", is_flag=True, default=False, help="Output in JSON format.")
     @click.pass_context
     def onboard_resume(
         ctx: click.Context,
         data_path: str | None,
+        admin_password_file: str | None,
         json_mode: bool,
     ) -> None:
         """Resume interrupted onboarding from last completed step."""
-        _handle_onboard_resume(ctx, data_path, json_mode)
+        _handle_onboard_resume(ctx, data_path, admin_password_file, json_mode)

@@ -9,6 +9,7 @@ no matter how large the file is.
 
 from __future__ import annotations
 
+import json
 import os
 
 import pytest
@@ -138,6 +139,36 @@ def test_init_rejects_empty_uploads(authenticated_client, upload_folder):
     response = _start(authenticated_client, 0)
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "payload", [[], "text", 42, True], ids=["array", "string", "number", "boolean"]
+)
+def test_init_rejects_non_object_json(authenticated_client, upload_folder, payload):
+    response = authenticated_client.post(
+        "/admin/media/chunked/init",
+        data=json.dumps(payload),
+        content_type="application/json",
+    )
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert isinstance(body, dict)
+    assert body.get("error")
+
+
+def test_init_empty_object_stays_a_validation_error(authenticated_client, upload_folder):
+    response = authenticated_client.post("/admin/media/chunked/init", json={})
+
+    assert response.status_code == 400
+    assert response.get_json().get("error")
+
+
+def test_init_missing_body_stays_a_validation_error(authenticated_client, upload_folder):
+    response = authenticated_client.post("/admin/media/chunked/init")
+
+    assert response.status_code == 400
+    assert response.get_json().get("error")
 
 
 def test_full_roundtrip_reassembles_exact_bytes(authenticated_client, upload_folder):

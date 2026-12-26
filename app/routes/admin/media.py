@@ -197,7 +197,11 @@ def upload_media() -> ResponseReturnValue:
 @admin.route("/media/chunked/init", methods=["POST"])
 @author_required
 def chunked_init() -> ResponseReturnValue:
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if data is None:
+        data = {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON body."}), 400
     session, error = chunked_uploads.create_session(
         data.get("filename", ""),
         data.get("size", 0),

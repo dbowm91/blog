@@ -471,6 +471,18 @@ def test_bulk_refuses_an_unknown_action(authenticated_client, db, sample_post):
     assert b"Choose one of the available actions" in response.data
 
 
+def test_bulk_comment_action_skips_a_unicode_digit_id(authenticated_client, db, sample_post):
+    comment = _comment(db, sample_post, content="valid selection")
+    comment_id = comment.id
+    response = authenticated_client.post(
+        "/admin/comments/bulk",
+        data={"action": "approve", "comment_ids": ["\u00b2", str(comment_id)]},
+    )
+    assert response.status_code == 302
+    db.session.expire_all()
+    assert db.session.get(Comment, comment_id).approved is True
+
+
 def test_moderation_is_written_to_the_audit_log(authenticated_client, db, sample_post):
     comment = _comment(db, sample_post)
     authenticated_client.post(f"/admin/comments/{comment.id}/approve", follow_redirects=True)
@@ -572,6 +584,18 @@ def test_selected_rules_are_deleted_together(authenticated_client, db):
     ).scalar_one()
     assert f"#{first.id}" in entry.details
     assert f"#{second.id}" in entry.details
+
+
+def test_bulk_rule_delete_skips_a_unicode_digit_id(authenticated_client, db):
+    rule = _rule(db, "casino")
+    rule_id = rule.id
+    response = authenticated_client.post(
+        "/admin/comments/rules/delete-bulk",
+        data={"rule_ids": ["\u00b2", str(rule_id)]},
+    )
+    assert response.status_code == 302
+    db.session.expire_all()
+    assert db.session.get(CommentRule, rule_id) is None
 
 
 def test_bulk_rule_delete_without_a_selection_explains(authenticated_client):

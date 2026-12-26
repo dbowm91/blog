@@ -224,6 +224,7 @@ The admin check opens the SQLite file directly and runs `SELECT COUNT(*) FROM us
 | `config_path` / `data_path` | where the run wrote |
 | `managed_paths` | the config file, the env file, the data directory and the backup directory |
 | `admin_username` | the administrator that was requested |
+| `inputs` | the non-secret answers saved so a resume can restore the run (passwords, SMTP password and S3 credentials are excluded) |
 | `last_completed_step` | index of the last successful step (`-1` when none) |
 | `stopped_at` / `stopped_reason` | the failing step name and its message |
 
@@ -231,15 +232,16 @@ The admin check opens the SQLite file directly and runs `SELECT COUNT(*) FROM us
 
 ### Resume
 
-`_save_progress()` is called after every successful step, so the metadata file always reflects the furthest point reached. When a step fails, the pipeline calls `_save_progress(ctx, i, stopped_at=..., stopped_reason=...)` before compensating.
+`_save_progress()` is called after every successful step, so the metadata file always reflects the furthest point reached and stores a snapshot of the non-secret answers (`inputs`). When a step fails, the pipeline calls `_save_progress(ctx, i - 1, stopped_at=<failed step>, stopped_reason=<message>)` before compensating, so `last_completed_step` stays the last successful step and `stopped_at`/`stopped_reason` name the failure.
 
-`resume_onboarding(data_path)` in `app/services/operations/onboard.py`:
+`resume_onboarding(data_path, admin_password="")` in `app/services/operations/onboard.py`:
 
 1. Reads the metadata from `data_path or Path("data")`. If there is none, it returns `onboard.resume.no_metadata`.
 2. If `is_complete(metadata)` is true, it returns `onboard.resume.complete` and does nothing.
-3. Otherwise it sets `start_step = metadata.last_completed_step + 1` and calls `run_steps(inp, start_step=start_step)`. Steps before `start_step` return `StepResult(ok=True, message="Skipped (resume from step N)")`.
+3. Rebuilds the `OnboardingInput` from the saved non-secret answers, falling back to the metadata `mode`, `profile`, `admin_username` and `admin_email` for records written before `inputs` existed, and forces `non_interactive=True`. The admin password comes from the `admin_password` argument (the CLI's `--admin-password-file`) or from `ADMIN_PASSWORD` in the env file recorded by `config_path`; secrets are never stored in the metadata JSON.
+4. Calls `run_steps(inp, config_path=<recorded config path>, data_path=<recorded data path>, start_step=0)`. Because compensation removes files and directories created before the failure, the whole pipeline replays against the original paths with the restored answers; steps that already wrote to the database (migrations, admin creation) are idempotent or skip when the installation state shows the work is done.
 
-The result codes are `onboard.resume.no_metadata`, `onboard.resume.complete`, `onboard.resume.failed` and `onboard.resumed`.
+The result codes are `onboard.resume.no_metadata`, `onboard.resume.complete`, `onboard.resume.failed` and `onboard.resumed`. A replayed failure reports the failing step name as both `last_step` and `stopped_at`.
 
 ## The Planner
 
@@ -266,7 +268,7 @@ The plan covers the config file, the env file, the data directory, the backup di
 | `devlog onboard detect` | `detect_installation()` | none — `state.detect_installation()` only |
 | `devlog onboard plan` | `generate_plan(inp)` | none — `planner.generate_plan()` only |
 | `devlog onboard run` | `apply_onboarding(input_dict)` | the full pipeline via `run_steps()` |
-| `devlog onboard resume` | `resume_onboarding(data_path)` | from `metadata.last_completed_step + 1` |
+| `devlog onboard resume` | `resume_onboarding(data_path, admin_password)` | the full pipeline replay with the saved answers and recorded paths |
 
 Options:
 
@@ -275,7 +277,7 @@ Options:
 | `detect` | none |
 | `plan` | `--mode {native,docker}`, `--scope {system,user}`, `--profile {development,native-production,docker-production,minimal,full}`, `--json` |
 | `run` | `--mode`, `--scope`, `--profile`, `--non-interactive`, `--dry-run`, `--accept-defaults`, `--site-url`, `--admin-username`, `--admin-password-file`, `--json` |
-| `resume` | `--data-path`, `--json` |
+| `resume` | `--data-path`, `--admin-password-file`, `--json` |
 
 Behaviour worth knowing at the CLI boundary:
 
@@ -308,9 +310,9 @@ Findings below were verified against the source. They are recorded, not fixed.
 
 `step_resolve_paths()` calls `mkdir(parents=True, exist_ok=True)` on the config directory and the data directory without consulting `ctx.dry_run`, and `step_collect_inputs()` still prompts. Only the seven mutating steps check the flag. A dry run therefore leaves two empty directories behind.
 
-### Resume does not restore the failed run's context
+### Resume secrets are not persisted in metadata
 
-`resume_onboarding()` rebuilds the input as `OnboardingInput(mode=metadata.mode, profile=metadata.profile, non_interactive=True)` — no admin password, no scope, no paths — and calls `run_steps(inp, start_step=...)` without `config_path` or `data_path`. `run_steps()` starts from a fresh `StepContext` whose defaults are `config_dir=Path(".")`, `data_dir=Path("data")` and `env_file=Path(".env")`. Because the skipped steps do not run again, `ctx.config`, `ctx.secrets` and `ctx.state` are empty, and the resumed run targets the working directory rather than the paths the original run used. `resume_onboarding()` also looks for the metadata in `data_path or Path("data")` rather than in the recorded `metadata.data_path`.
+`resume_onboarding()` restores the non-secret answers and paths from the metadata, but the admin password, SMTP password and S3 credentials are never written to the metadata JSON. When compensation removed the env file created by the failed run, the operator must supply the admin password again with `--admin-password-file` (or have it in an existing env file); generated secrets such as `SECRET_KEY` are recreated on replay.
 
 ### The pipeline's paths and the application's paths are resolved independently
 

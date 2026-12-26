@@ -31,27 +31,28 @@
 
         <div class="form-group">
             <label for="title">Title</label>
-            <input type="text" id="title" name="title" value="{{ project.title if project else '' }}" required placeholder="Project title">
+            <input type="text" id="title" name="title" value="{{ request.form.get('title', project.title if project else '') }}" required placeholder="Project title">
         </div>
 
         <div class="form-group">
             <label for="slug">Slug</label>
             <span id="slug-hint" class="label-hint">Leave empty to auto-generate from title</span>
-            <input type="text" id="slug" name="slug" value="{{ project.slug if project else '' }}" placeholder="your-project" aria-describedby="slug-hint">
+            <input type="text" id="slug" name="slug" value="{{ request.form.get('slug', project.slug if project else '') }}" placeholder="your-project" aria-describedby="slug-hint">
         </div>
 
         <div class="form-group">
             <label for="summary">Summary</label>
             <span id="summary-hint" class="label-hint">Short plain text shown on the project directory card</span>
-            <input type="text" id="summary" name="summary" value="{{ project.summary if project else '' }}" maxlength="500" placeholder="One line about this project" aria-describedby="summary-hint">
+            <input type="text" id="summary" name="summary" value="{{ request.form.get('summary', project.summary if project else '') }}" maxlength="500" placeholder="One line about this project" aria-describedby="summary-hint">
         </div>
 
         <div class="form-group">
             <label for="landing_style">Landing layout</label>
             <span id="landing-style-hint" class="label-hint">The preset structure of the landing page. This is a layout name, not a theme.</span>
+            {% set selected_landing_style = request.form.get('landing_style', project.landing_style if project else 'minimal') %}
             <select id="landing_style" name="landing_style" aria-describedby="landing-style-hint">
                 {% for style in landing_styles %}
-                <option value="{{ style }}"{% if project and project.landing_style == style %} selected{% elif not project and style == 'minimal' %} selected{% endif %}>{{ landing_style_labels.get(style, style) }}</option>
+                <option value="{{ style }}"{% if selected_landing_style == style %} selected{% endif %}>{{ landing_style_labels.get(style, style) }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -59,9 +60,10 @@
         <div class="form-group">
             <label for="status">Status</label>
             <span id="status-hint" class="label-hint">How settled the project is. This is not the same as whether it is published.</span>
+            {% set selected_status = request.form.get('status', project.status if project else 'beta') %}
             <select id="status" name="status" aria-describedby="status-hint">
                 {% for key, label in project_statuses.items() %}
-                <option value="{{ key }}"{% if project and project.status == key %} selected{% elif not project and key == 'beta' %} selected{% endif %}>{{ label }}</option>
+                <option value="{{ key }}"{% if selected_status == key %} selected{% endif %}>{{ label }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -69,22 +71,23 @@
         <div class="form-group">
             <label for="version">Version</label>
             <span id="version-hint" class="label-hint">Optional. The release the project is on, if it has cut one.</span>
-            <input type="text" id="version" name="version" value="{{ project.version if project else '' }}" maxlength="32" placeholder="v1.0.0" aria-describedby="version-hint">
+            <input type="text" id="version" name="version" value="{{ request.form.get('version', project.version if project and project.version else '') }}" maxlength="32" placeholder="v1.0.0" aria-describedby="version-hint">
         </div>
 
         <div class="form-group">
             <label for="repo_url">Repository URL</label>
             <span id="repo-url-hint" class="label-hint">Optional. An https link to the source repository. Leave empty for a manually written project.</span>
-            <input type="url" id="repo_url" name="repo_url" value="{{ project.repo_url if project and project.repo_url else '' }}" placeholder="https://github.com/owner/repository" aria-describedby="repo-url-hint">
+            <input type="url" id="repo_url" name="repo_url" value="{{ request.form.get('repo_url', project.repo_url if project and project.repo_url else '') }}" placeholder="https://github.com/owner/repository" aria-describedby="repo-url-hint">
         </div>
 
         <div class="form-group">
             <label for="theme_dark_name">Dark theme</label>
             <span id="theme-dark-hint" class="label-hint">Optional. Scopes a theme to this page only. Leave on "Inherit" to use the site theme.</span>
+            {% set selected_theme_dark = request.form.get('theme_dark_name', project.theme_dark_name if project and project.theme_dark_name else '') %}
             <select id="theme_dark_name" name="theme_dark_name" aria-describedby="theme-dark-hint">
-                <option value="">Inherit the site theme</option>
+                <option value=""{% if not selected_theme_dark %} selected{% endif %}>Inherit the site theme</option>
                 {% for theme in themes %}
-                <option value="{{ theme.canonical_name }}"{% if project and project.theme_dark_name == theme.canonical_name %} selected{% endif %}>{{ theme.display_name }}</option>
+                <option value="{{ theme.canonical_name }}"{% if selected_theme_dark == theme.canonical_name %} selected{% endif %}>{{ theme.display_name }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -92,10 +95,11 @@
         <div class="form-group">
             <label for="theme_light_name">Light theme</label>
             <span id="theme-light-hint" class="label-hint">Optional. Scopes a theme to this page only. Leave on "Inherit" to use the site theme.</span>
+            {% set selected_theme_light = request.form.get('theme_light_name', project.theme_light_name if project and project.theme_light_name else '') %}
             <select id="theme_light_name" name="theme_light_name" aria-describedby="theme-light-hint">
-                <option value="">Inherit the site theme</option>
+                <option value=""{% if not selected_theme_light %} selected{% endif %}>Inherit the site theme</option>
                 {% for theme in themes %}
-                <option value="{{ theme.canonical_name }}"{% if project and project.theme_light_name == theme.canonical_name %} selected{% endif %}>{{ theme.display_name }}</option>
+                <option value="{{ theme.canonical_name }}"{% if selected_theme_light == theme.canonical_name %} selected{% endif %}>{{ theme.display_name }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -103,7 +107,7 @@
         <div class="form-group">
             <label for="hero_image">Hero image</label>
             <span id="hero-image-hint" class="label-hint">Optional. The key of an image already uploaded in Media, or upload a new file below.</span>
-            <input type="text" id="hero_image" name="hero_image" value="{{ project.hero_image if project and project.hero_image else '' }}" placeholder="media key" aria-describedby="hero-image-hint">
+            <input type="text" id="hero_image" name="hero_image" value="{{ request.form.get('hero_image', project.hero_image if project and project.hero_image else '') }}" placeholder="media key" aria-describedby="hero-image-hint">
         </div>
 
         <div class="form-group">
@@ -114,13 +118,13 @@
         <div class="form-group">
             <label for="hero_image_alt">Hero image description</label>
             <span id="hero-image-alt-hint" class="label-hint">Describes the image for readers who cannot see it</span>
-            <input type="text" id="hero_image_alt" name="hero_image_alt" value="{{ project.hero_image_alt if project and project.hero_image_alt else '' }}" maxlength="256" aria-describedby="hero-image-alt-hint">
+            <input type="text" id="hero_image_alt" name="hero_image_alt" value="{{ request.form.get('hero_image_alt', project.hero_image_alt if project and project.hero_image_alt else '') }}" maxlength="256" aria-describedby="hero-image-alt-hint">
         </div>
 
         <div class="form-group">
             <label for="screenshots">Screenshots</label>
             <span id="screenshots-hint" class="label-hint">Optional. One media key per line, or upload files below. At most six.</span>
-            <textarea id="screenshots" name="screenshots" rows="4" placeholder="media key" aria-describedby="screenshots-hint">{% if project %}{% for key in project.screenshot_keys %}{{ key }}
+            <textarea id="screenshots" name="screenshots" rows="4" placeholder="media key" aria-describedby="screenshots-hint">{% if request.form %}{{ request.form.get('screenshots', '') }}{% elif project %}{% for key in project.screenshot_keys %}{{ key }}
 {% endfor %}{% endif %}</textarea>
         </div>
 
@@ -129,23 +133,23 @@
             <input type="file" id="screenshots_file" name="screenshots_file" accept="image/*" multiple>
         </div>
 
-        {{ markdown_editor(value=project.body if project else '', label='Content', hint='Markdown formatting supported', placeholder='Describe this project in Markdown...', error=None) }}
+        {{ markdown_editor(value=request.form.get('body', project.body if project else ''), label='Content', hint='Markdown formatting supported', placeholder='Describe this project in Markdown...', error=None) }}
 
         <div class="form-group">
             <label for="features">Features</label>
             <span id="features-hint" class="label-hint">Optional. One feature per line, written as <code>Title | Description</code>. At most six. The product layouts render these as a feature grid.</span>
-            <textarea id="features" name="features" rows="4" placeholder="Single-writer scheduler | One process owns the queue, the rest subscribe." aria-describedby="features-hint">{% if project %}{% for feature in project.feature_items %}{{ feature.title }}{% if feature.text %} | {{ feature.text }}{% endif %}
+            <textarea id="features" name="features" rows="4" placeholder="Single-writer scheduler | One process owns the queue, the rest subscribe." aria-describedby="features-hint">{% if request.form %}{{ request.form.get('features', '') }}{% elif project %}{% for feature in project.feature_items %}{{ feature.title }}{% if feature.text %} | {{ feature.text }}{% endif %}
 {% endfor %}{% endif %}</textarea>
         </div>
 
         <div class="form-group">
             <label for="sort_order">Sort order</label>
             <span id="sort-order-hint" class="label-hint">Lower numbers come first in the project directory</span>
-            <input type="number" id="sort_order" name="sort_order" value="{{ project.sort_order if project else 0 }}" step="1" aria-describedby="sort-order-hint">
+            <input type="number" id="sort_order" name="sort_order" value="{{ request.form.get('sort_order', project.sort_order if project else 0) }}" step="1" aria-describedby="sort-order-hint">
         </div>
 
         <div class="form-group form-checkbox">
-            <input type="checkbox" id="show_in_nav" name="show_in_nav" {{ 'checked' if project and project.show_in_nav }}>
+            <input type="checkbox" id="show_in_nav" name="show_in_nav" {{ 'checked' if request.form.get('show_in_nav') == 'on' or (not request.form and project and project.show_in_nav) }}>
             <label for="show_in_nav">Show this project in the site menu</label>
             <span class="label-hint">The site menu only shows projects when the Projects menu is switched on in Settings.</span>
         </div>
@@ -153,11 +157,11 @@
         <div class="form-group">
             <label for="nav_label">Menu label</label>
             <span id="nav-label-hint" class="label-hint">Optional. The label used in the site menu. The project title is used when this is empty.</span>
-            <input type="text" id="nav_label" name="nav_label" value="{{ project.nav_label if project and project.nav_label else '' }}" maxlength="120" aria-describedby="nav-label-hint">
+            <input type="text" id="nav_label" name="nav_label" value="{{ request.form.get('nav_label', project.nav_label if project and project.nav_label else '') }}" maxlength="120" aria-describedby="nav-label-hint">
         </div>
 
         <div class="form-group form-checkbox">
-            <input type="checkbox" id="published" name="published" {{ 'checked' if project and project.published }}>
+            <input type="checkbox" id="published" name="published" {{ 'checked' if request.form.get('published') == 'on' or (not request.form and project and project.published) }}>
             <label for="published">Published</label>
         </div>
 

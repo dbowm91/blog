@@ -696,3 +696,99 @@ class TestProjectMedia:
 
         assert response.status_code == 400
         assert "A project can carry at most 6 screenshots." in response.get_data(as_text=True)
+
+
+class TestProjectEditorFormRetention:
+    def test_new_project_validation_error_keeps_submitted_values(self, authenticated_client, db):
+        import re
+
+        response = authenticated_client.post(
+            "/admin/projects/new",
+            data={
+                "title": "Retained Project",
+                "slug": "retained-project",
+                "summary": "Retained summary",
+                "landing_style": "terminal",
+                "status": "stable",
+                "version": "v1.2.3",
+                "repo_url": "https://github.com/example/retained",
+                "hero_image_alt": "Retained hero alt",
+                "screenshots": "one.png",
+                "body": "Retained body text",
+                "features": "Retained feature | Retained description",
+                "sort_order": "not-a-number",
+                "show_in_nav": "on",
+                "nav_label": "Retained menu label",
+                "published": "on",
+            },
+        )
+
+        assert response.status_code == 400
+        html = response.get_data(as_text=True)
+        assert "The sort order must be a whole number." in html
+        assert 'value="Retained Project"' in html
+        assert 'value="retained-project"' in html
+        assert 'value="Retained summary"' in html
+        assert 'value="v1.2.3"' in html
+        assert 'value="https://github.com/example/retained"' in html
+        assert 'value="Retained hero alt"' in html
+        assert 'value="Retained menu label"' in html
+        assert 'value="not-a-number"' in html
+        assert ">Retained body text</textarea>" in html
+        assert ">one.png</textarea>" in html
+        assert ">Retained feature | Retained description</textarea>" in html
+        assert '<option value="terminal" selected>' in html
+        assert '<option value="stable" selected>' in html
+        for name in ("published", "show_in_nav"):
+            tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', html)
+            assert tag is not None
+            assert "checked" in tag.group(0)
+
+    def test_edit_project_validation_error_keeps_submitted_values(self, authenticated_client, db):
+        import re
+
+        project = _make_project(
+            db,
+            title="Original Project",
+            slug="original-project",
+            summary="Original summary",
+            body="Original body",
+        )
+
+        response = authenticated_client.post(
+            f"/admin/projects/edit/{project.id}",
+            data={
+                "title": "Updated Project",
+                "slug": "updated-project",
+                "summary": "Updated summary",
+                "landing_style": "product",
+                "status": "alpha",
+                "version": "v2.0.0",
+                "repo_url": "https://github.com/example/updated",
+                "hero_image_alt": "Updated hero alt",
+                "body": "Updated body",
+                "features": "Updated feature | Updated description",
+                "sort_order": "not-a-number",
+                "nav_label": "Updated menu label",
+                "published": "on",
+            },
+        )
+
+        assert response.status_code == 400
+        html = response.get_data(as_text=True)
+        assert 'value="Updated Project"' in html
+        assert 'value="updated-project"' in html
+        assert 'value="Updated summary"' in html
+        assert 'value="v2.0.0"' in html
+        assert 'value="https://github.com/example/updated"' in html
+        assert 'value="Updated hero alt"' in html
+        assert 'value="Updated menu label"' in html
+        assert ">Updated body</textarea>" in html
+        assert ">Updated feature | Updated description</textarea>" in html
+        assert '<option value="product" selected>' in html
+        assert '<option value="alpha" selected>' in html
+        published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+        assert published_input is not None
+        assert "checked" in published_input.group(0)
+        assert "Original body" not in html
+        assert 'value="Original summary"' not in html

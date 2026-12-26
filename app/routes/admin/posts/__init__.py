@@ -96,6 +96,7 @@ def dashboard() -> ResponseReturnValue:
         total_posts=metrics["total_posts"],
         total_shares=metrics["total_shares"],
         total_subscribers=metrics["total_subscribers"],
+        scheduled_posts_count=metrics["scheduled_posts_count"],
         trending=metrics["trending"],
         top_shares=metrics["top_shares"],
         daily_views=metrics["daily_views"],

@@ -991,6 +991,69 @@ class TestTheProjectsApi:
         assert scope_allows(["projects:*"], "projects:read") is True
         assert scope_allows(["admin:*"], "projects:write") is True
 
+    def test_unpublishing_the_homepage_project_resets_the_homepage(self, client, db, monkeypatch):
+        monkeypatch.setattr("app.routes.api.auth.API_KEY", "test-key")
+        project = _make_project(title="Alpha", slug="alpha")
+        settings = _settings_row()
+        settings.homepage_kind = "project"
+        settings.homepage_target_id = project.id
+        db.session.commit()
+
+        response = client.put(
+            f"/api/projects/{project.id}",
+            headers=self._headers(),
+            json={"published": False},
+        )
+
+        assert response.status_code == 200
+        db.session.expire_all()
+        settings = _settings_row()
+        assert settings.homepage_kind == "blog"
+        assert settings.homepage_target_id is None
+
+    def test_deleting_the_homepage_project_resets_the_homepage(self, client, db, monkeypatch):
+        monkeypatch.setattr("app.routes.api.auth.API_KEY", "test-key")
+        project = _make_project(title="Alpha", slug="alpha")
+        settings = _settings_row()
+        settings.homepage_kind = "project"
+        settings.homepage_target_id = project.id
+        db.session.commit()
+
+        response = client.delete(f"/api/projects/{project.id}", headers=self._headers())
+
+        assert response.status_code == 200
+        db.session.expire_all()
+        settings = _settings_row()
+        assert settings.homepage_kind == "blog"
+        assert settings.homepage_target_id is None
+
+    def test_changes_to_another_project_leave_the_homepage_target(self, client, db, monkeypatch):
+        monkeypatch.setattr("app.routes.api.auth.API_KEY", "test-key")
+        home = _make_project(title="Home", slug="home")
+        other = _make_project(title="Other", slug="other")
+        settings = _settings_row()
+        settings.homepage_kind = "project"
+        settings.homepage_target_id = home.id
+        db.session.commit()
+
+        unpublish = client.put(
+            f"/api/projects/{other.id}",
+            headers=self._headers(),
+            json={"published": False},
+        )
+        assert unpublish.status_code == 200
+        db.session.expire_all()
+        settings = _settings_row()
+        assert settings.homepage_kind == "project"
+        assert settings.homepage_target_id == home.id
+
+        delete = client.delete(f"/api/projects/{other.id}", headers=self._headers())
+        assert delete.status_code == 200
+        db.session.expire_all()
+        settings = _settings_row()
+        assert settings.homepage_kind == "project"
+        assert settings.homepage_target_id == home.id
+
 
 class TestTheNavigationModel:
     def test_the_default_upgrade_leaves_the_menu_alone(self, app, client, db):

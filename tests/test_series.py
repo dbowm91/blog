@@ -402,3 +402,74 @@ def test_series_posts_page_renders_with_a_missing_post(authenticated_client, db)
     body = response.get_data(as_text=True)
     assert "Orphan Series" in body
     assert "Missing post" in body
+
+
+def test_series_new_validation_error_keeps_submitted_values(authenticated_client, db):
+    """A rejected new series form keeps the submitted values visible."""
+    existing = Series(name="Existing Series", slug="existing-series")
+    db.session.add(existing)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        "/admin/series/new",
+        data={
+            "name": "Draft Series Name",
+            "slug": "existing-series",
+            "description": "Draft description text",
+        },
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "already exists" in html.lower()
+    assert 'value="Draft Series Name"' in html
+    assert 'value="existing-series"' in html
+    assert ">Draft description text</textarea>" in html
+
+
+def test_series_edit_validation_error_keeps_submitted_values(authenticated_client, db):
+    """A rejected series edit form shows the submitted values, not the stored ones."""
+    series = Series(
+        name="Original Series Name",
+        slug="original-series",
+        description="Original description text",
+    )
+    other = Series(name="Other Series", slug="other-series")
+    db.session.add_all([series, other])
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/series/{series.id}/edit",
+        data={
+            "name": "Edited Series Name",
+            "slug": "other-series",
+            "description": "Edited description text",
+        },
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "already exists" in html.lower()
+    assert 'value="Edited Series Name"' in html
+    assert 'value="other-series"' in html
+    assert ">Edited description text</textarea>" in html
+    assert "Original description text" not in html
+    assert 'value="Original Series Name"' not in html
+
+
+def test_series_new_missing_name_keeps_submitted_values(authenticated_client):
+    """An empty series name still retains the other submitted fields."""
+    response = authenticated_client.post(
+        "/admin/series/new",
+        data={
+            "name": "",
+            "slug": "wanted-slug",
+            "description": "Kept description",
+        },
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Series name is required." in html
+    assert 'value="wanted-slug"' in html
+    assert ">Kept description</textarea>" in html

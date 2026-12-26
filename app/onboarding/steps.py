@@ -811,7 +811,7 @@ def _save_progress(
 
     from datetime import datetime, timezone
 
-    from app.onboarding.metadata import OnboardingMetadata, save_metadata
+    from app.onboarding.metadata import OnboardingMetadata, input_snapshot, save_metadata
 
     inp = ctx.input
     now = datetime.now(timezone.utc).isoformat()
@@ -847,6 +847,7 @@ def _save_progress(
         last_completed_step=step_index,
         stopped_at=stopped_at,
         stopped_reason=stopped_reason,
+        inputs=input_snapshot(inp),
     )
 
     save_metadata(ctx.data_dir, metadata)
@@ -883,7 +884,7 @@ def run_steps(
 
         if not result.ok:
             step_name = STEP_NAMES[i] if i < len(STEP_NAMES) else step_fn.__name__
-            _save_progress(ctx, i, stopped_at=step_name, stopped_reason=result.message)
+            _save_progress(ctx, i - 1, stopped_at=step_name, stopped_reason=result.message)
             _compensate(ctx)
             break
 

@@ -279,7 +279,17 @@ vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 
 const { getModulesForPath, PUBLIC_MODULES, ROUTE_MODULES } = sandbox.__result;
-const paths = ['/admin/newsletter/preview', '/admin/new', '/admin/', '/admin/media', '/'];
+const paths = [
+  '/admin/newsletter/preview',
+  '/admin/new',
+  '/admin/',
+  '/admin/media',
+  '/',
+  '/admin/projects/new',
+  '/admin/projects/edit/12',
+  '/admin/projects/12/docs',
+  '/admin/projects/12/docs/4/edit',
+];
 const resolved = {};
 for (const p of paths) resolved[p] = getModulesForPath(p);
 console.log(JSON.stringify({ resolved, publicModules: PUBLIC_MODULES, routes: Object.keys(ROUTE_MODULES) }));
@@ -317,6 +327,140 @@ def test_route_prefix_matching_cannot_over_match(module_map):
 
     assert "./public/lightbox.js" in resolved["/"]
     assert "./shared/color-scheme.js" in resolved["/"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/admin/projects/new",
+        "/admin/projects/edit/12",
+        "/admin/projects/12/docs",
+        "/admin/projects/12/docs/4/edit",
+    ],
+)
+def test_project_editor_routes_include_the_editor_module(module_map, path):
+    modules = module_map["resolved"][path]
+
+    assert "./admin/editor.js" in modules
+    assert "./admin/shortcuts.js" in modules
+
+
+SHORTCUT_SCRIPT = """
+import { initShortcuts } from './admin/shortcuts.js';
+
+function runScenario(config) {
+    const listeners = {};
+    const makeButton = () => ({ clicked: false, click() { this.clicked = true; } });
+    const legacySave = makeButton();
+    const legacyPublish = makeButton();
+    const editorSave = makeButton();
+    const published = { checked: false };
+    const editorForm = config.editorForm ? {
+        querySelector(selector) {
+            if (selector === 'input[name="published"][type="checkbox"]') {
+                return config.publishControl ? published : null;
+            }
+            if (selector === 'button[type="submit"]:not([formaction])') {
+                return editorSave;
+            }
+            return null;
+        },
+    } : null;
+    globalThis.document = {
+        body: { classList: { contains: (name) => name === 'admin-body' } },
+        querySelector(selector) {
+            if (selector === '.editor-form') return editorForm;
+            if (selector === 'button[name="action"][value="save"]') return legacySave;
+            if (selector === 'button[name="action"][value="publish"]') return legacyPublish;
+            return null;
+        },
+        getElementById() { return null; },
+        addEventListener(name, callback) {
+            (listeners[name] = listeners[name] || []).push(callback);
+        },
+    };
+    globalThis.window = { location: { href: '' } };
+    if ('routes' in config) globalThis.window.ADMIN_ROUTES = config.routes;
+    globalThis.setTimeout = () => 0;
+    globalThis.clearTimeout = () => {};
+    initShortcuts();
+    const prevented = [];
+    const press = (key, mods = {}) => {
+        const event = {
+            key,
+            ctrlKey: !!mods.ctrl,
+            metaKey: !!mods.meta,
+            altKey: !!mods.alt,
+            shiftKey: !!mods.shift,
+            target: { tagName: 'BODY', isContentEditable: false },
+            preventDefault() { prevented.push(key); },
+        };
+        for (const callback of (listeners.keydown || []).slice()) callback(event);
+    };
+    let error = null;
+    try {
+        if (config.keys === 'goto') { press('g'); press('d'); }
+        if (config.keys === 'save') press('s', { ctrl: true });
+        if (config.keys === 'publish') press('Enter', { ctrl: true });
+    } catch (caught) {
+        error = String(caught && caught.message ? caught.message : caught);
+    }
+    return {
+        error,
+        href: globalThis.window.location.href,
+        prevented,
+        legacySave: legacySave.clicked,
+        legacyPublish: legacyPublish.clicked,
+        editorSave: editorSave.clicked,
+        published: published.checked,
+    };
+}
+
+const results = {
+    withoutRoutes: runScenario({ keys: 'goto', editorForm: false }),
+    withRoutes: runScenario({ keys: 'goto', editorForm: false, routes: { dashboard: '/admin/' } }),
+    editorSave: runScenario({ keys: 'save', editorForm: true }),
+    legacySave: runScenario({ keys: 'save', editorForm: false }),
+    editorPublish: runScenario({ keys: 'publish', editorForm: true, publishControl: true }),
+    editorPublishWithoutControl: runScenario({ keys: 'publish', editorForm: true, publishControl: false }),
+    legacyPublish: runScenario({ keys: 'publish', editorForm: false }),
+};
+console.log(JSON.stringify(results));
+"""
+
+
+@requires_node
+def test_admin_shortcuts_handle_missing_routes_and_editor_buttons(tmp_path):
+    (tmp_path / "package.json").write_text(json.dumps({"type": "module"}))
+    (tmp_path / "admin").mkdir()
+    shutil.copy2(JS_DIR / "admin" / "shortcuts.js", tmp_path / "admin" / "shortcuts.js")
+    driver = tmp_path / "driver.mjs"
+    driver.write_text(SHORTCUT_SCRIPT)
+    result = subprocess.run(
+        [NODE, str(driver)],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    outcomes = json.loads(result.stdout)
+
+    assert outcomes["withoutRoutes"]["error"] is None
+    assert outcomes["withoutRoutes"]["href"] == ""
+    assert outcomes["withRoutes"]["error"] is None
+    assert outcomes["withRoutes"]["href"] == "/admin/"
+    assert outcomes["editorSave"]["editorSave"] is True
+    assert outcomes["editorSave"]["legacySave"] is False
+    assert "s" in outcomes["editorSave"]["prevented"]
+    assert outcomes["legacySave"]["legacySave"] is True
+    assert outcomes["editorPublish"]["published"] is True
+    assert outcomes["editorPublish"]["editorSave"] is True
+    assert outcomes["editorPublish"]["legacyPublish"] is False
+    assert "Enter" in outcomes["editorPublish"]["prevented"]
+    assert outcomes["editorPublishWithoutControl"]["editorSave"] is False
+    assert outcomes["editorPublishWithoutControl"]["prevented"] == []
+    assert outcomes["legacyPublish"]["legacyPublish"] is True
 
 
 # ---------------------------------------------------------------------------

@@ -49,6 +49,19 @@ def _project(project_id: int) -> Project:
     return project
 
 
+def _docs_read_only(project: Project) -> bool:
+    return bool(
+        project.docs_source_kind == "github" and project.active_docs_snapshot_id is not None
+    )
+
+
+def _reject_read_only(project: Project) -> ResponseReturnValue | None:
+    if not _docs_read_only(project):
+        return None
+    flash("Documentation is read-only while a GitHub snapshot is active.", "error")
+    return redirect(url_for("admin.project_docs_admin", project_id=project.id))
+
+
 def _document(project_id: int, document_id: int) -> ProjectDocument:
     document = db.session.execute(
         select(ProjectDocument).where(
@@ -158,9 +171,7 @@ def _save_document(
 def project_docs_admin(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
     documents = project_docs.list_documents(project.id, published_only=False)
-    docs_read_only = bool(
-        project.docs_source_kind == "github" and project.active_docs_snapshot_id is not None
-    )
+    docs_read_only = _docs_read_only(project)
     docs_snapshot = (
         db.session.get(ProjectDocsSnapshot, project.active_docs_snapshot_id)
         if docs_read_only and project.active_docs_snapshot_id is not None
@@ -281,6 +292,9 @@ def project_releases_sync(project_id: int) -> ResponseReturnValue:
 @admin_required
 def project_doc_new(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     if request.method == "GET":
         return _render_editor(project, None)
     document, errors = _save_document(project, None)
@@ -298,6 +312,9 @@ def project_doc_new(project_id: int) -> ResponseReturnValue:
 @admin_required
 def project_doc_edit(project_id: int, document_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     document = _document(project.id, document_id)
     if request.method == "GET":
         return _render_editor(project, document)
@@ -314,6 +331,9 @@ def project_doc_edit(project_id: int, document_id: int) -> ResponseReturnValue:
 @admin_required
 def project_doc_move(project_id: int, document_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     document = _document(project.id, document_id)
     direction = request.form.get("direction")
     if direction not in {"up", "down"}:
@@ -420,6 +440,9 @@ def project_doc_asset_delete(project_id: int, asset_id: int) -> ResponseReturnVa
 @admin_required
 def project_doc_delete(project_id: int, document_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     document = _document(project.id, document_id)
     db.session.delete(document)
     if not _commit_audit("project_docs.delete", project, document):

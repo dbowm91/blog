@@ -1049,3 +1049,181 @@ def test_reset_password_token_revokes_existing_admin_session(app, admin_user, db
     )
     assert fresh_login.status_code == 302
     assert fresh_client.get("/admin/").status_code == 200
+
+
+def test_dashboard_shows_scheduled_ready_card_for_due_post(authenticated_client, db):
+    """A due scheduled post appears in the Scheduled & Ready dashboard card."""
+    from datetime import timedelta
+
+    from app.models import Post
+    from app.routes.admin.helpers.dashboard import invalidate_dashboard_cache
+
+    db.session.add(
+        Post(
+            title="Due scheduled post",
+            slug="due-scheduled-post",
+            body="Body",
+            summary="",
+            published=False,
+            scheduled_publish_at=utc_now() - timedelta(minutes=5),
+        )
+    )
+    db.session.commit()
+    invalidate_dashboard_cache()
+    try:
+        response = authenticated_client.get("/admin/")
+        assert response.status_code == 200
+        assert "Scheduled & Ready" in response.get_data(as_text=True)
+    finally:
+        invalidate_dashboard_cache()
+
+
+def test_dashboard_hides_scheduled_ready_card_when_no_post_is_due(authenticated_client, db):
+    """The Scheduled & Ready card is omitted when no scheduled post is due."""
+    from datetime import timedelta
+
+    from app.models import Post
+    from app.routes.admin.helpers.dashboard import invalidate_dashboard_cache
+
+    db.session.add(
+        Post(
+            title="Future scheduled post",
+            slug="future-scheduled-post",
+            body="Body",
+            summary="",
+            published=False,
+            scheduled_publish_at=utc_now() + timedelta(days=1),
+        )
+    )
+    db.session.commit()
+    invalidate_dashboard_cache()
+    try:
+        response = authenticated_client.get("/admin/")
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert "Scheduled & Ready" not in html
+    finally:
+        invalidate_dashboard_cache()
+
+
+def test_post_create_validation_error_keeps_submitted_values(authenticated_client, db):
+    """A rejected new post form keeps the submitted values visible."""
+    import re
+
+    from app.models import User
+
+    other_author = User(username="other-author", email="other-author@example.com", is_admin=True)
+    other_author.set_password(TEST_PASSWORD)
+    db.session.add(other_author)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        "/admin/new",
+        data={
+            "title": "",
+            "summary": "Keep this summary",
+            "body": "Keep this post body",
+            "tags": "alpha, beta",
+            "published": "on",
+            "scheduled_publish_at": "2030-05-01T09:15",
+            "author_id": str(other_author.id),
+        },
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'value="Keep this summary"' in html
+    assert ">Keep this post body</textarea>" in html
+    assert 'value="alpha, beta"' in html
+    assert 'value="2030-05-01T09:15"' in html
+    assert f'<option value="{other_author.id}" selected>' in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" in published_input.group(0)
+
+
+def test_post_edit_validation_error_keeps_submitted_values(authenticated_client, db, sample_post):
+    """A rejected post edit form shows the submitted values, not the stored ones."""
+    import re
+
+    response = authenticated_client.post(
+        f"/admin/edit/{sample_post.id}",
+        data={
+            "title": "Updated title retained",
+            "summary": "Updated summary retained",
+            "body": "Updated body retained",
+            "tags": "gamma, delta",
+            "scheduled_publish_at": "not-a-date",
+        },
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'value="Updated title retained"' in html
+    assert 'value="Updated summary retained"' in html
+    assert ">Updated body retained</textarea>" in html
+    assert 'value="gamma, delta"' in html
+    assert 'value="not-a-date"' in html
+    assert 'value="Test Post"' not in html
+    assert "This is a test post." not in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" not in published_input.group(0)
+
+
+def test_new_page_validation_error_keeps_submitted_values(authenticated_client):
+    """A rejected new page form keeps the submitted values visible."""
+    import re
+
+    response = authenticated_client.post(
+        "/admin/pages/new",
+        data={
+            "title": "",
+            "slug": "retained-page-slug",
+            "body": "Retained page body",
+            "published": "on",
+        },
+    )
+
+    assert response.status_code == 400
+    html = response.get_data(as_text=True)
+    assert 'value="retained-page-slug"' in html
+    assert ">Retained page body</textarea>" in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" in published_input.group(0)
+
+
+def test_edit_page_validation_error_keeps_submitted_values(authenticated_client, db):
+    """A rejected page edit form shows the submitted values, not the stored ones."""
+    import re
+
+    from app.models import Page
+
+    page = Page(
+        title="Original Page",
+        slug="original-page",
+        body="Original page body",
+        published=True,
+    )
+    db.session.add(page)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/pages/edit/{page.id}",
+        data={
+            "title": "",
+            "slug": "new-page-slug",
+            "body": "Edited page body",
+        },
+    )
+
+    assert response.status_code == 400
+    html = response.get_data(as_text=True)
+    assert 'value="new-page-slug"' in html
+    assert ">Edited page body</textarea>" in html
+    assert 'value="original-page"' not in html
+    assert "Original page body" not in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" not in published_input.group(0)

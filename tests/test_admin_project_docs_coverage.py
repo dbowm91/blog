@@ -875,3 +875,88 @@ class TestDocumentListControls:
         assert saved.status_code == 200
         assert b"Project document saved." in saved.data
         assert db.session.get(ProjectDocument, document.id).title == "Renamed"
+
+
+class TestReadOnlySnapshotGuards:
+    def _snapshot_project(self, db):
+        project = Project(
+            title="Snapshot project",
+            slug="snapshot-project",
+            body="",
+            summary="",
+            published=True,
+        )
+        db.session.add(project)
+        db.session.commit()
+        snapshot = ProjectDocsSnapshot(
+            project_id=project.id,
+            source_ref="main",
+            commit_sha="c" * 40,
+            manifest_sha256="d" * 64,
+            file_count=1,
+        )
+        db.session.add(snapshot)
+        db.session.commit()
+        project.docs_enabled = True
+        project.docs_source_kind = "github"
+        project.github_owner = "owner"
+        project.github_repository = "repo"
+        project.active_docs_snapshot_id = snapshot.id
+        document = ProjectDocument(
+            project_id=project.id,
+            version_key="github-" + "c" * 40,
+            snapshot_id=snapshot.id,
+            path="README.md",
+            title="Readme",
+            body="# Hi",
+            published=True,
+        )
+        db.session.add(document)
+        db.session.commit()
+        return project, document
+
+    def test_snapshot_read_only_rejects_document_writes(self, authenticated_client, db):
+        project, document = self._snapshot_project(db)
+        docs_url = f"/admin/projects/{project.id}/docs"
+        message = "Documentation is read-only while a GitHub snapshot is active."
+
+        for url in (f"{docs_url}/new", f"{docs_url}/{document.id}/edit"):
+            response = authenticated_client.get(url, follow_redirects=False)
+            assert response.status_code == 302
+            assert response.headers["Location"].endswith(docs_url)
+            followed = authenticated_client.get(url, follow_redirects=True)
+            assert message in followed.get_data(as_text=True)
+
+        writes = [
+            (f"{docs_url}/new", {"path": "guide/new.md", "title": "New", "body": "# New"}),
+            (
+                f"{docs_url}/{document.id}/edit",
+                {"path": "README.md", "title": "Changed", "body": "# Changed"},
+            ),
+            (f"{docs_url}/{document.id}/move", {"direction": "down"}),
+            (f"{docs_url}/{document.id}/delete", {}),
+        ]
+        for url, data in writes:
+            response = authenticated_client.post(url, data=data, follow_redirects=False)
+            assert response.status_code == 302
+            assert response.headers["Location"].endswith(docs_url)
+
+        followed_delete = authenticated_client.post(
+            f"{docs_url}/{document.id}/delete", data={}, follow_redirects=True
+        )
+        assert followed_delete.status_code == 200
+        assert message in followed_delete.get_data(as_text=True)
+
+        documents = (
+            db.session.execute(
+                select(ProjectDocument).where(ProjectDocument.project_id == project.id)
+            )
+            .scalars()
+            .all()
+        )
+        assert len(documents) == 1
+        stored = documents[0]
+        assert stored.id == document.id
+        assert stored.path == "README.md"
+        assert stored.title == "Readme"
+        assert stored.body == "# Hi"

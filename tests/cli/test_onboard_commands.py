@@ -320,6 +320,60 @@ class TestOnboardResume:
         assert result.exit_code == 0
         assert "--data-path" in result.output
 
+    def test_resume_help_documents_admin_password_file(self, runner):
+        result = runner.invoke(main, ["onboard", "resume", "--help"])
+
+        assert result.exit_code == 0
+        assert "--admin-password-file" in result.output
+
+    def test_resume_passes_password_file_to_resume_onboarding(self, runner_with_app, tmp_path):
+        from app.services.operations.results import OnboardResumeResult
+
+        data_dir = tmp_path / "data"
+        data_dir.mkdir()
+        pw_file = _write_password_file(tmp_path, "ResumePass1!")
+        resume_result = OnboardResumeResult(
+            ok=True,
+            code="onboard.resumed",
+            summary="Onboarding resumed",
+            last_step="step_render_completion",
+            last_step_index=16,
+            completed=True,
+        )
+
+        with patch(
+            "app.services.operations.onboard.resume_onboarding",
+            return_value=resume_result,
+        ) as resume:
+            result = runner_with_app.invoke(
+                main,
+                [
+                    "onboard",
+                    "resume",
+                    "--data-path",
+                    str(data_dir),
+                    "--admin-password-file",
+                    pw_file,
+                ],
+            )
+
+        assert result.exit_code == 0, result.output
+        resume.assert_called_once_with(data_path=data_dir, admin_password="ResumePass1!")
+
+    def test_resume_missing_password_file_fails_cleanly(self, runner_with_app, tmp_path):
+        missing = tmp_path / "missing-password.txt"
+
+        with patch("app.services.operations.onboard.resume_onboarding") as resume:
+            result = runner_with_app.invoke(
+                main,
+                ["onboard", "resume", "--admin-password-file", str(missing)],
+            )
+
+        assert result.exit_code != 0
+        assert "does not exist" in result.output.lower()
+        assert "Traceback" not in result.output
+        resume.assert_not_called()
+
     def test_resume_no_metadata(self, runner_with_app, tmp_path):
         data_dir = tmp_path / "empty_data"
         data_dir.mkdir()

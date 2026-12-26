@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
 from app.models import Page
+from app.services.site_settings import HOME_KIND_PAGE, reset_homepage_target_if_needed
 from app.utils import generate_slug
 from app.validators import validate_string, validate_boolean
 from app import limiter
@@ -207,6 +208,8 @@ def update_page(page_id: int) -> Any:
         if err:
             return jsonify({"error": err}), 400
         page.published = published
+        if not published:
+            reset_homepage_target_if_needed(HOME_KIND_PAGE, page_id)
 
     try:
         db.session.commit()
@@ -235,6 +238,7 @@ def delete_page(page_id: int) -> Any:
         return jsonify({"error": "Page not found"}), 404
 
     title = page.title
+    reset_homepage_target_if_needed(HOME_KIND_PAGE, page_id)
     db.session.delete(page)
 
     try:

@@ -182,6 +182,34 @@ def test_preview_markdown_strips_executable_markup(authenticated_client, payload
     assert "javascript:" not in html.lower()
 
 
+@pytest.mark.parametrize(
+    "payload", [[], "text", 123, None], ids=["list", "string", "number", "null"]
+)
+def test_preview_markdown_rejects_non_object_json(authenticated_client, payload):
+    response = authenticated_client.post(
+        "/admin/preview-markdown",
+        data=json.dumps(payload),
+        content_type="application/json",
+    )
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "invalid"}
+
+
+def test_preview_markdown_rejects_non_string_text(authenticated_client):
+    response = authenticated_client.post("/admin/preview-markdown", json={"text": 123})
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "invalid"}
+
+
+def test_preview_markdown_renders_a_string(authenticated_client):
+    response = authenticated_client.post("/admin/preview-markdown", json={"text": "**bold**"})
+
+    assert response.status_code == 200
+    assert "<strong>bold</strong>" in response.get_json()["html"]
+
+
 def test_editor_js_does_not_render_unsanitised_client_markdown():
     """The client preview renders the server-sanitised payload only."""
     source = _read(JS_DIR / "admin" / "editor.js")

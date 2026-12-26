@@ -17,6 +17,7 @@ from app.routes.api import api
 from app.routes.api.auth import require_api_key, require_scope
 from app.services import projects as project_service
 from app.services.projects import ProjectValidationError
+from app.services.site_settings import HOME_KIND_PROJECT, reset_homepage_target_if_needed
 
 DEFAULT_LIMIT = "20 per minute"
 WRITE_LIMIT = "10 per minute"
@@ -255,6 +256,8 @@ def update_project(project_id: int) -> Any:
     project.summary = payload.summary
     project.body = payload.body
     project.published = payload.published
+    if not project.published:
+        reset_homepage_target_if_needed(HOME_KIND_PROJECT, project.id)
     project.sort_order = payload.sort_order
     project.repo_url = payload.repo_url
     project.landing_style = payload.landing_style
@@ -299,6 +302,7 @@ def delete_project(project_id: int) -> Any:
         return jsonify({"error": "Project not found"}), 404
 
     title = project.title
+    reset_homepage_target_if_needed(HOME_KIND_PROJECT, project_id)
     db.session.delete(project)
 
     try:

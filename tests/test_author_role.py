@@ -296,3 +296,45 @@ def test_editing_a_scheduled_post_keeps_its_schedule(client, db, author_user):
     refreshed = db.session.get(Post, post.id)
     assert refreshed.scheduled_publish_at is not None
     assert refreshed.scheduled_publish_at.replace(microsecond=0) == due.replace(microsecond=0)
+
+
+def test_an_author_editor_hides_publish_and_schedule_controls(client, author_user):
+    _login(client, "author1")
+
+    response = client.get("/admin/new")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'name="published"' not in html
+    assert 'name="scheduled_publish_at"' not in html
+
+
+def test_an_author_editor_of_an_owned_post_hides_publish_controls(client, db, author_user):
+    post = Post(
+        title="Author owned",
+        slug="author-owned",
+        body="Body",
+        summary="",
+        published=False,
+        author_id=author_user.id,
+    )
+    db.session.add(post)
+    db.session.commit()
+
+    _login(client, "author1")
+
+    response = client.get(f"/admin/edit/{post.id}")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'name="published"' not in html
+    assert 'name="scheduled_publish_at"' not in html
+
+
+def test_an_administrator_editor_shows_publish_and_schedule_controls(authenticated_client):
+    response = authenticated_client.get("/admin/new")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'name="published"' in html
+    assert 'name="scheduled_publish_at"' in html

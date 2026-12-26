@@ -5,6 +5,7 @@ Tests compensation/rollback behavior, interrupted runs, and error scenarios.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,6 +13,7 @@ from unittest.mock import patch
 from app.onboarding.metadata import OnboardingMetadata, load_metadata, save_metadata
 from app.onboarding.model import OnboardingInput
 from app.onboarding.steps import (
+    STEP_NAMES,
     StepContext,
     StepResult,
     _ALL_STEPS,
@@ -42,6 +44,40 @@ def _step_that_fails_without_tracking(ctx: StepContext) -> StepResult:
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text("orphaned = true\n")
     return StepResult(ok=False, message="Failure without tracking")
+
+
+def _recording_steps(recorded, fail_at=None, fail_message="Simulated failure"):
+    def build(index, name):
+        def step(ctx):
+            recorded.append((index, ctx))
+            if index == fail_at:
+                return StepResult(ok=False, message=fail_message)
+            return StepResult(ok=True, message="ok")
+
+        step.__name__ = name
+        return step
+
+    return [build(index, name) for index, name in enumerate(STEP_NAMES)]
+
+
+def _save_incomplete_metadata(data_dir, config_path, data_path, **overrides):
+    fields = {
+        "version": 1,
+        "mode": "native",
+        "profile": "development",
+        "package_version": "",
+        "completed_at": "",
+        "config_path": str(config_path),
+        "data_path": str(data_path),
+        "managed_paths": [],
+        "admin_username": "admin",
+        "admin_email": "",
+        "last_completed_step": 0,
+        "stopped_at": "step_write_config",
+        "stopped_reason": "disk full",
+    }
+    fields.update(overrides)
+    save_metadata(data_dir, OnboardingMetadata(**fields))
 
 
 class TestCompensation:
@@ -187,6 +223,28 @@ class TestStepFailureTracking:
         assert not results[-1].ok
         assert not config_path.exists()
 
+    def test_failed_step_saves_previous_step_index_and_stopped_name(self, tmp_path, monkeypatch):
+        fail_index = 3
+        recorded = []
+        steps = _recording_steps(recorded, fail_at=fail_index, fail_message="Transient failure")
+        monkeypatch.setattr("app.onboarding.steps._ALL_STEPS", steps)
+        inp = OnboardingInput(
+            admin_password="test123",
+            admin_username="owner",
+            admin_email="owner@example.com",
+            non_interactive=True,
+        )
+
+        results = run_steps(inp, config_path=tmp_path / "config.toml", data_path=tmp_path / "data")
+
+        assert len(results) == fail_index + 1
+        assert results[-1].ok is False
+        meta = load_metadata(tmp_path / "data")
+        assert meta is not None
+        assert meta.last_completed_step == fail_index - 1
+        assert meta.stopped_at == STEP_NAMES[fail_index]
+        assert meta.stopped_reason == "Transient failure"
+
 
 class TestResumeMetadata:
     def test_metadata_tracks_last_completed_step(self, tmp_path):
@@ -254,6 +312,214 @@ class TestResumeMetadata:
         result = resume_onboarding(data_path=tmp_path)
         assert result.ok is True
         assert result.completed is True
+
+
+class TestResumeSnapshotAndReplay:
+    def test_saved_metadata_excludes_secret_and_transient_inputs(self, tmp_path):
+        data_dir = tmp_path / "data"
+        secrets = (
+            "AdminSecret!",
+            "SmtpSecret!",
+            "AKIAEXAMPLEKEY",
+            "S3SecretValue!",
+        )
+        inp = OnboardingInput(
+            site_title="My Blog",
+            admin_username="owner",
+            admin_email="owner@example.com",
+            admin_password=secrets[0],
+            smtp_host="smtp.example.com",
+            smtp_password=secrets[1],
+            s3_access_key=secrets[2],
+            s3_secret_key=secrets[3],
+            dry_run=True,
+            non_interactive=True,
+            accept_defaults=True,
+        )
+        ctx = StepContext(
+            input=inp,
+            config_dir=tmp_path,
+            data_dir=data_dir,
+            dry_run=False,
+        )
+
+        _save_progress(ctx, 1)
+
+        meta_file = data_dir / "onboarding-metadata.json"
+        raw = meta_file.read_text()
+        data = json.loads(raw)
+        for secret in secrets:
+            assert secret not in raw
+        excluded = (
+            "admin_password",
+            "smtp_password",
+            "s3_access_key",
+            "s3_secret_key",
+            "dry_run",
+            "non_interactive",
+            "accept_defaults",
+        )
+        for key in excluded:
+            assert key not in data["inputs"]
+        assert data["inputs"]["site_title"] == "My Blog"
+        assert data["inputs"]["admin_username"] == "owner"
+        assert data["inputs"]["admin_email"] == "owner@example.com"
+        assert data["inputs"]["smtp_host"] == "smtp.example.com"
+        loaded = load_metadata(data_dir)
+        assert loaded is not None
+        assert loaded.inputs["site_title"] == "My Blog"
+
+    def test_resume_replays_from_step_zero_and_retries_failed_step(self, tmp_path, monkeypatch):
+        config_dir = tmp_path / "config"
+        data_dir = tmp_path / "data"
+        fail_index = 2
+        first_run = []
+        monkeypatch.setattr(
+            "app.onboarding.steps._ALL_STEPS",
+            _recording_steps(first_run, fail_at=fail_index, fail_message="Transient failure"),
+        )
+        inp = OnboardingInput(
+            site_title="My Blog",
+            admin_username="owner",
+            admin_email="owner@example.com",
+            admin_password="FirstSecret!",
+            smtp_host="smtp.example.com",
+            smtp_password="SmtpSecret!",
+            s3_access_key="AKIAEXAMPLEKEY",
+            s3_secret_key="S3Secret!",
+            non_interactive=True,
+        )
+
+        first_results = run_steps(inp, config_path=config_dir / "config.toml", data_path=data_dir)
+
+        assert not first_results[-1].ok
+        meta = load_metadata(data_dir)
+        assert meta is not None
+        assert meta.last_completed_step == fail_index - 1
+        assert meta.stopped_at == STEP_NAMES[fail_index]
+
+        resumed = []
+        monkeypatch.setattr("app.onboarding.steps._ALL_STEPS", _recording_steps(resumed))
+        from app.services.operations.onboard import resume_onboarding
+
+        result = resume_onboarding(data_path=data_dir, admin_password="ResumePass1!")
+
+        assert result.ok is True
+        assert result.code == "onboard.resumed"
+        assert result.completed is True
+        assert [index for index, _ctx in resumed] == list(range(len(STEP_NAMES)))
+        assert all(ctx.config_dir == config_dir for _index, ctx in resumed)
+        assert all(ctx.data_dir == data_dir for _index, ctx in resumed)
+        ctx = resumed[0][1]
+        assert ctx.input.site_title == "My Blog"
+        assert ctx.input.admin_username == "owner"
+        assert ctx.input.admin_email == "owner@example.com"
+        assert ctx.input.smtp_host == "smtp.example.com"
+        assert ctx.input.admin_password == "ResumePass1!"
+        assert ctx.input.non_interactive is True
+        assert ctx.input.dry_run is False
+
+    def test_resume_uses_recorded_config_and_data_paths(self, tmp_path, monkeypatch):
+        metadata_dir = tmp_path / "metadata"
+        config_dir = tmp_path / "config"
+        recorded_data = tmp_path / "recorded-data"
+        _save_incomplete_metadata(
+            metadata_dir,
+            config_dir / "config.toml",
+            recorded_data,
+            admin_username="owner",
+            admin_email="owner@example.com",
+            inputs={
+                "site_title": "Saved Blog",
+                "admin_username": "owner",
+                "admin_email": "owner@example.com",
+            },
+        )
+        resumed = []
+        monkeypatch.setattr("app.onboarding.steps._ALL_STEPS", _recording_steps(resumed))
+        from app.services.operations.onboard import resume_onboarding
+
+        result = resume_onboarding(data_path=metadata_dir, admin_password="ResumePass1!")
+
+        assert result.ok is True
+        assert resumed
+        assert all(ctx.config_dir == config_dir for _index, ctx in resumed)
+        assert all(ctx.data_dir == recorded_data for _index, ctx in resumed)
+        assert resumed[0][1].input.site_title == "Saved Blog"
+
+    def test_resume_reads_admin_password_from_recorded_env_file(self, tmp_path, monkeypatch):
+        config_dir = tmp_path / "config"
+        data_dir = tmp_path / "data"
+        config_dir.mkdir(parents=True)
+        (config_dir / ".env").write_text("ADMIN_PASSWORD=EnvFilePass1!\n")
+        _save_incomplete_metadata(data_dir, config_dir / "config.toml", data_dir)
+        resumed = []
+        monkeypatch.setattr("app.onboarding.steps._ALL_STEPS", _recording_steps(resumed))
+        from app.services.operations.onboard import resume_onboarding
+
+        result = resume_onboarding(data_path=data_dir)
+
+        assert result.ok is True
+        assert resumed[0][1].input.admin_password == "EnvFilePass1!"
+
+    def test_resume_explicit_admin_password_wins_over_env_file(self, tmp_path, monkeypatch):
+        config_dir = tmp_path / "config"
+        data_dir = tmp_path / "data"
+        config_dir.mkdir(parents=True)
+        (config_dir / ".env").write_text("ADMIN_PASSWORD=EnvFilePass1!\n")
+        _save_incomplete_metadata(data_dir, config_dir / "config.toml", data_dir)
+        resumed = []
+        monkeypatch.setattr("app.onboarding.steps._ALL_STEPS", _recording_steps(resumed))
+        from app.services.operations.onboard import resume_onboarding
+
+        result = resume_onboarding(data_path=data_dir, admin_password="ExplicitPass1!")
+
+        assert result.ok is True
+        assert resumed[0][1].input.admin_password == "ExplicitPass1!"
+
+    def test_resume_legacy_metadata_without_inputs_uses_metadata_fields(
+        self, tmp_path, monkeypatch
+    ):
+        metadata_dir = tmp_path / "metadata"
+        config_dir = tmp_path / "config"
+        recorded_data = tmp_path / "recorded-data"
+        metadata_dir.mkdir()
+        (metadata_dir / "onboarding-metadata.json").write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "mode": "native",
+                    "profile": "native-production",
+                    "package_version": "",
+                    "completed_at": "",
+                    "config_path": str(config_dir / "config.toml"),
+                    "data_path": str(recorded_data),
+                    "managed_paths": [],
+                    "admin_username": "legacyadmin",
+                    "admin_email": "legacy@example.com",
+                    "last_completed_step": 4,
+                    "stopped_at": "step_resolve_secrets",
+                    "stopped_reason": "Transient failure",
+                }
+            )
+        )
+        resumed = []
+        monkeypatch.setattr("app.onboarding.steps._ALL_STEPS", _recording_steps(resumed))
+        from app.services.operations.onboard import resume_onboarding
+
+        result = resume_onboarding(data_path=metadata_dir, admin_password="LegacyPass1!")
+
+        assert result.ok is True
+        ctx = resumed[0][1]
+        assert ctx.input.mode == "native"
+        assert ctx.input.profile == "native-production"
+        assert ctx.input.admin_username == "legacyadmin"
+        assert ctx.input.admin_email == "legacy@example.com"
+        assert ctx.input.site_title == "DevLog"
+        assert ctx.input.non_interactive is True
+        assert ctx.input.admin_password == "LegacyPass1!"
+        assert ctx.config_dir == config_dir
+        assert ctx.data_dir == recorded_data
 
 
 class TestRunStepsResume:
