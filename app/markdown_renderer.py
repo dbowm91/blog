@@ -56,6 +56,7 @@ _LANGUAGE_SLUG_RE = re.compile(r"^[a-z0-9_+-]{1,32}$")
 
 _CLASS_ATTRIBUTE_RE = re.compile(r'\s+class="[^"]*"')
 _IFRAME_WITHOUT_SRC_RE = re.compile(r"<iframe\b(?![^>]*\bsrc=)[^>]*>.*?</iframe\s*>", re.DOTALL)
+_FOOTNOTE_ID_RE = re.compile(r"fn(?:ref)?:\d+(?::\d+)?")
 
 
 def wrap_code_lines(html: str) -> str:
@@ -194,6 +195,10 @@ def _safe_attribute_filter(allowed_media_origins: set[tuple[str, str]]):
             return value if _valid_uploaded_media_url(value, allowed_media_origins) else None
         if tag == "source" and attr == "type":
             return value if value in {"video/mp4", "video/webm"} else None
+        if attr == "id":
+            if tag in {"sup", "a", "li"} and _FOOTNOTE_ID_RE.fullmatch(value):
+                return value
+            return None
         if tag == "iframe":
             if attr == "src":
                 try:

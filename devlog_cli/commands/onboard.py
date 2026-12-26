@@ -50,6 +50,7 @@ def _handle_onboard_plan(
     json_mode: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
+    effective_json = json_mode or cli_ctx.json_mode
 
     from app.onboarding.model import OnboardingInput
     from app.services.operations.onboard import generate_plan
@@ -57,7 +58,7 @@ def _handle_onboard_plan(
     inp = OnboardingInput(mode=mode, scope=scope, profile=profile)
     result = generate_plan(inp)
 
-    if json_mode:
+    if effective_json:
         details: dict[str, Any] = {
             "actions": result.actions,
             "action_count": result.action_count,
@@ -77,7 +78,7 @@ def _handle_onboard_plan(
         summary=result.summary,
         details=details,
     )
-    render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+    render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
     raise SystemExit(r.exit_code)
 
 
@@ -95,6 +96,7 @@ def _handle_onboard_run(
     json_mode: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
+    effective_json = json_mode or cli_ctx.json_mode
 
     admin_password = ""
     if admin_password_file:
@@ -105,7 +107,7 @@ def _handle_onboard_run(
             summary="Admin password is required in non-interactive mode. Use --admin-password-file.",
             exit_code=ExitCode.INVALID_USAGE,
         )
-        render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+        render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
         raise SystemExit(r.exit_code)
 
     input_dict: dict[str, Any] = {
@@ -136,7 +138,7 @@ def _handle_onboard_run(
                 summary="Admin password is required. Use --admin-password-file.",
                 exit_code=ExitCode.INVALID_USAGE,
             )
-            render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+            render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
             raise SystemExit(r.exit_code)
 
     # Onboarding creates the secret this app factory would otherwise demand, so
@@ -151,7 +153,7 @@ def _handle_onboard_run(
             summary=str(e),
             exit_code=ExitCode.GENERAL_FAILURE,
         )
-        render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+        render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
         raise SystemExit(r.exit_code)
 
     details: dict[str, Any] = {
@@ -168,7 +170,7 @@ def _handle_onboard_run(
         summary=result.summary,
         details=details,
     )
-    render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+    render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
     raise SystemExit(r.exit_code)
 
 
@@ -178,6 +180,7 @@ def _handle_onboard_resume(
     json_mode: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
+    effective_json = json_mode or cli_ctx.json_mode
 
     resolved_data = Path(data_path) if data_path else None
 
@@ -206,7 +209,7 @@ def _handle_onboard_resume(
             exit_code=ExitCode.GENERAL_FAILURE,
         )
 
-    render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+    render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
     raise SystemExit(r.exit_code)
 
 

@@ -110,10 +110,11 @@ class TestBackupConfig:
 
 
 class TestApplyMigration:
-    def test_returns_copy_of_raw(self) -> None:
+    def test_stamps_the_current_version(self) -> None:
         raw: dict = {"app": {"title": "Test"}}
         result = apply_migration(raw)
-        assert result == raw
+        assert result["config_version"] == CONFIG_VERSION
+        assert result["app"] == {"title": "Test"}
 
     def test_preserves_existing_data(self) -> None:
         raw: dict = {"app": {"title": "Test"}, "config_version": 0}
@@ -125,14 +126,42 @@ class TestApplyMigration:
         original = dict(raw)
         result = apply_migration(raw)
         assert raw == original
-        assert result["config_version"] == 0
+        assert result["config_version"] == CONFIG_VERSION
 
     def test_current_version_unchanged(self) -> None:
         raw: dict = {"config_version": CONFIG_VERSION}
         result = apply_migration(raw)
         assert result["config_version"] == CONFIG_VERSION
 
-    def test_empty_registry_returns_unchanged(self) -> None:
+    def test_missing_version_migrates_to_current(self) -> None:
         raw: dict = {}
         result = apply_migration(raw)
-        assert result == {}
+        assert result["config_version"] == CONFIG_VERSION
+        assert raw == {}
+
+
+class TestRawConfigSerialization:
+    def test_preserves_top_level_scalars_and_sections(self) -> None:
+        from app.config.serialization import raw_config_to_toml
+
+        raw = {
+            "config_version": CONFIG_VERSION,
+            "secret_key": 'a "quoted" key',
+            "session_cookie_secure": True,
+            "app": {"title": "Test", "debug": False},
+            "themes": {"default_dark": "Catppuccin Mocha"},
+            "limits": {"ports": [80, 443], "nested": {"mode": "strict"}},
+        }
+
+        text = raw_config_to_toml(raw)
+        import tomllib
+
+        round_trip = tomllib.loads(text)
+        assert round_trip == raw
+
+    def test_places_top_level_scalars_before_sections(self) -> None:
+        from app.config.serialization import raw_config_to_toml
+
+        raw = {"app": {"title": "Test"}, "secret_key": "abc"}
+        text = raw_config_to_toml(raw)
+        assert text.index("secret_key") < text.index("[app]")

@@ -1,8 +1,10 @@
 """Tests for the page navigation menu and the public pages index."""
 
 import json
+from unittest.mock import patch
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import Page, SiteSettings
@@ -278,3 +280,48 @@ def test_admin_page_edit_keeps_the_menu_flag(authenticated_client, db, data):
 
     assert response.status_code == 302
     assert db.session.get(Page, page.id).show_in_menu is True
+
+
+def test_editing_page_homepage_reset_survives_slug_retry(authenticated_client, db):
+    """A slug retry after an IntegrityError still moves the homepage back to the blog."""
+    page = _make_page("Home", "home")
+    _make_page("Other", "other")
+    settings = _settings_row()
+    settings.homepage_kind = "page"
+    settings.homepage_target_id = page.id
+    db.session.commit()
+    page_id = page.id
+    settings_id = settings.id
+
+    import app.routes.admin.pages as pages_module
+
+    original_commit = db.session.commit
+    original_reset = pages_module.reset_homepage_target_if_needed
+    state = {"armed": False, "failures": 0}
+
+    def fail_first_commit_after_reset():
+        if state["armed"] and state["failures"] == 0:
+            state["failures"] += 1
+            raise IntegrityError("UPDATE pages", {}, Exception("duplicate slug"))
+        return original_commit()
+
+    def reset_then_arm(*args, **kwargs):
+        result = original_reset(*args, **kwargs)
+        state["armed"] = True
+        return result
+
+    with (
+        patch.object(pages_module, "reset_homepage_target_if_needed", side_effect=reset_then_arm),
+        patch.object(db.session, "commit", side_effect=fail_first_commit_after_reset),
+    ):
+        response = authenticated_client.post(
+            f"/admin/pages/edit/{page_id}",
+            data={"title": "Home", "slug": "home", "body": "x"},
+        )
+
+    assert state["failures"] == 1
+    assert response.status_code == 302
+    db.session.expire_all()
+    reloaded = db.session.get(SiteSettings, settings_id)
+    assert reloaded.homepage_kind == "blog"
+    assert reloaded.homepage_target_id is None

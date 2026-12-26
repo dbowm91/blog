@@ -4,7 +4,11 @@
 <div class="editor-header">
   <div>
     <h1>Documentation: {{ project.title }}</h1>
+    {% if docs_read_only %}
+    <p class="label-hint">Documents are read-only and come from the active GitHub snapshot{% if docs_snapshot %} {{ docs_snapshot.commit_sha[:12] }}{% if docs_snapshot.source_ref %} ({{ docs_snapshot.source_ref }}){% endif %}{% endif %}. Re-sync or change the source to update them.</p>
+    {% else %}
     <p class="label-hint">Markdown documents are stored locally in the database. No repository is fetched.</p>
+    {% endif %}
   </div>
   <a class="btn btn-ghost" href="{{ url_for('admin.edit_project', project_id=project.id) }}">Back to project</a>
 </div>
@@ -63,7 +67,9 @@
 <section class="admin-section" aria-labelledby="docs-list-heading">
   <div class="editor-header">
     <h2 id="docs-list-heading">Documents</h2>
+    {% if not docs_read_only %}
     <a class="btn btn-primary" href="{{ url_for('admin.project_doc_new', project_id=project.id) }}">Add document</a>
+    {% endif %}
   </div>
   {% if documents %}
   <ol class="post-list">
@@ -73,6 +79,7 @@
         <strong>{{ document.title }}</strong>
         <span class="label-hint">{{ document.path }} · order {{ document.nav_order }} · {{ 'Published' if document.published else 'Draft' }}</span>
       </div>
+      {% if not docs_read_only %}
       <div class="post-list-actions">
         <a class="btn btn-small btn-ghost" href="{{ url_for('admin.project_doc_edit', project_id=project.id, document_id=document.id) }}">Edit</a>
         <form method="post" action="{{ url_for('admin.project_doc_move', project_id=project.id, document_id=document.id) }}">
@@ -90,11 +97,12 @@
           <button class="btn btn-small btn-danger" type="submit">Delete</button>
         </form>
       </div>
+      {% endif %}
     </li>
     {% endfor %}
   </ol>
   {% else %}
-  <p class="empty-state">No documents yet. Add a Markdown document to begin.</p>
+  <p class="empty-state">{% if docs_read_only %}No documents are available in the active snapshot.{% else %}No documents yet. Add a Markdown document to begin.{% endif %}</p>
   {% endif %}
 </section>
 

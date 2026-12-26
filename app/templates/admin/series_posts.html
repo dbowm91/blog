@@ -23,13 +23,18 @@
             <input type="hidden" name="action" value="reorder">
 
             {% for ps in series_posts %}
+            {% set post_title = ps.post.title if ps.post else 'Missing post' %}
             <div class="series-post-item" data-post-series-id="{{ ps.id }}">
                 <span class="post-order">{{ loop.index }}</span>
+                {% if ps.post %}
                 <a href="{{ url_for('admin.edit_post', post_id=ps.post.id) }}" class="post-title">{{ ps.post.title }}</a>
+                {% else %}
+                <span class="post-title">{{ post_title }}</span>
+                {% endif %}
                 <input type="hidden" name="post_order[]" value="{{ ps.id }}">
                 <span class="series-move-controls">
-                    <button type="button" class="btn btn-small btn-ghost series-move-btn" data-direction="up" aria-label="Move {{ ps.post.title }} up">&uarr;</button>
-                    <button type="button" class="btn btn-small btn-ghost series-move-btn" data-direction="down" aria-label="Move {{ ps.post.title }} down">&darr;</button>
+                    <button type="button" class="btn btn-small btn-ghost series-move-btn" data-direction="up" aria-label="Move {{ post_title }} up">&uarr;</button>
+                    <button type="button" class="btn btn-small btn-ghost series-move-btn" data-direction="down" aria-label="Move {{ post_title }} down">&darr;</button>
                 </span>
                 <button type="submit" form="series-remove-{{ ps.id }}" class="btn btn-small btn-danger">Remove</button>
             </div>

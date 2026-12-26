@@ -3,18 +3,27 @@ from __future__ import annotations
 import uuid
 from datetime import timedelta
 
-from flask import render_template, redirect, url_for, request, flash, Response, abort
+from flask import (
+    render_template,
+    redirect,
+    url_for,
+    request,
+    flash,
+    Response,
+    abort,
+    stream_with_context,
+)
 from flask.typing import ResponseReturnValue
 
 from app.extensions import db
-from app.models import Subscriber
+from app.models import NewsletterDelivery, Subscriber
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import logger
 from app.csv_utils import generate_subscribers_csv
 from app.config import SUBSCRIBERS_PER_PAGE, EXPORT_BATCH_SIZE, CONFIRMATION_EXPIRY_HOURS
 from app.tasks import send_confirmation_task
 from app.utils import utc_now
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 
@@ -71,6 +80,7 @@ def delete_subscriber(sub_id: int) -> ResponseReturnValue:
     if not sub:
         abort(404)
     sub_id_log = sub.id
+    db.session.execute(delete(NewsletterDelivery).where(NewsletterDelivery.subscriber_id == sub.id))
     db.session.delete(sub)
     try:
         db.session.commit()
@@ -115,7 +125,7 @@ def export_subscribers() -> ResponseReturnValue:
             offset += batch_size
 
     return Response(
-        generate(),
+        stream_with_context(generate()),
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=subscribers.csv"},
     )
@@ -159,6 +169,9 @@ def subscribers_bulk() -> ResponseReturnValue:
                 .all()
             )
             count = len(subs)
+            db.session.execute(
+                delete(NewsletterDelivery).where(NewsletterDelivery.subscriber_id.in_(valid_ids))
+            )
             for sub in subs:
                 db.session.delete(sub)
             try:
