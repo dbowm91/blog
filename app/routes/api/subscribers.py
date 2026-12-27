@@ -92,6 +92,9 @@ def create_subscriber() -> Any:
     if not email:
         return jsonify({"error": "email is required"}), 400
 
+    if isinstance(email, str):
+        email = email.strip().lower()
+
     email, err = validate_email(email)
     if err:
         return jsonify({"error": err}), 400

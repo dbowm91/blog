@@ -380,6 +380,13 @@ def settings_site() -> ResponseReturnValue:
 _MAX_CSS_BYTES = 50 * 1024
 
 
+def _truncate_css_bytes(css: str, limit: int) -> tuple[str, bool]:
+    encoded = css.encode("utf-8")
+    if len(encoded) <= limit:
+        return css, False
+    return encoded[:limit].decode("utf-8", errors="ignore"), True
+
+
 @admin.route("/settings/theme/preview", methods=["POST"])
 @admin_required
 def settings_theme_preview() -> ResponseReturnValue:
@@ -472,12 +479,12 @@ def settings_theme_preview() -> ResponseReturnValue:
     elif not dark_is_dark and not light_is_dark:
         warnings.append("Both themes are classified as light.")
 
-    if len(dark_css.encode("utf-8")) > _MAX_CSS_BYTES:
-        dark_css = dark_css[:_MAX_CSS_BYTES]
+    dark_css, dark_truncated = _truncate_css_bytes(dark_css, _MAX_CSS_BYTES)
+    if dark_truncated:
         warnings.append("Dark theme CSS truncated (exceeded 50KB limit).")
 
-    if len(light_css.encode("utf-8")) > _MAX_CSS_BYTES:
-        light_css = light_css[:_MAX_CSS_BYTES]
+    light_css, light_truncated = _truncate_css_bytes(light_css, _MAX_CSS_BYTES)
+    if light_truncated:
         warnings.append("Light theme CSS truncated (exceeded 50KB limit).")
 
     return jsonify(

@@ -328,6 +328,7 @@ def delete_project(project_id: int) -> ResponseReturnValue:
 
     title = project.title
     target_id = project.id
+    asset_keys = project_service.project_asset_storage_keys(project.id)
     reset_homepage_target_if_needed(HOME_KIND_PROJECT, project_id)
     db.session.delete(project)
     try:
@@ -337,6 +338,7 @@ def delete_project(project_id: int) -> ResponseReturnValue:
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.projects_list"))
 
+    project_service.delete_project_asset_files(asset_keys)
     db.session.add(
         AdminAuditLog(
             actor_id=current_user.id,

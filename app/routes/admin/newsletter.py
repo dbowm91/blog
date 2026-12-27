@@ -70,22 +70,18 @@ def newsletter_test() -> ResponseReturnValue:
 @admin.route("/newsletter/preview")
 @admin_required
 def newsletter_preview() -> ResponseReturnValue:
-    """Preview the newsletter email with recent posts.
+    """Preview the newsletter email with the posts pending for the next send.
 
     Methods: GET
     Returns: HTML preview of the newsletter email.
     Requires: Admin authentication.
     """
-    posts = (
-        db.session.execute(
-            select(Post).filter_by(published=True).order_by(Post.created_at.desc()).limit(3)
-        )
-        .scalars()
-        .all()
-    )
+    from app.scheduler import get_pending_newsletter_posts
+
+    posts = get_pending_newsletter_posts()
 
     if not posts:
-        flash("No published posts to preview.", "warning")
+        flash("No posts are pending for the next newsletter.", "warning")
         return redirect(url_for("admin.dashboard"))
 
     # Render the newsletter email template

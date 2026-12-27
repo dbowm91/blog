@@ -24,6 +24,7 @@ __all__ = [
     "get_scheduler_status",
     "get_scheduler_health",
     "get_scheduler_next_run",
+    "get_pending_newsletter_posts",
 ]
 
 from filelock import FileLock, Timeout as FileLockTimeout
@@ -77,6 +78,28 @@ def get_scheduler_health() -> dict:
     }
 
 
+def get_pending_newsletter_posts() -> list[Any]:
+    """Return published posts waiting to be included in the next newsletter."""
+    from app.config import NEWSLETTER_MAX_RETRY_ATTEMPTS
+    from app.extensions import db
+    from app.models import Post
+
+    return list(
+        db.session.execute(
+            select(Post)
+            .filter(
+                Post.published,
+                Post.published_at.isnot(None),
+                Post.newsletter_sent_at.is_(None),
+                Post.newsletter_attempts < NEWSLETTER_MAX_RETRY_ATTEMPTS,
+            )
+            .order_by(Post.published_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+
 def send_daily_newsletter(app: Any) -> None:
     lock_path = os.path.join(app.instance_path, "newsletter.lock")
     lock = FileLock(lock_path, timeout=0)
@@ -114,20 +137,7 @@ def send_daily_newsletter(app: Any) -> None:
                     [f"id={p.id}, title={p.title}" for p in excluded_posts[:5]],
                 )
 
-            posts = (
-                db.session.execute(
-                    select(Post)
-                    .filter(
-                        Post.published,
-                        Post.published_at.isnot(None),
-                        Post.newsletter_sent_at.is_(None),
-                        Post.newsletter_attempts < NEWSLETTER_MAX_RETRY_ATTEMPTS,
-                    )
-                    .order_by(Post.published_at.desc())
-                )
-                .scalars()
-                .all()
-            )
+            posts = get_pending_newsletter_posts()
 
             if not posts:
                 return

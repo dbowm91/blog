@@ -537,6 +537,41 @@ def get_project(project_id: int) -> Optional[Project]:
     return db.session.execute(statement).scalar_one_or_none()
 
 
+def project_asset_storage_keys(project_id: int) -> list[str]:
+    """Return the stored file keys for a project's documentation assets."""
+    from app.models import ProjectDocumentAsset
+
+    keys = (
+        db.session.execute(
+            select(ProjectDocumentAsset.storage_key).where(
+                ProjectDocumentAsset.project_id == project_id
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [key for key in keys if key]
+
+
+def delete_project_asset_files(storage_keys: Iterable[str]) -> None:
+    """Delete stored project documentation asset files, tolerating failures."""
+    from app.storage import get_storage
+
+    keys = [key for key in storage_keys if key]
+    if not keys:
+        return
+    try:
+        storage = get_storage()
+    except Exception as error:
+        logger.warning("Could not resolve storage to delete project assets: %s", error)
+        return
+    for key in keys:
+        try:
+            storage.delete(key)
+        except Exception as error:
+            logger.warning("Failed to delete project asset file %s: %s", key, error)
+
+
 # ---------------------------------------------------------------------------
 # Projection
 # ---------------------------------------------------------------------------
@@ -631,6 +666,8 @@ __all__ = [
     "ProjectPayload",
     "ProjectThemeScope",
     "ProjectValidationError",
+    "delete_project_asset_files",
+    "project_asset_storage_keys",
     "generate_unique_project_slug",
     "get_project",
     "get_project_by_slug",

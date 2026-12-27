@@ -328,6 +328,7 @@ def delete_project(project_id: int) -> Any:
         return jsonify({"error": "Project not found"}), 404
 
     title = project.title
+    asset_keys = project_service.project_asset_storage_keys(project.id)
     reset_homepage_target_if_needed(HOME_KIND_PROJECT, project_id)
     db.session.delete(project)
 
@@ -340,4 +341,5 @@ def delete_project(project_id: int) -> Any:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
 
+    project_service.delete_project_asset_files(asset_keys)
     return jsonify({"message": f"Project '{title}' deleted successfully"})

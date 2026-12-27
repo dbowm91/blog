@@ -5,6 +5,7 @@ import base64
 import os
 import logging
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 logger = logging.getLogger(__name__)
@@ -111,6 +112,6 @@ def decrypt_webhook_secret(encrypted: str) -> str:
         aesgcm = AESGCM(key)
         plaintext = aesgcm.decrypt(nonce, ciphertext, None)
         return plaintext.decode("utf-8")
-    except (ValueError, binascii.Error, WebhookEncryptionError) as e:
+    except (ValueError, binascii.Error, WebhookEncryptionError, InvalidTag) as e:
         logger.error("Failed to decrypt webhook secret: %s", e)
         raise WebhookEncryptionError(f"Decryption failed: {e}") from e

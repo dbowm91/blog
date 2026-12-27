@@ -71,6 +71,8 @@ def save_profile(
 
     target = db.session.get(User, user.id)
     if target is None:
+        if new_filename:
+            _delete_stored_file(new_filename)
         return False, "User not found."
 
     previous_path = target.avatar_path
