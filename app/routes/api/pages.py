@@ -98,7 +98,7 @@ def create_page() -> Any:
         JSON with created page data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     title = data.get("title")
@@ -180,7 +180,7 @@ def update_page(page_id: int) -> Any:
         return jsonify({"error": "Page not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     if "title" in data:

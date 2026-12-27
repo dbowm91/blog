@@ -12,7 +12,7 @@ from sqlalchemy.orm import joinedload, QueryableAttribute
 from app.extensions import db
 from app.models import NewsletterDelivery, Post, Tag, User
 from app.utils import utc_now, safe_delete_file, generate_slug
-from app.validators import validate_string, validate_boolean
+from app.validators import validate_string, validate_boolean, validate_list
 from app import limiter
 from app.routes.api import api
 from app.routes.api.auth import require_api_key, require_scope, scope_allows
@@ -97,8 +97,8 @@ def list_posts() -> Any:
     Returns:
         JSON with posts array and pagination info
     """
-    page = request.args.get("page", 1, type=int)
-    per_page = min(request.args.get("per_page", 20, type=int), 100)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(max(1, request.args.get("per_page", 20, type=int)), 100)
     published_filter = request.args.get("published")
 
     query = (
@@ -170,7 +170,7 @@ def create_post() -> Any:
         JSON with created post data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     title = data.get("title")
@@ -188,10 +188,12 @@ def create_post() -> Any:
         return jsonify({"error": err}), 400
 
     slug = data.get("slug")
-    if slug:
+    if slug is not None:
         slug, err = validate_string(slug, 100, "slug")
         if err:
             return jsonify({"error": err}), 400
+        if slug:
+            slug = generate_slug(slug)
 
     if not slug:
         slug = generate_slug(title)
@@ -201,13 +203,15 @@ def create_post() -> Any:
     slug = _generate_unique_slug(Post, title, slug=slug)
 
     summary = data.get("summary", "")
-    if summary:
+    if summary is not None:
         summary, err = validate_string(summary, 500, "summary")
         if err:
             return jsonify({"error": err}), 400
+    else:
+        summary = ""
 
     image = data.get("image")
-    if image:
+    if image is not None:
         image, err = validate_string(image, 200, "image")
         if err:
             return jsonify({"error": err}), 400
@@ -238,7 +242,11 @@ def create_post() -> Any:
         author_id=author_id,
     )
 
-    tags = data.get("tags", [])
+    tags = data.get("tags")
+    if tags is not None:
+        tags, err = validate_list(tags, "tags", item_type=str)
+        if err:
+            return jsonify({"error": err}), 400
     if tags:
         from app.routes.admin.helpers.tags import _get_or_create_tags
 
@@ -303,7 +311,7 @@ def update_post(post_id: int) -> Any:
         return jsonify({"error": "Post not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     was_published = post.published
@@ -317,6 +325,8 @@ def update_post(post_id: int) -> Any:
         new_slug, err = validate_string(data["slug"], 100, "slug")
         if err:
             return jsonify({"error": err}), 400
+        if new_slug:
+            new_slug = generate_slug(new_slug)
         if new_slug != post.slug:
             from app.routes.admin.helpers.slug import _generate_unique_slug
 
@@ -353,9 +363,17 @@ def update_post(post_id: int) -> Any:
         post.author_id = author_id
 
     if "tags" in data:
+        tag_names = data["tags"]
+        if tag_names is None:
+            tag_names = []
+        else:
+            tag_names, err = validate_list(tag_names, "tags", item_type=str)
+            if err:
+                return jsonify({"error": err}), 400
+
         from app.routes.admin.helpers.tags import _cleanup_orphan_tags, _get_or_create_tags
 
-        setattr(post, "tags", _get_or_create_tags(data["tags"]))
+        setattr(post, "tags", _get_or_create_tags(tag_names))
         _cleanup_orphan_tags()
 
     from app.search import sync_fts

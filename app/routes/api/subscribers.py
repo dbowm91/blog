@@ -48,8 +48,8 @@ def list_subscribers() -> Any:
     Returns:
         JSON with subscribers array and pagination info
     """
-    page = request.args.get("page", 1, type=int)
-    per_page = min(request.args.get("per_page", 50, type=int), 100)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(max(1, request.args.get("per_page", 50, type=int)), 100)
     confirmed_filter = request.args.get("confirmed")
 
     query = select(Subscriber).order_by(Subscriber.created_at.desc())
@@ -85,7 +85,7 @@ def create_subscriber() -> Any:
         JSON with created subscriber data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     email = data.get("email")

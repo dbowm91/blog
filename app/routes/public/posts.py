@@ -291,6 +291,8 @@ def register_post_routes(public: Any) -> None:
     def track_share() -> ResponseReturnValue:
         """Track social share events."""
         data = request.get_json(silent=True)
+        if data is not None and not isinstance(data, dict):
+            return jsonify({"error": "invalid"}), 400
         if not data:
             data = {
                 "post_id": request.form.get("post_id"),

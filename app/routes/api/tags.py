@@ -106,7 +106,7 @@ def create_tag() -> Any:
         JSON with created tag data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     name = data.get("name")
@@ -166,7 +166,7 @@ def update_tag(tag_id: int) -> Any:
         return jsonify({"error": "Tag not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     name = data.get("name")

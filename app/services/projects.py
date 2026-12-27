@@ -447,7 +447,8 @@ def generate_unique_project_slug(
     """
     from app.utils import generate_slug
 
-    base_slug = (slug or "").strip() or generate_slug(title)
+    explicit_slug = (slug or "").strip()
+    base_slug = generate_slug(explicit_slug or title)
     base_slug = base_slug or "project"
 
     candidate = base_slug

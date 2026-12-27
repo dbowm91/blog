@@ -23,6 +23,28 @@ DEFAULT_LIMIT = "20 per minute"
 WRITE_LIMIT = "10 per minute"
 MAX_SLUG_ATTEMPTS = 100
 
+PROJECT_STRING_FIELDS = (
+    "title",
+    "slug",
+    "summary",
+    "body",
+    "landing_style",
+    "theme_dark_name",
+    "theme_light_name",
+    "repo_url",
+    "nav_label",
+    "hero_image",
+    "hero_image_alt",
+)
+
+
+def _string_field_error(data: dict[str, Any]) -> Optional[str]:
+    for field in PROJECT_STRING_FIELDS:
+        value = data.get(field)
+        if value is not None and not isinstance(value, str):
+            return f"{field} must be a string"
+    return None
+
 
 def _project_to_dict(project: Project) -> dict:
     """Serialize a Project model to a dictionary."""
@@ -175,10 +197,12 @@ def create_project() -> Any:
         JSON with the created project data
     """
     data = request.get_json()
-    if data is None:
-        return jsonify({"error": "Invalid JSON body"}), 400
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
+
+    field_error = _string_field_error(data)
+    if field_error:
+        return jsonify({"error": field_error}), 400
 
     try:
         payload = project_service.validate_project_form(_merged_form(None, data))
@@ -242,10 +266,12 @@ def update_project(project_id: int) -> Any:
         return jsonify({"error": "Project not found"}), 404
 
     data = request.get_json()
-    if data is None:
-        return jsonify({"error": "Invalid JSON body"}), 400
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
+
+    field_error = _string_field_error(data)
+    if field_error:
+        return jsonify({"error": field_error}), 400
 
     try:
         payload = project_service.validate_project_form(_merged_form(project, data))
