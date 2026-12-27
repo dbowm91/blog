@@ -203,40 +203,79 @@ def register_browse_routes(public):
                 next_cursor_clause = Post.created_at < cursor_dt
                 prev_cursor_clause = Post.created_at > cursor_dt
 
-        posts_query = (
-            select(Post)
-            .options(joinedload(cast(QueryableAttribute, Post.tags)), defer(Post.body))
-            .filter(Post.published)
-        )
-
+        base_filters = [Post.published]
         if year_filter:
-            year_start = datetime(year_filter, 1, 1)
-            year_end = datetime(year_filter + 1, 1, 1)
-            if direction == "prev" and prev_cursor_clause is not None:
-                posts_query = posts_query.filter(prev_cursor_clause, Post.created_at < year_end)
-            elif direction == "prev":
-                posts_query = posts_query.filter(
-                    Post.created_at >= year_start, Post.created_at < year_end
-                )
-            elif next_cursor_clause is not None:
-                posts_query = posts_query.filter(next_cursor_clause, Post.created_at >= year_start)
-            else:
-                posts_query = posts_query.filter(
-                    Post.created_at >= year_start, Post.created_at < year_end
-                )
-        elif direction == "prev" and prev_cursor_clause is not None:
-            posts_query = posts_query.filter(prev_cursor_clause)
-        elif next_cursor_clause is not None:
-            posts_query = posts_query.filter(next_cursor_clause)
+            base_filters.extend(
+                [
+                    Post.created_at >= datetime(year_filter, 1, 1),
+                    Post.created_at < datetime(year_filter + 1, 1, 1),
+                ]
+            )
 
-        posts_query = posts_query.order_by(Post.created_at.desc(), Post.id.desc())
-
-        if direction == "next":
-            posts_query = posts_query.limit(ARCHIVE_PER_PAGE)
+        posts_query = select(Post).options(
+            joinedload(cast(QueryableAttribute, Post.tags)), defer(Post.body)
+        )
+        if direction == "prev" and prev_cursor_clause is not None:
+            posts = list(
+                db.session.execute(
+                    posts_query.filter(*base_filters, prev_cursor_clause)
+                    .order_by(Post.created_at.asc(), Post.id.asc())
+                    .limit(ARCHIVE_PER_PAGE)
+                )
+                .scalars()
+                .unique()
+                .all()
+            )
+            posts.reverse()
         else:
-            posts_query = posts_query.limit(ARCHIVE_PER_PAGE)
+            if next_cursor_clause is not None:
+                posts_query = posts_query.filter(*base_filters, next_cursor_clause)
+            else:
+                posts_query = posts_query.filter(*base_filters)
+            posts = list(
+                db.session.execute(
+                    posts_query.order_by(Post.created_at.desc(), Post.id.desc()).limit(
+                        ARCHIVE_PER_PAGE
+                    )
+                )
+                .scalars()
+                .unique()
+                .all()
+            )
 
-        posts = list(db.session.execute(posts_query).scalars().unique().all())
+        has_prev = False
+        has_next = False
+        if posts:
+            first = posts[0]
+            last = posts[-1]
+            has_prev = (
+                db.session.execute(
+                    select(Post.id)
+                    .filter(
+                        *base_filters,
+                        or_(
+                            Post.created_at > first.created_at,
+                            and_(Post.created_at == first.created_at, Post.id > first.id),
+                        ),
+                    )
+                    .limit(1)
+                ).first()
+                is not None
+            )
+            has_next = (
+                db.session.execute(
+                    select(Post.id)
+                    .filter(
+                        *base_filters,
+                        or_(
+                            Post.created_at < last.created_at,
+                            and_(Post.created_at == last.created_at, Post.id < last.id),
+                        ),
+                    )
+                    .limit(1)
+                ).first()
+                is not None
+            )
 
         archive_data: dict[int, dict[int, list[Post]]] = {}
         for p in posts:
@@ -252,10 +291,6 @@ def register_browse_routes(public):
 
         tags, tag_counts = _get_cached_tags_and_counts()
 
-        has_next = len(posts) == ARCHIVE_PER_PAGE and (
-            not year_filter or (year_filter and posts and posts[-1].created_at.year >= year_filter)
-        )
-        has_prev = cursor is not None and direction == "next"
         next_cursor = (
             f"{posts[-1].created_at.isoformat()}|{posts[-1].id}" if posts and has_next else None
         )
@@ -423,8 +458,12 @@ def register_browse_routes(public):
             return jsonify({"suggestions": []})
 
         posts = db.session.execute(
-            select(Post.id, Post.title, Post.slug, Post.summary).filter(Post.id.in_(post_ids))
+            select(Post.id, Post.title, Post.slug, Post.summary).filter(
+                Post.published.is_(True), Post.id.in_(post_ids)
+            )
         ).all()
+        by_id = {p.id: p for p in posts}
+        ordered_posts = [by_id[post_id] for post_id in post_ids if post_id in by_id]
 
         suggestions = [
             {
@@ -432,7 +471,7 @@ def register_browse_routes(public):
                 "slug": p.slug,
                 "summary": (p.summary or "")[:120],
             }
-            for p in posts
+            for p in ordered_posts
         ]
         return jsonify({"suggestions": suggestions})
 

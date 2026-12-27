@@ -88,6 +88,20 @@ def _normalize_root(value: str) -> str:
     return "/".join(parts)
 
 
+def _docs_config_fingerprint(owner: str, repository: str, ref: str, root: str) -> str:
+    payload = json.dumps(
+        {
+            "owner": owner,
+            "repository": repository,
+            "ref": ref,
+            "root": root,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def _title_for(path: str) -> str:
     name = path.rsplit("/", 1)[-1]
     if name.lower() in {"readme.md", "index.md"}:
@@ -193,6 +207,7 @@ def _sync_project_docs(
         ref = (project.github_docs_ref or "HEAD").strip()
         if not ref or len(ref) > 256 or any(ord(char) < 32 for char in ref):
             raise ProjectDocsSyncError("GitHub documentation ref is invalid")
+        fingerprint = _docs_config_fingerprint(owner, repository, ref, root)
         api = api or GitHubApiClient(max_path_segments=MAX_CONTENT_PATH_SEGMENTS)
         _require_path_capacity(api)
         previous = (
@@ -200,7 +215,8 @@ def _sync_project_docs(
             if project.active_docs_snapshot_id is not None
             else None
         )
-        previous_etag = previous.etag if previous else None
+        previous_matches = previous is not None and previous.source_config == fingerprint
+        previous_etag = previous.etag if previous is not None and previous_matches else None
 
         project.docs_sync_status = "syncing"
         project.docs_sync_error = None
@@ -208,7 +224,7 @@ def _sync_project_docs(
         commit_response = api.get_json(
             ("repos", owner, repository, "commits", ref), etag=previous_etag
         )
-        if commit_response.not_modified and previous is not None:
+        if commit_response.not_modified and previous is not None and previous_matches:
             project.docs_sync_status = "success"
             project.docs_sync_error = None
             project.docs_synced_at = datetime.now(UTC)
@@ -219,7 +235,7 @@ def _sync_project_docs(
         if not isinstance(commit_sha, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit_sha):
             raise ProjectDocsSyncError("GitHub did not return a valid commit identity")
         commit_sha = commit_sha.lower()
-        if previous is not None and previous.commit_sha == commit_sha:
+        if previous is not None and previous.commit_sha == commit_sha and previous_matches:
             previous.etag = commit_response.etag or previous.etag
             project.docs_sync_status = "success"
             project.docs_synced_at = datetime.now(UTC)
@@ -264,8 +280,27 @@ def _sync_project_docs(
                 ProjectDocsSnapshot.commit_sha == commit_sha,
             )
         ).scalar_one_or_none()
+        rebuild_documents = True
         if existing is not None:
             snapshot = existing
+            if existing.source_config == fingerprint:
+                snapshot.etag = commit_response.etag or snapshot.etag
+                rebuild_documents = False
+            else:
+                for stale_document in db.session.execute(
+                    select(ProjectDocument).where(ProjectDocument.snapshot_id == snapshot.id)
+                ).scalars():
+                    db.session.delete(stale_document)
+                db.session.flush()
+                snapshot.source_ref = ref
+                snapshot.acquired_at = datetime.now(UTC)
+                snapshot.status = "active"
+                snapshot.file_count = len(content_rows)
+                snapshot.total_bytes = total_bytes
+                snapshot.manifest_sha256 = manifest
+                snapshot.etag = commit_response.etag
+                snapshot.source_config = fingerprint
+                snapshot.error_summary = None
         else:
             snapshot = ProjectDocsSnapshot(
                 project_id=project.id,
@@ -277,9 +312,11 @@ def _sync_project_docs(
                 total_bytes=total_bytes,
                 manifest_sha256=manifest,
                 etag=commit_response.etag,
+                source_config=fingerprint,
             )
             db.session.add(snapshot)
             db.session.flush()
+        if rebuild_documents:
             for nav_order, (path, title, body) in enumerate(content_rows):
                 db.session.add(
                     ProjectDocument(

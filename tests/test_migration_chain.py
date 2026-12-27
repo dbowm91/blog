@@ -323,15 +323,29 @@ def test_drop_syntax_theme_removes_the_column(app):
             conn.execute(sa.text("DROP TABLE site_settings"))
 
 
-def test_the_newsletter_delivery_migration_is_the_head(app):
-    """The newsletter-delivery revision is the single head of the graph.
+def test_the_docs_snapshot_config_migration_is_the_head(app):
+    """The docs-snapshot source-config revision is the single head of the graph.
 
     The head moves with every new revision: the rules table and the
     moderation reason hang off the existing migrations, the delivery
-    tracking table hangs off the rules revision, and the graph has to
+    tracking table hangs off the rules revision, the docs snapshot source
+    config hangs off the newsletter-delivery revision, and the graph has to
     stay linear.
     """
-    assert _expected_head() == "add_newsletter_deliveries"
+    assert _expected_head() == "add_project_docs_snapshot_source_config"
+
+
+def test_the_docs_snapshot_config_revision_hangs_off_the_newsletter_delivery_revision():
+    """The docs snapshot source-config revision continues the linear chain."""
+    revisions = {}
+    for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
+        text = path.read_text()
+        revision = re.search(r'^revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        if not revision:
+            continue
+        down = re.search(r'^down_revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        revisions[revision.group(1)] = down.group(1) if down else None
+    assert revisions["add_project_docs_snapshot_source_config"] == "add_newsletter_deliveries"
 
 
 def test_the_newsletter_delivery_migration_follows_the_comment_rules(app):

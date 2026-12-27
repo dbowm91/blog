@@ -22,6 +22,7 @@ from sqlalchemy import select
 
 from app.extensions import db
 from app.models import Page, Project
+from app.services.projects import list_published_projects
 from app.services.site_settings import (
     DEFAULT_PROJECTS_MENU_LABEL,
     parse_menu_pages,
@@ -199,16 +200,8 @@ def _project_link(project: Project) -> NavLink:
 
 
 def _published_projects() -> list[Project]:
-    """Return every published project in directory order."""
-    return list(
-        db.session.execute(
-            select(Project)
-            .filter(Project.published.is_(True))
-            .order_by(Project.sort_order.asc(), Project.title.asc())
-        )
-        .scalars()
-        .all()
-    )
+    """Return every active published project in directory order."""
+    return list_published_projects()
 
 
 def _posts_link() -> NavLink:

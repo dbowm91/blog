@@ -353,6 +353,7 @@ class ProjectDocsSnapshot(db.Model):  # type: ignore[name-defined]
     total_bytes = db.Column(db.Integer, default=0, nullable=False)
     manifest_sha256 = db.Column(db.String(64), nullable=False)
     etag = db.Column(db.String(256), nullable=True)
+    source_config = db.Column(db.String(64), nullable=True)
     error_summary = db.Column(db.String(500), nullable=True)
 
     project = db.relationship("Project", foreign_keys=[project_id], back_populates="docs_snapshots")

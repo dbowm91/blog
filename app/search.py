@@ -362,9 +362,13 @@ def highlight_query(text: str, query: str) -> str:
         return text
 
     pattern = re.compile(r"\b" + re.escape(query) + r"\b", re.IGNORECASE)
-
-    def _replace_with_mark(match: re.Match) -> str:
-        return f"<mark>{html.escape(match.group(0))}</mark>"
-
-    result = pattern.sub(_replace_with_mark, html.escape(text))
-    return result
+    parts: list[str] = []
+    last = 0
+    for match in pattern.finditer(text):
+        parts.append(html.escape(text[last : match.start()]))
+        parts.append(f"<mark>{html.escape(match.group(0))}</mark>")
+        last = match.end()
+    if not parts:
+        return html.escape(text)
+    parts.append(html.escape(text[last:]))
+    return "".join(parts)

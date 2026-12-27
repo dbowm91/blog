@@ -121,7 +121,7 @@ def _sync_project_releases(
         db.session.commit()
         upstream: list[dict[str, Any]] = []
         next_etag = None
-        for page in range(1, MAX_RELEASE_PAGES + 1):
+        for page in range(1, MAX_RELEASE_PAGES + 2):
             response = api.get_json(
                 ("repos", owner, repository, "releases"),
                 params={"per_page": PAGE_SIZE, "page": page},
@@ -144,11 +144,13 @@ def _sync_project_releases(
                 next_etag = response.etag
             if not isinstance(response.data, list):
                 raise ProjectDocsSyncError("GitHub returned an invalid release catalog")
+            if page > MAX_RELEASE_PAGES:
+                if response.data:
+                    raise ProjectDocsSyncError("Release catalog exceeds the configured page limit")
+                break
             upstream.extend(item for item in response.data if isinstance(item, dict))
             if len(response.data) < PAGE_SIZE:
                 break
-        else:
-            raise ProjectDocsSyncError("Release catalog exceeds the configured page limit")
 
         now = datetime.now(UTC)
         seen: set[str] = set()

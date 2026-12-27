@@ -488,20 +488,20 @@ def list_published_projects() -> list[Project]:
 
 
 def list_nav_projects() -> list[Project]:
-    """Return the published projects that are promoted into the navigation."""
+    """Return the active published projects promoted into the navigation."""
     statement = (
         _published_query()
-        .where(Project.show_in_nav.is_(True))
+        .where(Project.show_in_nav.is_(True), Project.archived.is_(False))
         .order_by(Project.sort_order.asc(), Project.title.asc())
     )
     return list(db.session.execute(statement).scalars().all())
 
 
 def list_dropdown_projects() -> list[Project]:
-    """Return the published projects that are not promoted into the navigation."""
+    """Return the active published projects not promoted into the navigation."""
     statement = (
         _published_query()
-        .where(Project.show_in_nav.is_(False))
+        .where(Project.show_in_nav.is_(False), Project.archived.is_(False))
         .order_by(Project.sort_order.asc(), Project.title.asc())
     )
     return list(db.session.execute(statement).scalars().all())

@@ -157,7 +157,7 @@ def validate_tags(
             return None, f"{field_name}[{i}] exceeds 50 characters"
 
         # Check regex (alphanumeric, hyphens, underscores only)
-        if not TAG_REGEX.match(tag):
+        if not TAG_REGEX.fullmatch(tag):
             return None, (
                 f"{field_name}[{i}] contains invalid characters. "
                 "Only letters, digits, hyphens, and underscores are allowed."
