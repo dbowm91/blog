@@ -2,7 +2,6 @@ import pytest
 
 from app.models import Post, PostSeries, Series
 from app.utils import utc_now
-from sqlalchemy.exc import IntegrityError, OperationalError
 
 
 def test_series_list_authenticated(authenticated_client, db):

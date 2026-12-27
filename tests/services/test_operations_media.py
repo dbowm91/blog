@@ -107,9 +107,7 @@ class TestTheVariantsBelongToTheirImage:
     and deleted it, and the post lost its smaller images.
     """
 
-    def test_the_scan_leaves_the_variants_of_a_referenced_image_alone(
-        self, app, db
-    ) -> None:
+    def test_the_scan_leaves_the_variants_of_a_referenced_image_alone(self, app, db) -> None:
         mock_storage = MagicMock()
         mock_storage.read_header.side_effect = _mock_image_header
         mock_storage.list_files.return_value = [

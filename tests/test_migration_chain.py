@@ -367,10 +367,10 @@ def test_the_comment_rules_migration_follows_the_previous_head(app):
     revisions = {}
     for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
         text = path.read_text()
-        revision = re.search(r'^revision\s*=\s*["']([^"']+)["']', text, re.M)
+        revision = re.search("^revision\\s*=\\s*['\"]([^'\"]+)['\"]", text, re.M)
         if not revision:
             continue
-        down = re.search(r'^down_revision\s*=\s*["']([^"']+)["']', text, re.M)
+        down = re.search("^down_revision\\s*=\\s*['\"]([^'\"]+)['\"]", text, re.M)
         revisions[revision.group(1)] = down.group(1) if down else None
 
     assert revisions["add_comment_rules_and_reasons"] == "default_blueprint_grid_backdrop"

@@ -188,9 +188,7 @@ def compile_pattern(pattern: str) -> re.Pattern[str]:
     if not text:
         raise RuleValidationError("A pattern needs some text.")
     if len(text) > MAX_PATTERN_LENGTH:
-        raise RuleValidationError(
-            f"A pattern can be at most {MAX_PATTERN_LENGTH} characters."
-        )
+        raise RuleValidationError(f"A pattern can be at most {MAX_PATTERN_LENGTH} characters.")
     if _repeats_a_repeated_group(text):
         raise RuleValidationError(
             "repeats a group that already repeats, which can take too long to match"
@@ -208,9 +206,7 @@ def validate_action_note(form: Mapping[str, Any]) -> tuple[str, str]:
         raise RuleValidationError("Choose one of the available actions.")
     note = (form.get("note") or "").strip()
     if len(note) > MAX_NOTE_LENGTH:
-        raise RuleValidationError(
-            f"A reason can be at most {MAX_NOTE_LENGTH} characters."
-        )
+        raise RuleValidationError(f"A reason can be at most {MAX_NOTE_LENGTH} characters.")
     return action, note
 
 
@@ -321,9 +317,7 @@ def _run_guard(
         )
         stdout = completed.stdout or ""
     except subprocess.TimeoutExpired as expired:
-        logger.warning(
-            "Comment rules were stopped after %.2f seconds", GUARD_TIMEOUT_SECONDS
-        )
+        logger.warning("Comment rules were stopped after %.2f seconds", GUARD_TIMEOUT_SECONDS)
         stdout = expired.output or ""
         if isinstance(stdout, bytes):
             stdout = stdout.decode("utf-8", "replace")

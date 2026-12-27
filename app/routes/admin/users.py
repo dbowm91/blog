@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from flask import render_template, redirect, url_for, request, flash, abort, session
 from flask.typing import ResponseReturnValue
-from flask_login import current_user
+from flask_login import current_user, logout_user
 
 from app.extensions import db
 from app.models import AdminAuditLog, Post, User
@@ -100,6 +100,13 @@ def delete_user(user_id: int) -> ResponseReturnValue:
     if user.id == current_user.id:
         flash("Cannot delete your own account.", "error")
         return redirect(url_for("admin.users_list"))
+    if user.is_admin:
+        admin_count = db.session.execute(
+            select(func.count(User.id)).where(User.is_admin.is_(True))
+        ).scalar_one()
+        if admin_count <= 1:
+            flash("Cannot delete the last admin user.", "error")
+            return redirect(url_for("admin.users_list"))
     username = user.username
     is_admin = user.is_admin
     db.session.execute(update(Post).where(Post.author_id == user_id).values(author_id=None))
@@ -108,7 +115,7 @@ def delete_user(user_id: int) -> ResponseReturnValue:
         db.session.commit()
     except (IntegrityError, OperationalError):
         db.session.rollback()
-        flash("Cannot delete the last admin user.", "error")
+        flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.users_list"))
     logger.info("User deleted: id=%d is_admin=%s", user_id, is_admin)
     flash(f"User '{username}' deleted.", "success")
@@ -316,6 +323,7 @@ def change_password(user_id: int) -> ResponseReturnValue:
             "error",
         )
         return redirect(url_for("admin.users_list"))
+    self_change = user.id == current_user.id
     user.set_password(password)
     try:
         db.session.commit()
@@ -324,5 +332,10 @@ def change_password(user_id: int) -> ResponseReturnValue:
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.users_list"))
     logger.info("Password changed: user_id=%d", user_id)
+    if self_change:
+        logout_user()
+        session.clear()
+        flash("Password changed. Please sign in again.", "success")
+        return redirect(url_for("admin.login"))
     flash(f"Password changed for '{user.username}'.", "success")
     return redirect(url_for("admin.users_list"))

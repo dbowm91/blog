@@ -72,7 +72,6 @@ def _save_incomplete_metadata(data_dir, config_path, data_path, **overrides):
         "data_path": str(data_path),
         "managed_paths": [],
         "admin_username": "admin",
-        "admin_email": "",
         "last_completed_step": 0,
         "stopped_at": "step_write_config",
         "stopped_reason": "disk full",
@@ -172,10 +171,11 @@ class TestStepFailureTracking:
         assert not results[-1].ok
         assert results[-1].message == "Simulated write failure"
 
-    def test_step_failure_clears_created_files(self, tmp_path):
+    def test_step_failure_clears_created_files(self, tmp_path, monkeypatch):
         steps = _make_passing_steps()
         config_idx = next(i for i, s in enumerate(steps) if s.__name__ == "step_write_config")
         steps[config_idx] = _step_that_fails_after_writing
+        monkeypatch.setattr("app.onboarding.steps._ALL_STEPS", steps)
 
         inp = OnboardingInput(admin_password="test123", non_interactive=True)
         results = run_steps(inp, config_path=tmp_path / "config.toml", data_path=tmp_path / "data")
@@ -232,7 +232,6 @@ class TestStepFailureTracking:
         inp = OnboardingInput(
             admin_password=TEST_PASSWORD,
             admin_username="owner",
-            admin_email="owner@example.com",
             non_interactive=True,
         )
 
@@ -327,7 +326,6 @@ class TestResumeSnapshotAndReplay:
         inp = OnboardingInput(
             site_title="My Blog",
             admin_username="owner",
-            admin_email="owner@example.com",
             admin_password=secrets[0],
             smtp_host="smtp.example.com",
             smtp_password=secrets[1],
@@ -364,7 +362,6 @@ class TestResumeSnapshotAndReplay:
             assert key not in data["inputs"]
         assert data["inputs"]["site_title"] == "My Blog"
         assert data["inputs"]["admin_username"] == "owner"
-        assert data["inputs"]["admin_email"] == "owner@example.com"
         assert data["inputs"]["smtp_host"] == "smtp.example.com"
         loaded = load_metadata(data_dir)
         assert loaded is not None
@@ -382,7 +379,6 @@ class TestResumeSnapshotAndReplay:
         inp = OnboardingInput(
             site_title="My Blog",
             admin_username="owner",
-            admin_email="owner@example.com",
             admin_password=TEST_PASSWORD,
             smtp_host="smtp.example.com",
             smtp_password=f"{TEST_PASSWORD}-smtp",
@@ -414,7 +410,6 @@ class TestResumeSnapshotAndReplay:
         ctx = resumed[0][1]
         assert ctx.input.site_title == "My Blog"
         assert ctx.input.admin_username == "owner"
-        assert ctx.input.admin_email == "owner@example.com"
         assert ctx.input.smtp_host == "smtp.example.com"
         assert ctx.input.admin_password == TEST_PASSWORD
         assert ctx.input.non_interactive is True
@@ -429,11 +424,9 @@ class TestResumeSnapshotAndReplay:
             config_dir / "config.toml",
             recorded_data,
             admin_username="owner",
-            admin_email="owner@example.com",
             inputs={
                 "site_title": "Saved Blog",
                 "admin_username": "owner",
-                "admin_email": "owner@example.com",
             },
         )
         resumed = []
@@ -497,7 +490,6 @@ class TestResumeSnapshotAndReplay:
                     "data_path": str(recorded_data),
                     "managed_paths": [],
                     "admin_username": "legacyadmin",
-                    "admin_email": "legacy@example.com",
                     "last_completed_step": 4,
                     "stopped_at": "step_resolve_secrets",
                     "stopped_reason": "Transient failure",
@@ -515,7 +507,6 @@ class TestResumeSnapshotAndReplay:
         assert ctx.input.mode == "native"
         assert ctx.input.profile == "native-production"
         assert ctx.input.admin_username == "legacyadmin"
-        assert ctx.input.admin_email == "legacy@example.com"
         assert ctx.input.site_title == "DevLog"
         assert ctx.input.non_interactive is True
         assert ctx.input.admin_password == TEST_PASSWORD

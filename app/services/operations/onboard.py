@@ -123,8 +123,6 @@ def _resume_input(metadata: Any, admin_password: str) -> OnboardingInput:
         values["profile"] = metadata.profile
     if metadata.admin_username:
         values["admin_username"] = metadata.admin_username
-    if metadata.admin_email:
-        values["admin_email"] = metadata.admin_email
     values["non_interactive"] = True
     values["admin_password"] = admin_password
     return OnboardingInput(**values)

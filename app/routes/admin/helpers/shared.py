@@ -6,10 +6,8 @@ Extracted from admin/helpers.py into a subpackage for better organization.
 import os
 import re
 import logging
-from typing import Any, cast
 
 from flask import current_app
-from sqlalchemy.engine import CursorResult
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 TAG_NAME_REGEX = re.compile(r"^[a-zA-Z0-9 \-]+$")
@@ -96,4 +94,3 @@ def _get_backup_dir() -> str:
     from app.services.backup import resolve_backup_dir
 
     return resolve_backup_dir(current_app)
-

@@ -111,7 +111,7 @@ def _generate_sitemap():
     for project in (
         db.session.execute(
             select(Project)
-            .filter(Project.published.is_(True), Project.archived.is_(False))
+            .filter(Project.published.is_(True))
             .order_by(Project.sort_order.asc(), Project.title.asc())
         )
         .scalars()

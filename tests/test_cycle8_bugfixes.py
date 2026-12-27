@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 import pytest
 
-from app.models import Post, Project, ProjectDocument, SiteSettings, Tag
+from app.models import Post, Project, ProjectDocument, Tag
 
 API_KEY = "test-api-key-12345"
 HEADERS = {"X-API-Key": API_KEY}
@@ -140,59 +140,6 @@ def test_docs_sync_rescans_a_legacy_snapshot_without_source_config(db):
     assert refreshed.id == snapshot.id
     assert refreshed.source_config is not None
     assert {doc.path for doc in project.documents if doc.snapshot_id == refreshed.id} == {"one.md"}
-
-
-def _project(db, title: str, slug: str, *, archived: bool, show_in_nav: bool) -> Project:
-    project = Project(
-        title=title,
-        slug=slug,
-        body="",
-        summary="",
-        published=True,
-        show_in_nav=show_in_nav,
-        archived=archived,
-    )
-    db.session.add(project)
-    db.session.commit()
-    return project
-
-
-def test_classic_navigation_and_project_helpers_exclude_archived_projects(app, db):
-    from app.services.navigation import PROJECTS_GROUP_KEY, resolve_navigation
-    from app.services.projects import (
-        get_published_project,
-        list_dropdown_projects,
-        list_nav_projects,
-        list_published_projects,
-    )
-
-    active_nav = _project(db, "Active Nav", "active-nav", archived=False, show_in_nav=True)
-    archived_nav = _project(db, "Retired Nav", "retired-nav", archived=True, show_in_nav=True)
-    active_drop = _project(db, "Active Drop", "active-drop", archived=False, show_in_nav=False)
-    archived_drop = _project(db, "Retired Drop", "retired-drop", archived=True, show_in_nav=False)
-    settings = SiteSettings.get_instance()
-    settings.show_projects_in_menu = True
-    settings.projects_menu_label = "Projects"
-    db.session.commit()
-
-    with app.test_request_context("/"):
-        nav = resolve_navigation()
-
-    item_keys = {item.key for item in nav.items}
-    assert f"project:{active_nav.id}" in item_keys
-    assert f"project:{archived_nav.id}" not in item_keys
-    group = next(item for item in nav.items if item.key == PROJECTS_GROUP_KEY)
-    child_keys = {child.key for child in group.children}
-    assert f"project:{active_drop.id}" in child_keys
-    assert f"project:{archived_drop.id}" not in child_keys
-
-    assert [project.slug for project in list_published_projects()] == [
-        "active-drop",
-        "active-nav",
-    ]
-    assert [project.slug for project in list_nav_projects()] == ["active-nav"]
-    assert [project.slug for project in list_dropdown_projects()] == ["active-drop"]
-    assert get_published_project("retired-nav").id == archived_nav.id
 
 
 def _archive_post(index: int, created_at: datetime) -> Post:

@@ -709,8 +709,6 @@ class TestProjectEditorFormRetention:
                 "slug": "retained-project",
                 "summary": "Retained summary",
                 "landing_style": "terminal",
-                "status": "stable",
-                "version": "v1.2.3",
                 "repo_url": "https://github.com/example/retained",
                 "hero_image_alt": "Retained hero alt",
                 "screenshots": "one.png",
@@ -729,7 +727,6 @@ class TestProjectEditorFormRetention:
         assert 'value="Retained Project"' in html
         assert 'value="retained-project"' in html
         assert 'value="Retained summary"' in html
-        assert 'value="v1.2.3"' in html
         assert 'value="https://github.com/example/retained"' in html
         assert 'value="Retained hero alt"' in html
         assert 'value="Retained menu label"' in html
@@ -738,7 +735,6 @@ class TestProjectEditorFormRetention:
         assert ">one.png</textarea>" in html
         assert ">Retained feature | Retained description</textarea>" in html
         assert '<option value="terminal" selected>' in html
-        assert '<option value="stable" selected>' in html
         for name in ("published", "show_in_nav"):
             tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', html)
             assert tag is not None
@@ -762,8 +758,6 @@ class TestProjectEditorFormRetention:
                 "slug": "updated-project",
                 "summary": "Updated summary",
                 "landing_style": "product",
-                "status": "alpha",
-                "version": "v2.0.0",
                 "repo_url": "https://github.com/example/updated",
                 "hero_image_alt": "Updated hero alt",
                 "body": "Updated body",
@@ -779,14 +773,12 @@ class TestProjectEditorFormRetention:
         assert 'value="Updated Project"' in html
         assert 'value="updated-project"' in html
         assert 'value="Updated summary"' in html
-        assert 'value="v2.0.0"' in html
         assert 'value="https://github.com/example/updated"' in html
         assert 'value="Updated hero alt"' in html
         assert 'value="Updated menu label"' in html
         assert ">Updated body</textarea>" in html
         assert ">Updated feature | Updated description</textarea>" in html
         assert '<option value="product" selected>' in html
-        assert '<option value="alpha" selected>' in html
         published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
         assert published_input is not None
         assert "checked" in published_input.group(0)

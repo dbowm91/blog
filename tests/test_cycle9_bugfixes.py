@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.models import PageView, Post, PostSeries, Project, Series, Subscriber, Tag
+from app.models import PageView, Post, PostSeries, Series, Subscriber, Tag
 from app.utils import safe_delete_file, utc_now
 
 API_KEY = "test-api-key-12345"
@@ -311,27 +311,6 @@ def test_boundary_date_counts_include_same_day_rows_in_dashboard_and_api(
     assert data["total_subscribers"] == 2
     assert data["views_this_month"] == 2
     assert data["new_subscribers_this_month"] == 1
-
-
-def test_sitemap_excludes_archived_projects(client, db):
-    active = Project(title="Active", slug="active-project", body="", summary="", published=True)
-    archived = Project(
-        title="Archived",
-        slug="archived-project",
-        body="",
-        summary="",
-        published=True,
-        archived=True,
-    )
-    db.session.add_all([active, archived])
-    db.session.commit()
-
-    response = client.get("/sitemap.xml")
-
-    assert response.status_code == 200
-    xml = response.get_data(as_text=True)
-    assert "/projects/active-project" in xml
-    assert "/projects/archived-project" not in xml
 
 
 def test_safe_delete_file_with_allowed_root_deletes_only_inside_root(tmp_path):

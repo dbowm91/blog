@@ -470,9 +470,7 @@ def _build_provenance(
             os_env_vars[env_key] = val
 
     provider = _resolve_ai_provider(toml_sections, env_file_vars, os_env_vars)
-    ai_key_env, ai_key_source = _resolve_ai_key_source(
-        provider, env_file_vars, os_env_vars
-    )
+    ai_key_env, ai_key_source = _resolve_ai_key_source(provider, env_file_vars, os_env_vars)
 
     provenance: dict[str, dict[str, Any]] = {}
 
