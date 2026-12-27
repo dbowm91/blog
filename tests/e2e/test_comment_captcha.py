@@ -68,6 +68,12 @@ def post_with_comments(app):
         db.session.commit()
 
 
+@pytest.fixture
+def local_app_server(app, app_server):
+    """Base URL of the server this process starts for the captcha switch."""
+    return f"http://{app.config['SERVER_NAME']}"
+
+
 def fill_the_comment_form(page, name: str, email: str, content: str) -> None:
     """Type a comment into the form on the post page."""
     page.fill('.comment-form input[name="author_name"]', name)
@@ -89,7 +95,7 @@ def wait_for_the_message(page, message: str) -> None:
 
 
 def test_the_widget_solves_a_challenge_and_the_comment_is_accepted(
-    browser, app_server, app, captcha_on, post_with_comments
+    browser, local_app_server, app, captcha_on, post_with_comments
 ):
     """The vendored widget solves a minted challenge and the comment lands."""
     context = browser.new_context()
@@ -113,7 +119,7 @@ def test_the_widget_solves_a_challenge_and_the_comment_is_accepted(
             ),
         )
 
-        page.goto(f"{app_server}/post/{post_with_comments}", wait_until="networkidle")
+        page.goto(f"{local_app_server}/post/{post_with_comments}", wait_until="networkidle")
         page.wait_for_selector("altcha-widget", timeout=10_000)
 
         fill_the_comment_form(
@@ -143,7 +149,7 @@ def test_the_widget_solves_a_challenge_and_the_comment_is_accepted(
 
 
 def test_a_comment_posted_without_a_solution_is_refused(
-    browser, app_server, app, captcha_on, post_with_comments
+    browser, local_app_server, app, captcha_on, post_with_comments
 ):
     """A comment that arrives without a solved payload is turned away.
 
@@ -153,7 +159,7 @@ def test_a_comment_posted_without_a_solution_is_refused(
     context = browser.new_context()
     try:
         page = context.new_page()
-        page.goto(f"{app_server}/post/{post_with_comments}", wait_until="networkidle")
+        page.goto(f"{local_app_server}/post/{post_with_comments}", wait_until="networkidle")
         page.wait_for_selector("altcha-widget", timeout=10_000)
 
         fill_the_comment_form(
