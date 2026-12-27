@@ -1,16 +1,29 @@
 from __future__ import annotations
 
-from flask import render_template, redirect, url_for, request, flash, Response, abort
+import uuid
+from datetime import timedelta
+
+from flask import (
+    render_template,
+    redirect,
+    url_for,
+    request,
+    flash,
+    Response,
+    abort,
+    stream_with_context,
+)
 from flask.typing import ResponseReturnValue
 
 from app.extensions import db
-from app.models import Subscriber
+from app.models import NewsletterDelivery, Subscriber
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import logger
 from app.csv_utils import generate_subscribers_csv
-from app.config import SUBSCRIBERS_PER_PAGE, EXPORT_BATCH_SIZE
+from app.config import SUBSCRIBERS_PER_PAGE, EXPORT_BATCH_SIZE, CONFIRMATION_EXPIRY_HOURS
 from app.tasks import send_confirmation_task
-from sqlalchemy import select
+from app.utils import utc_now
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 
@@ -67,6 +80,7 @@ def delete_subscriber(sub_id: int) -> ResponseReturnValue:
     if not sub:
         abort(404)
     sub_id_log = sub.id
+    db.session.execute(delete(NewsletterDelivery).where(NewsletterDelivery.subscriber_id == sub.id))
     db.session.delete(sub)
     try:
         db.session.commit()
@@ -98,7 +112,7 @@ def export_subscribers() -> ResponseReturnValue:
             rows = (
                 db.session.execute(
                     select(Subscriber)
-                    .order_by(Subscriber.created_at.desc())
+                    .order_by(Subscriber.created_at.desc(), Subscriber.id.desc())
                     .offset(offset)
                     .limit(batch_size)
                 )
@@ -107,11 +121,11 @@ def export_subscribers() -> ResponseReturnValue:
             )
             if not rows:
                 break
-            yield from generate_subscribers_csv(rows)
+            yield from generate_subscribers_csv(rows, include_header=offset == 0)
             offset += batch_size
 
     return Response(
-        generate(),
+        stream_with_context(generate()),
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=subscribers.csv"},
     )
@@ -155,6 +169,9 @@ def subscribers_bulk() -> ResponseReturnValue:
                 .all()
             )
             count = len(subs)
+            db.session.execute(
+                delete(NewsletterDelivery).where(NewsletterDelivery.subscriber_id.in_(valid_ids))
+            )
             for sub in subs:
                 db.session.delete(sub)
             try:
@@ -186,10 +203,21 @@ def subscribers_bulk() -> ResponseReturnValue:
                 .scalars()
                 .all()
             )
+            targets = [sub for sub in subs if not (sub.confirmed and not sub.unsubscribed_at)]
+            for sub in targets:
+                sub.token = uuid.uuid4().hex
+                sub.expires_at = utc_now() + timedelta(hours=CONFIRMATION_EXPIRY_HOURS)
+                sub.confirmed = False
+                sub.unsubscribed_at = None
+            if targets:
+                try:
+                    db.session.commit()
+                except (IntegrityError, OperationalError):
+                    db.session.rollback()
+                    flash("Database error occurred. Please try again.", "error")
+                    return redirect(url_for("admin.subscribers", status=filter_status))
             sent_count = 0
-            for sub in subs:
-                if sub.confirmed and not sub.unsubscribed_at:
-                    continue
+            for sub in targets:
                 try:
                     send_confirmation_task.delay(sub.id)
                     sent_count += 1

@@ -161,21 +161,31 @@ def unified_error_handler(
     return decorator
 
 
-def safe_delete_file(filepath: str) -> bool:
+def safe_delete_file(filepath: str, allowed_root: str | None = None) -> bool:
     """Delete a file, returning True if deleted or False on error. Logs failures."""
     import logging
 
     logger = logging.getLogger(__name__)
     try:
+        target = filepath
+        if allowed_root is not None:
+            root_real = os.path.realpath(allowed_root)
+            target = os.path.realpath(filepath)
+            try:
+                common = os.path.commonpath([root_real, target])
+            except ValueError:
+                return False
+            if common != root_real or target == root_real:
+                return False
         from app.storage import get_storage
 
         storage = get_storage()
-        filename = os.path.basename(filepath)
+        filename = os.path.basename(target)
         deleted = storage.delete(filename)
         if deleted:
             return True
-        if os.path.exists(filepath):
-            os.remove(filepath)
+        if os.path.exists(target):
+            os.remove(target)
             return True
         return True
     except FileNotFoundError:
@@ -321,20 +331,42 @@ ALLOWED_CSS_PROPERTIES = {
     "vertical-align",
 }
 
-DANGEROUS_CSS_TOKENS = {"url", "expression", "-moz-element"}
+DANGEROUS_CSS_TOKENS = {
+    "url",
+    "expression",
+    "-moz-element",
+    "element",
+    "image",
+    "image-set",
+    "-webkit-image-set",
+    "cross-fade",
+    "-webkit-cross-fade",
+    "src",
+}
 
 
-def _contains_dangerous_token(tokens: list) -> bool:
+def _contains_dangerous_token(tokens: list[Any]) -> bool:
     """Check if token list contains dangerous CSS tokens/functions."""
-    from tinycss2.ast import FunctionBlock, URLToken
+    from tinycss2.ast import (
+        CurlyBracketsBlock,
+        FunctionBlock,
+        ParenthesesBlock,
+        SquareBracketsBlock,
+        URLToken,
+    )
 
     for token in tokens:
+        if isinstance(token, URLToken):
+            return True
         if isinstance(token, FunctionBlock):
             func_name = token.name.lower()
             if func_name in DANGEROUS_CSS_TOKENS:
                 return True
-        elif isinstance(token, URLToken):
-            return True
+            if _contains_dangerous_token(token.arguments):
+                return True
+        elif isinstance(token, (ParenthesesBlock, SquareBracketsBlock, CurlyBracketsBlock)):
+            if _contains_dangerous_token(token.content):
+                return True
     return False
 
 
@@ -361,6 +393,9 @@ def sanitize_css(css_text: str) -> str:
 
         for rule in rules:
             if isinstance(rule, QualifiedRule):
+                prelude = serialize(rule.prelude)
+                if "<" in prelude:
+                    continue
                 declarations = parse_declaration_list(rule.content)
                 safe_declarations = []
 
@@ -369,11 +404,13 @@ def sanitize_css(css_text: str) -> str:
                         isinstance(decl, Declaration)
                         and decl.name.lower() in ALLOWED_CSS_PROPERTIES
                     ):
-                        if not _contains_dangerous_token(decl.value):
-                            safe_declarations.append(decl)
+                        if _contains_dangerous_token(decl.value):
+                            continue
+                        if "<" in serialize(decl.value):
+                            continue
+                        safe_declarations.append(decl)
 
                 if safe_declarations:
-                    prelude = serialize(rule.prelude)
                     serialized_decls = serialize(safe_declarations)
                     safe_css_parts.append(f"{prelude}{{{serialized_decls}}}")
 

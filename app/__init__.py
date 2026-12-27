@@ -220,20 +220,20 @@ def create_app() -> Flask:
                 "SESSION_COOKIE_SECURE must be True in production. This is a security requirement."
             )
 
-    db.init_app(app)
-
     if not app.debug and not app.testing:
         # Only apply connection pool settings for non-SQLite databases
         db_uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
         parsed_uri = urlparse(db_uri)
         if parsed_uri.scheme != "sqlite":
             app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-                "pool_size": 10,
-                "max_overflow": 20,
-                "pool_recycle": 3600,
+                "pool_size": cfg.database.pool_size,
+                "max_overflow": cfg.database.max_overflow,
+                "pool_recycle": cfg.database.pool_recycle,
                 "pool_pre_ping": True,
                 "pool_timeout": 30,
             }
+
+    db.init_app(app)
 
     app.config["RATELIMIT_STORAGE_URI"] = cfg.redis.rate_limit_url
     app.config["RATELIMIT_HEADERS_ENABLED"] = False
@@ -282,6 +282,10 @@ def create_app() -> Flask:
     login_manager.init_app(app)
     migrate.init_app(app, db, directory=resolve_migrations_directory())
 
+    @app.teardown_request
+    def clear_login_user_cache(_exc: BaseException | None = None) -> None:
+        g.pop("_login_user", None)
+
     from app.routes.public import public  # noqa: E402
     from app.routes.admin import admin  # noqa: E402
     from app.routes.admin import posts  # noqa: F401 # Triggers route registration via posts/__init__.py
@@ -311,6 +315,7 @@ def create_app() -> Flask:
     register_filters(app)
 
     SESSION_LIFETIME_SECONDS = cfg.app.session_lifetime_hours * 3600
+    app.config["SESSION_LIFETIME_SECONDS"] = SESSION_LIFETIME_SECONDS
 
     @app.before_request
     def before_request_handler() -> Response | None:
@@ -332,14 +337,24 @@ def create_app() -> Flask:
         get_theme_service().invalidate_settings_cache()
         get_appearance_service().invalidate_settings_cache()
 
-        # CSRF validation for POST requests (skips API blueprint)
-        if req.method == "POST" and not should_skip_csrf():
+        # CSRF validation for state-changing requests (skips API blueprint)
+        if req.method in {"POST", "PUT", "PATCH", "DELETE"} and not should_skip_csrf():
             validate_csrf_token()
 
         # Session timeout check for authenticated users
         # Uses custom sliding expiration based on last_activity stored in session.
         # Each request updates last_activity if within SESSION_LIFETIME_SECONDS.
         # If more than SESSION_LIFETIME_SECONDS pass without activity, user is logged out.
+        if current_user.is_authenticated:
+            fingerprint = session.get("pw_fp")
+            expected_fingerprint = current_user.session_fingerprint()
+            if fingerprint is None:
+                session["pw_fp"] = expected_fingerprint
+            elif not secrets.compare_digest(str(fingerprint), expected_fingerprint):
+                logout_user()
+                session.clear()
+                flash("Your password was changed. Please sign in again.", "info")
+
         if current_user.is_authenticated:
             last_activity = session.get("last_activity")
             now = time.time()
@@ -351,6 +366,7 @@ def create_app() -> Flask:
                 if (now - last) > SESSION_LIFETIME_SECONDS:
                     # Clean up admin session tracking
                     sid = session.pop("admin_session_id", None)
+                    expired_admin_session = bool(sid)
                     if sid:
                         from app.models import AdminSession  # noqa: E402
                         from sqlalchemy.exc import IntegrityError, OperationalError  # noqa: E402
@@ -365,7 +381,12 @@ def create_app() -> Flask:
                             logger.warning("Failed to delete expired admin session: %s", sid)
                     logout_user()
                     flash("Session expired. Please log in again.", "info")
-                    return redirect(url_for("admin.login"))  # type: ignore[return-value]
+                    if expired_admin_session or req.path.startswith("/admin"):
+                        return redirect(url_for("admin.login"))  # type: ignore[return-value]
+                    next_target = ""
+                    if req.method in {"GET", "HEAD"}:
+                        next_target = req.full_path if req.query_string else req.path
+                    return redirect(url_for("public.login", next=next_target))  # type: ignore[return-value]
             session["last_activity"] = now
             sid = session.get("admin_session_id")
             if sid:
@@ -420,11 +441,12 @@ def create_app() -> Flask:
             f"default-src 'self'; "
             f"style-src 'self' 'nonce-{nonce}'{cdn_src}; "
             f"style-src-attr 'unsafe-inline'; "
-            f"font-src 'self'{cdn_src}; "
-            f"img-src 'self' data:{cdn_src}; "
+            f"font-src 'self'{cdn_src}{media_src}; "
+            f"img-src 'self' data:{cdn_src}{media_src}; "
             f"media-src 'self'{cdn_src}{media_src}; "
             f"script-src 'self' 'nonce-{nonce}'{cdn_src}; "
             f"script-src-attr 'unsafe-inline'; "
+            f"worker-src 'self' blob:; "
             f"connect-src 'self'{cdn_src}; "
             f"frame-src {frame_src}; "
             f"frame-ancestors 'none'"
@@ -434,11 +456,12 @@ def create_app() -> Flask:
                 f"default-src 'self'; "
                 f"style-src 'self' 'nonce-{nonce}'{cdn_src}; "
                 f"style-src-attr 'unsafe-inline'; "
-                f"font-src 'self'{cdn_src}; "
-                f"img-src 'self' data:{cdn_src}; "
+                f"font-src 'self'{cdn_src}{media_src}; "
+                f"img-src 'self' data:{cdn_src}{media_src}; "
                 f"media-src 'self'{cdn_src}{media_src}; "
                 f"script-src 'self' 'nonce-{nonce}'{cdn_src}; "
                 f"script-src-attr 'unsafe-inline'; "
+                f"worker-src 'self' blob:; "
                 f"connect-src 'self'{cdn_src}; "
                 f"report-uri /csp-violation; "
                 f"frame-src {frame_src}; "

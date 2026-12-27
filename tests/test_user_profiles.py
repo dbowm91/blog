@@ -323,13 +323,26 @@ def test_anonymous_cannot_reach_profile_editor(client, admin_user):
 
 def test_profile_editor_missing_user_returns_404(app, db, admin_user):
     """An unknown user id is a 404."""
+    from flask import session as flask_session
     from flask_login import login_user
     from werkzeug.exceptions import NotFound
 
+    from app.models import AdminSession
     from app.routes.admin.users import user_profile
+
+    db.session.add(
+        AdminSession(
+            user_id=admin_user.id,
+            session_id="profile-test-session",
+            ip_address="127.0.0.1",
+            user_agent="Test Browser",
+        )
+    )
+    db.session.commit()
 
     with app.test_request_context("/admin/users/999999/profile"):
         login_user(admin_user)
+        flask_session["admin_session_id"] = "profile-test-session"
         with pytest.raises(NotFound):
             user_profile(999999)
 

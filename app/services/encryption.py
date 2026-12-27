@@ -7,14 +7,6 @@ import base64
 import os
 import logging
 
-try:
-    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
-    CRYPTOGRAPHY_AVAILABLE = True
-except ImportError:
-    CRYPTOGRAPHY_AVAILABLE = False
-    AESGCM = None  # type: ignore[misc,assignment]  # noqa: F811
-
 logger = logging.getLogger(__name__)
 
 NONCE_SIZE = 12
@@ -25,6 +17,23 @@ class EncryptionError(Exception):
     """Raised when encryption or decryption fails."""
 
     pass
+
+
+try:
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    CRYPTOGRAPHY_AVAILABLE = True
+    _DECRYPT_ERRORS: tuple[type[BaseException], ...] = (
+        ValueError,
+        binascii.Error,
+        EncryptionError,
+        InvalidTag,
+    )
+except ImportError:
+    CRYPTOGRAPHY_AVAILABLE = False
+    AESGCM = None  # type: ignore[misc,assignment]  # noqa: F811
+    _DECRYPT_ERRORS = (ValueError, binascii.Error, EncryptionError)
 
 
 def get_encryption_key() -> bytes:
@@ -115,6 +124,6 @@ def decrypt(encrypted: str) -> str:
         aesgcm = AESGCM(key)
         plaintext = aesgcm.decrypt(nonce, ciphertext, None)
         return plaintext.decode("utf-8")
-    except (ValueError, binascii.Error, EncryptionError) as e:
+    except _DECRYPT_ERRORS as e:
         logger.error("Failed to decrypt data: %s", e)
         raise EncryptionError(f"Decryption failed: {e}") from e

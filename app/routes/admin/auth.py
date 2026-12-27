@@ -10,11 +10,11 @@ from typing import Any, cast
 
 from flask import redirect, url_for, request, flash, session, abort, render_template
 from flask_login import login_user, logout_user, login_required, current_user
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
-from app.models import User, AdminSession, Post
+from app.models import User, AdminSession, Post, NewsletterDelivery
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import logger
 
@@ -54,7 +54,7 @@ def login() -> Any:
     per-account lockout, which is a column on the user row and costs no extra
     request.
     """
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and current_user.is_admin:
         return redirect(url_for("admin.dashboard"))
 
     if request.method == "POST":
@@ -65,7 +65,17 @@ def login() -> Any:
             flash("Account is locked due to too many failed attempts. Try again later.", "error")
             return redirect(url_for("admin.login"))
         if user and user.check_password(password) and user.is_admin:
-            if user.totp_enabled and user.totp_secret:
+            if user.totp_enabled:
+                if not user.totp_secret:
+                    logger.warning(
+                        "2FA is enabled but no usable TOTP secret is stored: user_id=%d", user.id
+                    )
+                    flash(
+                        "Two-factor authentication is not set up for this account. "
+                        "Please contact an administrator.",
+                        "error",
+                    )
+                    return redirect(url_for("admin.login"))
                 session["pending_2fa_user_id"] = user.id
                 return redirect(url_for("admin.login_2fa"))
 
@@ -76,6 +86,7 @@ def login() -> Any:
             session.clear()
 
             login_user(user)
+            session["pw_fp"] = user.session_fingerprint()
             user.reset_failed_login()
             sid = secrets.token_hex(32)
             admin_session = AdminSession(
@@ -142,6 +153,7 @@ def newsletter_reset(post_id: int) -> Any:
         abort(404)
     post.newsletter_sent_at = None
     post.newsletter_attempts = 0
+    db.session.execute(delete(NewsletterDelivery).where(NewsletterDelivery.post_id == post.id))
     try:
         db.session.commit()
     except (IntegrityError, OperationalError):
@@ -167,7 +179,7 @@ def forgot_password() -> Any:
     identical whether or not the account exists, so it cannot be used to
     enumerate accounts.
     """
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and current_user.is_admin:
         return redirect(url_for("admin.dashboard"))
 
     if request.method == "POST":
@@ -373,6 +385,7 @@ def login_2fa() -> Any:
             session.clear()
 
             login_user(user)
+            session["pw_fp"] = user.session_fingerprint()
             user.reset_failed_login()
             sid = secrets.token_hex(32)
             admin_session = AdminSession(
@@ -392,10 +405,13 @@ def login_2fa() -> Any:
                 db.session.commit()
             except (IntegrityError, OperationalError):
                 db.session.rollback()
+                flash("Database error occurred. Please try again.", "error")
+                return redirect(url_for("admin.login_2fa"))
             session.pop("pending_2fa_user_id", None)
             session.clear()
 
             login_user(user)
+            session["pw_fp"] = user.session_fingerprint()
             user.reset_failed_login()
             sid = secrets.token_hex(32)
             admin_session = AdminSession(

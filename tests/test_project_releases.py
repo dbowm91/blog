@@ -137,6 +137,8 @@ def test_public_release_catalog_is_db_only_and_gated(client, db, monkeypatch):
     assert detail.status_code == 200
     assert b"<script>" not in detail.data
     assert b"Release notes" in detail.data
+    assert b"<strong>Release notes</strong>" in detail.data
+    assert b"&lt;strong&gt;" not in detail.data
     manifest_response = client.get("/projects/cached-releases/releases/manifest.json")
     assert manifest_response.status_code == 200
     manifest = manifest_response.get_json()

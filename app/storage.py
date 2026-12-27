@@ -471,6 +471,25 @@ def init_storage() -> StorageBackend:
     return _storage
 
 
+def rebind_storage(backend: Optional[StorageBackend] = None) -> StorageBackend:
+    """Bind the storage backend again.
+
+    A process serves one application, so the backend is built once and kept
+    for the life of the process. A test that points the application at
+    another upload folder needs the backend built again against it, or the
+    folder it configured is ignored and the old one is read instead.
+
+    Passing a backend puts that one back rather than building a new one, so
+    a test can restore the backend it found.
+    """
+    global _storage
+    with _storage_lock:
+        _storage = backend
+    if _storage is None:
+        return init_storage()
+    return _storage
+
+
 def get_storage() -> StorageBackend:
     """Get the storage backend (singleton)."""
     global _storage
@@ -487,6 +506,36 @@ def storage_delete_file(filename: str) -> bool:
     return storage.delete(filename)
 
 
+def _variant_filenames(filename: str) -> list[str]:
+    """Every stored name a responsive variant of ``filename`` may carry."""
+    name, _ = os.path.splitext(filename)
+    candidates = [filename]
+    for width in (400, 800, 1200):
+        candidates.append(f"{width}_{filename}")
+        candidates.append(f"{width}_{name}.webp")
+    candidates.append(f"{name}.webp")
+    candidates.append(f"{name}.avif")
+    names: list[str] = []
+    for candidate in candidates:
+        if candidate not in names:
+            names.append(candidate)
+    return names
+
+
+def delete_media_with_variants(storage: StorageBackend, filename: str) -> bool:
+    """Delete a media file and every responsive variant generated from it."""
+    if not storage.delete(filename):
+        return False
+    for variant in _variant_filenames(filename):
+        if variant == filename:
+            continue
+        try:
+            storage.delete(variant)
+        except Exception:
+            logger.warning("Failed to delete variant %s", variant, exc_info=True)
+    return True
+
+
 def _delete_existing_variants(storage: StorageBackend, filename: str) -> None:
     """Delete existing variants for a file before uploading new version.
 
@@ -494,16 +543,7 @@ def _delete_existing_variants(storage: StorageBackend, filename: str) -> None:
     """
     if isinstance(storage, LocalStorageBackend):
         upload_folder = storage.base_dir
-        name, ext = os.path.splitext(filename)
-        variant_patterns = [
-            filename,  # Original
-            f"400_{filename}",
-            f"800_{filename}",
-            f"1200_{filename}",
-            f"{name}.webp",
-            f"{name}.avif",
-        ]
-        for variant in variant_patterns:
+        for variant in _variant_filenames(filename):
             variant_path = os.path.join(upload_folder, variant)
             if os.path.isfile(variant_path):
                 try:
@@ -512,16 +552,7 @@ def _delete_existing_variants(storage: StorageBackend, filename: str) -> None:
                 except OSError as e:
                     logger.warning("Failed to delete variant %s: %s", variant, e)
     elif isinstance(storage, S3StorageBackend):
-        name, ext = os.path.splitext(filename)
-        prefixes_to_delete = [
-            filename,
-            f"400_{filename}",
-            f"800_{filename}",
-            f"1200_{filename}",
-            f"{name}.webp",
-            f"{name}.avif",
-        ]
-        for prefix in prefixes_to_delete:
+        for prefix in _variant_filenames(filename):
             try:
                 response = storage.client.list_objects_v2(Bucket=storage.bucket, Prefix=prefix)
                 for obj in response.get("Contents", []):

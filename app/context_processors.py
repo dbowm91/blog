@@ -29,6 +29,7 @@ from app.config import (
     BASE_URL,
 )
 from app.csrf import generate_csrf_token, CSRF_HEADER_NAME
+from app.services import captcha
 from app.services.site_settings import (
     invalidate_site_settings_cache,
     read_site_settings,
@@ -152,8 +153,21 @@ def resolve_canonical_path(path: str, view_args: dict[str, Any] | None = None) -
         if target.is_blog:
             return path
         slug = (view_args or {}).get("slug")
-        if slug and target.slug == slug:
-            return "/"
+        if slug:
+            if (
+                path.startswith("/page/")
+                and target.page is not None
+                and target.page.slug == slug
+                and path == f"/page/{slug}"
+            ):
+                return "/"
+            if (
+                path.startswith("/projects/")
+                and target.project is not None
+                and target.project.slug == slug
+                and path == f"/projects/{slug}"
+            ):
+                return "/"
 
     return path
 
@@ -318,6 +332,10 @@ def register_context_processors(app: Any) -> None:
     @app.context_processor
     def inject_site_settings() -> dict[str, Any]:
         return get_site_settings()
+
+    @app.context_processor
+    def inject_captcha() -> dict[str, bool]:
+        return {"captcha_enabled": captcha.enabled()}
 
     @app.context_processor
     def inject_page_menu() -> dict[str, Any]:

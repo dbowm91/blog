@@ -17,7 +17,7 @@ XLINK_NAMESPACE = "http://www.w3.org/1999/xlink"
 _FORBIDDEN_ELEMENTS = frozenset(
     {
         "script",
-        "foreignObject",
+        "foreignobject",
         "iframe",
         "embed",
         "object",
@@ -26,8 +26,8 @@ _FORBIDDEN_ELEMENTS = frozenset(
         "handler",
         "listener",
         "animate",
-        "animateMotion",
-        "animateTransform",
+        "animatemotion",
+        "animatetransform",
         "set",
         "discard",
         "style",

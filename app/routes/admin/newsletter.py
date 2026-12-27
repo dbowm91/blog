@@ -54,33 +54,34 @@ def newsletter_test() -> ResponseReturnValue:
         return redirect(url_for("admin.dashboard"))
     fake_sub = FakeSubscriber(email=test_email)
     try:
-        send_newsletter(posts, [fake_sub], total_subscribers=1)
-        flash(f"Test newsletter sent to {test_email}.", "success")
+        sent = send_newsletter(posts, [fake_sub], total_subscribers=1)
     except (smtplib.SMTPException, OSError) as e:
         logger.error("Failed to send test newsletter: %s", e)
         flash("Failed to send test newsletter. Please try again later.", "error")
+    else:
+        if sent:
+            flash(f"Test newsletter sent to {test_email}.", "success")
+        else:
+            logger.error("Test newsletter could not be sent")
+            flash("Failed to send test newsletter. Please try again later.", "error")
     return redirect(url_for("admin.dashboard"))
 
 
 @admin.route("/newsletter/preview")
 @admin_required
 def newsletter_preview() -> ResponseReturnValue:
-    """Preview the newsletter email with recent posts.
+    """Preview the newsletter email with the posts pending for the next send.
 
     Methods: GET
     Returns: HTML preview of the newsletter email.
     Requires: Admin authentication.
     """
-    posts = (
-        db.session.execute(
-            select(Post).filter_by(published=True).order_by(Post.created_at.desc()).limit(3)
-        )
-        .scalars()
-        .all()
-    )
+    from app.scheduler import get_pending_newsletter_posts
+
+    posts = get_pending_newsletter_posts()
 
     if not posts:
-        flash("No published posts to preview.", "warning")
+        flash("No posts are pending for the next newsletter.", "warning")
         return redirect(url_for("admin.dashboard"))
 
     # Render the newsletter email template

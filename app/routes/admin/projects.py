@@ -245,6 +245,8 @@ def edit_project(project_id: int) -> ResponseReturnValue:
     project.summary = payload.summary
     project.body = payload.body
     project.published = payload.published
+    if not project.published:
+        reset_homepage_target_if_needed(HOME_KIND_PROJECT, project.id)
     project.sort_order = payload.sort_order
     project.repo_url = payload.repo_url
     project.landing_style = payload.landing_style
@@ -326,6 +328,7 @@ def delete_project(project_id: int) -> ResponseReturnValue:
 
     title = project.title
     target_id = project.id
+    asset_keys = project_service.project_asset_storage_keys(project.id)
     reset_homepage_target_if_needed(HOME_KIND_PROJECT, project_id)
     db.session.delete(project)
     try:
@@ -335,6 +338,7 @@ def delete_project(project_id: int) -> ResponseReturnValue:
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.projects_list"))
 
+    project_service.delete_project_asset_files(asset_keys)
     db.session.add(
         AdminAuditLog(
             actor_id=current_user.id,

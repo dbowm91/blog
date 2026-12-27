@@ -220,25 +220,50 @@ def settings_appearance() -> ResponseReturnValue:
     font_registry = service.get_font_registry()
     backdrop_registry = service.get_backdrop_registry()
     storage = get_storage()
+    stored_uploads: list[str] = []
 
-    sans_file, error = _store_upload(request.files, "font_sans_file", save_custom_font, storage)
-    if error:
-        flash(error, "error")
-        return redirect(url_for("admin.settings"))
+    def _discard_stored_uploads() -> None:
+        if not stored_uploads:
+            return
+        protected = {settings_obj.font_sans, settings_obj.font_mono, settings_obj.backdrop}
+        for filename in stored_uploads:
+            if filename not in protected:
+                storage.delete(filename)
+        service.invalidate_registry()
 
-    mono_file, error = _store_upload(request.files, "font_mono_file", save_custom_font, storage)
-    if error:
-        flash(error, "error")
-        return redirect(url_for("admin.settings"))
+    sans_file = None
+    if payload.wants_custom_sans:
+        sans_file, error = _store_upload(request.files, "font_sans_file", save_custom_font, storage)
+        if error:
+            _discard_stored_uploads()
+            flash(error, "error")
+            return redirect(url_for("admin.settings"))
+        if sans_file:
+            stored_uploads.append(sans_file)
 
-    backdrop_file, error = _store_upload(
-        request.files, "backdrop_file", save_custom_backdrop, storage
-    )
-    if error:
-        flash(error, "error")
-        return redirect(url_for("admin.settings"))
+    mono_file = None
+    if payload.wants_custom_mono:
+        mono_file, error = _store_upload(request.files, "font_mono_file", save_custom_font, storage)
+        if error:
+            _discard_stored_uploads()
+            flash(error, "error")
+            return redirect(url_for("admin.settings"))
+        if mono_file:
+            stored_uploads.append(mono_file)
 
-    if sans_file or mono_file or backdrop_file:
+    backdrop_file = None
+    if payload.wants_custom_backdrop:
+        backdrop_file, error = _store_upload(
+            request.files, "backdrop_file", save_custom_backdrop, storage
+        )
+        if error:
+            _discard_stored_uploads()
+            flash(error, "error")
+            return redirect(url_for("admin.settings"))
+        if backdrop_file:
+            stored_uploads.append(backdrop_file)
+
+    if stored_uploads:
         service.invalidate_registry()
 
     sans_key, error = resolve_font_key(
@@ -250,6 +275,7 @@ def settings_appearance() -> ResponseReturnValue:
         "sans",
     )
     if error:
+        _discard_stored_uploads()
         flash(error, "error")
         return redirect(url_for("admin.settings"))
 
@@ -262,6 +288,7 @@ def settings_appearance() -> ResponseReturnValue:
         "monospace",
     )
     if error:
+        _discard_stored_uploads()
         flash(error, "error")
         return redirect(url_for("admin.settings"))
 
@@ -272,6 +299,7 @@ def settings_appearance() -> ResponseReturnValue:
         backdrop_registry,
     )
     if error:
+        _discard_stored_uploads()
         flash(error, "error")
         return redirect(url_for("admin.settings"))
 
@@ -284,6 +312,7 @@ def settings_appearance() -> ResponseReturnValue:
         invalidate_settings_cache()
     except (IntegrityError, OperationalError):
         db.session.rollback()
+        _discard_stored_uploads()
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.settings"))
 
@@ -349,6 +378,13 @@ def settings_site() -> ResponseReturnValue:
 
 
 _MAX_CSS_BYTES = 50 * 1024
+
+
+def _truncate_css_bytes(css: str, limit: int) -> tuple[str, bool]:
+    encoded = css.encode("utf-8")
+    if len(encoded) <= limit:
+        return css, False
+    return encoded[:limit].decode("utf-8", errors="ignore"), True
 
 
 @admin.route("/settings/theme/preview", methods=["POST"])
@@ -443,12 +479,12 @@ def settings_theme_preview() -> ResponseReturnValue:
     elif not dark_is_dark and not light_is_dark:
         warnings.append("Both themes are classified as light.")
 
-    if len(dark_css.encode("utf-8")) > _MAX_CSS_BYTES:
-        dark_css = dark_css[:_MAX_CSS_BYTES]
+    dark_css, dark_truncated = _truncate_css_bytes(dark_css, _MAX_CSS_BYTES)
+    if dark_truncated:
         warnings.append("Dark theme CSS truncated (exceeded 50KB limit).")
 
-    if len(light_css.encode("utf-8")) > _MAX_CSS_BYTES:
-        light_css = light_css[:_MAX_CSS_BYTES]
+    light_css, light_truncated = _truncate_css_bytes(light_css, _MAX_CSS_BYTES)
+    if light_truncated:
         warnings.append("Light theme CSS truncated (exceeded 50KB limit).")
 
     return jsonify(

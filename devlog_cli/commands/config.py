@@ -19,11 +19,13 @@ from devlog_cli.result import Result
 _ENV_OVERRIDE_MAP: dict[str, str] = {
     "SECRET_KEY": "secret_key",
     "ADMIN_PASSWORD": "admin_password",
-    "ADMIN_USERNAME": "admin_username",
+    "ADMIN_USERNAME": "admin.username",
     "SESSION_COOKIE_SECURE": "session_cookie_secure",
     "PROXY_COUNT": "proxy_count",
     "FLASK_ENV": "flask_env",
-    "FLASK_DEBUG": "server.debug",
+    # FLASK_DEBUG is deliberately absent: the loader never read it,
+    # and a variable that could switch the debugger on is not one to
+    # invent. DEBUG is the variable that writes server.debug.
     "TESTING": "testing",
     "APP_TITLE": "app.title",
     "APP_DESCRIPTION": "app.description",
@@ -82,6 +84,11 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "COMMENT_RATE_LIMIT_PER_POST": "comments.rate_limit_per_post",
     "COMMENT_NOTIFY_PENDING": "comments.notify_pending",
     "COMMENT_SPAM_WORDS": "comments.spam_words",
+    "COMMENT_CAPTCHA_PROVIDER": "comments.captcha_provider",
+    "COMMENT_CAPTCHA_ALGORITHM": "comments.captcha_algorithm",
+    "COMMENT_CAPTCHA_COST": "comments.captcha_cost",
+    "COMMENT_CAPTCHA_EXPIRY_SECONDS": "comments.captcha_expiry_seconds",
+    "COMMENT_CAPTCHA_SECRET": "comments.captcha_secret",
     "SEARCH_PROVIDER": "search.provider",
     "SEARCH_CONFIG": "search.config",
     "THEME_EXTERNAL_DIR": "themes.external_dir",
@@ -101,9 +108,36 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "S3_ENDPOINT": "storage.s3_endpoint",
     "S3_PUBLIC_URL": "storage.s3_public_url",
     "STORAGE_BACKEND": "storage.backend",
+    # The paths section is read from these variables as well as from the
+    # configuration file, and they take precedence over it.
+    "DEVLOG_DATA_DIR": "paths.data_dir",
+    "DEVLOG_LOG_DIR": "paths.log_dir",
+    "DEVLOG_RUNTIME_DIR": "paths.runtime_dir",
+    "DEVLOG_DATABASE_PATH": "paths.database_path",
+    "DEVLOG_UPLOADS_DIR": "paths.uploads_dir",
+    "DEVLOG_THEMES_DIR": "paths.themes_dir",
+    "DEVLOG_BACKUPS_DIR": "paths.backups_dir",
+    "DEVLOG_EXPORTS_DIR": "paths.exports_dir",
+    "AI_PROVIDER": "ai.provider",
+    "AI_MODEL": "ai.model",
+    "AI_BASE_URL": "ai.base_url",
+    "AI_TIMEOUT_SECONDS": "ai.timeout_seconds",
+    "AI_RATE_LIMIT_PER_USER": "ai.rate_limit_per_user",
+    "AI_API_KEY": "ai.api_key",
+    # The loader folds this one into ai.api_key when the provider is
+    # opencode_go. It is not a field of its own, so it keeps the name the
+    # loader gives it.
+    "OPENCODE_GO_API_KEY": "ai.opencode_go_api_key",
 }
 
 _ENV_BY_FIELD: dict[str, str] = {v: k for k, v in _ENV_OVERRIDE_MAP.items()}
+
+# Every variable that can write a field, in the order the loader applies
+# them. When two variables write the same field the loader keeps the last
+# one in its own map, and so does this list.
+_ENV_VARS_BY_FIELD: dict[str, list[str]] = {}
+for _env_var, _field_path in _ENV_OVERRIDE_MAP.items():
+    _ENV_VARS_BY_FIELD.setdefault(_field_path, []).append(_env_var)
 
 _SECTION_DEFAULTS: dict[str, Any] = {
     "app": {
@@ -149,6 +183,11 @@ _SECTION_DEFAULTS: dict[str, Any] = {
         "rate_limit_per_post": "3 per minute",
         "notify_pending": False,
         "spam_words": "",
+        "captcha_provider": "none",
+        "captcha_algorithm": "PBKDF2/SHA-256",
+        "captcha_cost": 50000,
+        "captcha_expiry_seconds": 600,
+        "captcha_secret": "",
     },
     "themes": {
         "external_dir": "",
@@ -182,6 +221,24 @@ _SECTION_DEFAULTS: dict[str, Any] = {
     "webhook": {"timeout": 10, "encryption_key": ""},
     "logging": {"level": "INFO"},
     "search": {"provider": "sqlite", "config": {}},
+    "paths": {
+        "data_dir": "",
+        "log_dir": "",
+        "runtime_dir": "",
+        "database_path": "",
+        "uploads_dir": "",
+        "themes_dir": "",
+        "backups_dir": "",
+        "exports_dir": "",
+    },
+    "ai": {
+        "provider": "openai_compatible",
+        "model": "",
+        "base_url": "http://127.0.0.1:1234/v1",
+        "timeout_seconds": 180,
+        "rate_limit_per_user": "",
+        "api_key": "",
+    },
 }
 
 _SECRET_FIELDS = frozenset(
@@ -196,6 +253,11 @@ _SECRET_FIELDS = frozenset(
         "backup.encryption_key",
         "storage.s3_access_key",
         "storage.s3_secret_key",
+        "ai.api_key",
+        "comments.captcha_secret",
+        # The loader's own name for the key it hands to the opencode_go
+        # provider. It never reaches a field of its own.
+        "ai.opencode_go_api_key",
     }
 )
 
@@ -322,43 +384,84 @@ def _backup_file(path: Path) -> Path | None:
     return backup
 
 
+def _resolve_ai_provider(
+    toml_sections: dict[str, dict[str, Any]],
+    env_file_vars: dict[str, str],
+    os_env_vars: dict[str, str],
+) -> str:
+    """The provider the loader would end up with.
+
+    A variable that is set wins over one that is not, even when it is set
+    to an empty value: the loader takes the value as it finds it.
+    """
+    if "AI_PROVIDER" in os_env_vars:
+        return os_env_vars["AI_PROVIDER"]
+    if "AI_PROVIDER" in env_file_vars:
+        return env_file_vars["AI_PROVIDER"]
+    ai_section = toml_sections.get("ai", {})
+    if "provider" in ai_section:
+        return str(ai_section["provider"])
+    return str(_SECTION_DEFAULTS["ai"]["provider"])
+
+
+def _resolve_ai_key_source(
+    provider: str,
+    env_file_vars: dict[str, str],
+    os_env_vars: dict[str, str],
+) -> tuple[str | None, str | None]:
+    """Which variable supplies the key the loader would use, and from where.
+
+    The loader takes OPENCODE_GO_API_KEY over AI_API_KEY when the provider
+    is opencode_go and the value is not empty, and ignores it for every
+    other provider. The key is never read from the configuration file: the
+    loader skips it there, and the validator calls it an error.
+    """
+    opencode_value: str | None = None
+    opencode_source: str | None = None
+    if "OPENCODE_GO_API_KEY" in os_env_vars:
+        opencode_value = os_env_vars["OPENCODE_GO_API_KEY"]
+        opencode_source = "process"
+    elif "OPENCODE_GO_API_KEY" in env_file_vars:
+        opencode_value = env_file_vars["OPENCODE_GO_API_KEY"]
+        opencode_source = "env_file"
+
+    if provider == "opencode_go" and opencode_value:
+        return "OPENCODE_GO_API_KEY", opencode_source
+
+    if "AI_API_KEY" in os_env_vars:
+        return "AI_API_KEY", "process"
+    if "AI_API_KEY" in env_file_vars:
+        return "AI_API_KEY", "env_file"
+    return None, None
+
+
 def _build_provenance(
     config_path: Path | None,
+    env_file: Path | None = None,
 ) -> dict[str, dict[str, Any]]:
+    """Where every field's value comes from, in the loader's own order.
+
+    The loader reads the configuration file first, then the environment
+    file, then the process environment, so a value that is set in more
+    than one place is reported as coming from the last one that set it.
+    """
+    from app.config.loader import load_env_file
     from app.config.paths import resolve_config_path, resolve_env_file_path
 
     config_resolution = resolve_config_path(config_path)
-    env_resolution = resolve_env_file_path()
+    env_resolution = resolve_env_file_path(env_file)
 
-    raw: dict[str, Any] = {}
-    toml_raw: dict[str, Any] = {}
+    toml_sections: dict[str, dict[str, Any]] = {}
     if config_resolution.selected and config_resolution.selected.exists:
         with open(config_resolution.selected.path, "rb") as f:
             toml_raw = tomllib.load(f)
         for section_name, section_data in toml_raw.items():
             if isinstance(section_data, dict):
-                for key, value in section_data.items():
-                    raw[key] = value
-                    if section_name != "app":
-                        raw[f"{section_name}_{key}"] = value
-            else:
-                raw[section_name] = section_data
+                toml_sections[section_name] = dict(section_data)
 
     env_file_vars: dict[str, str] = {}
     if env_resolution.selected and env_resolution.selected.exists:
-        with open(env_resolution.selected.path) as f:
-            for line in f:
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                key, _, value = line.partition("=")
-                key = key.strip()
-                value = value.strip()
-                if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
-                    value = value[1:-1]
-                elif len(value) >= 2 and value[0] == "'" and value[-1] == "'":
-                    value = value[1:-1]
-                env_file_vars[key] = value
+        env_file_vars = load_env_file(env_resolution.selected.path)
 
     os_env_vars: dict[str, str] = {}
     for env_key in _ENV_OVERRIDE_MAP:
@@ -366,32 +469,47 @@ def _build_provenance(
         if val is not None:
             os_env_vars[env_key] = val
 
+    provider = _resolve_ai_provider(toml_sections, env_file_vars, os_env_vars)
+    ai_key_env, ai_key_source = _resolve_ai_key_source(provider, env_file_vars, os_env_vars)
+
     provenance: dict[str, dict[str, Any]] = {}
 
     for section, section_fields in _SECTION_DEFAULTS.items():
+        toml_section = toml_sections.get(section, {})
         for field_name, default_val in section_fields.items():
             field_path = f"{section}.{field_name}"
-            env_var = _ENV_BY_FIELD.get(field_path)
             is_secret = field_path in _SECRET_FIELDS
-
+            env_var: str | None = None
+            env_source: str | None = None
             source = "default"
-            env_source = None
 
-            if env_var and env_var in os_env_vars:
-                source = "env"
-                env_source = "process"
-            elif env_var and env_var in env_file_vars:
-                source = "env"
-                env_source = "env_file"
-            elif field_name in raw:
-                source = "config_file"
-            elif f"{section}_{field_name}" in raw:
-                source = "config_file"
+            if field_path == "ai.api_key":
+                env_var, env_source = ai_key_env, ai_key_source
+                if env_var:
+                    source = "env"
+                elif provider == "opencode_go":
+                    # The variable that would supply the key under this
+                    # provider, even though it is not set.
+                    env_var = "OPENCODE_GO_API_KEY"
+            else:
+                for layer_name, layer_vars in (
+                    ("process", os_env_vars),
+                    ("env_file", env_file_vars),
+                ):
+                    for candidate in _ENV_VARS_BY_FIELD.get(field_path, []):
+                        if candidate in layer_vars:
+                            env_var = candidate
+                            env_source = layer_name
+                    if env_var is not None:
+                        source = "env"
+                        break
+                if source != "env" and field_name in toml_section:
+                    source = "config_file"
 
             provenance[field_path] = {
                 "default": default_val,
                 "source": source,
-                "env_var": env_var,
+                "env_var": env_var or _ENV_BY_FIELD.get(field_path),
                 "env_source": env_source,
                 "is_secret": is_secret,
             }
@@ -456,6 +574,14 @@ def config_check(
 ) -> None:
     cli_ctx: CliContext = ctx.obj
     json_mode = json_mode or cli_ctx.json_mode
+
+    # The group and this command both offer --config and --env-file. The
+    # command's own value wins; without one, the group-level value applies,
+    # the way `config migrate` already reads it. Without this, a group-level
+    # --config was silently ignored and the check fell back on whatever
+    # configuration the working directory happened to hold.
+    config_path = config_path or cli_ctx.config_path
+    env_file = env_file or cli_ctx.env_file
 
     from app.config.loader import load_effective_config
     from app.config.paths import resolve_config_path
@@ -552,7 +678,7 @@ def config_show(ctx: click.Context, effective: bool, json_mode: bool) -> None:
     cfg = load_effective_config(config_path=config_path, env_file=env_file)
 
     if effective:
-        provenance = _build_provenance(config_path)
+        provenance = _build_provenance(config_path, env_file)
         config_dict = config_to_dict(cfg, redact_secrets=True)
         output_fields: dict[str, Any] = {}
         for section_name, section_val in config_dict.items():
@@ -624,14 +750,17 @@ def config_explain(ctx: click.Context, field: str) -> None:
     section_data = config_dict.get(section_name, {})
     effective_value = section_data.get(field_name) if isinstance(section_data, dict) else None
 
-    env_var = meta["env_var"]
+    provenance = _build_provenance(cli_ctx.config_path, cli_ctx.env_file)
+    prov = provenance.get(field, {})
+
     details: dict[str, Any] = {
         "field": field,
         "type": meta["type"],
         "default": meta["default"],
         "effective_value": "<redacted>" if meta["is_secret"] else effective_value,
-        "source": "env" if env_var and os.environ.get(env_var) else "config_file",
-        "env_var": env_var,
+        "source": prov.get("source", "default"),
+        "env_var": prov.get("env_var") or meta["env_var"],
+        "env_source": prov.get("env_source"),
         "is_secret": meta["is_secret"],
         "restart_required": field in _PRODUCTION_NOTES,
     }
@@ -791,7 +920,8 @@ def config_init(ctx: click.Context, profile: str, force: bool, output_path: Path
 @click.pass_context
 def config_migrate(ctx: click.Context, dry_run: bool, config_path: Path | None) -> None:
     cli_ctx: CliContext = ctx.obj
-    config_path = config_path or cli_ctx.config_path
+    resolved_config_path, _ = cli_ctx.selected_paths()
+    config_path = config_path or resolved_config_path
 
     if config_path is None:
         r = Result.failure(
@@ -847,26 +977,9 @@ def config_migrate(ctx: click.Context, dry_run: bool, config_path: Path | None) 
     backup_path = backup_config(config_path)
     updated = apply_migration(raw, config_path)
 
-    lines = [f"config_version = {updated['config_version']}"]
-    for section_name, section_data in updated.items():
-        if section_name == "config_version":
-            continue
-        if isinstance(section_data, dict):
-            lines.append("")
-            lines.append(f"[{section_name}]")
-            for key, value in section_data.items():
-                if isinstance(value, str):
-                    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-                    lines.append(f'{key} = "{escaped}"')
-                elif isinstance(value, bool):
-                    lines.append(f"{key} = {'true' if value else 'false'}")
-                elif isinstance(value, dict):
-                    for k, v in value.items():
-                        lines.append(f"{k} = {v!r}")
-                else:
-                    lines.append(f"{key} = {value}")
+    from app.config.serialization import raw_config_to_toml
 
-    _write_config_atomic(config_path, "\n".join(lines) + "\n")
+    _write_config_atomic(config_path, raw_config_to_toml(updated))
 
     summary = (
         f"Migrated config from v{plan['current_version'] or '?'} to v{plan['target_version']} "

@@ -433,6 +433,9 @@ def test_delete_existing_variants_removes_every_local_variant(tmp_path):
         "400_photo.jpg",
         "800_photo.jpg",
         "1200_photo.jpg",
+        "400_photo.webp",
+        "800_photo.webp",
+        "1200_photo.webp",
         "photo.webp",
         "photo.avif",
     )
@@ -480,6 +483,56 @@ def test_delete_existing_variants_warns_when_the_s3_listing_fails(caplog):
 
     assert "Failed to delete S3 variants" in caplog.text
     backend._client.delete_object.assert_not_called()
+
+
+def test_delete_media_with_variants_removes_the_local_original_and_variants(tmp_path):
+    names = (
+        "photo.png",
+        "400_photo.png",
+        "400_photo.webp",
+        "800_photo.webp",
+        "1200_photo.webp",
+        "photo.webp",
+        "photo.avif",
+    )
+    for name in names:
+        (tmp_path / name).write_bytes(b"x")
+    backend = LocalStorageBackend(str(tmp_path))
+
+    assert storage_module.delete_media_with_variants(backend, "photo.png") is True
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_delete_media_with_variants_reports_a_missing_original(tmp_path):
+    backend = LocalStorageBackend(str(tmp_path))
+    (tmp_path / "400_photo.png").write_bytes(b"x")
+
+    assert storage_module.delete_media_with_variants(backend, "photo.png") is False
+
+    assert (tmp_path / "400_photo.png").exists()
+
+
+def test_delete_media_with_variants_removes_s3_originals_and_variants():
+    backend = _s3_with_client()
+
+    assert storage_module.delete_media_with_variants(backend, "photo.jpg") is True
+
+    deleted_keys = [call.kwargs["Key"] for call in backend._client.delete_object.call_args_list]
+    assert deleted_keys[0] == "photo.jpg"
+    assert "400_photo.jpg" in deleted_keys
+    assert "400_photo.webp" in deleted_keys
+    assert "photo.webp" in deleted_keys
+
+
+def test_delete_media_with_variants_warns_when_a_variant_errors(caplog):
+    storage = MagicMock()
+    storage.delete.side_effect = [True, RuntimeError("busy")] + [True] * 8
+
+    with caplog.at_level(logging.WARNING):
+        assert storage_module.delete_media_with_variants(storage, "photo.jpg") is True
+
+    assert "Failed to delete variant" in caplog.text
 
 
 def test_generate_responsive_variants_local_queues_the_task():

@@ -264,7 +264,12 @@ The Comment model uses `back_populates` for parent/child relationships:
 
 ```python
 parent = db.relationship("Comment", remote_side=[id], back_populates="replies")
-replies = db.relationship("Comment", back_populates="parent", lazy="select")
+replies = db.relationship(
+    "Comment",
+    back_populates="parent",
+    lazy="select",
+    cascade="all, delete-orphan",
+)
 ```
 
 ### Health Check Status Logic
@@ -379,6 +384,109 @@ Phase 3).
   `COMMENT_RATE_LIMIT_PER_POST="3 per minute"`, both overridable through the
   typed `[comments]` config section.
 - CSRF: Hidden `csrf_token` field in form, validated before processing
+
+### Comment moderation rules
+
+Every comment is stored unapproved, so the queue is the only destination. A
+rule changes what the queue says about a comment, not whether the comment is
+published.
+
+- Model: `CommentRule` (`comment_rules`): `pattern`, `action`, `enabled`,
+  `note`, `created_at`. `Comment.moderation_reason` records why a comment was
+  held.
+- Service: `app/services/comment_moderation.py` owns validation and
+  evaluation: `compile_pattern()`, `validate_action_note()`,
+  `parse_rule_lines()`, `scan_limit()`, `evaluate_comment()` and `test_rules()`.
+- Actions: `hold` keeps the comment in the queue with a reason; `spam` also
+  sets `is_spam`; `block` accepts the submission and stores nothing, the same
+  silent path as the honeypot.
+- A pattern matches the comment body only, case-insensitively. It is capped at
+  200 characters, and `scan_limit()` scans up to the configured comment
+  maximum (`COMMENT_MAX_LENGTH`, 5000 by default) or 4000, whichever is
+  larger, so every character the submit path accepts is in scope. The rules
+  test box takes the same bound.
+- Matching runs in a child interpreter (`_GUARD_PROGRAM`), never in the
+  request process. Python's `re` has no match timeout and a match already
+  running cannot be interrupted, so `(a|aa)+` against a long body would
+  otherwise wedge a worker. `_run_guard()` writes the body and the patterns
+  to the child's stdin, reads one JSON record per rule from its stdout, and
+  kills the child at `GUARD_TIMEOUT_SECONDS` (0.25s; a normal start and scan
+  measures 18ms). Records written before the kill stay usable, so the rules
+  that finished still decide the verdict. The child also stops cleanly at
+  `GUARD_SOFT_LIMIT_SECONDS` (0.15s) between rules, which is how the test box
+  can report a rule as stopped rather than unmatched.
+- The structural check `_repeats_a_repeated_group()` is a save-time
+  guardrail, not the safety mechanism: it refuses `(a+)+` and `(a{2,})+`
+  when a pattern is added, while the deadline is what bounds the public path.
+- The admin form takes one pattern per line (`parse_rule_lines()`) and applies
+  one action and one reason to the batch; the table deletes the selected rules
+  in one request.
+- Evaluation fails open. A pattern that cannot compile, a table that cannot be
+  read, or a guard that cannot start leaves the comment to the heuristic.
+- The admin surface is `/admin/comments/rules`, linked from the queue page and
+  the admin chrome. Its test box runs every rule against sample text.
+- Visibility follows the whole ancestor chain: a reply is public only while
+  every comment above it is approved. `_first_unapproved_ancestor()` in
+  `app/routes/admin/comments.py` backs the queue's Hidden badge, refuses a
+  single approval until the ancestor is approved, and makes bulk approval skip
+  such replies and report how many were skipped. A single reject or spam of a
+  comment with approved replies asks for confirmation, and the bulk reject and
+  spam prompts note that replies will be hidden.
+- Single-row moderation forms carry the `approved`, `spam` and `page` fields so
+  `_filters()` returns to the queue the moderator was looking at, the same as
+  the bulk form.
+- Bulk deletion counts and audits the selected comments plus every reply
+  removed by cascade. Bulk comment and rule actions, and rule additions, put a
+  bounded list of affected row ids in the audit entry's `details`.
+- Deleting a comment deletes its replies: `Comment.replies` carries
+  `cascade="all, delete-orphan"`. Without it SQLAlchemy nulls the child's
+  `parent_id` and the reply is promoted to a top-level comment on the public
+  page.
+
+### Reader-facing replies
+
+A reply is an ordinary comment with a `parent_id`. The reader reaches the form
+through a link, not through a script.
+
+- `MAX_COMMENT_DEPTH = 3` in `app/models.py` caps a thread at three levels
+  (depths 0, 1 and 2). `Comment.depth` walks the parent chain with a `seen`
+  set and a 32-step bound, so a hand-edited row that points at itself reports a
+  depth instead of looping. The cap is a safety bound as much as a layout
+  choice: `render_comments()` stops descending past `max_reply_depth`, so even
+  a hand-edited chain deeper than three levels renders its first three levels
+  instead of exhausting the recursion limit and 500ing the post page.
+- The post route reads `?reply_to=<id>` through `_reply_target()` in
+  `app/routes/public/posts.py`. The target must be approved, must belong to the
+  post being viewed, and must not sit at the deepest level, so a link to a
+  pending comment never confirms that the comment exists. `post.html` passes
+  `reply_target` and `max_reply_depth` into the macros.
+- `render_comments(comments, level=0)` draws the Reply link at levels 0 and 1
+  only, stops recursing once `level + 1 >= max_reply_depth`, and renders the
+  form inside the target comment when `reply_target.id` matches. One form per
+  page, no JavaScript, and the link is shareable: this is why the form is not
+  a `<details>` under every comment.
+- `comment_form()` takes `field_prefix` and `submit_label`. The reply form uses
+  the `reply-` prefix so the two forms keep distinct input ids while both post
+  the same field names to the same route.
+- `resolve_reply_parent()` in `app/routes/public/comments.py` is the submit-side
+  counterpart. An unknown id, a comment on another post or a pending comment
+  makes the submission top-level, which is what the route did before threading
+  existed. A parent deeper than the cap is clamped to the nearest ancestor with
+  room, so a crafted POST never loses the reader's text.
+- `post_after_comment_url()` returns the reader to `#comment-<parent>`, so the
+  flash message is read in the thread they took part in.
+  `post_for_reply_error_url()` returns a failed validation to
+  `?reply_to=<parent>#comment-<parent>`, keeping the reply form open in its
+  thread.
+- `tests/e2e/test_comment_reply_mobile.py` measures the form at 390px in a
+  real browser, because the in-app Browser panel has a fixed desktop viewport
+  and cannot show a phone width. It asserts no sideways scroll, every field
+  inside the screen, and a reply tapped at that width stored under its parent.
+- The thread styling is the `/* --- Comments --- */` block at the end of
+  `app/static/css/public.css`: a neutral seam (`1px solid var(--border)`) and
+  `var(--space-md)` per level, `var(--space-lg)` between siblings. CSS is served
+  from source with a `?v=` content hash, so a stylesheet change needs no
+  rebuild; only `app/static/js/**` needs `npm run build` and a restart.
 
 ---
 

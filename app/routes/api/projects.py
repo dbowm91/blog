@@ -17,10 +17,33 @@ from app.routes.api import api
 from app.routes.api.auth import require_api_key, require_scope
 from app.services import projects as project_service
 from app.services.projects import ProjectValidationError
+from app.services.site_settings import HOME_KIND_PROJECT, reset_homepage_target_if_needed
 
 DEFAULT_LIMIT = "20 per minute"
 WRITE_LIMIT = "10 per minute"
 MAX_SLUG_ATTEMPTS = 100
+
+PROJECT_STRING_FIELDS = (
+    "title",
+    "slug",
+    "summary",
+    "body",
+    "landing_style",
+    "theme_dark_name",
+    "theme_light_name",
+    "repo_url",
+    "nav_label",
+    "hero_image",
+    "hero_image_alt",
+)
+
+
+def _string_field_error(data: dict[str, Any]) -> Optional[str]:
+    for field in PROJECT_STRING_FIELDS:
+        value = data.get(field)
+        if value is not None and not isinstance(value, str):
+            return f"{field} must be a string"
+    return None
 
 
 def _project_to_dict(project: Project) -> dict:
@@ -174,10 +197,12 @@ def create_project() -> Any:
         JSON with the created project data
     """
     data = request.get_json()
-    if data is None:
-        return jsonify({"error": "Invalid JSON body"}), 400
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
+
+    field_error = _string_field_error(data)
+    if field_error:
+        return jsonify({"error": field_error}), 400
 
     try:
         payload = project_service.validate_project_form(_merged_form(None, data))
@@ -241,10 +266,12 @@ def update_project(project_id: int) -> Any:
         return jsonify({"error": "Project not found"}), 404
 
     data = request.get_json()
-    if data is None:
-        return jsonify({"error": "Invalid JSON body"}), 400
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
+
+    field_error = _string_field_error(data)
+    if field_error:
+        return jsonify({"error": field_error}), 400
 
     try:
         payload = project_service.validate_project_form(_merged_form(project, data))
@@ -255,6 +282,8 @@ def update_project(project_id: int) -> Any:
     project.summary = payload.summary
     project.body = payload.body
     project.published = payload.published
+    if not project.published:
+        reset_homepage_target_if_needed(HOME_KIND_PROJECT, project.id)
     project.sort_order = payload.sort_order
     project.repo_url = payload.repo_url
     project.landing_style = payload.landing_style
@@ -299,6 +328,8 @@ def delete_project(project_id: int) -> Any:
         return jsonify({"error": "Project not found"}), 404
 
     title = project.title
+    asset_keys = project_service.project_asset_storage_keys(project.id)
+    reset_homepage_target_if_needed(HOME_KIND_PROJECT, project_id)
     db.session.delete(project)
 
     try:
@@ -310,4 +341,5 @@ def delete_project(project_id: int) -> Any:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
 
+    project_service.delete_project_asset_files(asset_keys)
     return jsonify({"message": f"Project '{title}' deleted successfully"})

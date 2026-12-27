@@ -115,6 +115,11 @@ _TOML_TO_DATACLASS_FIELD: dict[str, dict[str, str]] = {
         "rate_limit_per_post": "rate_limit_per_post",
         "notify_pending": "notify_pending",
         "spam_words": "spam_words",
+        "captcha_provider": "captcha_provider",
+        "captcha_algorithm": "captcha_algorithm",
+        "captcha_cost": "captcha_cost",
+        "captcha_expiry_seconds": "captcha_expiry_seconds",
+        "captcha_secret": "captcha_secret",
     },
     "themes": {
         "external_dir": "external_dir",
@@ -179,7 +184,6 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "SESSION_COOKIE_SECURE": "session_cookie_secure",
     "PROXY_COUNT": "proxy_count",
     "FLASK_ENV": "flask_env",
-    "FLASK_DEBUG": "flask_debug",
     "TESTING": "testing",
     "APP_TITLE": "app_title",
     "APP_DESCRIPTION": "app_description",
@@ -238,6 +242,11 @@ _ENV_OVERRIDE_MAP: dict[str, str] = {
     "COMMENT_RATE_LIMIT_PER_POST": "comments_rate_limit_per_post",
     "COMMENT_NOTIFY_PENDING": "comments_notify_pending",
     "COMMENT_SPAM_WORDS": "comments_spam_words",
+    "COMMENT_CAPTCHA_PROVIDER": "comments_captcha_provider",
+    "COMMENT_CAPTCHA_SECRET": "comments_captcha_secret",
+    "COMMENT_CAPTCHA_ALGORITHM": "comments_captcha_algorithm",
+    "COMMENT_CAPTCHA_COST": "comments_captcha_cost",
+    "COMMENT_CAPTCHA_EXPIRY_SECONDS": "comments_captcha_expiry_seconds",
     "SEARCH_PROVIDER": "search_provider",
     "SEARCH_CONFIG": "search_config",
     "THEME_EXTERNAL_DIR": "themes_external_dir",
@@ -287,6 +296,7 @@ _SECRET_FIELDS = frozenset(
         "storage_s3_access_key",
         "storage_s3_secret_key",
         "ai_api_key",
+        "comments_captcha_secret",
         "ai_opencode_go_api_key",
     }
 )
@@ -312,7 +322,12 @@ def _load_toml(path: Path) -> dict:
         return tomllib.load(f)
 
 
-def _load_env_file(path: Path) -> dict[str, str]:
+def load_env_file(path: Path) -> dict[str, str]:
+    """Read the variables in an environment file.
+
+    Public because the CLI reads the same file to say where a value came
+    from, and two parsers would drift apart on the awkward lines.
+    """
     result: dict[str, str] = {}
     seen_keys: set[str] = set()
     with open(path) as f:
@@ -636,7 +651,7 @@ def load_effective_config(
 
     env_file_vars: dict[str, str] = {}
     if not skip_env_file and env_resolution.selected and env_resolution.selected.exists:
-        env_file_vars = _load_env_file(env_resolution.selected.path)
+        env_file_vars = load_env_file(env_resolution.selected.path)
 
     os_env_vars: dict[str, str] = {}
     for env_key in _ENV_OVERRIDE_MAP:

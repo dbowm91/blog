@@ -4,11 +4,11 @@ from datetime import timedelta
 from typing import Any
 
 from flask import jsonify, request
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
-from app.models import Subscriber
+from app.models import NewsletterDelivery, Subscriber
 from app.utils import utc_now
 from app.validators import validate_email
 from app import limiter
@@ -48,8 +48,8 @@ def list_subscribers() -> Any:
     Returns:
         JSON with subscribers array and pagination info
     """
-    page = request.args.get("page", 1, type=int)
-    per_page = min(request.args.get("per_page", 50, type=int), 100)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(max(1, request.args.get("per_page", 50, type=int)), 100)
     confirmed_filter = request.args.get("confirmed")
 
     query = select(Subscriber).order_by(Subscriber.created_at.desc())
@@ -85,12 +85,15 @@ def create_subscriber() -> Any:
         JSON with created subscriber data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     email = data.get("email")
     if not email:
         return jsonify({"error": "email is required"}), 400
+
+    if isinstance(email, str):
+        email = email.strip().lower()
 
     email, err = validate_email(email)
     if err:
@@ -139,6 +142,9 @@ def delete_subscriber(subscriber_id: int) -> Any:
     if not subscriber:
         return jsonify({"error": "Subscriber not found"}), 404
 
+    db.session.execute(
+        delete(NewsletterDelivery).where(NewsletterDelivery.subscriber_id == subscriber.id)
+    )
     db.session.delete(subscriber)
     try:
         db.session.commit()

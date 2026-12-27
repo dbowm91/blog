@@ -157,7 +157,7 @@ def write_chunk(upload_id: str, index: int, data: bytes) -> tuple[int | None, st
     if len(data) != expected_chunk_size(int(meta["size"]), index, total_chunks):
         return None, "Chunk size does not match the upload plan."
     part = os.path.join(session_dir, f"{index}.part")
-    tmp = f"{part}.{os.getpid()}.tmp"
+    tmp = f"{part}.{uuid.uuid4().hex}.tmp"
     try:
         with open(tmp, "wb") as f:
             f.write(data)
@@ -232,7 +232,10 @@ def assemble_session(upload_id: str) -> tuple[str, dict, str | None]:
         except OSError:
             pass
         return "", {}, "Assembled size does not match the upload plan."
-    if classify_media(meta["filename"], header) != category:
+    classify_name = (
+        f"{'0' * 32}-{meta['filename']}.attachment" if category == "other" else meta["filename"]
+    )
+    if classify_media(classify_name, header) != category:
         try:
             os.unlink(tmp_path)
         except OSError:
@@ -265,14 +268,17 @@ def finalize_upload(upload_id: str) -> tuple[dict | None, str | None]:
             storage.delete(stored_name)
         except Exception:
             pass
-        current_app.logger.exception("Chunked upload storage failed; upload_id=%s", upload_id)
-        return None, "The file could not be stored."
-    finally:
         try:
             os.unlink(tmp_path)
         except OSError:
             pass
-        abort_session(upload_id)
+        current_app.logger.exception("Chunked upload storage failed; upload_id=%s", upload_id)
+        return None, "The file could not be stored."
+    try:
+        os.unlink(tmp_path)
+    except OSError:
+        pass
+    abort_session(upload_id)
 
     if category == "video":
         url = storage.url(stored_name)

@@ -15,20 +15,20 @@ class Test2FASetup:
 
     def test_setup_2fa_generate_secret(self, authenticated_client, admin_user):
         """Test 2FA setup generates a secret and QR code after POST."""
-        with patch("pyotp.random_base32", return_value="TESTSECRET123456"):
+        with patch("pyotp.random_base32", return_value="TESTSECRET234567TESTSECRET234567"):
             response = authenticated_client.post("/admin/2fa/setup")
             assert response.status_code == 302
 
         from app.extensions import db
 
         db.session.refresh(admin_user)
-        assert admin_user.totp_secret == "TESTSECRET123456"
+        assert admin_user.totp_secret == "TESTSECRET234567TESTSECRET234567"
 
         response = authenticated_client.get("/admin/2fa/setup")
         assert response.status_code == 200
         html = response.data.decode("utf-8")
         assert "data:image/png;base64," in html
-        assert "TESTSECRET123456" in html
+        assert "TESTSECRET234567TESTSECRET234567" in html
 
 
 class Test2FAVerify:
@@ -42,7 +42,7 @@ class Test2FAVerify:
 
     def test_verify_2fa_page_renders_with_secret(self, authenticated_client, admin_user):
         """Test 2FA verify page renders when secret is set."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         from app.extensions import db
 
         db.session.commit()
@@ -56,7 +56,7 @@ class Test2FALogin:
 
     def test_login_2fa_page(self, client, admin_user):
         """Test login 2FA page renders after initial credentials."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         admin_user.totp_enabled = True
         from app.extensions import db
 
@@ -74,9 +74,35 @@ class Test2FALogin:
             assert response.status_code == 302
             assert "/admin/login-2fa" in response.location
 
+    def test_login_requires_2fa_when_secret_is_missing(self, client, admin_user):
+        """An enabled 2FA account must not fall back to password-only login."""
+        admin_user.totp_enabled = True
+        admin_user.totp_secret_encrypted = None
+        from app.extensions import db
+
+        db.session.commit()
+
+        response = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+            follow_redirects=False,
+        )
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith("/admin/login")
+        with client.session_transaction() as sess:
+            assert "_user_id" not in sess
+            assert "pending_2fa_user_id" not in sess
+
+        page = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": TEST_PASSWORD},
+            follow_redirects=True,
+        )
+        assert b"Two-factor authentication is not set up" in page.data
+
     def test_login_with_totp(self, client, admin_user):
         """Test login with valid TOTP token."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         admin_user.totp_enabled = True
         from app.extensions import db
 
@@ -102,7 +128,7 @@ class Test2FALogin:
 
     def test_login_with_backup_code(self, client, admin_user):
         """Test login with valid backup code."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         admin_user.totp_enabled = True
         admin_user.backup_codes_hashed = [
             "a665a459bc3d1351a8d59e0b6c15f3f3"
@@ -131,7 +157,7 @@ class Test2FALogin:
 
     def test_login_with_invalid_totp(self, client, admin_user):
         """Test login fails with invalid TOTP token."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         admin_user.totp_enabled = True
         from app.extensions import db
 
@@ -177,7 +203,7 @@ class Test2FADisable:
 
     def test_disable_2fa_page_renders_when_enabled(self, authenticated_client, admin_user):
         """Test disable 2FA page renders when 2FA is enabled."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         admin_user.totp_enabled = True
         from app.extensions import db
 
@@ -188,7 +214,7 @@ class Test2FADisable:
 
     def test_disable_2fa_confirm(self, authenticated_client, admin_user):
         """Test disabling 2FA removes secret and backup codes."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         admin_user.totp_enabled = True
         admin_user.backup_codes_hashed = ["a665a459bc3d1351a8d59e0b6c15f3f3"]
         from app.extensions import db
@@ -214,24 +240,24 @@ class TestTOTPSecretEncryption:
 
     def test_totp_secret_encrypted_at_rest(self, admin_user):
         """Test TOTP secret is encrypted, not stored as plaintext."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         from app.extensions import db
 
         db.session.commit()
 
         user_from_db = db.session.get(User, admin_user.id)
-        assert user_from_db.totp_secret_encrypted != "TESTSECRET123456"
-        assert user_from_db.totp_secret == "TESTSECRET123456"
+        assert user_from_db.totp_secret_encrypted != "TESTSECRET234567TESTSECRET234567"
+        assert user_from_db.totp_secret == "TESTSECRET234567TESTSECRET234567"
 
     def test_totp_secret_decrypted_on_access(self, admin_user):
         """Test TOTP secret is decrypted when accessed via property."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         from app.extensions import db
 
         db.session.commit()
 
         user_from_db = db.session.get(User, admin_user.id)
-        assert user_from_db.totp_secret == "TESTSECRET123456"
+        assert user_from_db.totp_secret == "TESTSECRET234567TESTSECRET234567"
 
 
 class TestBackupCodeSingleUse:
@@ -239,7 +265,7 @@ class TestBackupCodeSingleUse:
 
     def test_backup_code_invalidated_after_use(self, client, admin_user):
         """Test backup code cannot be used twice."""
-        admin_user.set_totp_secret("TESTSECRET123456")
+        admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
         admin_user.totp_enabled = True
         admin_user.backup_codes_hashed = ["a665a459bc3d1351a8d59e0b6c15f3f3"]
         from app.extensions import db

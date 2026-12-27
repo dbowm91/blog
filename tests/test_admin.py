@@ -329,6 +329,32 @@ def test_delete_media_authenticated(authenticated_client, db):
     assert not os.path.exists(filepath)
 
 
+def test_delete_media_removes_responsive_variants(authenticated_client, app):
+    """Test deleting media removes the responsive variants generated from it."""
+    import os
+
+    upload_folder = app.config["UPLOAD_FOLDER"]
+    names = (
+        "variant_photo.png",
+        "400_variant_photo.png",
+        "400_variant_photo.webp",
+        "800_variant_photo.png",
+        "800_variant_photo.webp",
+        "1200_variant_photo.webp",
+    )
+    for name in names:
+        with open(os.path.join(upload_folder, name), "wb") as handle:
+            handle.write(b"data")
+
+    response = authenticated_client.post(
+        "/admin/media/delete/variant_photo.png", follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    for name in names:
+        assert not os.path.exists(os.path.join(upload_folder, name))
+
+
 def test_export_subscribers_requires_auth(client):
     """Test subscribers export requires authentication."""
     response = client.get("/admin/subscribers/export")
@@ -365,6 +391,53 @@ def test_export_subscribers_csv(authenticated_client, db):
     emails = [lines[1], lines[2]]
     assert any("test1@example.com" in row for row in emails)
     assert any("test2@example.com" in row for row in emails)
+
+
+def test_export_subscribers_csv_streams_without_ambient_app_context(
+    app, db, admin_user, sample_subscriber
+):
+    """The subscriber CSV export streams after the ambient application context is gone."""
+    from flask.globals import _cv_app
+    from werkzeug.test import EnvironBuilder
+
+    subscriber_email = sample_subscriber.email
+    user_agent = "cycle4-export-test-agent"
+    environ_base = {"REMOTE_ADDR": "127.0.0.1"}
+    login_client = app.test_client()
+    login = login_client.post(
+        "/admin/login",
+        data={"username": "admin", "password": TEST_PASSWORD},
+        headers={"User-Agent": user_agent},
+        environ_base=environ_base,
+    )
+    assert login.status_code == 302
+    cookie = login_client.get_cookie("session")
+    assert cookie is not None
+
+    captured = {}
+
+    def start_response(status, headers, exc_info=None):
+        captured.setdefault("status", status)
+
+    outer = _cv_app.get(None)
+    if outer is not None:
+        outer.pop()
+    try:
+        builder = EnvironBuilder(
+            path="/admin/subscribers/export",
+            method="GET",
+            headers={"Cookie": f"session={cookie.value}", "User-Agent": user_agent},
+            environ_base=environ_base,
+        )
+        iterable = app.wsgi_app(builder.get_environ(), start_response)
+        body = b"".join(iterable)
+    finally:
+        if outer is not None:
+            outer.push()
+
+    assert captured["status"].startswith("200")
+    assert body.startswith(b"email,confirmed,created_at,expires_at")
+    assert subscriber_email.encode() in body
 
 
 def test_delete_subscriber_requires_auth(client):
@@ -804,3 +877,181 @@ def test_delete_page(authenticated_client, db):
     assert response.status_code == 200
     assert b"deleted" in response.data.lower()
     assert db.session.get(Page, page_id) is None
+
+
+def test_dashboard_shows_scheduled_ready_card_for_due_post(authenticated_client, db):
+    """A due scheduled post appears in the Scheduled & Ready dashboard card."""
+    from datetime import timedelta
+
+    from app.models import Post
+    from app.routes.admin.helpers.dashboard import invalidate_dashboard_cache
+
+    db.session.add(
+        Post(
+            title="Due scheduled post",
+            slug="due-scheduled-post",
+            body="Body",
+            summary="",
+            published=False,
+            scheduled_publish_at=utc_now() - timedelta(minutes=5),
+        )
+    )
+    db.session.commit()
+    invalidate_dashboard_cache()
+    try:
+        response = authenticated_client.get("/admin/")
+        assert response.status_code == 200
+        assert "Scheduled & Ready" in response.get_data(as_text=True)
+    finally:
+        invalidate_dashboard_cache()
+
+
+def test_dashboard_hides_scheduled_ready_card_when_no_post_is_due(authenticated_client, db):
+    """The Scheduled & Ready card is omitted when no scheduled post is due."""
+    from datetime import timedelta
+
+    from app.models import Post
+    from app.routes.admin.helpers.dashboard import invalidate_dashboard_cache
+
+    db.session.add(
+        Post(
+            title="Future scheduled post",
+            slug="future-scheduled-post",
+            body="Body",
+            summary="",
+            published=False,
+            scheduled_publish_at=utc_now() + timedelta(days=1),
+        )
+    )
+    db.session.commit()
+    invalidate_dashboard_cache()
+    try:
+        response = authenticated_client.get("/admin/")
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert "Scheduled & Ready" not in html
+    finally:
+        invalidate_dashboard_cache()
+
+
+def test_post_create_validation_error_keeps_submitted_values(authenticated_client, db):
+    """A rejected new post form keeps the submitted values visible."""
+    import re
+
+    from app.models import User
+
+    other_author = User(username="other-author", email="other-author@example.com", is_admin=True)
+    other_author.set_password(TEST_PASSWORD)
+    db.session.add(other_author)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        "/admin/new",
+        data={
+            "title": "",
+            "summary": "Keep this summary",
+            "body": "Keep this post body",
+            "tags": "alpha, beta",
+            "published": "on",
+            "scheduled_publish_at": "2030-05-01T09:15",
+            "author_id": str(other_author.id),
+        },
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'value="Keep this summary"' in html
+    assert ">Keep this post body</textarea>" in html
+    assert 'value="alpha, beta"' in html
+    assert 'value="2030-05-01T09:15"' in html
+    assert f'<option value="{other_author.id}" selected>' in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" in published_input.group(0)
+
+
+def test_post_edit_validation_error_keeps_submitted_values(authenticated_client, db, sample_post):
+    """A rejected post edit form shows the submitted values, not the stored ones."""
+    import re
+
+    response = authenticated_client.post(
+        f"/admin/edit/{sample_post.id}",
+        data={
+            "title": "Updated title retained",
+            "summary": "Updated summary retained",
+            "body": "Updated body retained",
+            "tags": "gamma, delta",
+            "scheduled_publish_at": "not-a-date",
+        },
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'value="Updated title retained"' in html
+    assert 'value="Updated summary retained"' in html
+    assert ">Updated body retained</textarea>" in html
+    assert 'value="gamma, delta"' in html
+    assert 'value="not-a-date"' in html
+    assert 'value="Test Post"' not in html
+    assert "This is a test post." not in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" not in published_input.group(0)
+
+
+def test_new_page_validation_error_keeps_submitted_values(authenticated_client):
+    """A rejected new page form keeps the submitted values visible."""
+    import re
+
+    response = authenticated_client.post(
+        "/admin/pages/new",
+        data={
+            "title": "",
+            "slug": "retained-page-slug",
+            "body": "Retained page body",
+            "published": "on",
+        },
+    )
+
+    assert response.status_code == 400
+    html = response.get_data(as_text=True)
+    assert 'value="retained-page-slug"' in html
+    assert ">Retained page body</textarea>" in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" in published_input.group(0)
+
+
+def test_edit_page_validation_error_keeps_submitted_values(authenticated_client, db):
+    """A rejected page edit form shows the submitted values, not the stored ones."""
+    import re
+
+    from app.models import Page
+
+    page = Page(
+        title="Original Page",
+        slug="original-page",
+        body="Original page body",
+        published=True,
+    )
+    db.session.add(page)
+    db.session.commit()
+
+    response = authenticated_client.post(
+        f"/admin/pages/edit/{page.id}",
+        data={
+            "title": "",
+            "slug": "new-page-slug",
+            "body": "Edited page body",
+        },
+    )
+
+    assert response.status_code == 400
+    html = response.get_data(as_text=True)
+    assert 'value="new-page-slug"' in html
+    assert ">Edited page body</textarea>" in html
+    assert 'value="original-page"' not in html
+    assert "Original page body" not in html
+    published_input = re.search(r'<input[^>]*name="published"[^>]*>', html)
+    assert published_input is not None
+    assert "checked" not in published_input.group(0)

@@ -217,6 +217,52 @@ def test_public_session_cannot_reach_admin_dashboard(client, author_user):
     assert client.get("/admin/dashboard").status_code != 200
 
 
+def test_admin_login_form_renders_for_a_public_session(client, author_user, admin_user):
+    """A signed-in visitor can open the admin login form and sign in as an administrator."""
+    assert _sign_in(client).status_code == 302
+    with client.session_transaction() as sess:
+        assert sess.get("_user_id") == str(author_user.id)
+
+    page = client.get("/admin/login")
+    assert page.status_code == 200
+    assert b'name="username"' in page.data
+    assert b'name="password"' in page.data
+    assert b"Sign In" in page.data
+
+    login = client.post(
+        "/admin/login",
+        data={"username": "admin", "password": TEST_PASSWORD},
+    )
+    assert login.status_code == 302
+    assert login.headers["Location"].endswith("/admin/")
+    with client.session_transaction() as sess:
+        assert sess.get("_user_id") == str(admin_user.id)
+        assert sess.get("admin_session_id")
+    assert client.get("/admin/").status_code == 200
+
+
+def test_admin_login_redirects_an_admin_session_to_the_dashboard(client, admin_user):
+    """An administrator who opens the login page goes to the dashboard."""
+    login = client.post(
+        "/admin/login",
+        data={"username": "admin", "password": TEST_PASSWORD},
+    )
+    assert login.status_code == 302
+
+    response = client.get("/admin/login", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/admin/")
+
+
+def test_forgot_password_form_renders_for_a_public_session(client, author_user):
+    """The admin forgot-password form opens for a signed-in non-admin visitor."""
+    assert _sign_in(client).status_code == 302
+    response = client.get("/admin/forgot-password")
+    assert response.status_code == 200
+    assert b'name="identifier"' in response.data
+    assert b"Reset Password" in response.data
+
+
 def test_admin_account_cannot_sign_in_through_public_login(client, admin_user):
     """An administrator must use the admin login, so a public session is never an admin session."""
     response = client.post("/login", data={"identifier": "admin", "password": TEST_PASSWORD})
@@ -364,3 +410,47 @@ def test_public_logout_works_for_non_admin(client, author_user):
     assert response.headers["Location"] == "/"
     with client.session_transaction() as sess:
         assert "_user_id" not in sess
+
+
+def test_expired_lockout_restarts_the_failure_count(client, author_user):
+    """One wrong password after a lockout expires must not re-lock immediately."""
+    from datetime import timedelta
+
+    from app.utils import utc_now
+
+    author_user.failed_login_count = MAX_FAILED_ATTEMPTS
+    author_user.locked_until = utc_now() - timedelta(minutes=1)
+    db.session.commit()
+
+    with patch("app.routes.public.auth.time.sleep"):
+        response = _sign_in(client, password="wrong-password")
+
+    assert b"Invalid credentials." in response.data
+    user = _reload(author_user)
+    assert user.failed_login_count == 1
+    assert user.locked_until is None
+    assert not user.is_locked()
+
+
+def test_password_change_invalidates_public_session(app, authenticated_client, author_user):
+    """A password reset ends sessions opened with the old password."""
+    author_id = author_user.id
+    reader = app.test_client()
+    assert _sign_in(reader).status_code == 302
+    assert reader.get("/account").status_code == 200
+
+    response = authenticated_client.post(
+        f"/admin/users/password/{author_id}",
+        data={"password": "NewAuthorPass1!"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+
+    response = reader.get("/account", follow_redirects=False)
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+    with reader.session_transaction() as sess:
+        assert "_user_id" not in sess
+
+    assert _sign_in(reader, password="NewAuthorPass1!").status_code == 302
+    assert reader.get("/account").status_code == 200

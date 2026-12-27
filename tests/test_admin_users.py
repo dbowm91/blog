@@ -1,4 +1,4 @@
-from app.models import User
+from app.models import AdminSession, User
 from tests.conftest import TEST_PASSWORD
 
 
@@ -49,6 +49,39 @@ def test_delete_user(authenticated_client, db, admin_user):
     assert b"deleted" in response.data.lower()
     deleted = db.session.execute(db.select(User).filter_by(id=user_id)).scalar_one_or_none()
     assert deleted is None
+
+
+def test_delete_user_handles_operational_error(authenticated_client, db, admin_user):
+    """A database error while deleting a user rolls back and reports the failure."""
+    from unittest.mock import patch
+
+    from sqlalchemy.exc import OperationalError
+
+    other = User(username="todelete", email="todelete@example.com", is_admin=False)
+    other.set_password(TEST_PASSWORD)
+    db.session.add(other)
+    db.session.commit()
+    other_id = other.id
+    original_commit = db.session.commit
+    raised_for_target = []
+
+    def failing_commit():
+        if any(item.id == other_id for item in db.session.deleted):
+            raised_for_target.append(True)
+            raise OperationalError("DELETE", {}, Exception("database is locked"))
+        return original_commit()
+
+    with patch.object(db.session, "commit", side_effect=failing_commit):
+        response = authenticated_client.post(f"/admin/users/delete/{other_id}")
+
+    assert raised_for_target
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/admin/users")
+    page = authenticated_client.get("/admin/users")
+    assert b"Database error occurred. Please try again." in page.data
+    preserved = db.session.get(User, other_id)
+    assert preserved is not None
+    assert preserved.username == "todelete"
 
 
 def test_delete_self(authenticated_client, admin_user):
@@ -112,15 +145,64 @@ def test_make_owner(authenticated_client, db, admin_user):
     response = authenticated_client.post(
         f"/admin/users/{new_owner.id}/make-owner",
         data={"password": TEST_PASSWORD},
-        follow_redirects=False,
+        follow_redirects=True,
     )
-    assert response.status_code == 302
+    assert response.status_code == 200
+    assert b"Ownership transferred" in response.data
     db.session.expire(admin_user)
     db.session.expire(new_owner)
     admin_user = db.session.get(User, admin_user.id)
     new_owner = db.session.get(User, new_owner.id)
     assert new_owner.is_admin is True
     assert admin_user.is_admin is False
+
+
+def test_promoted_public_user_must_sign_in_to_admin(app, authenticated_client, db, admin_user):
+    """A promoted public login has no AdminSession and cannot reuse its cookie."""
+    reader = User(username="promoted_reader", email="promoted_reader@example.com", is_admin=False)
+    reader.set_password(TEST_PASSWORD)
+    db.session.add(reader)
+    db.session.commit()
+    reader_id = reader.id
+
+    public = app.test_client()
+    response = public.post(
+        "/login", data={"identifier": "promoted_reader", "password": TEST_PASSWORD}
+    )
+    assert response.status_code == 302
+
+    response = authenticated_client.post(
+        f"/admin/users/{reader_id}/promote", follow_redirects=False
+    )
+    assert response.status_code == 302
+
+    response = public.get("/admin/", follow_redirects=False)
+    assert response.status_code == 302
+    assert "/admin/login" in response.headers["Location"]
+
+
+def test_admin_session_must_belong_to_the_signed_in_user(authenticated_client, db, admin_user):
+    """An AdminSession row owned by another user does not grant admin access."""
+    other = User(username="other_admin", email="other_admin@example.com", is_admin=True)
+    other.set_password(TEST_PASSWORD)
+    db.session.add(other)
+    db.session.commit()
+    db.session.add(
+        AdminSession(
+            user_id=other.id,
+            session_id="someone-elses-session",
+            ip_address="127.0.0.1",
+            user_agent="Test Browser",
+        )
+    )
+    db.session.commit()
+
+    with authenticated_client.session_transaction() as sess:
+        sess["admin_session_id"] = "someone-elses-session"
+
+    response = authenticated_client.get("/admin/", follow_redirects=False)
+    assert response.status_code == 302
+    assert "/admin/login" in response.headers["Location"]
 
 
 def test_change_password(authenticated_client, db, admin_user):

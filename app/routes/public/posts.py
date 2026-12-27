@@ -21,7 +21,7 @@ from sqlalchemy.orm import joinedload, QueryableAttribute
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
-from app.models import Post, ShareEvent, PostSeries, Comment
+from app.models import MAX_COMMENT_DEPTH, Post, ShareEvent, PostSeries, Comment
 from app.config import MAX_VIEWED_POSTS, BASE_URL
 from app import limiter
 
@@ -46,6 +46,7 @@ class SeriesNav:
 
     series_title: str
     series_slug: str
+    position: int
     prev: SeriesNavLink | None
     next: SeriesNavLink | None
 
@@ -92,6 +93,7 @@ def _build_series_nav(post_obj: Post) -> SeriesNav | None:
     return SeriesNav(
         series_title=series.name,
         series_slug=series.slug,
+        position=position + 1,
         prev=_link(published[position - 1] if position > 0 else None),
         next=_link(published[position + 1] if position + 1 < len(published) else None),
     )
@@ -107,6 +109,25 @@ def _safe_redirect_url() -> str:
         if parsed.netloc == "" or parsed.netloc == request.host:
             return referrer
     return url_for("public.index")
+
+
+def _reply_target(post: Post) -> Comment | None:
+    """Return the comment a reader asked to reply to, when it can be answered.
+
+    A pending comment is not a target: it is not on the page, so a link to it
+    must not reveal that it exists. A comment at the deepest level has no room
+    for a reply either, which is the same cut-off the page uses to draw the
+    link.
+    """
+    comment_id = request.args.get("reply_to", type=int)
+    if not comment_id:
+        return None
+    comment = db.session.get(Comment, comment_id)
+    if comment is None or comment.post_id != post.id or not comment.approved:
+        return None
+    if comment.depth + 1 >= MAX_COMMENT_DEPTH:
+        return None
+    return comment
 
 
 def register_post_routes(public: Any) -> None:
@@ -177,6 +198,8 @@ def register_post_routes(public: Any) -> None:
             post=post_obj,
             related=related,
             comments=list(comments),
+            reply_target=_reply_target(post_obj),
+            max_reply_depth=MAX_COMMENT_DEPTH,
             series_nav=_build_series_nav(post_obj),
             share_url=share_url,
             short_code=short_code,
@@ -229,11 +252,12 @@ def register_post_routes(public: Any) -> None:
         if not post_obj:
             abort(404)
 
+        share_url = f"{BASE_URL}/preview/{post_obj.id}?token={token}&expires={expires_str}"
         return render_template(
             "public_preview.html",
             post=post_obj,
             related=[],
-            share_url=None,
+            share_url=share_url,
             short_code=None,
         )
 
@@ -246,6 +270,8 @@ def register_post_routes(public: Any) -> None:
         try:
             post_id = decode(code)
         except (ValueError, KeyError):
+            return redirect("/")
+        if post_id < 0 or post_id > 2**63 - 1:
             return redirect("/")
         post_obj = db.session.get(Post, post_id)
         if not post_obj or not post_obj.published:
@@ -265,6 +291,8 @@ def register_post_routes(public: Any) -> None:
     def track_share() -> ResponseReturnValue:
         """Track social share events."""
         data = request.get_json(silent=True)
+        if data is not None and not isinstance(data, dict):
+            return jsonify({"error": "invalid"}), 400
         if not data:
             data = {
                 "post_id": request.form.get("post_id"),

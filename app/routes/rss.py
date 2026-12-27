@@ -10,6 +10,8 @@ from app.utils import xml_escape, utc_now
 from app.markdown_renderer import FEED_EXTENSIONS, render_markdown
 import re
 import hashlib
+from datetime import datetime, timezone
+from email.utils import format_datetime
 
 _MARKDOWN_RE = re.compile(r"[#*_`~\[\]|]+")
 
@@ -20,9 +22,28 @@ def _strip_markdown(text: str) -> str:
     return _MARKDOWN_RE.sub("", text)
 
 
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _iso_utc(value: datetime) -> str:
+    return _as_utc(value).isoformat().replace("+00:00", "Z")
+
+
+def _rfc822(value: datetime) -> str:
+    return format_datetime(_as_utc(value), usegmt=True)
+
+
 def _generate_etag(posts: list[Any], feed_type: str = "rss") -> str:
-    """Generate ETag from post IDs and timestamps."""
-    content = ",".join(f"{p.id}:{int((p.updated_at or p.created_at).timestamp())}" for p in posts)
+    """Generate ETag from post metadata and tags."""
+    parts = []
+    for p in posts:
+        timestamp = int((p.updated_at or p.created_at).timestamp())
+        tag_names = ",".join(sorted(tag.name for tag in cast(list[Any], p.tags)))
+        parts.append(f"{p.id}:{timestamp}:{p.title}:{p.slug}:{tag_names}")
+    content = "|".join(parts)
     return hashlib.md5(content.encode()).hexdigest() + f"_{feed_type}"
 
 
@@ -89,6 +110,28 @@ def _add_cache_headers(response: Any, etag: str, is_feed: bool = True) -> Any:
     return response
 
 
+def _etag_matches(if_none_match: str | None, etag: str) -> bool:
+    """Check whether an If-None-Match header matches the feed ETag."""
+    if not if_none_match:
+        return False
+    for candidate in if_none_match.split(","):
+        candidate = candidate.strip()
+        if not candidate:
+            continue
+        if candidate == "*":
+            return True
+        if candidate.startswith("W/"):
+            candidate = candidate[2:].strip()
+        if candidate.strip('"') == etag:
+            return True
+    return False
+
+
+def _not_modified(etag: str) -> Response:
+    """Return a 304 response that keeps the feed validators."""
+    return _add_cache_headers(Response(status=304), etag)
+
+
 def invalidate_rss_cache() -> None:
     """Invalidate RSS feed cache."""
     flask_cache.delete("rss_feed_posts")
@@ -118,7 +161,7 @@ def _get_tag_posts(tag_slug: str, limit: int = 20) -> tuple[list[Post], str]:
         .unique()
         .all()
     )
-    etag = _generate_etag(list(posts), f"tag_{tag_slug}")
+    etag = _generate_etag(list(posts), f"tag_{tag_slug}_{tag_obj.name}")
     return list(posts), etag
 
 
@@ -143,11 +186,11 @@ def _get_series_posts(series_slug: str, limit: int = 20) -> tuple[list[Post], st
         .all()
     )
     posts = [cast(Post, sp.post) for sp in series_posts if sp.post and sp.post.published][:limit]
-    etag = _generate_etag(posts, f"series_{series_slug}")
+    etag = _generate_etag(posts, f"series_{series_slug}_{series_obj.name}")
     return posts, etag
 
 
-def _render_tag_feed_header(tag_slug: str, tag_name: str, feed_type: str) -> str:
+def _render_tag_feed_header(tag_slug: str, tag_name: str, feed_type: str, updated: datetime) -> str:
     """Render feed header for tag-specific feed."""
     feed_id = xml_escape(f"{BASE_URL}/tag/{tag_slug}/{feed_type}")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -155,7 +198,7 @@ def _render_tag_feed_header(tag_slug: str, tag_name: str, feed_type: str) -> str
   <id>{feed_id}</id>
   <title>{xml_escape(f"Posts tagged #{tag_name}")} - {xml_escape(APP_TITLE)}</title>
   <subtitle>{xml_escape(f"All posts tagged with #{tag_name}")}</subtitle>
-  <updated>{utc_now().isoformat() + "Z"}</updated>
+  <updated>{_iso_utc(updated)}</updated>
   <link href="{xml_escape(BASE_URL)}" rel="alternate"/>
   <link href="{feed_id}" rel="self" type="application/atom+xml"/>
   <author>
@@ -163,7 +206,9 @@ def _render_tag_feed_header(tag_slug: str, tag_name: str, feed_type: str) -> str
   </author>"""
 
 
-def _render_series_feed_header(series_slug: str, series_name: str, feed_type: str) -> str:
+def _render_series_feed_header(
+    series_slug: str, series_name: str, feed_type: str, updated: datetime
+) -> str:
     """Render feed header for series-specific feed."""
     feed_id = xml_escape(f"{BASE_URL}/series/{series_slug}/{feed_type}")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -171,7 +216,7 @@ def _render_series_feed_header(series_slug: str, series_name: str, feed_type: st
   <id>{feed_id}</id>
   <title>{xml_escape(series_name)} - {xml_escape(APP_TITLE)}</title>
   <subtitle>{xml_escape(f"Posts in the {series_name} series")}</subtitle>
-  <updated>{utc_now().isoformat() + "Z"}</updated>
+  <updated>{_iso_utc(updated)}</updated>
   <link href="{xml_escape(BASE_URL)}" rel="alternate"/>
   <link href="{feed_id}" rel="self" type="application/atom+xml"/>
   <author>
@@ -184,19 +229,21 @@ def tag_atom_feed(slug: str) -> Any:
     """Atom 1.0 feed for a specific tag."""
     posts, etag = _get_tag_posts(slug)
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     tag_obj = db.session.execute(select(Tag).filter_by(slug=slug)).scalar_one()
+    feed_updated = utc_now()
+    if posts:
+        feed_updated = max(post.updated_at or post.created_at for post in posts)
 
     entries = []
     for post in posts:
         post_link = f"{BASE_URL}/post/{post.slug}"
         post_id = xml_escape(post_link)
         post_title = xml_escape(post.title)
-        post_updated = (post.updated_at or post.created_at).isoformat() + "Z"
-        post_published = (post.published_at or post.created_at).isoformat() + "Z"
+        post_updated = _iso_utc(post.updated_at or post.created_at)
+        post_published = _iso_utc(post.published_at or post.created_at)
 
         content_html = render_markdown(post.body, extensions=FEED_EXTENSIONS)
 
@@ -216,7 +263,7 @@ def tag_atom_feed(slug: str) -> Any:
 {categories}      <content type="html">{xml_escape(content_html)}</content>
     </entry>""")
 
-    header = _render_tag_feed_header(slug, tag_obj.name, "atom")
+    header = _render_tag_feed_header(slug, tag_obj.name, "atom", feed_updated)
     xml = f"""{header}
 {"".join(entries)}
 </feed>"""
@@ -230,15 +277,14 @@ def tag_rss_feed(slug: str) -> Any:
     """RSS 2.0 feed for a specific tag."""
     posts, etag = _get_tag_posts(slug)
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     tag_obj = db.session.execute(select(Tag).filter_by(slug=slug)).scalar_one()
-    feed_updated = utc_now().isoformat() + "Z"
+    feed_updated = _rfc822(utc_now())
     if posts:
         latest = max(post.updated_at or post.created_at for post in posts)
-        feed_updated = latest.isoformat() + "Z"
+        feed_updated = _rfc822(latest)
 
     items = []
     for post in posts:
@@ -250,7 +296,7 @@ def tag_rss_feed(slug: str) -> Any:
     <title>{xml_escape(item["title"])}</title>
     <link>{xml_escape(item["link"])}</link>
     <guid isPermaLink="false">{xml_escape(item["slug"])}</guid>
-    <pubDate>{xml_escape(item["published"])}</pubDate>
+    <pubDate>{xml_escape(item["published_rfc822"])}</pubDate>
     <updated>{xml_escape(item["updated"])}</updated>
 {categories}    <description>{xml_escape(_strip_markdown(item["content_html"][:500]))}</description>
     <content:encoded><![CDATA[{item["content_html"]}]]></content:encoded>
@@ -281,9 +327,8 @@ def tag_json_feed(slug: str) -> Any:
     """JSON Feed for a specific tag."""
     posts, etag = _get_tag_posts(slug)
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     tag_obj = db.session.execute(select(Tag).filter_by(slug=slug)).scalar_one()
 
@@ -325,19 +370,21 @@ def series_atom_feed(slug: str) -> Any:
     """Atom 1.0 feed for a specific series."""
     posts, etag = _get_series_posts(slug)
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     series_obj = db.session.execute(select(Series).filter_by(slug=slug)).scalar_one()
+    feed_updated = utc_now()
+    if posts:
+        feed_updated = max(post.updated_at or post.created_at for post in posts)
 
     entries = []
     for post in posts:
         post_link = f"{BASE_URL}/post/{post.slug}"
         post_id = xml_escape(post_link)
         post_title = xml_escape(post.title)
-        post_updated = (post.updated_at or post.created_at).isoformat() + "Z"
-        post_published = (post.published_at or post.created_at).isoformat() + "Z"
+        post_updated = _iso_utc(post.updated_at or post.created_at)
+        post_published = _iso_utc(post.published_at or post.created_at)
 
         content_html = render_markdown(post.body, extensions=FEED_EXTENSIONS)
 
@@ -357,7 +404,7 @@ def series_atom_feed(slug: str) -> Any:
 {categories}      <content type="html">{xml_escape(content_html)}</content>
     </entry>""")
 
-    header = _render_series_feed_header(slug, series_obj.name, "atom")
+    header = _render_series_feed_header(slug, series_obj.name, "atom", feed_updated)
     xml = f"""{header}
 {"".join(entries)}
 </feed>"""
@@ -371,15 +418,14 @@ def series_rss_feed(slug: str) -> Any:
     """RSS 2.0 feed for a specific series."""
     posts, etag = _get_series_posts(slug)
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     series_obj = db.session.execute(select(Series).filter_by(slug=slug)).scalar_one()
-    feed_updated = utc_now().isoformat() + "Z"
+    feed_updated = _rfc822(utc_now())
     if posts:
         latest = max(post.updated_at or post.created_at for post in posts)
-        feed_updated = latest.isoformat() + "Z"
+        feed_updated = _rfc822(latest)
 
     items = []
     for post in posts:
@@ -391,7 +437,7 @@ def series_rss_feed(slug: str) -> Any:
     <title>{xml_escape(item["title"])}</title>
     <link>{xml_escape(item["link"])}</link>
     <guid isPermaLink="false">{xml_escape(item["slug"])}</guid>
-    <pubDate>{xml_escape(item["published"])}</pubDate>
+    <pubDate>{xml_escape(item["published_rfc822"])}</pubDate>
     <updated>{xml_escape(item["updated"])}</updated>
 {categories}    <description>{xml_escape(_strip_markdown(item["content_html"][:500]))}</description>
     <content:encoded><![CDATA[{item["content_html"]}]]></content:encoded>
@@ -422,9 +468,8 @@ def series_json_feed(slug: str) -> Any:
     """JSON Feed for a specific series."""
     posts, etag = _get_series_posts(slug)
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     series_obj = db.session.execute(select(Series).filter_by(slug=slug)).scalar_one()
 
@@ -467,23 +512,22 @@ def atom_feed() -> Any:
     posts = _get_cached_atom_posts()
     etag = _generate_etag(posts, "atom")
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     feed_id = xml_escape(f"{BASE_URL}/atom")
-    feed_updated = utc_now().isoformat() + "Z"
+    feed_updated = _iso_utc(utc_now())
     if posts:
         latest = max(post.updated_at or post.created_at for post in posts)
-        feed_updated = latest.isoformat() + "Z"
+        feed_updated = _iso_utc(latest)
 
     entries = []
     for post in posts:
         post_link = f"{BASE_URL}/post/{post.slug}"
         post_id = xml_escape(post_link)
         post_title = xml_escape(post.title)
-        post_updated = (post.updated_at or post.created_at).isoformat() + "Z"
-        post_published = (post.published_at or post.created_at).isoformat() + "Z"
+        post_updated = _iso_utc(post.updated_at or post.created_at)
+        post_published = _iso_utc(post.published_at or post.created_at)
 
         content_html = render_markdown(post.body, extensions=FEED_EXTENSIONS)
 
@@ -529,8 +573,9 @@ def _render_post_item(post: Post) -> dict[str, Any]:
         "title": post.title,
         "link": post_link,
         "slug": post.slug,
-        "updated": (post.updated_at or post.created_at).isoformat() + "Z",
-        "published": (post.published_at or post.created_at).isoformat() + "Z",
+        "updated": _iso_utc(post.updated_at or post.created_at),
+        "published": _iso_utc(post.published_at or post.created_at),
+        "published_rfc822": _rfc822(post.published_at or post.created_at),
         "content_html": content_html,
         "tags": [tag.name for tag in cast(list[Any], post.tags)],
     }
@@ -542,14 +587,13 @@ def rss_feed() -> Any:
     posts = _get_rss_feed_posts()
     etag = _generate_etag(posts, "rss")
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
-    feed_updated = utc_now().isoformat() + "Z"
+    feed_updated = _rfc822(utc_now())
     if posts:
         latest = max(post.updated_at or post.created_at for post in posts)
-        feed_updated = latest.isoformat() + "Z"
+        feed_updated = _rfc822(latest)
 
     items = []
     for post in posts:
@@ -561,7 +605,7 @@ def rss_feed() -> Any:
     <title>{xml_escape(item["title"])}</title>
     <link>{xml_escape(item["link"])}</link>
     <guid isPermaLink="false">{xml_escape(item["slug"])}</guid>
-    <pubDate>{xml_escape(item["published"])}</pubDate>
+    <pubDate>{xml_escape(item["published_rfc822"])}</pubDate>
     <updated>{xml_escape(item["updated"])}</updated>
 {categories}    <description>{xml_escape(_strip_markdown(item["content_html"][:500]))}</description>
     <content:encoded><![CDATA[{item["content_html"]}]]></content:encoded>
@@ -592,9 +636,8 @@ def json_feed() -> Any:
     posts = _get_json_feed_posts()
     etag = _generate_etag(posts, "json")
 
-    if_none_match = request.headers.get("If-None-Match")
-    if if_none_match and if_none_match.strip('"') == etag:
-        return Response(status=304)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return _not_modified(etag)
 
     items = []
     for post in posts:

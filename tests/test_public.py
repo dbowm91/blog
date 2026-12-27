@@ -169,6 +169,51 @@ def test_confirm_expired_token(client, db):
     assert b"expired" in response.data.lower()
 
 
+def test_confirm_already_confirmed_survives_an_expired_link(client, db):
+    """A confirmed subscriber is not deleted by re-opening an old link after the window."""
+    from app.models import Subscriber
+    from datetime import timedelta
+
+    sub = Subscriber(
+        email="test@example.com",
+        confirmed=True,
+        expires_at=utc_now() - timedelta(days=1),
+    )
+    db.session.add(sub)
+    db.session.commit()
+    sub_id, token = sub.id, sub.token
+
+    response = client.get(f"/confirm/{token}", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Already confirmed" in response.data
+    assert db.session.get(Subscriber, sub_id) is not None
+
+
+def test_confirm_clears_the_confirmation_window(client, db):
+    """Confirming clears expires_at so later cleanups and link clicks agree."""
+    from app.models import Subscriber
+    from datetime import timedelta
+
+    sub = Subscriber(
+        email="test@example.com",
+        confirmed=False,
+        expires_at=utc_now() + timedelta(hours=1),
+    )
+    db.session.add(sub)
+    db.session.commit()
+    sub_id, token = sub.id, sub.token
+
+    response = client.get(f"/confirm/{token}", follow_redirects=True)
+
+    assert response.status_code == 200
+    db.session.expire_all()
+    confirmed = db.session.get(Subscriber, sub_id)
+    assert confirmed is not None
+    assert confirmed.confirmed is True
+    assert confirmed.expires_at is None
+
+
 def test_health_check(client, db):
     """Test health check endpoint returns OK."""
     response = client.get("/health")
@@ -270,6 +315,33 @@ def test_short_url_invalid_code(client):
     """Test short URL with invalid code redirects home."""
     response = client.get("/s/invalid")
     assert response.status_code == 302
+
+
+def test_short_url_oversized_code_redirects(client, db):
+    """A code that decodes outside SQLite's integer range redirects home."""
+    from app.base62 import encode
+
+    response = client.get("/s/" + encode(1 << 70))
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+
+
+def test_public_preview_has_a_real_share_url(client, db, sample_post):
+    """The preview share bar carries the preview URL, never the text None."""
+    from time import time
+
+    from app.routes.admin.posts.manage import _generate_preview_token
+
+    expires = int(time()) + 600
+    token = _generate_preview_token(sample_post.id, expires)
+    response = client.get(
+        f"/preview/{sample_post.id}",
+        query_string={"token": token, "expires": expires},
+    )
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'data-share-url="None"' not in html
+    assert f"/preview/{sample_post.id}?token={token}" in html
 
 
 def test_page_view_deduplication(client, db, sample_post):

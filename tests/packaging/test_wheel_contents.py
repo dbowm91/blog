@@ -121,12 +121,21 @@ def _install_wheel_in_venv(wheel_path: Path, venv_dir: Path) -> Path:
     return venv_dir / "bin" / "devlog"
 
 
-def _run_devlog(devlog_bin: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _run_devlog(
+    devlog_bin: Path, *args: str, cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run the installed CLI.
+
+    The working directory matters: the CLI searches it for a configuration
+    file and an env file, so a run started in the repository would read the
+    machine's own settings instead of the ones under test.
+    """
     return subprocess.run(
         [str(devlog_bin), *args],
         capture_output=True,
         text=True,
         timeout=30,
+        cwd=str(cwd) if cwd is not None else None,
     )
 
 
@@ -445,6 +454,7 @@ def isolated_devlog_with_context(wheel_path):
 class TestCleanInstallAppContext:
     def test_config_init_and_check(self, isolated_devlog_with_context):
         devlog_bin, config_path = isolated_devlog_with_context
+        workdir = devlog_bin.parent.parent
         init_result = _run_devlog(
             devlog_bin,
             "config",
@@ -453,6 +463,7 @@ class TestCleanInstallAppContext:
             "development",
             "--output",
             str(config_path),
+            cwd=workdir,
         )
         assert init_result.returncode == 0, (
             f"config init failed:\nstdout: {init_result.stdout}\nstderr: {init_result.stderr}"
@@ -465,6 +476,7 @@ class TestCleanInstallAppContext:
             str(config_path),
             "config",
             "check",
+            cwd=workdir,
         )
         assert check_result.returncode in (0, 8), (
             f"config check failed (exit {check_result.returncode}):\n"
@@ -473,6 +485,7 @@ class TestCleanInstallAppContext:
 
     def test_themes_list(self, isolated_devlog_with_context):
         devlog_bin, config_path = isolated_devlog_with_context
+        workdir = devlog_bin.parent.parent
         if not config_path.exists():
             init_result = _run_devlog(
                 devlog_bin,
@@ -482,6 +495,7 @@ class TestCleanInstallAppContext:
                 "development",
                 "--output",
                 str(config_path),
+                cwd=workdir,
             )
             assert init_result.returncode == 0
 
@@ -492,6 +506,7 @@ class TestCleanInstallAppContext:
             "--json",
             "themes",
             "list",
+            cwd=workdir,
         )
         assert result.returncode == 0, (
             f"themes list failed:\nstdout: {result.stdout}\nstderr: {result.stderr}"
@@ -505,6 +520,7 @@ class TestCleanInstallAppContext:
 
     def test_db_status(self, isolated_devlog_with_context):
         devlog_bin, config_path = isolated_devlog_with_context
+        workdir = devlog_bin.parent.parent
         if not config_path.exists():
             init_result = _run_devlog(
                 devlog_bin,
@@ -514,6 +530,7 @@ class TestCleanInstallAppContext:
                 "development",
                 "--output",
                 str(config_path),
+                cwd=workdir,
             )
             assert init_result.returncode == 0
 
@@ -523,6 +540,7 @@ class TestCleanInstallAppContext:
             str(config_path),
             "db",
             "status",
+            cwd=workdir,
         )
         output = result.stdout + result.stderr
         assert (

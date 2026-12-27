@@ -29,20 +29,15 @@ from app.routes.admin.helpers import (
     _apply_post_updates,
     _cleanup_orphan_tags,
     _get_or_create_tags,
-    invalidate_analytics_cache,
-    invalidate_dashboard_cache,
     logger,
 )
 from app.services.authors import list_authors, resolve_author_id
 
 
 from app.routes.admin.posts.revisions import _save_revision  # noqa: E402
-from app.context_processors import invalidate_footer_cache  # noqa: E402
+from app.cache_invalidation import invalidate_post_caches  # noqa: E402
 from app.utils import utc_now, safe_delete_file  # noqa: E402
-from app.tag_cache import invalidate_tag_cache  # noqa: E402
 from app.search import sync_fts  # noqa: E402
-from app.routes.rss import invalidate_rss_cache  # noqa: E402
-from app.routes.public import invalidate_archive_cache  # noqa: E402
 from sqlalchemy.exc import IntegrityError, OperationalError  # noqa: E402
 
 
@@ -103,12 +98,7 @@ def _apply_cache_and_fts_updates(post: Post, searchable_changed: bool) -> bool:
     fts_ok = True
     if searchable_changed:
         fts_ok = sync_fts(post.id, post.title, post.body, post.summary, post.published)
-    invalidate_tag_cache()
-    invalidate_analytics_cache()
-    invalidate_dashboard_cache()
-    invalidate_footer_cache()
-    invalidate_rss_cache()
-    invalidate_archive_cache()
+    invalidate_post_caches()
     _cleanup_orphan_tags()
     return fts_ok
 
@@ -138,7 +128,10 @@ def _commit_post_with_rollback(
         if "slug" not in str(e).lower():
             raise
         if image:
-            safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
+            safe_delete_file(
+                os.path.join(current_app.config["UPLOAD_FOLDER"], image),
+                allowed_root=current_app.config["UPLOAD_FOLDER"],
+            )
         post.slug = _generate_unique_slug(Post, title)
         db.session.add(post)
         db.session.flush()
@@ -230,13 +223,18 @@ def register_editor_routes(admin):
             except (IntegrityError, OperationalError) as e:
                 logger.warning("FTS sync failed during new post: %s", e)
                 if image:
-                    safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
+                    safe_delete_file(
+                        os.path.join(current_app.config["UPLOAD_FOLDER"], image),
+                        allowed_root=current_app.config["UPLOAD_FOLDER"],
+                    )
                 flash("Search index temporarily unavailable. Please try again.", "error")
                 return _render_editor(None, tag_names)
-            invalidate_tag_cache()
-            invalidate_analytics_cache()
-            invalidate_dashboard_cache()
-            invalidate_footer_cache()
+
+            invalidate_post_caches()
+            if post.published:
+                from app.webhooks import emit_post_publish_event
+
+                emit_post_publish_event(post, False)
             flash("Post created.", "success")
             return redirect(url_for("admin.dashboard"))
 
@@ -262,17 +260,21 @@ def register_editor_routes(admin):
             body = request.form.get("body", "").strip()
             summary = request.form.get("summary", "").strip()[:500]
             tag_names = [t.strip() for t in request.form.get("tags", "").split(",") if t.strip()]
-            published = "published" in request.form and is_admin
-            scheduled_str = request.form.get("scheduled_publish_at", "").strip()
-            scheduled_publish_at = None
-            if scheduled_str and is_admin:
-                try:
-                    scheduled_publish_at = datetime.fromisoformat(scheduled_str)
-                    if scheduled_publish_at.tzinfo is None:
-                        scheduled_publish_at = scheduled_publish_at.replace(tzinfo=timezone.utc)
-                except (ValueError, TypeError):
-                    flash("Invalid schedule date format.", "error")
-                    return _render_editor(post, tag_names)
+            if is_admin:
+                published = "published" in request.form
+                scheduled_str = request.form.get("scheduled_publish_at", "").strip()
+                scheduled_publish_at = None
+                if scheduled_str:
+                    try:
+                        scheduled_publish_at = datetime.fromisoformat(scheduled_str)
+                        if scheduled_publish_at.tzinfo is None:
+                            scheduled_publish_at = scheduled_publish_at.replace(tzinfo=timezone.utc)
+                    except (ValueError, TypeError):
+                        flash("Invalid schedule date format.", "error")
+                        return _render_editor(post, tag_names)
+            else:
+                published = post.published
+                scheduled_publish_at = post.scheduled_publish_at
 
             if not title or not body:
                 flash("Title and body are required.", "error")
@@ -337,11 +339,14 @@ def register_editor_routes(admin):
             except IntegrityError:
                 db.session.rollback()
                 if image:
-                    safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
+                    safe_delete_file(
+                        os.path.join(current_app.config["UPLOAD_FOLDER"], image),
+                        allowed_root=current_app.config["UPLOAD_FOLDER"],
+                    )
                 post = db.session.get(Post, post_id)
                 if not post:
                     flash("Post not found.", "error")
-                    return redirect(url_for("admin.posts_list"))
+                    return redirect(url_for("admin.dashboard"))
                 post.slug = _generate_unique_slug(Post, title, exclude_id=post.id)
                 _apply_post_updates(
                     post,
@@ -355,8 +360,14 @@ def register_editor_routes(admin):
                 )
                 _apply_cache_and_fts_updates(post, True)
                 db.session.commit()
+            from app.webhooks import emit_post_publish_event
+
+            emit_post_publish_event(post, was_published)
             if old_image:
-                safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
+                safe_delete_file(
+                    os.path.join(current_app.config["UPLOAD_FOLDER"], old_image),
+                    allowed_root=current_app.config["UPLOAD_FOLDER"],
+                )
             flash("Post updated.", "success")
             return redirect(url_for("admin.dashboard"))
 
@@ -465,7 +476,7 @@ def register_editor_routes(admin):
         if request.content_length and request.content_length > 1024 * 1024:
             return jsonify({"error": "payload too large"}), 413
         data = request.get_json(silent=True)
-        if not data or "text" not in data:
+        if not isinstance(data, dict) or not isinstance(data.get("text"), str):
             return jsonify({"error": "invalid"}), 400
 
         clean = render_markdown(data["text"])

@@ -5,17 +5,18 @@ import os
 from typing import Any, cast
 
 from flask import current_app, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import joinedload, QueryableAttribute
 
 from app.extensions import db
-from app.models import Post, Tag, User
+from app.models import NewsletterDelivery, Post, Tag, User
 from app.utils import utc_now, safe_delete_file, generate_slug
-from app.validators import validate_string, validate_boolean
+from app.validators import validate_string, validate_boolean, validate_list
 from app import limiter
 from app.routes.api import api
 from app.routes.api.auth import require_api_key, require_scope, scope_allows
+from app.cache_invalidation import invalidate_post_caches
 from app.services.authors import author_url, default_author_id
 
 logger = logging.getLogger(__name__)
@@ -81,6 +82,24 @@ def _author_scope_error() -> str | None:
     return None
 
 
+def _validate_tag_names(tags: list[str]) -> tuple[list[str], str | None]:
+    """Validate and normalize tag names supplied to the API.
+
+    Returns:
+        A tuple of the cleaned tag names and an error message.
+    """
+    from app.routes.admin.helpers.tags import validate_tag_name
+
+    cleaned: list[str] = []
+    for raw in tags:
+        name = raw.strip()
+        is_valid, error = validate_tag_name(name)
+        if not is_valid:
+            return [], f"Invalid tag '{name[:60]}': {error}"
+        cleaned.append(name)
+    return cleaned, None
+
+
 @api.route("/posts", methods=["GET"])
 @require_api_key
 @require_scope("posts:read")
@@ -96,8 +115,8 @@ def list_posts() -> Any:
     Returns:
         JSON with posts array and pagination info
     """
-    page = request.args.get("page", 1, type=int)
-    per_page = min(request.args.get("per_page", 20, type=int), 100)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(max(1, request.args.get("per_page", 20, type=int)), 100)
     published_filter = request.args.get("published")
 
     query = (
@@ -169,7 +188,7 @@ def create_post() -> Any:
         JSON with created post data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     title = data.get("title")
@@ -187,10 +206,12 @@ def create_post() -> Any:
         return jsonify({"error": err}), 400
 
     slug = data.get("slug")
-    if slug:
+    if slug is not None:
         slug, err = validate_string(slug, 100, "slug")
         if err:
             return jsonify({"error": err}), 400
+        if slug:
+            slug = generate_slug(slug)
 
     if not slug:
         slug = generate_slug(title)
@@ -200,13 +221,15 @@ def create_post() -> Any:
     slug = _generate_unique_slug(Post, title, slug=slug)
 
     summary = data.get("summary", "")
-    if summary:
+    if summary is not None:
         summary, err = validate_string(summary, 500, "summary")
         if err:
             return jsonify({"error": err}), 400
+    else:
+        summary = ""
 
     image = data.get("image")
-    if image:
+    if image is not None:
         image, err = validate_string(image, 200, "image")
         if err:
             return jsonify({"error": err}), 400
@@ -237,7 +260,14 @@ def create_post() -> Any:
         author_id=author_id,
     )
 
-    tags = data.get("tags", [])
+    tags = data.get("tags")
+    if tags is not None:
+        tag_list, err = validate_list(tags, "tags", item_type=str)
+        if err or tag_list is None:
+            return jsonify({"error": err or "tags must be a list"}), 400
+        tags, err = _validate_tag_names(tag_list)
+        if err:
+            return jsonify({"error": err}), 400
     if tags:
         from app.routes.admin.helpers.tags import _get_or_create_tags
 
@@ -261,6 +291,11 @@ def create_post() -> Any:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
 
+    invalidate_post_caches()
+    if post.published:
+        from app.webhooks import emit_post_publish_event
+
+        emit_post_publish_event(post, False)
     return jsonify(_post_to_dict(post)), 201
 
 
@@ -297,8 +332,10 @@ def update_post(post_id: int) -> Any:
         return jsonify({"error": "Post not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
+
+    was_published = post.published
 
     if "title" in data:
         title, err = validate_string(data["title"], 200, "title")
@@ -309,6 +346,8 @@ def update_post(post_id: int) -> Any:
         new_slug, err = validate_string(data["slug"], 100, "slug")
         if err:
             return jsonify({"error": err}), 400
+        if new_slug:
+            new_slug = generate_slug(new_slug)
         if new_slug != post.slug:
             from app.routes.admin.helpers.slug import _generate_unique_slug
 
@@ -332,7 +371,6 @@ def update_post(post_id: int) -> Any:
         published, err = validate_boolean(data["published"], "published")
         if err:
             return jsonify({"error": err}), 400
-        was_published = post.published
         post.published = published
         if published and not post.published_at:
             post.published_at = utc_now()
@@ -346,9 +384,21 @@ def update_post(post_id: int) -> Any:
         post.author_id = author_id
 
     if "tags" in data:
-        from app.routes.admin.helpers.tags import _get_or_create_tags
+        tag_names = data["tags"]
+        if tag_names is None:
+            tag_names = []
+        else:
+            validated_names, err = validate_list(tag_names, "tags", item_type=str)
+            if err or validated_names is None:
+                return jsonify({"error": err or "tags must be a list"}), 400
+            tag_names, err = _validate_tag_names(validated_names)
+            if err:
+                return jsonify({"error": err}), 400
 
-        setattr(post, "tags", _get_or_create_tags(data["tags"]))
+        from app.routes.admin.helpers.tags import _cleanup_orphan_tags, _get_or_create_tags
+
+        setattr(post, "tags", _get_or_create_tags(tag_names))
+        _cleanup_orphan_tags()
 
     from app.search import sync_fts
 
@@ -367,18 +417,11 @@ def update_post(post_id: int) -> Any:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
 
-    if "published" in data and was_published != post.published:
-        try:
-            from app.webhooks import create_webhook_event
+    invalidate_post_caches()
 
-            create_webhook_event(
-                event_type="post.published" if post.published else "post.unpublished",
-                payload={"post_id": post.id, "title": post.title, "slug": post.slug},
-                target_id=post.id,
-                target_type="post",
-            )
-        except Exception:
-            logger.warning("Webhook event creation failed", exc_info=True)
+    from app.webhooks import emit_post_publish_event
+
+    emit_post_publish_event(post, was_published)
 
     return jsonify(response_data)
 
@@ -408,7 +451,11 @@ def delete_post(post_id: int) -> Any:
     old_image = post.image
     list(post.tags)
 
+    db.session.execute(delete(NewsletterDelivery).where(NewsletterDelivery.post_id == post_id))
     db.session.delete(post)
+    from app.routes.admin.helpers.tags import _cleanup_orphan_tags
+
+    _cleanup_orphan_tags()
     try:
         db.session.commit()
     except IntegrityError:
@@ -418,11 +465,21 @@ def delete_post(post_id: int) -> Any:
         db.session.rollback()
         return jsonify({"error": "Database operational error"}), 500
 
+    invalidate_post_caches()
+
     if old_image:
-        safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
+        safe_delete_file(
+            os.path.join(current_app.config["UPLOAD_FOLDER"], old_image),
+            allowed_root=current_app.config["UPLOAD_FOLDER"],
+        )
 
     from app.search import remove_fts
 
-    remove_fts(post_id)
+    if remove_fts(post_id):
+        try:
+            db.session.commit()
+        except (IntegrityError, OperationalError) as e:
+            db.session.rollback()
+            logger.warning("Failed to commit FTS removal for post %s: %s", post_id, e)
 
     return jsonify({"message": "Post deleted successfully"})

@@ -11,7 +11,13 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import MAX_UPLOAD_SIZE
 from app.extensions import db
-from app.models import AdminAuditLog, Project, ProjectDocument, ProjectDocumentAsset
+from app.models import (
+    AdminAuditLog,
+    Project,
+    ProjectDocument,
+    ProjectDocumentAsset,
+    ProjectDocsSnapshot,
+)
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import _save_image
 from app.services import project_docs
@@ -29,6 +35,19 @@ def _project(project_id: int) -> Project:
     if project is None:
         abort(404)
     return project
+
+
+def _docs_read_only(project: Project) -> bool:
+    return bool(
+        project.docs_source_kind == "github" and project.active_docs_snapshot_id is not None
+    )
+
+
+def _reject_read_only(project: Project) -> ResponseReturnValue | None:
+    if not _docs_read_only(project):
+        return None
+    flash("Documentation is read-only while a GitHub snapshot is active.", "error")
+    return redirect(url_for("admin.project_docs_admin", project_id=project.id))
 
 
 def _document(project_id: int, document_id: int) -> ProjectDocument:
@@ -140,6 +159,12 @@ def _save_document(
 def project_docs_admin(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
     documents = project_docs.list_documents(project.id, published_only=False)
+    docs_read_only = _docs_read_only(project)
+    docs_snapshot = (
+        db.session.get(ProjectDocsSnapshot, project.active_docs_snapshot_id)
+        if docs_read_only and project.active_docs_snapshot_id is not None
+        else None
+    )
     assets = db.session.execute(
         select(ProjectDocumentAsset)
         .where(ProjectDocumentAsset.project_id == project.id)
@@ -150,6 +175,8 @@ def project_docs_admin(project_id: int) -> ResponseReturnValue:
         project=project,
         documents=documents,
         assets=list(assets),
+        docs_read_only=docs_read_only,
+        docs_snapshot=docs_snapshot,
     )
 
 
@@ -249,6 +276,9 @@ def project_releases_sync(project_id: int) -> ResponseReturnValue:
 @admin_required
 def project_doc_new(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     if request.method == "GET":
         return _render_editor(project, None)
     document, errors = _save_document(project, None)
@@ -266,6 +296,9 @@ def project_doc_new(project_id: int) -> ResponseReturnValue:
 @admin_required
 def project_doc_edit(project_id: int, document_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     document = _document(project.id, document_id)
     if request.method == "GET":
         return _render_editor(project, document)
@@ -282,6 +315,9 @@ def project_doc_edit(project_id: int, document_id: int) -> ResponseReturnValue:
 @admin_required
 def project_doc_move(project_id: int, document_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     document = _document(project.id, document_id)
     direction = request.form.get("direction")
     if direction not in {"up", "down"}:
@@ -386,6 +422,9 @@ def project_doc_asset_delete(project_id: int, asset_id: int) -> ResponseReturnVa
 @admin_required
 def project_doc_delete(project_id: int, document_id: int) -> ResponseReturnValue:
     project = _project(project_id)
+    rejected = _reject_read_only(project)
+    if rejected is not None:
+        return rejected
     document = _document(project.id, document_id)
     db.session.delete(document)
     _audit("project_docs.delete", project, document)
@@ -398,9 +437,17 @@ def project_doc_delete(project_id: int, document_id: int) -> ResponseReturnValue
 @admin_required
 def project_docs_preview(project_id: int) -> ResponseReturnValue:
     project = _project(project_id)
-    values, errors = _document_values(project, None)
+    document: ProjectDocument | None = None
+    raw_document_id = request.form.get("document_id", "").strip()
+    if raw_document_id:
+        try:
+            document_id = int(raw_document_id)
+        except ValueError:
+            abort(400)
+        document = _document(project.id, document_id)
+    values, errors = _document_values(project, document.id if document else None)
     if errors or values is None:
-        return _render_editor(project, None, errors, status=400)
+        return _render_editor(project, document, errors, status=400)
     draft = ProjectDocument(
         project_id=project.id,
         version_key="current",

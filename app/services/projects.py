@@ -447,7 +447,8 @@ def generate_unique_project_slug(
     """
     from app.utils import generate_slug
 
-    base_slug = (slug or "").strip() or generate_slug(title)
+    explicit_slug = (slug or "").strip()
+    base_slug = generate_slug(explicit_slug or title)
     base_slug = base_slug or "project"
 
     candidate = base_slug
@@ -487,7 +488,7 @@ def list_published_projects() -> list[Project]:
 
 
 def list_nav_projects() -> list[Project]:
-    """Return the published projects that are promoted into the navigation."""
+    """Return the published projects promoted into the navigation."""
     statement = (
         _published_query()
         .where(Project.show_in_nav.is_(True))
@@ -534,6 +535,41 @@ def get_project(project_id: int) -> Optional[Project]:
     """Return a project by id, published or not."""
     statement = select(Project).where(Project.id == project_id)
     return db.session.execute(statement).scalar_one_or_none()
+
+
+def project_asset_storage_keys(project_id: int) -> list[str]:
+    """Return the stored file keys for a project's documentation assets."""
+    from app.models import ProjectDocumentAsset
+
+    keys = (
+        db.session.execute(
+            select(ProjectDocumentAsset.storage_key).where(
+                ProjectDocumentAsset.project_id == project_id
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [key for key in keys if key]
+
+
+def delete_project_asset_files(storage_keys: Iterable[str]) -> None:
+    """Delete stored project documentation asset files, tolerating failures."""
+    from app.storage import get_storage
+
+    keys = [key for key in storage_keys if key]
+    if not keys:
+        return
+    try:
+        storage = get_storage()
+    except Exception as error:
+        logger.warning("Could not resolve storage to delete project assets: %s", error)
+        return
+    for key in keys:
+        try:
+            storage.delete(key)
+        except Exception as error:
+            logger.warning("Failed to delete project asset file %s: %s", key, error)
 
 
 # ---------------------------------------------------------------------------
@@ -630,6 +666,8 @@ __all__ = [
     "ProjectPayload",
     "ProjectThemeScope",
     "ProjectValidationError",
+    "delete_project_asset_files",
+    "project_asset_storage_keys",
     "generate_unique_project_slug",
     "get_project",
     "get_project_by_slug",

@@ -299,6 +299,81 @@ class TestValidateSchema:
         top_level = [f for f in findings if f.code == "schema.unknown_top_level_key"]
         assert top_level == []
 
+    def test_the_paths_section_is_not_flagged(self) -> None:
+        """The [paths] section is documented and the loader reads it."""
+        raw = {
+            "config_version": 1,
+            "app": {},
+            "admin": {},
+            "server": {},
+            "author": {},
+            "site": {},
+            "email": {},
+            "newsletter": {},
+            "themes": {},
+            "paths": {
+                "data_dir": "/srv/data",
+                "log_dir": "/srv/logs",
+                "runtime_dir": "/srv/run",
+                "database_path": "/srv/data/devlog.sqlite3",
+                "uploads_dir": "/srv/data/uploads",
+                "themes_dir": "/srv/themes",
+                "backups_dir": "/srv/backups",
+                "exports_dir": "/srv/exports",
+            },
+        }
+        findings = validate_schema(raw)
+        unknown = [
+            f
+            for f in findings
+            if f.code
+            in ("schema.unknown_field", "schema.unknown_section", "schema.unknown_top_level_key")
+        ]
+        assert unknown == []
+
+    def test_an_unknown_field_in_the_paths_section_is_still_flagged(self) -> None:
+        """A path the application has no field for is still an error."""
+        raw = {
+            "config_version": 1,
+            "app": {},
+            "admin": {},
+            "server": {},
+            "author": {},
+            "site": {},
+            "email": {},
+            "newsletter": {},
+            "themes": {},
+            "paths": {"data_root": "/srv/data"},
+        }
+        findings = validate_schema(raw)
+        field_findings = [f for f in findings if f.code == "schema.unknown_field"]
+        assert len(field_findings) == 1
+        assert field_findings[0].field == "paths.data_root"
+        assert field_findings[0].severity == Severity.ERROR
+
+    def test_the_top_level_scalars_are_not_flagged(self) -> None:
+        """The keys the loader reads beside the sections are configuration too."""
+        raw = {
+            "config_version": 1,
+            "session_cookie_secure": False,
+            "proxy_count": 2,
+            "flask_env": "production",
+            "testing": False,
+            "secret_key": "a" * 32,
+            "admin_password": "strong-password-123",
+            "app": {},
+            "admin": {},
+            "server": {},
+            "author": {},
+            "site": {},
+            "email": {},
+            "newsletter": {},
+            "themes": {},
+        }
+        findings = validate_schema(raw)
+        top_level = [f for f in findings if f.code == "schema.unknown_top_level_key"]
+        assert top_level == []
+
 
 class TestValidateSecurity:
     def test_missing_secret_key(self) -> None:

@@ -70,9 +70,20 @@ def test_the_report_only_csp_declares_report_uri_as_its_own_directive(app):
     assert "connect-src 'self';" in report_only
 
 
-def test_hsts_conditional_debug(client):
-    """Test HSTS is present in non-debug mode."""
-    response = client.get("/")
+def test_hsts_conditional_debug(app, client):
+    """Test HSTS is present in non-debug mode.
+
+    The mode is set here rather than inherited. The session application is
+    built from whatever configuration the machine happens to have, and a
+    debug flag in it would silence the header this test is about.
+    """
+    original_debug = app.debug
+    app.debug = False
+    try:
+        response = client.get("/")
+    finally:
+        app.debug = original_debug
+
     hsts = response.headers.get("Strict-Transport-Security")
     assert hsts is not None
     assert "max-age=" in hsts

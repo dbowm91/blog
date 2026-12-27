@@ -1,5 +1,6 @@
 """Celery tasks for heavy operations."""
 
+import html
 import logging
 import os
 from typing import List, Any, TYPE_CHECKING
@@ -10,12 +11,21 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import http_client
-from app.webhooks import sign_webhook_payload
+from app.webhooks import serialize_webhook_payload, sign_webhook_bytes
 
 if TYPE_CHECKING:
     pass
 
 logger = logging.getLogger(__name__)
+
+
+def _release_task_session(task: Any) -> None:
+    """Release the scoped session after a worker task, unless it ran eagerly."""
+    from app.extensions import db
+
+    if not getattr(task.request, "is_eager", False):
+        db.session.remove()
+
 
 __all__ = [
     "generate_image_variants",
@@ -37,16 +47,17 @@ def generate_image_variants(self: Any, filename: str) -> bool:
     Matches the naming convention used by _generate_responsive_variants_local.
     """
     from PIL import Image
-    from app.extensions import db
     from app.storage import get_storage, LocalStorageBackend, S3StorageBackend
 
     storage = get_storage()
     try:
         if isinstance(storage, LocalStorageBackend):
-            upload_folder = os.environ.get(
-                "UPLOAD_FOLDER",
-                os.path.join(os.path.dirname(__file__), "static", "uploads"),
-            )
+            # The variants are written beside the original. The folder is the
+            # application's own upload folder, which is not always the folder
+            # in the source tree: a deployment that keeps its media in a data
+            # directory had its variants written to the wrong place, and the
+            # image that was served was never the one that was resized.
+            upload_folder = storage.base_dir
             filepath = os.path.join(upload_folder, filename)
             if not os.path.exists(filepath):
                 return False
@@ -127,7 +138,7 @@ def generate_image_variants(self: Any, filename: str) -> bool:
         logger.error("Image variant generation failed: %s", e)
         return False
     finally:
-        db.session.remove()
+        _release_task_session(self)
 
 
 @shared_task(
@@ -147,8 +158,8 @@ def send_newsletter_task(self: Any, post_ids: List[int]) -> bool:
     from app.config import NEWSLETTER_MAX_RETRY_ATTEMPTS
     from app.email import send_newsletter
     from app.extensions import db
-    from app.models import Post, Subscriber
-    from sqlalchemy import func, select
+    from app.models import NewsletterDelivery, Post, Subscriber
+    from sqlalchemy import delete, func, select
 
     try:
         posts = [db.session.get(Post, pid) for pid in post_ids]
@@ -173,36 +184,66 @@ def send_newsletter_task(self: Any, post_ids: List[int]) -> bool:
         )
         subscribers = db.session.execute(stmt).scalars().all()
 
-        success = send_newsletter(posts, subscribers, subscriber_count)
+        existing_posts = [post for post in posts if post is not None]
+        post_ids_for_delivery = [post.id for post in existing_posts]
+        delivery_rows = (
+            db.session.execute(
+                select(NewsletterDelivery).where(
+                    NewsletterDelivery.post_id.in_(post_ids_for_delivery)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        delivered_by_subscriber: dict[int, set[int]] = {}
+        for row in delivery_rows:
+            delivered_by_subscriber.setdefault(row.subscriber_id, set()).add(row.post_id)
+
+        def record_delivery(subscriber: Any, delivered_posts: list[Any]) -> None:
+            for delivered_post in delivered_posts:
+                db.session.add(
+                    NewsletterDelivery(post_id=delivered_post.id, subscriber_id=subscriber.id)
+                )
+
+        success = send_newsletter(
+            existing_posts,
+            subscribers,
+            subscriber_count,
+            delivered_post_ids=delivered_by_subscriber,
+            on_delivered=record_delivery,
+        )
 
         if success:
             from app.utils import utc_now
 
             now = utc_now()
-            for post in posts:
-                if post is not None:
-                    post.newsletter_sent_at = now
-                    post.newsletter_attempts = 0
+            for post in existing_posts:
+                post.newsletter_sent_at = now
+                post.newsletter_attempts = 0
+            db.session.execute(
+                delete(NewsletterDelivery).where(
+                    NewsletterDelivery.post_id.in_(post_ids_for_delivery)
+                )
+            )
             db.session.commit()
         else:
             last_attempts = 0
-            for post in posts:
-                if post is not None:
-                    post.newsletter_attempts = min(
-                        (post.newsletter_attempts or 0) + 1, NEWSLETTER_MAX_RETRY_ATTEMPTS
-                    )
-                    last_attempts = post.newsletter_attempts
+            for post in existing_posts:
+                post.newsletter_attempts = min(
+                    (post.newsletter_attempts or 0) + 1, NEWSLETTER_MAX_RETRY_ATTEMPTS
+                )
+                last_attempts = post.newsletter_attempts
             db.session.commit()
             logger.warning(
                 "Newsletter task failed for %d posts (attempts incremented to %d)",
-                len(posts),
+                len(existing_posts),
                 last_attempts,
             )
             self.retry()
 
         return success
     finally:
-        db.session.remove()
+        _release_task_session(self)
 
 
 @shared_task(bind=True, max_retries=3, retry_backoff=True, queue="webhooks")
@@ -242,7 +283,7 @@ def deliver_webhook_task(self: Any, webhook_event_id: int) -> bool:
 
         return True
     finally:
-        db.session.remove()
+        _release_task_session(self)
 
 
 @shared_task(bind=True, max_retries=3, retry_backoff=True, queue="webhooks")
@@ -295,16 +336,17 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
 
         # Prepare headers with HMAC signature
         payload = event.payload
+        body = serialize_webhook_payload(payload)
         headers = {
             "Content-Type": "application/json",
             "User-Agent": "Blog-CMS-Webhook/1.0",
-            "X-Webhook-Signature": sign_webhook_payload(payload, secret),
+            "X-Webhook-Signature": sign_webhook_bytes(body, secret),
         }
 
         try:
             response = http_client.post(
                 webhook.url,
-                json=payload,
+                content=body,
                 headers=headers,
                 timeout=WEBHOOK_TIMEOUT,
                 allow_redirects=False,  # Prevent redirect-based SSRF
@@ -312,7 +354,7 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
             try:
                 event.delivery_attempts += 1
 
-                if response.status_code < 400:
+                if 200 <= response.status_code < 300:
                     event.successful_deliveries += 1
                     db.session.commit()
                     _update_delivery_status(event, db)
@@ -345,7 +387,7 @@ def deliver_single_webhook_task(self: Any, webhook_event_id: int, webhook_id: in
         logger.error("Unexpected error delivering webhook to %s: %s", webhook_name, e)
         return False
     finally:
-        db.session.remove()
+        _release_task_session(self)
 
 
 def _update_delivery_status(event: Any, db: Any) -> None:
@@ -412,7 +454,7 @@ def send_confirmation_task(self: Any, subscriber_id: int) -> bool:
         logger.error(f"Confirmation email failed: {e}")
         raise self.retry(exc=e)
     finally:
-        db.session.remove()
+        _release_task_session(self)
 
 
 @shared_task(bind=True, max_retries=3, retry_backoff=True, queue="email")
@@ -433,13 +475,12 @@ def send_password_reset_task(self: Any, user_id: int, token: str) -> bool:
         logger.error(f"Password reset email failed: {e}")
         raise self.retry(exc=e)
     finally:
-        db.session.remove()
+        _release_task_session(self)
 
 
 @shared_task(bind=True, queue="backup")
 def run_backup_task(self: Any) -> bool:
     """Run database backup asynchronously to avoid blocking web requests."""
-    from app.extensions import db
     from app.services.backup import create_backup
 
     try:
@@ -458,7 +499,7 @@ def run_backup_task(self: Any) -> bool:
         logger.error("Backup task failed: %s", e)
         return False
     finally:
-        db.session.remove()
+        _release_task_session(self)
 
 
 @shared_task(bind=True, max_retries=3, retry_backoff=True, queue="email")
@@ -475,22 +516,31 @@ def notify_pending_comment_task(self: Any, comment_id: int) -> bool:
 
         post_title = comment.post.title if comment.post else "Unknown post"
         subject = f"New pending comment on '{post_title}'"
-        body = (
-            f"A new comment is awaiting moderation:\n\n"
+        text_body = (
+            "A new comment is awaiting moderation:\n\n"
             f"Author: {comment.author_name} <{comment.author_email}>\n"
             f"Post: {post_title}\n\n"
             f"{comment.content}\n\n"
-            f"Approve or delete it at /admin/comments"
+            "Approve or delete it at /admin/comments"
+        )
+        html_body = (
+            "<p>A new comment is awaiting moderation:</p>"
+            f"<p>Author: {html.escape(comment.author_name)} "
+            f"&lt;{html.escape(comment.author_email)}&gt;<br>"
+            f"Post: {html.escape(post_title)}</p>"
+            f"<pre>{html.escape(comment.content)}</pre>"
+            "<p>Approve or delete it at /admin/comments</p>"
         )
 
         admins = db.session.execute(select(User).filter_by(is_admin=True)).scalars().all()
         for admin in admins:
-            if admin.email:
-                _send_email(admin.email, subject, body)
+            recipient = (admin.email or "").strip()
+            if recipient:
+                _send_email(recipient, subject, html_body, text_body)
 
         return True
     except (SQLAlchemyError, OSError, ImportError) as e:
         logger.error("Pending comment notification failed: %s", e)
         return False
     finally:
-        db.session.remove()
+        _release_task_session(self)

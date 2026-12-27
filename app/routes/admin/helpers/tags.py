@@ -9,7 +9,7 @@ from app.routes.admin.helpers.shared import TAG_NAME_REGEX
 
 
 def validate_tag_name(name: str) -> tuple[bool, str]:
-    if not name or not TAG_NAME_REGEX.match(name):
+    if not name or not TAG_NAME_REGEX.fullmatch(name):
         return (
             False,
             "Invalid tag name. Use only ASCII letters, numbers, spaces, and hyphens.",
@@ -56,17 +56,26 @@ def _get_or_create_tags(names: list[str]) -> list[Tag]:
             flash(f"Invalid tag names (skipped): {', '.join(invalid_tags)}", "warning")
         return []
 
-    slugs = [Tag.generate_slug(name) for name in valid_names]
+    entries: list[tuple[str, str]] = []
+    seen_slugs: set[str] = set()
+    for name in valid_names:
+        slug = Tag.generate_slug(name)
+        if slug in seen_slugs:
+            continue
+        seen_slugs.add(slug)
+        entries.append((name, slug))
+
+    slugs = [slug for _, slug in entries]
     existing = db.session.execute(select(Tag).filter(Tag.slug.in_(slugs))).scalars().all()
     existing_by_slug = {tag.slug: tag for tag in existing}
 
     tags = []
-    for name in valid_names:
-        slug = Tag.generate_slug(name)
+    for name, slug in entries:
         tag = existing_by_slug.get(slug)
-        if not tag:
+        if tag is None:
             tag = Tag(name=name, slug=slug)
             db.session.add(tag)
+            existing_by_slug[slug] = tag
         tags.append(tag)
 
     if invalid_tags:

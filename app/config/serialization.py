@@ -51,6 +51,9 @@ def _toml_value(value: Any) -> str:
         return "{" + inner + "}"
     if isinstance(value, (int, float)):
         return repr(value)
+    if isinstance(value, (list, tuple)):
+        inner = ", ".join(_toml_value(item) for item in value)
+        return "[" + inner + "]"
     return f'"{value}"'
 
 
@@ -87,6 +90,23 @@ def config_to_toml(config: DevLogConfig) -> str:
                 value = ""
             lines.append(f"{section_field.name} = {_toml_value(value)}")
 
+    return "\n".join(lines) + "\n"
+
+
+def raw_config_to_toml(raw: dict[str, Any]) -> str:
+    """Serialize a raw TOML mapping back to text, preserving scalars and sections."""
+    lines: list[str] = []
+    for key, value in raw.items():
+        if isinstance(value, dict):
+            continue
+        lines.append(f"{key} = {_toml_value(value)}")
+    for key, value in raw.items():
+        if not isinstance(value, dict):
+            continue
+        lines.append("")
+        lines.append(f"[{key}]")
+        for section_key, section_value in value.items():
+            lines.append(f"{section_key} = {_toml_value(section_value)}")
     return "\n".join(lines) + "\n"
 
 

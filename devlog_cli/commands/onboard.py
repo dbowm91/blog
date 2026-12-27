@@ -50,6 +50,7 @@ def _handle_onboard_plan(
     json_mode: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
+    effective_json = json_mode or cli_ctx.json_mode
 
     from app.onboarding.model import OnboardingInput
     from app.services.operations.onboard import generate_plan
@@ -57,7 +58,7 @@ def _handle_onboard_plan(
     inp = OnboardingInput(mode=mode, scope=scope, profile=profile)
     result = generate_plan(inp)
 
-    if json_mode:
+    if effective_json:
         details: dict[str, Any] = {
             "actions": result.actions,
             "action_count": result.action_count,
@@ -77,7 +78,7 @@ def _handle_onboard_plan(
         summary=result.summary,
         details=details,
     )
-    render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+    render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
     raise SystemExit(r.exit_code)
 
 
@@ -95,6 +96,7 @@ def _handle_onboard_run(
     json_mode: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
+    effective_json = json_mode or cli_ctx.json_mode
 
     admin_password = ""
     if admin_password_file:
@@ -105,7 +107,7 @@ def _handle_onboard_run(
             summary="Admin password is required in non-interactive mode. Use --admin-password-file.",
             exit_code=ExitCode.INVALID_USAGE,
         )
-        render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+        render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
         raise SystemExit(r.exit_code)
 
     input_dict: dict[str, Any] = {
@@ -136,7 +138,7 @@ def _handle_onboard_run(
                 summary="Admin password is required. Use --admin-password-file.",
                 exit_code=ExitCode.INVALID_USAGE,
             )
-            render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+            render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
             raise SystemExit(r.exit_code)
 
     # Onboarding creates the secret this app factory would otherwise demand, so
@@ -151,7 +153,7 @@ def _handle_onboard_run(
             summary=str(e),
             exit_code=ExitCode.GENERAL_FAILURE,
         )
-        render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+        render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
         raise SystemExit(r.exit_code)
 
     details: dict[str, Any] = {
@@ -168,22 +170,28 @@ def _handle_onboard_run(
         summary=result.summary,
         details=details,
     )
-    render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+    render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
     raise SystemExit(r.exit_code)
 
 
 def _handle_onboard_resume(
     ctx: click.Context,
     data_path: str | None,
+    admin_password_file: str | None,
     json_mode: bool,
 ) -> None:
     cli_ctx: CliContext = ctx.obj
+    effective_json = json_mode or cli_ctx.json_mode
+
+    admin_password = ""
+    if admin_password_file:
+        admin_password = _read_password_from_file(admin_password_file)
 
     resolved_data = Path(data_path) if data_path else None
 
     from app.services.operations.onboard import resume_onboarding
 
-    result = resume_onboarding(data_path=resolved_data)
+    result = resume_onboarding(data_path=resolved_data, admin_password=admin_password)
 
     details: dict[str, Any] = {
         "last_step": result.last_step,
@@ -206,7 +214,7 @@ def _handle_onboard_resume(
             exit_code=ExitCode.GENERAL_FAILURE,
         )
 
-    render(r, json_mode=cli_ctx.json_mode, verbose=cli_ctx.verbose)
+    render(r, json_mode=effective_json, verbose=cli_ctx.verbose)
     raise SystemExit(r.exit_code)
 
 
@@ -338,12 +346,19 @@ def register_onboard_commands(onboard_group: click.Group) -> None:
         default=None,
         help="Path to data directory with onboarding metadata.",
     )
+    @click.option(
+        "--admin-password-file",
+        type=click.Path(exists=True),
+        default=None,
+        help="Read admin password from file (non-interactive).",
+    )
     @click.option("--json", "json_mode", is_flag=True, default=False, help="Output in JSON format.")
     @click.pass_context
     def onboard_resume(
         ctx: click.Context,
         data_path: str | None,
+        admin_password_file: str | None,
         json_mode: bool,
     ) -> None:
         """Resume interrupted onboarding from last completed step."""
-        _handle_onboard_resume(ctx, data_path, json_mode)
+        _handle_onboard_resume(ctx, data_path, admin_password_file, json_mode)

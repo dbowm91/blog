@@ -340,6 +340,7 @@ export function initEditor() {
 
     // Seeded last so a restored draft is the starting point, not an undo step
     initEditorHistory(bodyTextarea);
+    document.documentElement.dataset.editorReady = 'true';
 }
 
 export default initEditor;

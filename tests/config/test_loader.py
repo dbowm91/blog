@@ -8,7 +8,7 @@ from app.config.loader import (
     _apply_cli_overrides,
     _apply_env_overrides,
     _coerce_value,
-    _load_env_file,
+    load_env_file,
     _resolve_cache_redis_url,
     _resolve_celery_broker_url,
     _resolve_database_uri,
@@ -172,45 +172,45 @@ class TestLoadEnvFile:
     def test_parse_key_value(self, tmp_path: Path) -> None:
         env_file = tmp_path / ".env"
         env_file.write_text("KEY=value\nOTHER=123\n")
-        result = _load_env_file(env_file)
+        result = load_env_file(env_file)
         assert result["KEY"] == "value"
         assert result["OTHER"] == "123"
 
     def test_skip_comments(self, tmp_path: Path) -> None:
         env_file = tmp_path / ".env"
         env_file.write_text("# comment\nKEY=value\n# another\n")
-        result = _load_env_file(env_file)
+        result = load_env_file(env_file)
         assert result == {"KEY": "value"}
 
     def test_skip_empty_lines(self, tmp_path: Path) -> None:
         env_file = tmp_path / ".env"
         env_file.write_text("\n\nKEY=value\n\n\n")
-        result = _load_env_file(env_file)
+        result = load_env_file(env_file)
         assert result == {"KEY": "value"}
 
     def test_strip_quotes(self, tmp_path: Path) -> None:
         env_file = tmp_path / ".env"
         env_file.write_text("DOUBLE=\"hello\"\nSINGLE='world'\n")
-        result = _load_env_file(env_file)
+        result = load_env_file(env_file)
         assert result["DOUBLE"] == "hello"
         assert result["SINGLE"] == "world"
 
     def test_duplicate_keys_detected(self, tmp_path: Path) -> None:
         env_file = tmp_path / ".env"
         env_file.write_text("KEY=first\nKEY=second\n")
-        result = _load_env_file(env_file)
+        result = load_env_file(env_file)
         assert result["KEY"] == "second"
 
     def test_malformed_line_skipped(self, tmp_path: Path) -> None:
         env_file = tmp_path / ".env"
         env_file.write_text("NO_EQUALS_SIGN\nKEY=value\n")
-        result = _load_env_file(env_file)
+        result = load_env_file(env_file)
         assert result == {"KEY": "value"}
 
     def test_empty_key_skipped(self, tmp_path: Path) -> None:
         env_file = tmp_path / ".env"
         env_file.write_text("=value\nKEY=value\n")
-        result = _load_env_file(env_file)
+        result = load_env_file(env_file)
         assert result == {"KEY": "value"}
 
 
@@ -252,7 +252,19 @@ class TestLoadEffectiveConfig:
         )
         assert config.app.title == "CLI Title"
 
-    def test_no_config_file_returns_defaults(self, patched_env: None) -> None:
+    def test_no_config_file_returns_defaults(
+        self, patched_env: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Nothing to read anywhere means the defaults stand.
+
+        The candidate chain ends at the current directory and at the user's
+        home, so the test stands somewhere empty and points the environment
+        at files that are not there. Otherwise it reads whatever the
+        machine happens to keep and reports that as the configuration.
+        """
+        monkeypatch.setenv("DEVLOG_CONFIG", str(tmp_path / "absent.toml"))
+        monkeypatch.setenv("DEVLOG_ENV_FILE", str(tmp_path / "absent.env"))
+        monkeypatch.chdir(tmp_path)
         config = load_effective_config(
             config_path=Path("/nonexistent/config.toml"), skip_env_file=True
         )

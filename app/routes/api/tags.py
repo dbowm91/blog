@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.extensions import db
 from app.models import Tag
-from app.tag_cache import invalidate_tag_cache
+from app.cache_invalidation import invalidate_post_caches
 from app.utils import generate_slug
 from app.validators import validate_string, validate_tags
 from app import limiter
@@ -106,7 +106,7 @@ def create_tag() -> Any:
         JSON with created tag data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     name = data.get("name")
@@ -144,7 +144,7 @@ def create_tag() -> Any:
         db.session.rollback()
         return jsonify({"error": "Database error"}), 500
 
-    invalidate_tag_cache()
+    invalidate_post_caches()
     return jsonify(_tag_to_dict(tag)), 201
 
 
@@ -166,7 +166,7 @@ def update_tag(tag_id: int) -> Any:
         return jsonify({"error": "Tag not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     name = data.get("name")
@@ -203,7 +203,7 @@ def update_tag(tag_id: int) -> Any:
         db.session.rollback()
         return jsonify({"error": "Database error"}), 500
 
-    invalidate_tag_cache()
+    invalidate_post_caches()
     return jsonify(_tag_to_dict(tag))
 
 
@@ -233,5 +233,5 @@ def delete_tag(tag_id: int) -> Any:
         db.session.rollback()
         return jsonify({"error": "Database error"}), 500
 
-    invalidate_tag_cache()
+    invalidate_post_caches()
     return jsonify({"message": f"Tag '{name}' deleted successfully"})

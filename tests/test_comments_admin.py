@@ -171,3 +171,47 @@ def test_approve_spam_comment(authenticated_client, db, sample_post):
     comment = db.session.get(Comment, comment.id)
     assert comment.approved is True
     assert comment.is_spam is False
+
+
+def _pending_and_spam_comments(db, post):
+    pending = Comment(
+        post_id=post.id,
+        author_name="Pending Reader",
+        author_email="pending@example.com",
+        content="Awaiting review comment",
+        approved=False,
+        is_spam=False,
+    )
+    spam = Comment(
+        post_id=post.id,
+        author_name="Quarantined Spammer",
+        author_email="spam@example.com",
+        content="Quarantined spam comment",
+        approved=False,
+        is_spam=True,
+    )
+    db.session.add_all([pending, spam])
+    db.session.commit()
+
+
+def test_pending_list_hides_spam_and_matches_the_pending_count(
+    authenticated_client, db, sample_post
+):
+    _pending_and_spam_comments(db, sample_post)
+
+    response = authenticated_client.get("/admin/comments")
+
+    assert response.status_code == 200
+    assert b"1 awaiting review" in response.data
+    assert b"Awaiting review comment" in response.data
+    assert b"Quarantined spam comment" not in response.data
+
+
+def test_pending_list_can_still_include_spam_explicitly(authenticated_client, db, sample_post):
+    _pending_and_spam_comments(db, sample_post)
+
+    response = authenticated_client.get("/admin/comments?approved=no&spam=all")
+
+    assert response.status_code == 200
+    assert b"Awaiting review comment" in response.data
+    assert b"Quarantined spam comment" in response.data

@@ -24,6 +24,7 @@ __all__ = [
     "get_scheduler_status",
     "get_scheduler_health",
     "get_scheduler_next_run",
+    "get_pending_newsletter_posts",
 ]
 
 from filelock import FileLock, Timeout as FileLockTimeout
@@ -77,6 +78,28 @@ def get_scheduler_health() -> dict:
     }
 
 
+def get_pending_newsletter_posts() -> list[Any]:
+    """Return published posts waiting to be included in the next newsletter."""
+    from app.config import NEWSLETTER_MAX_RETRY_ATTEMPTS
+    from app.extensions import db
+    from app.models import Post
+
+    return list(
+        db.session.execute(
+            select(Post)
+            .filter(
+                Post.published,
+                Post.published_at.isnot(None),
+                Post.newsletter_sent_at.is_(None),
+                Post.newsletter_attempts < NEWSLETTER_MAX_RETRY_ATTEMPTS,
+            )
+            .order_by(Post.published_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+
 def send_daily_newsletter(app: Any) -> None:
     lock_path = os.path.join(app.instance_path, "newsletter.lock")
     lock = FileLock(lock_path, timeout=0)
@@ -88,7 +111,7 @@ def send_daily_newsletter(app: Any) -> None:
 
     try:
         with app.app_context():
-            from app.models import Post, Subscriber
+            from app.models import NewsletterDelivery, Post, Subscriber
             from app.email import send_newsletter
             from app.extensions import db
             from app.utils import utc_now
@@ -114,20 +137,7 @@ def send_daily_newsletter(app: Any) -> None:
                     [f"id={p.id}, title={p.title}" for p in excluded_posts[:5]],
                 )
 
-            posts = (
-                db.session.execute(
-                    select(Post)
-                    .filter(
-                        Post.published,
-                        Post.published_at.isnot(None),
-                        Post.newsletter_sent_at.is_(None),
-                        Post.newsletter_attempts < NEWSLETTER_MAX_RETRY_ATTEMPTS,
-                    )
-                    .order_by(Post.published_at.desc())
-                )
-                .scalars()
-                .all()
-            )
+            posts = get_pending_newsletter_posts()
 
             if not posts:
                 return
@@ -148,13 +158,40 @@ def send_daily_newsletter(app: Any) -> None:
                 .filter(Subscriber.unsubscribed_at.is_(None))
             ).scalars()
 
-            success = send_newsletter(list(posts), subscribers, subscriber_count)
+            post_ids = [post.id for post in posts]
+            delivery_rows = (
+                db.session.execute(
+                    select(NewsletterDelivery).where(NewsletterDelivery.post_id.in_(post_ids))
+                )
+                .scalars()
+                .all()
+            )
+            delivered_by_subscriber: dict[int, set[int]] = {}
+            for row in delivery_rows:
+                delivered_by_subscriber.setdefault(row.subscriber_id, set()).add(row.post_id)
+
+            def record_delivery(subscriber: Any, delivered_posts: list[Any]) -> None:
+                for delivered_post in delivered_posts:
+                    db.session.add(
+                        NewsletterDelivery(post_id=delivered_post.id, subscriber_id=subscriber.id)
+                    )
+
+            success = send_newsletter(
+                list(posts),
+                subscribers,
+                subscriber_count,
+                delivered_post_ids=delivered_by_subscriber,
+                on_delivered=record_delivery,
+            )
 
             if success:
                 now = utc_now()
                 for post in posts:
                     post.newsletter_sent_at = now
                     post.newsletter_attempts = 0
+                db.session.execute(
+                    delete(NewsletterDelivery).where(NewsletterDelivery.post_id.in_(post_ids))
+                )
                 db.session.commit()
                 global _last_newsletter_send
                 with _last_newsletter_send_lock:
@@ -183,7 +220,7 @@ def cleanup_expired_subscribers(app: Any) -> None:
 
     try:
         with app.app_context():
-            from app.models import Subscriber
+            from app.models import NewsletterDelivery, Subscriber
             from app.extensions import db
             from app.utils import utc_now
 
@@ -202,9 +239,11 @@ def cleanup_expired_subscribers(app: Any) -> None:
             if not expired:
                 return
 
+            expired_ids = [sub.id for sub in expired]
             db.session.execute(
-                delete(Subscriber).where(Subscriber.id.in_([sub.id for sub in expired]))
+                delete(NewsletterDelivery).where(NewsletterDelivery.subscriber_id.in_(expired_ids))
             )
+            db.session.execute(delete(Subscriber).where(Subscriber.id.in_(expired_ids)))
             db.session.commit()
             app.logger.info("Cleaned up %d expired unconfirmed subscribers", len(expired))
     finally:
@@ -227,7 +266,7 @@ def publish_scheduled_posts(app: Any) -> None:
             from app.extensions import db
             from app.utils import utc_now
             from app.search import sync_fts_batch
-            from app.tag_cache import invalidate_tag_cache
+            from app.cache_invalidation import invalidate_post_caches
 
             now = utc_now()
             posts = (
@@ -259,7 +298,11 @@ def publish_scheduled_posts(app: Any) -> None:
                 return
 
             db.session.commit()
-            invalidate_tag_cache()
+            invalidate_post_caches()
+            from app.webhooks import emit_post_publish_event
+
+            for post in posts:
+                emit_post_publish_event(post, False)
             app.logger.info("Auto-published %d scheduled post(s)", len(posts))
     finally:
         lock.release()

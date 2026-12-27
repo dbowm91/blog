@@ -67,6 +67,7 @@ def test_ai_suggestions_require_review_and_merge_tags(browser, app_server, app) 
 
         page.route("**/admin/ai-assist", fulfill_suggestion)
         page.goto(f"{app_server}/admin/new")
+        page.wait_for_function("() => document.documentElement.dataset.editorReady === 'true'")
         page.evaluate(
             """() => localStorage.setItem('draft-post-new', JSON.stringify({
                 title: 'Restored title', body: 'Restored body', summary: 'Restored summary',

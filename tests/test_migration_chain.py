@@ -30,6 +30,7 @@ def _get_columns(engine, table_name):
 
 def _create_pre_halloy_schema(engine):
     """Create the site_settings table at the state just before Halloy migrations."""
+    engine.dispose()
     with engine.begin() as conn:
         conn.execute(sa.text("DROP TABLE IF EXISTS site_settings"))
         conn.execute(
@@ -322,9 +323,88 @@ def test_drop_syntax_theme_removes_the_column(app):
             conn.execute(sa.text("DROP TABLE site_settings"))
 
 
-def test_project_features_migration_is_the_head(app):
-    """The backdrop revision is the single head of the graph."""
-    assert _expected_head() == "default_blueprint_grid_backdrop"
+def test_the_docs_snapshot_config_migration_is_the_head(app):
+    """The docs-snapshot source-config revision is the single head of the graph.
+
+    The head moves with every new revision: the rules table and the
+    moderation reason hang off the existing migrations, the delivery
+    tracking table hangs off the rules revision, the docs snapshot source
+    config hangs off the newsletter-delivery revision, and the graph has to
+    stay linear.
+    """
+    assert _expected_head() == "add_project_docs_snapshot_source_config"
+
+
+def test_the_docs_snapshot_config_revision_hangs_off_the_newsletter_delivery_revision():
+    """The docs snapshot source-config revision continues the linear chain."""
+    revisions = {}
+    for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
+        text = path.read_text()
+        revision = re.search(r'^revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        if not revision:
+            continue
+        down = re.search(r'^down_revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        revisions[revision.group(1)] = down.group(1) if down else None
+    assert revisions["add_project_docs_snapshot_source_config"] == "add_newsletter_deliveries"
+
+
+def test_the_newsletter_delivery_migration_follows_the_comment_rules(app):
+    """The delivery-tracking revision hangs off the comment-rules revision."""
+    revisions = {}
+    for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
+        text = path.read_text()
+        revision = re.search(r'^revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        if not revision:
+            continue
+        down = re.search(r'^down_revision\s*=\s*["\']([^"\']+)["\']', text, re.M)
+        revisions[revision.group(1)] = down.group(1) if down else None
+
+    assert revisions["add_newsletter_deliveries"] == "add_comment_rules_and_reasons"
+
+
+def test_the_comment_rules_migration_follows_the_previous_head(app):
+    """The comment-rules revision hangs off the prior head."""
+    revisions = {}
+    for path in (REPO_ROOT / "migrations" / "versions").glob("*.py"):
+        text = path.read_text()
+        revision = re.search("^revision\\s*=\\s*['\"]([^'\"]+)['\"]", text, re.M)
+        if not revision:
+            continue
+        down = re.search("^down_revision\\s*=\\s*['\"]([^'\"]+)['\"]", text, re.M)
+        revisions[revision.group(1)] = down.group(1) if down else None
+
+    assert revisions["add_comment_rules_and_reasons"] == "default_blueprint_grid_backdrop"
+
+
+def test_the_newsletter_delivery_migration_is_reversible(tmp_path):
+    """The delivery-tracking table can be created, dropped, and created again."""
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'newsletter-delivery-migration.sqlite3'}")
+
+    from migrations.versions.add_newsletter_deliveries import (
+        downgrade as downgrade_deliveries,
+        upgrade as upgrade_deliveries,
+    )
+
+    _run_migration(engine, upgrade_deliveries)
+
+    inspector = sa.inspect(engine)
+    assert inspector.has_table("newsletter_deliveries")
+    columns = {column["name"] for column in inspector.get_columns("newsletter_deliveries")}
+    assert {"id", "post_id", "subscriber_id", "delivered_at"} <= columns
+    unique_names = {
+        constraint["name"]
+        for constraint in inspector.get_unique_constraints("newsletter_deliveries")
+    }
+    assert "uq_newsletter_delivery_post_subscriber" in unique_names
+    index_names = {index["name"] for index in inspector.get_indexes("newsletter_deliveries")}
+    assert "ix_newsletter_deliveries_subscriber_id" in index_names
+
+    _run_migration(engine, downgrade_deliveries)
+    assert not sa.inspect(engine).has_table("newsletter_deliveries")
+
+    _run_migration(engine, upgrade_deliveries)
+    assert sa.inspect(engine).has_table("newsletter_deliveries")
+    engine.dispose()
 
 
 def test_the_backdrop_migration_moves_stored_values_onto_the_new_default(tmp_path):
@@ -463,6 +543,7 @@ def test_fresh_install_creates_correct_schema(app):
         from app.extensions import db
 
         engine = db.engine
+        engine.dispose()
         with engine.begin() as conn:
             conn.execute(sa.text("DROP TABLE IF EXISTS site_settings"))
             conn.execute(

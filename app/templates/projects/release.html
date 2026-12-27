@@ -16,7 +16,7 @@
       <li><a href="{{ asset.browser_download_url }}" target="_blank" rel="noopener noreferrer">{{ asset.filename }}</a> · {{ asset.size_bytes }} bytes{% if asset.provider_digest %} · GitHub-reported digest: <code>{{ asset.provider_digest }}</code>{% endif %}</li>
       {% endfor %}
     </ul>{% else %}<p>No downloadable assets are listed.</p>{% endif %}
-    {% if release.notes_markdown %}<section class="prose project-release-notes"><h2>Release notes</h2>{{ release.notes_markdown|markdown_safe }}</section>{% endif %}
+    {% if release.notes_markdown %}<section class="prose project-release-notes"><h2>Release notes</h2>{{ release.notes_markdown|markdown_safe|safe }}</section>{% endif %}
     <p class="label-hint">Assets are downloaded directly from GitHub. A listed provider digest has not been independently verified by DevLog.</p>
   </article>
 </main>

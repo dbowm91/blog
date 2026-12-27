@@ -1,7 +1,7 @@
 import uuid
 from datetime import timedelta
 
-from typing import Optional
+from typing import Optional, cast
 
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -126,6 +126,12 @@ class User(UserMixin, db.Model):  # type: ignore[name-defined]
     def check_password(self, password: str) -> bool:
         return bool(check_password_hash(self.password_hash, password))
 
+    def session_fingerprint(self) -> str:
+        """Fingerprint the current password hash for login-session binding."""
+        import hashlib
+
+        return hashlib.sha256((self.password_hash or "").encode("utf-8")).hexdigest()
+
     def is_locked(self) -> bool:
         """Check if account is currently locked."""
         if self.locked_until is None:
@@ -134,9 +140,13 @@ class User(UserMixin, db.Model):  # type: ignore[name-defined]
 
     def record_failed_login(self, max_attempts: int, lockout_minutes: int) -> None:
         """Record a failed login attempt."""
+        now = utc_now()
+        if self.locked_until is not None and now >= self.locked_until:
+            self.failed_login_count = 0
+            self.locked_until = None
         self.failed_login_count += 1
         if self.failed_login_count >= max_attempts:
-            self.locked_until = utc_now() + timedelta(minutes=lockout_minutes)
+            self.locked_until = now + timedelta(minutes=lockout_minutes)
 
     def reset_failed_login(self) -> None:
         """Reset failed login counter on successful login."""
@@ -343,6 +353,7 @@ class ProjectDocsSnapshot(db.Model):  # type: ignore[name-defined]
     total_bytes = db.Column(db.Integer, default=0, nullable=False)
     manifest_sha256 = db.Column(db.String(64), nullable=False)
     etag = db.Column(db.String(256), nullable=True)
+    source_config = db.Column(db.String(64), nullable=True)
     error_summary = db.Column(db.String(500), nullable=True)
 
     project = db.relationship("Project", foreign_keys=[project_id], back_populates="docs_snapshots")
@@ -578,6 +589,29 @@ class Subscriber(db.Model):  # type: ignore[name-defined]
         return f"<Subscriber id={self.id} confirmed={self.confirmed}>"
 
 
+class NewsletterDelivery(db.Model):  # type: ignore[name-defined]
+    """One newsletter batch delivered to one subscriber for one post."""
+
+    __tablename__ = "newsletter_deliveries"
+
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("posts.id", ondelete="CASCADE"), nullable=False)
+    subscriber_id = db.Column(
+        db.Integer, db.ForeignKey("subscribers.id", ondelete="CASCADE"), nullable=False
+    )
+    delivered_at = db.Column(UTCDateTime, default=utc_now, nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "post_id", "subscriber_id", name="uq_newsletter_delivery_post_subscriber"
+        ),
+        db.Index("ix_newsletter_deliveries_subscriber_id", "subscriber_id"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<NewsletterDelivery post_id={self.post_id} subscriber_id={self.subscriber_id}>"
+
+
 class PageView(db.Model):  # type: ignore[name-defined]
     __tablename__ = "page_views"
 
@@ -809,6 +843,9 @@ class PostSeries(db.Model):  # type: ignore[name-defined]
         return f"<PostSeries series_id={self.series_id} post_id={self.post_id} order={self.order_index}>"
 
 
+MAX_COMMENT_DEPTH = 3
+
+
 class Comment(db.Model):  # type: ignore[name-defined]
     __tablename__ = "comments"
 
@@ -821,11 +858,17 @@ class Comment(db.Model):  # type: ignore[name-defined]
     approved = db.Column(db.Boolean, default=False, nullable=False)
     is_spam = db.Column(db.Boolean, default=False, nullable=False)
     spam_score = db.Column(db.Float, nullable=True)
+    moderation_reason = db.Column(db.String(200), nullable=True)
     created_at = db.Column(UTCDateTime, default=utc_now)
 
     post = db.relationship("Post", back_populates="comments")
     parent = db.relationship("Comment", remote_side=[id], back_populates="replies")
-    replies = db.relationship("Comment", back_populates="parent", lazy="select")
+    replies = db.relationship(
+        "Comment",
+        back_populates="parent",
+        lazy="select",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
         db.Index("ix_comments_post_approved", "post_id", "approved"),
@@ -834,8 +877,43 @@ class Comment(db.Model):  # type: ignore[name-defined]
         db.Index("ix_comments_is_spam", "is_spam"),
     )
 
+    @property
+    def depth(self) -> int:
+        """How many comments sit above this one in its thread.
+
+        The walk is bounded and cycle-safe: a thread is capped at
+        MAX_COMMENT_DEPTH when it is written, but a hand-edited row could
+        still point at itself.
+        """
+        level = 0
+        node = cast(Comment | None, self.parent)
+        seen = {self.id}
+        while node is not None and node.id not in seen and level < 32:
+            seen.add(node.id)
+            level += 1
+            node = cast(Comment | None, node.parent)
+        return level
+
     def __repr__(self) -> str:
         return f"<Comment post_id={self.post_id} approved={self.approved} is_spam={self.is_spam}>"
+
+
+class CommentRule(db.Model):  # type: ignore[name-defined]
+    __tablename__ = "comment_rules"
+
+    id = db.Column(db.Integer, primary_key=True)
+    pattern = db.Column(db.String(200), nullable=False)
+    action = db.Column(db.String(16), default="hold", nullable=False)
+    enabled = db.Column(db.Boolean, default=True, nullable=False)
+    note = db.Column(db.String(200), default="", nullable=False)
+    created_at = db.Column(UTCDateTime, default=utc_now, nullable=False)
+
+    __table_args__ = (db.Index("ix_comment_rules_enabled", "enabled"),)
+
+    def __repr__(self) -> str:
+        return (
+            f"<CommentRule pattern={self.pattern!r} action={self.action!r} enabled={self.enabled}>"
+        )
 
 
 class ApiToken(db.Model):  # type: ignore[name-defined]

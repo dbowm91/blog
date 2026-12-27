@@ -47,6 +47,11 @@ def post_with_image(app, app_server):
 
     yield post_id
 
+    # The uploads directory is shared with the rest of the session, and a
+    # file left behind in it is an orphan to every test that scans for
+    # them. The post that referenced it goes with the session's database.
+    storage.delete(_FILENAME)
+
 
 def _mark_target(page):
     """Tag the card image belonging to the test post so later lookups are stable."""

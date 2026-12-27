@@ -57,8 +57,8 @@ def list_series() -> Any:
     Returns:
         JSON with series array and pagination info
     """
-    page = request.args.get("page", 1, type=int)
-    per_page = min(request.args.get("per_page", 20, type=int), 100)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(max(1, request.args.get("per_page", 20, type=int)), 100)
     include_posts = request.args.get("include_posts", "").lower() in ("true", "1", "yes")
 
     query = select(Series).order_by(Series.created_at.desc())
@@ -117,7 +117,7 @@ def create_series() -> Any:
         JSON with created series data
     """
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     name = data.get("name")
@@ -128,10 +128,12 @@ def create_series() -> Any:
         return jsonify({"error": err}), 400
 
     description = data.get("description", "")
-    if description:
+    if description is not None:
         description, err = validate_string(description, 500, "description")
         if err:
             return jsonify({"error": err}), 400
+    else:
+        description = ""
 
     slug = data.get("slug")
     if slug:
@@ -185,7 +187,7 @@ def update_series(series_id: int) -> Any:
         return jsonify({"error": "Series not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     if "name" in data:
@@ -274,7 +276,7 @@ def add_post_to_series(series_id: int) -> Any:
         return jsonify({"error": "Series not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     post_id = data.get("post_id")
@@ -377,7 +379,7 @@ def reorder_series_posts(series_id: int) -> Any:
         return jsonify({"error": "Series not found"}), 404
 
     data = request.get_json()
-    if data is None:
+    if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON body"}), 400
 
     order = data.get("order")

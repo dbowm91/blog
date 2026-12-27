@@ -13,21 +13,23 @@ def _escape_csv_cell(value: str) -> str:
     return value
 
 
-def generate_subscribers_csv(rows: list[Any]) -> Iterator[str]:
+def generate_subscribers_csv(rows: list[Any], include_header: bool = True) -> Iterator[str]:
     """Generate CSV output for subscriber rows.
 
     Args:
         rows: Iterable of Subscriber objects with email, confirmed, created_at, expires_at attributes.
+        include_header: Emit the column header row before the data rows.
 
     Yields:
         CSV formatted strings suitable for streaming response.
     """
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(SUBSCRIBER_CSV_HEADERS)
-    yield buffer.getvalue()
-    buffer.truncate(0)
-    buffer.seek(0)
+    if include_header:
+        writer.writerow(SUBSCRIBER_CSV_HEADERS)
+        yield buffer.getvalue()
+        buffer.truncate(0)
+        buffer.seek(0)
 
     for subscriber in rows:
         writer.writerow(
