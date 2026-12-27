@@ -161,21 +161,31 @@ def unified_error_handler(
     return decorator
 
 
-def safe_delete_file(filepath: str) -> bool:
+def safe_delete_file(filepath: str, allowed_root: str | None = None) -> bool:
     """Delete a file, returning True if deleted or False on error. Logs failures."""
     import logging
 
     logger = logging.getLogger(__name__)
     try:
+        target = filepath
+        if allowed_root is not None:
+            root_real = os.path.realpath(allowed_root)
+            target = os.path.realpath(filepath)
+            try:
+                common = os.path.commonpath([root_real, target])
+            except ValueError:
+                return False
+            if common != root_real or target == root_real:
+                return False
         from app.storage import get_storage
 
         storage = get_storage()
-        filename = os.path.basename(filepath)
+        filename = os.path.basename(target)
         deleted = storage.delete(filename)
         if deleted:
             return True
-        if os.path.exists(filepath):
-            os.remove(filepath)
+        if os.path.exists(target):
+            os.remove(target)
             return True
         return True
     except FileNotFoundError:

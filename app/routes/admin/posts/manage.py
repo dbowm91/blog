@@ -82,7 +82,10 @@ def register_manage_routes(admin: Any) -> None:
                 db.session.rollback()
                 logger.warning("Failed to commit FTS removal for post %d: %s", post_id_for_fts, e)
         if old_image:
-            safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
+            safe_delete_file(
+                os.path.join(current_app.config["UPLOAD_FOLDER"], old_image),
+                allowed_root=current_app.config["UPLOAD_FOLDER"],
+            )
         logger.info("Post deleted: id=%d title=%s", post_id, post_title)
         flash("Post deleted.", "success")
         return redirect(url_for("admin.dashboard"))

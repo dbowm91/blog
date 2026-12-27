@@ -82,6 +82,24 @@ def _author_scope_error() -> str | None:
     return None
 
 
+def _validate_tag_names(tags: list[str]) -> tuple[list[str], str | None]:
+    """Validate and normalize tag names supplied to the API.
+
+    Returns:
+        A tuple of the cleaned tag names and an error message.
+    """
+    from app.routes.admin.helpers.tags import validate_tag_name
+
+    cleaned: list[str] = []
+    for raw in tags:
+        name = raw.strip()
+        is_valid, error = validate_tag_name(name)
+        if not is_valid:
+            return [], f"Invalid tag '{name[:60]}': {error}"
+        cleaned.append(name)
+    return cleaned, None
+
+
 @api.route("/posts", methods=["GET"])
 @require_api_key
 @require_scope("posts:read")
@@ -244,7 +262,10 @@ def create_post() -> Any:
 
     tags = data.get("tags")
     if tags is not None:
-        tags, err = validate_list(tags, "tags", item_type=str)
+        tag_list, err = validate_list(tags, "tags", item_type=str)
+        if err or tag_list is None:
+            return jsonify({"error": err or "tags must be a list"}), 400
+        tags, err = _validate_tag_names(tag_list)
         if err:
             return jsonify({"error": err}), 400
     if tags:
@@ -367,7 +388,10 @@ def update_post(post_id: int) -> Any:
         if tag_names is None:
             tag_names = []
         else:
-            tag_names, err = validate_list(tag_names, "tags", item_type=str)
+            validated_names, err = validate_list(tag_names, "tags", item_type=str)
+            if err or validated_names is None:
+                return jsonify({"error": err or "tags must be a list"}), 400
+            tag_names, err = _validate_tag_names(validated_names)
             if err:
                 return jsonify({"error": err}), 400
 
@@ -444,7 +468,10 @@ def delete_post(post_id: int) -> Any:
     invalidate_post_caches()
 
     if old_image:
-        safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
+        safe_delete_file(
+            os.path.join(current_app.config["UPLOAD_FOLDER"], old_image),
+            allowed_root=current_app.config["UPLOAD_FOLDER"],
+        )
 
     from app.search import remove_fts
 

@@ -6,7 +6,7 @@ from app.extensions import db
 from app.models import Tag
 from app.routes.admin import admin, admin_required
 from app.routes.admin.helpers import validate_tag_name, logger
-from app.tag_cache import invalidate_tag_cache
+from app.cache_invalidation import invalidate_post_caches
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -73,7 +73,7 @@ def rename_tag(tag_id) -> ResponseReturnValue:
         db.session.rollback()
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.tags_list"))
-    invalidate_tag_cache()
+    invalidate_post_caches()
     logger.info("Tag renamed: id=%d old_name=%s new_name=%s", tag_id, old_name, new_name)
     flash(f"Tag renamed to '{new_name}'.", "success")
     return redirect(url_for("admin.tags_list"))
@@ -101,7 +101,7 @@ def delete_tag(tag_id) -> ResponseReturnValue:
         db.session.rollback()
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.tags_list"))
-    invalidate_tag_cache()
+    invalidate_post_caches()
     logger.info("Tag deleted: id=%d name=%s", tag_id, name)
     flash(f"Tag '{name}' deleted.", "success")
     return redirect(url_for("admin.tags_list"))
@@ -139,7 +139,7 @@ def create_tag() -> ResponseReturnValue:
         db.session.rollback()
         flash("Database error occurred. Please try again.", "error")
         return redirect(url_for("admin.tags_list"))
-    invalidate_tag_cache()
+    invalidate_post_caches()
     logger.info("Tag created: id=%d name=%s", tag.id, name)
     flash(f"Tag '{name}' created.", "success")
     return redirect(url_for("admin.tags_list"))

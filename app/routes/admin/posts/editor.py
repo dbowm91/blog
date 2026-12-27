@@ -128,7 +128,10 @@ def _commit_post_with_rollback(
         if "slug" not in str(e).lower():
             raise
         if image:
-            safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
+            safe_delete_file(
+                os.path.join(current_app.config["UPLOAD_FOLDER"], image),
+                allowed_root=current_app.config["UPLOAD_FOLDER"],
+            )
         post.slug = _generate_unique_slug(Post, title)
         db.session.add(post)
         db.session.flush()
@@ -220,9 +223,13 @@ def register_editor_routes(admin):
             except (IntegrityError, OperationalError) as e:
                 logger.warning("FTS sync failed during new post: %s", e)
                 if image:
-                    safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
+                    safe_delete_file(
+                        os.path.join(current_app.config["UPLOAD_FOLDER"], image),
+                        allowed_root=current_app.config["UPLOAD_FOLDER"],
+                    )
                 flash("Search index temporarily unavailable. Please try again.", "error")
                 return _render_editor(None, tag_names)
+
             invalidate_post_caches()
             if post.published:
                 from app.webhooks import emit_post_publish_event
@@ -332,7 +339,10 @@ def register_editor_routes(admin):
             except IntegrityError:
                 db.session.rollback()
                 if image:
-                    safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], image))
+                    safe_delete_file(
+                        os.path.join(current_app.config["UPLOAD_FOLDER"], image),
+                        allowed_root=current_app.config["UPLOAD_FOLDER"],
+                    )
                 post = db.session.get(Post, post_id)
                 if not post:
                     flash("Post not found.", "error")
@@ -354,7 +364,10 @@ def register_editor_routes(admin):
 
             emit_post_publish_event(post, was_published)
             if old_image:
-                safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], old_image))
+                safe_delete_file(
+                    os.path.join(current_app.config["UPLOAD_FOLDER"], old_image),
+                    allowed_root=current_app.config["UPLOAD_FOLDER"],
+                )
             flash("Post updated.", "success")
             return redirect(url_for("admin.dashboard"))
 

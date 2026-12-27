@@ -211,7 +211,7 @@ def delete_backup(filename) -> ResponseReturnValue:
     if not real_path.startswith(os.path.realpath(backup_dir) + os.sep):
         abort(400)
     if os.path.exists(real_path):
-        if safe_delete_file(real_path):
+        if safe_delete_file(real_path, allowed_root=backup_dir):
             flash(f"Backup {filename} deleted.", "success")
         else:
             flash("Failed to delete backup file.", "error")

@@ -239,7 +239,10 @@ def bulk_operations() -> ResponseReturnValue:
                     e,
                 )
         for img in images_to_delete:
-            safe_delete_file(os.path.join(current_app.config["UPLOAD_FOLDER"], img))
+            safe_delete_file(
+                os.path.join(current_app.config["UPLOAD_FOLDER"], img),
+                allowed_root=current_app.config["UPLOAD_FOLDER"],
+            )
         flash(f"Deleted {len(posts)} post(s).", "success")
     else:
         flash("Invalid action.", "error")

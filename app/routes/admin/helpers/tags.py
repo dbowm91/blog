@@ -9,7 +9,7 @@ from app.routes.admin.helpers.shared import TAG_NAME_REGEX
 
 
 def validate_tag_name(name: str) -> tuple[bool, str]:
-    if not name or not TAG_NAME_REGEX.match(name):
+    if not name or not TAG_NAME_REGEX.fullmatch(name):
         return (
             False,
             "Invalid tag name. Use only ASCII letters, numbers, spaces, and hyphens.",

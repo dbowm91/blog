@@ -12,7 +12,7 @@ from flask import current_app
 from sqlalchemy.engine import CursorResult
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
-TAG_NAME_REGEX = re.compile(r"^[a-zA-Z0-9\s\-]+$")
+TAG_NAME_REGEX = re.compile(r"^[a-zA-Z0-9 \-]+$")
 BACKUP_FILENAME_RE = re.compile(r"^blog_\d{8}_\d{6}\.db(\.gz)?(\.gpg)?$")
 
 logger = logging.getLogger(__name__)
