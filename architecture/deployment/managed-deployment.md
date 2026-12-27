@@ -65,7 +65,7 @@ Three entry points in `app/deployment/systemd.py`, all taking `user_unit: bool =
 | `render_worker_unit(ctx, *, user_unit=False)` | `devlog-worker.service` / `devlog-worker@.service` | `not ctx.has_celery` |
 | `render_scheduler_unit(ctx, *, user_unit=False)` | `devlog-scheduler.service` / `devlog-scheduler@.service` | `not ctx.has_scheduler` |
 
-All three share the same hardening block: `EnvironmentFile` pointing at `paths.env_file`, `ExecStartPre=/usr/bin/test -d` for each of the data / log / runtime directories, `Restart=on-failure`, `RestartSec=5`, `TimeoutStartSec=30`, `Umask=0027`, `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, and `ReadWritePaths` listing the same three directories. System mode adds `User=`/`Group=` and `WantedBy=multi-user.target`; user mode omits the user and group and uses `WantedBy=default.target`.
+All three share the same hardening block: `EnvironmentFile` pointing at `paths.env_file`, `ExecStartPre=/usr/bin/test -d` for each of the data / log / runtime directories, `Restart=on-failure`, `RestartSec=5`, `TimeoutStartSec=30`, `UMask=0027`, `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, and `ReadWritePaths` listing the same three directories. System mode adds `User=`/`Group=` and `WantedBy=multi-user.target`; user mode omits the user and group and uses `WantedBy=default.target`.
 
 The `ExecStart` differs by mode:
 

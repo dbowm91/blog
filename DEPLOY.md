@@ -1048,7 +1048,7 @@ WorkingDirectory=/opt/devlog/current
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 RuntimeDirectory=devlog
 
 # Security hardening

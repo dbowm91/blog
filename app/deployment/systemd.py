@@ -128,7 +128,7 @@ WorkingDirectory={working_dir}
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 {runtime_dir_line}
 
 NoNewPrivileges=true
@@ -150,7 +150,7 @@ WorkingDirectory={working_dir}
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 {runtime_dir_line}
 
 NoNewPrivileges=true
@@ -209,7 +209,7 @@ WorkingDirectory={working_dir}
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 {runtime_dir_line}
 
 NoNewPrivileges=true
@@ -232,7 +232,7 @@ WorkingDirectory={working_dir}
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 {runtime_dir_line}
 
 NoNewPrivileges=true
@@ -291,7 +291,7 @@ WorkingDirectory={working_dir}
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 {runtime_dir_line}
 
 NoNewPrivileges=true
@@ -314,7 +314,7 @@ WorkingDirectory={working_dir}
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30
-Umask=0027
+UMask=0027
 {runtime_dir_line}
 
 NoNewPrivileges=true
