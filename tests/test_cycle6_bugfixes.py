@@ -311,7 +311,7 @@ def test_appearance_settings_keeps_a_valid_custom_font_upload(
 
 
 def test_backup_code_login_aborts_when_consumption_commit_fails(client, admin_user, db):
-    admin_user.set_totp_secret("TESTSECRET123456")
+    admin_user.set_totp_secret("TESTSECRET234567TESTSECRET234567")
     admin_user.totp_enabled = True
     admin_user.backup_codes_hashed = [
         "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f"
